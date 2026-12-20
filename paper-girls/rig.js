@@ -83,9 +83,10 @@ function draw(ctx,rig,opts={}){
  ground=0,
  // Keep the standing foot grounded; torso is free to bob and lean.
  legVertical=(c.legs[0]+c.legs[1])*(run?.43:idle?.50:.50),
- bob=idle?0:(run?3.5:1.8)*Math.cos(TAU*2*t-(run?2.6:.4)),
- hip={x:0,y:-b.h*(1-c.bootPivot[1])-legVertical+bob},
- tilt=(idle?0:run?c.runTilt:c.walkTilt)+(idle?0:run?1.7:1.2)*Math.cos(TAU*2*t),ang=tilt*Math.PI/180;
+ breath=idle&&!opts.cast&&Number.isFinite(opts.idleTime)?Math.sin(opts.idleTime*2.1):0,
+ bob=idle?breath*2.6:(run?3.5:1.8)*Math.cos(TAU*2*t-(run?2.6:.4)),
+ hip={x:idle?breath*1.8:0,y:-b.h*(1-c.bootPivot[1])-legVertical+bob},
+ tilt=(idle?breath*.65:run?c.runTilt:c.walkTilt)+(idle?0:run?1.7:1.2)*Math.cos(TAU*2*t),ang=tilt*Math.PI/180;
  const get=(uv)=>{let dx=uv[0]*bw-bodyPivot.x,dy=uv[1]*bh-bodyPivot.y;return {x:hip.x+Math.cos(ang)*dx-Math.sin(ang)*dy,y:hip.y+Math.sin(ang)*dx+Math.cos(ang)*dy}};
  ctx.save();ctx.translate(opts.x??0,opts.y??0);ctx.scale(sz*dir,sz);
  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
