@@ -60,9 +60,10 @@ function leg(ctx,rig,far,h,t,ground,mode){
  drawPiece(ctx,getPart(rig,'shin',far),upper,inside,A.shinStart||[.50,.10],A.shinEnd||[.50,.86],(c.legWidths[1]+1)*(far?.92:1));
  ctx.save();ctx.translate(ankle.x,ankle.y);ctx.rotate(ankle.a);ctx.drawImage(getPart(rig,'boot',far),-b.px,-b.py,b.w,b.h);ctx.restore();
 }
-function arm(ctx,rig,far,s,t,mode,casting=false,weapon=null){
+function arm(ctx,rig,far,s,t,mode,casting=false,weapon=null,attack=null){
  let c=rig.config,A=c.anchors||{},a,b;
- if(casting){a=far?.95:1.17;b=far?1.15:1.55;}
+ if(attack!=null){const q=attack<.4?attack/.4:Math.min(1,(attack-.4)/.6);a=far?-.35:attack<.4?-1.25+q*3.1:1.85-q*1.92;b=a+(far?.35:.18);}
+ else if(casting){a=far?.95:1.17;b=far?1.15:1.55;}
  else if(c.holdWhisk&&far&&mode!=='run'){a=.32+(mode==='walk'?.12*Math.sin(TAU*t):0);b=2.02+(mode==='walk'?.11*Math.cos(TAU*t):0);}
  else if(mode==='run'){a=(far?-.37:-.70)+.08*Math.cos(TAU*t);b=a; /* straight rear elbow */}
  else if(mode==='walk'){a=-c.armSwing*Math.cos(TAU*t-.08);b=a+.38+.14*Math.sin(TAU*t);}
@@ -71,7 +72,7 @@ function arm(ctx,rig,far,s,t,mode,casting=false,weapon=null){
  const h={x:e.x+c.arm[1]*Math.sin(b),y:e.y+c.arm[1]*Math.cos(b)};
  // Far arm is behind the torso; near arm covers the near shoulder.
  // Forearm first, so cuff hides the joint at the elbow.
- if(weapon&&!far){const iw=imageWidth(weapon),ih=imageHeight(weapon),sz=96/Math.max(iw,ih),ww=iw*sz,hh=ih*sz;ctx.save();ctx.translate(h.x,h.y);ctx.rotate(-b*.22);ctx.drawImage(weapon,-ww*.20,-hh*.81,ww,hh);ctx.restore();}
+ if(weapon&&!far){const iw=imageWidth(weapon),ih=imageHeight(weapon),sz=96/Math.max(iw,ih),ww=iw*sz,hh=ih*sz;ctx.save();ctx.translate(h.x,h.y);ctx.rotate(attack!=null?-b: -b*.22);ctx.drawImage(weapon,-ww*.20,-hh*.81,ww,hh);ctx.restore();}
  const plain=rig.images.plainForeArm && (!far||c.unarmedChef);
  drawPiece(ctx,getPart(rig,plain?'plainForeArm':'foreArm',far),e,h,plain?[.48,.12]:(A.foreStart||[.48,.12]),plain?[.52,.82]:(A.foreEnd||[.50,.80]),(plain?31:c.armWidths[1])*(far?.92:1));
  drawPiece(ctx,getPart(rig,'upperArm',far),s,e,A.upperStart||[.50,.12],A.upperEnd||[.50,.85],c.armWidths[0]*(far?.92:1));
@@ -86,15 +87,15 @@ function draw(ctx,rig,opts={}){
  breath=idle&&!opts.cast&&Number.isFinite(opts.idleTime)?Math.sin(opts.idleTime*2.1):0,
  bob=idle?breath*2.6:(run?3.5:1.8)*Math.cos(TAU*2*t-(run?2.6:.4)),
  hip={x:idle?breath*1.8:0,y:-b.h*(1-c.bootPivot[1])-legVertical+bob},
- tilt=(idle?breath*.65:run?c.runTilt:c.walkTilt)+(idle?0:run?1.7:1.2)*Math.cos(TAU*2*t),ang=tilt*Math.PI/180;
+ tilt=(opts.attack!=null?Math.sin(opts.attack*Math.PI)*9:idle?breath*.65:run?c.runTilt:c.walkTilt)+(idle?0:run?1.7:1.2)*Math.cos(TAU*2*t),ang=tilt*Math.PI/180;
  const get=(uv)=>{let dx=uv[0]*bw-bodyPivot.x,dy=uv[1]*bh-bodyPivot.y;return {x:hip.x+Math.cos(ang)*dx-Math.sin(ang)*dy,y:hip.y+Math.sin(ang)*dx+Math.cos(ang)*dy}};
  ctx.save();ctx.translate(opts.x??0,opts.y??0);ctx.scale(sz*dir,sz);
  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
  const fh={x:hip.x+9,y:hip.y-2};
  leg(ctx,rig,true,fh,t+.5,ground-2,mode);leg(ctx,rig,false,hip,t,ground,mode);
- arm(ctx,rig,true,get(c.farShoulder),t+.5,mode,opts.cast);
+ arm(ctx,rig,true,get(c.farShoulder),t+.5,mode,opts.cast,null,opts.attack);
  ctx.save();ctx.translate(hip.x,hip.y);ctx.rotate(ang);ctx.drawImage(img,-bodyPivot.x,-bodyPivot.y,bw,bh);ctx.restore();
- arm(ctx,rig,false,get(c.shoulder),t,mode,opts.cast,opts.weapon);
+ arm(ctx,rig,false,get(c.shoulder),t,mode,opts.cast,opts.weapon,opts.attack);
  ctx.restore();
 }
 function travelPerSecond(rig,mode){let c=rig.config;return mode==='run'?2*c.runStride/.39*c.runHz:mode==='walk'?2*c.walkStride/.58*c.walkHz:0;}
