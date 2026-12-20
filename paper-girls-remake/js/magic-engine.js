@@ -32,6 +32,7 @@ function zone(g,o){let a={x:o.x,y:o.y??G,el:o.el??g.selected,kind:o.kind,art:o.a
 function meteor(g,x,el,delay=0){shot(g,{x,y:65,vx:0,vy:460,el,kind:el===5?'candy':'star',r:18,dmg:2,gravity:480,explode:75,life:1.8,delay});}
 function explode(g,p){zone(g,{x:p.x,y:Math.min(groundAt(p.x),p.y+64),el:p.el,kind:p.el===5?'cream':'burst',art:p.art,w:p.explode*1.6,h:146,life:.32,dmg:p.dmg,interval:1});particle(g,p.x,p.y,MAGIC[p.el].color,25,p.el===5?'candy':'spark',1.4)}
 function normalAttack(g){const p=g.player;if(g.rpg?.ko||g.rpg?.cleared||p.pose>0||g.pending||p.hurt>0)return false;if(p.melee>0){if(p.combo<3&&p.melee<.32)p.comboQueued=true;return false;}p.combo=1;p.comboQueued=false;startMelee(g);return true;}
+function dodge(g,dir){const p=g.player;if(g.rpg?.ko||g.rpg?.cleared||p.hurt>0||p.pose>0||g.pending||p.dash>0||p.dodgeCd>0)return false;p.dir=dir;p.melee=0;p.comboQueued=false;p.dash=.22;p.dodgeCd=.85;p.inv=Math.max(p.inv,.32);event(g,'dodge');return true;}
 function startMelee(g){const p=g.player;p.melee=.42;p.meleeDir=p.dir;p.meleeHit=false;event(g,'swing');}
 function cast(g,action,now=false){if(!now&&g.player.melee>0)return false;
  const idx=typeof action==='number'?action:ACTIONS.indexOf(action);if(idx<0||idx>3||g.cd[idx]>0)return false;
@@ -84,9 +85,9 @@ function hurtPlayer(g,dmg,dir,t){const p=g.player;if(p.inv>0||p.dash>0||g.rpg.ko
 function enemyStep(g,t,dt){const p=g.player,dx=p.x-t.x,dist=Math.abs(dx),dir=Math.sign(dx)||1,cl=g.clones.find(c=>Math.abs(c.x-t.x)<180);t.dir=dir;if(t.locked)return;if(t.boss){if(dist<340){t.timer=(t.timer??2.15)-dt;if(t.timer<=0){t.timer=3.25; t.slam=.85;}if(t.slam>0){const was=t.slam;t.slam=Math.max(0,t.slam-dt);if(was>0&&t.slam===0){t.wave=.5;g.shake=7;particle(g,t.x,t.y-10,'#8de6d4',24,'spark',1.2);if(dist<145&&p.y>groundAt(p.x)-55)hurtPlayer(g,3,dir,t);}}else if(dist>48&&!t.root)t.x+=dir*dt*42;}t.wave=Math.max(0,(t.wave||0)-dt);t.x=clamp(t.x,t.home-340,t.home+340);t.y=groundAt(t.x);if(dist<70&&Math.abs(p.y-t.y)<105&&t.slam<=0&&!cl)hurtPlayer(g,2,dir,t);return;}const speeds={slime:45,mushroom:53,bat:68,acorn:88,thorn:34},range=185,goal=cl?cl.x:p.x;let d=goal-t.x;t.attackCd=Math.max(0,(t.attackCd??.9)-dt);const winding=t.windup||0;t.windup=Math.max(0,winding-dt);t.rush=Math.max(0,(t.rush||0)-dt);if(winding>0&&!t.windup)t.rush=.45;if(!t.root){let speed=speeds[t.species]||45;if(t.species==='acorn'&&dist<145&&t.attackCd===0&&!t.rush&&!t.windup){t.windup=.42;t.attackCd=2.5;t.attackDir=dir;}let chase=t.windup?0:t.rush?t.attackDir*230:Math.abs(goal-t.home)<range?Math.sign(d)*speed:Math.sin(g.t*1.35+t.seed)*speed*.45;t.x+=dt*(chase+t.vx);}t.vx*=Math.pow(.055,dt);t.x=clamp(t.x,t.home-range-35,t.home+range+35);if(t.species==='bat')t.y=groundAt(t.x)-65-Math.sin(g.t*3+t.seed)*24;else if(t.species==='mushroom')t.y=groundAt(t.x)-Math.max(0,Math.sin(g.t*2.5+t.seed))*19;else t.y=groundAt(t.x);if(Math.abs(t.x-p.x)<35&&Math.abs(t.y-p.y)<70&&!cl)hurtPlayer(g,t.species==='thorn'?2:1,dir,t);}
 function step(g,dt,input={}){
  dt=clamp(dt,0,.05);if(g.rpg&&(g.rpg.ko||g.rpg.cleared))return;g.t+=dt;let p=g.player;if(g.rpg)g.rpg.mp=Math.min(g.rpg.maxMp,g.rpg.mp+dt*3.0);g.noticeT=Math.max(0,g.noticeT-dt);g.shake=Math.max(0,g.shake-dt*22);g.flash=Math.max(0,g.flash-dt);if(g.castFx){g.castFx.life-=dt;if(g.castFx.life<=0)g.castFx=null;}for(let h of g.impacts)h.life-=dt;
- g.cd=g.cd.map(v=>Math.max(0,v-dt));p.hurt=Math.max(0,(p.hurt||0)-dt);p.pose=Math.max(0,p.pose-dt);p.inv=Math.max(0,p.inv-dt);p.shield=Math.max(0,p.shield-dt);p.flight=Math.max(0,p.flight-dt);p.dash=Math.max(0,p.dash-dt);
+ g.cd=g.cd.map(v=>Math.max(0,v-dt));p.dodgeCd=Math.max(0,(p.dodgeCd||0)-dt);p.hurt=Math.max(0,(p.hurt||0)-dt);p.pose=Math.max(0,p.pose-dt);p.inv=Math.max(0,p.inv-dt);p.shield=Math.max(0,p.shield-dt);p.flight=Math.max(0,p.flight-dt);p.dash=Math.max(0,p.dash-dt);
  if(g.pending){g.pending.time-=dt;if(g.pending.time<=0){let a=g.pending;g.pending=null;if(g.selected===a.el){g.cd[a.action]=0;cast(g,a.action,true)}}}
- let ix=(input.right?1:0)-(input.left?1:0);if(ix&&!(p.melee>0))p.dir=ix;
+ let ix=(input.right?1:0)-(input.left?1:0);if(ix&&!(p.melee>0)&&!(p.dash>0))p.dir=ix;
  let target=p.hurt>0?p.vx:ix*365*(p.melee>0?.28:1);if(p.dash>0)target=p.dir*640;
  p.vx=lerp(p.vx,target,Math.min(1,dt*(ix?7.2:12)));let prevGround=groundAt(p.x);p.x=clamp(p.x+p.vx*dt,55,W-45);if(p.grounded&&Math.abs(p.y-prevGround)<5)p.y=groundAt(p.x);
  if(input.jump){if(p.flight>0){p.vy=-250;p.grounded=false;event(g,'jump');}else if(p.grounded){p.vy=-595;p.grounded=false;event(g,'jump');}}
@@ -95,7 +96,7 @@ function step(g,dt,input={}){
  if(g.rpg&&p.grounded&&!wasGrounded&&fallSpeed>200){particle(g,p.x,p.y-3,'#dac9a3',8,'leaf',.36);event(g,'land');}
  p.mode=!p.grounded?'idle':Math.abs(p.vx)>205?'run':Math.abs(p.vx)>18?'walk':'idle';
  if(p.mode!=='idle'){p.phase=(p.phase+dt*(p.mode==='run'?2.5:1.45))%1;p.normalTimer+=dt;if(p.normalTimer>(p.mode==='run'?.22:.34)){p.normalTimer=0;event(g,'step');if(g.rpg)particle(g,p.x-p.dir*12,p.y-3,'#d4c49a',3,'leaf',.22);}}else p.normalTimer=0;
- if(p.melee>0){p.melee=Math.max(0,p.melee-dt);if(!p.meleeHit&&p.melee<=.25){p.meleeHit=true;const reach=(g.rpg?.weapon?125:80)+(p.combo===3?20:0);for(const t of g.targets){const dx=(t.x-p.x)*p.meleeDir;if(dx>=-12&&dx<=reach+(t.boss?35:0)&&Math.abs(t.y-p.y)<85)hit(g,t,(g.rpg?.weapon?2:1)+(p.combo===3?1:0),g.selected,p.meleeDir*(p.combo===3?180:85),0,'physical');}}if(p.melee===0&&p.comboQueued&&p.combo<3){p.combo++;p.comboQueued=false;startMelee(g);}else if(p.melee===0){p.combo=0;p.comboQueued=false;}}
+ if(p.melee>0){p.melee=Math.max(0,p.melee-dt);if(!p.meleeHit&&p.melee<=.25){p.meleeHit=true;const reach=(g.rpg?.weapon?150:100)+(p.combo===3?20:0);for(const t of g.targets){const dx=(t.x-p.x)*p.meleeDir;if(dx>=-12&&dx<=reach+(t.boss?35:0)&&Math.abs(t.y-p.y)<85)hit(g,t,(g.rpg?.weapon?2:1)+(p.combo===3?1:0),g.selected,p.meleeDir*(p.combo===3?180:85),0,'physical');}}if(p.melee===0&&p.comboQueued&&p.combo<3){p.combo++;p.comboQueued=false;startMelee(g);}else if(p.melee===0){p.combo=0;p.comboQueued=false;}}
  // training targets and contact-damage slimes
  for(let t of g.targets){
    t.hit=Math.max(0,t.hit-dt);t.root=Math.max(0,t.root-dt);
@@ -130,6 +131,6 @@ function step(g,dt,input={}){
  for(let name of ['projectiles','zones','particles','impacts','texts','clones','flowers','tempPlatforms'])g[name]=g[name].filter(o=>o.life>0);
  if(g.events.length>100)g.events.splice(0,g.events.length-100);
 }
-const api={MAGIC,ACTIONS,UNLOCK,MP_COST,G,W,TERRAIN,groundAt,cooldown,createGame,resetTargets,select,cast,normalAttack,step,heal};
+const api={MAGIC,ACTIONS,UNLOCK,MP_COST,G,W,TERRAIN,groundAt,cooldown,createGame,resetTargets,select,cast,normalAttack,dodge,step,heal};
 if(typeof module!=='undefined')module.exports=api;else root.MagicTraining=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
