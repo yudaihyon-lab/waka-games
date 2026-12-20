@@ -31,7 +31,8 @@ let zoneId=0;
 function zone(g,o){let a={x:o.x,y:o.y??G,el:o.el??g.selected,kind:o.kind,art:o.art??null,dir:o.dir??1,strike:o.strike??0,life:o.life??1.0,max:o.life??1.0,w:o.w??100,h:o.h??140,dmg:o.dmg??1,interval:o.interval??.35,delay:o.delay??0,vx:o.vx??0,root:o.root??0,knock:o.knock??0,id:++zoneId,next:{},age:0};g.zones.push(a);return a;}
 function meteor(g,x,el,delay=0){shot(g,{x,y:65,vx:0,vy:460,el,kind:el===5?'candy':'star',r:18,dmg:2,gravity:480,explode:75,life:1.8,delay});}
 function explode(g,p){zone(g,{x:p.x,y:Math.min(groundAt(p.x),p.y+64),el:p.el,kind:p.el===5?'cream':'burst',art:p.art,w:p.explode*1.6,h:146,life:.32,dmg:p.dmg,interval:1});particle(g,p.x,p.y,MAGIC[p.el].color,25,p.el===5?'candy':'spark',1.4)}
-function cast(g,action,now=false){
+function normalAttack(g){const p=g.player;if(g.rpg?.ko||g.rpg?.cleared||p.melee>0||p.pose>0||g.pending)return false;p.melee=.42;p.meleeDir=p.dir;p.meleeHit=false;event(g,'swing');return true;}
+function cast(g,action,now=false){if(!now&&g.player.melee>0)return false;
  const idx=typeof action==='number'?action:ACTIONS.indexOf(action);if(idx<0||idx>3||g.cd[idx]>0)return false;
  if(g.rpg&&!now){if(g.rpg.ko||g.rpg.cleared)return false;if(g.rpg.level<UNLOCK[idx]){setNotice(g,'Lv'+UNLOCK[idx]+'で習得！',1.8);return false;}if(idx===1&&g.pending)return false;if(g.rpg.mp<MP_COST[idx]){setNotice(g,'MPが足りない！ 青い金平糖で回復',1.8);return false;}g.rpg.mp-=MP_COST[idx];}
  const p=g.player,m=MAGIC[g.selected],el=g.selected,d=p.dir,x=p.x,y=p.y,enemy=nearTarget(g,p),ahead=clamp(enemy?.x??x+d*(idx===2?300:180),80,W-60),ey=enemy?.y??groundAt(ahead);
@@ -84,8 +85,8 @@ function step(g,dt,input={}){
  dt=clamp(dt,0,.05);if(g.rpg&&(g.rpg.ko||g.rpg.cleared))return;g.t+=dt;let p=g.player;if(g.rpg)g.rpg.mp=Math.min(g.rpg.maxMp,g.rpg.mp+dt*3.0);g.noticeT=Math.max(0,g.noticeT-dt);g.shake=Math.max(0,g.shake-dt*22);g.flash=Math.max(0,g.flash-dt);if(g.castFx){g.castFx.life-=dt;if(g.castFx.life<=0)g.castFx=null;}for(let h of g.impacts)h.life-=dt;
  g.cd=g.cd.map(v=>Math.max(0,v-dt));p.pose=Math.max(0,p.pose-dt);p.inv=Math.max(0,p.inv-dt);p.shield=Math.max(0,p.shield-dt);p.flight=Math.max(0,p.flight-dt);p.dash=Math.max(0,p.dash-dt);
  if(g.pending){g.pending.time-=dt;if(g.pending.time<=0){let a=g.pending;g.pending=null;if(g.selected===a.el){g.cd[a.action]=0;cast(g,a.action,true)}}}
- let ix=(input.right?1:0)-(input.left?1:0);if(ix)p.dir=ix;
- let target=ix*285;if(p.dash>0)target=p.dir*640;
+ let ix=(input.right?1:0)-(input.left?1:0);if(ix&&!(p.melee>0))p.dir=ix;
+ let target=ix*285*(p.melee>0?.28:1);if(p.dash>0)target=p.dir*640;
  p.vx=lerp(p.vx,target,Math.min(1,dt*(ix?7.2:12)));let prevGround=groundAt(p.x);p.x=clamp(p.x+p.vx*dt,55,W-45);if(p.grounded&&Math.abs(p.y-prevGround)<5)p.y=groundAt(p.x);
  if(input.jump){if(p.flight>0){p.vy=-250;p.grounded=false;event(g,'jump');}else if(p.grounded){p.vy=-595;p.grounded=false;event(g,'jump');}}
  let oldY=p.y,wasGrounded=p.grounded,fallSpeed=p.vy;p.vy+=dt*(p.flight>0?(p.flightKind==='bubble'?85:100):1470);if(p.flight>0)p.vy=Math.min(p.vy,95);p.y+=p.vy*dt;p.y=Math.max(115,p.y);p.grounded=false;
@@ -93,6 +94,7 @@ function step(g,dt,input={}){
  if(g.rpg&&p.grounded&&!wasGrounded&&fallSpeed>200){particle(g,p.x,p.y-3,'#dac9a3',8,'leaf',.36);event(g,'land');}
  p.mode=!p.grounded?'idle':Math.abs(p.vx)>205?'run':Math.abs(p.vx)>18?'walk':'idle';
  if(p.mode!=='idle'){p.phase=(p.phase+dt*(p.mode==='run'?2.5:1.45))%1;p.normalTimer+=dt;if(p.normalTimer>(p.mode==='run'?.22:.34)){p.normalTimer=0;event(g,'step');if(g.rpg)particle(g,p.x-p.dir*12,p.y-3,'#d4c49a',3,'leaf',.22);}}else p.normalTimer=0;
+ if(p.melee>0){p.melee=Math.max(0,p.melee-dt);if(!p.meleeHit&&p.melee<=.25){p.meleeHit=true;const reach=g.rpg?.weapon?125:80;for(const t of g.targets){const dx=(t.x-p.x)*p.meleeDir;if(dx>=-12&&dx<=reach+(t.boss?35:0)&&Math.abs(t.y-p.y)<85)hit(g,t,g.rpg?.weapon?2:1,g.selected,p.meleeDir*85,0,'physical');}}}
  // training targets and contact-damage slimes
  for(let t of g.targets){
    t.hit=Math.max(0,t.hit-dt);t.root=Math.max(0,t.root-dt);
@@ -127,6 +129,6 @@ function step(g,dt,input={}){
  for(let name of ['projectiles','zones','particles','impacts','texts','clones','flowers','tempPlatforms'])g[name]=g[name].filter(o=>o.life>0);
  if(g.events.length>100)g.events.splice(0,g.events.length-100);
 }
-const api={MAGIC,ACTIONS,UNLOCK,MP_COST,G,W,TERRAIN,groundAt,cooldown,createGame,resetTargets,select,cast,step,heal};
+const api={MAGIC,ACTIONS,UNLOCK,MP_COST,G,W,TERRAIN,groundAt,cooldown,createGame,resetTargets,select,cast,normalAttack,step,heal};
 if(typeof module!=='undefined')module.exports=api;else root.MagicTraining=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
