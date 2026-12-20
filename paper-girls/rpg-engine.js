@@ -17,15 +17,34 @@ function stats(g,refill=false){const r=g.rpg,p=g.player,r0=p.maxHp||0,m0=r.maxMp
 const spawn=[
  [410,'slime',4,4,6],[645,'mushroom',5,4,7],[865,'slime',4,4,6],[1090,'bat',5,5,8],[1295,'acorn',6,5,8],[1510,'mushroom',6,5,8],[1740,'thorn',8,5,10],[1950,'bat',7,5,9],[2170,'acorn',8,6,10],[2470,'boss',48,18,35]
 ];
-function create(i){const g=E.createGame();E.select(g,i);g.selected=i;g.player.x=165;g.rpg={level:1,xp:0,lints:0,mp:24,maxMp:24,attack:2,defense:0,weapon:null,armor:false,ownedWeapon:false,ownedArmor:false,items:{hp:2,mp:2},cleared:false,ko:false};g.defeated=[];g.targets=spawn.map(([x,species,hp,xp,lints],i)=>({x,home:x,y:E.G,type:'enemy',species,boss:species==='boss',locked:species==='boss',hp,max:hp,xp,lints,dead:0,hit:0,root:0,vx:0,seed:i,dir:-1,timer:2.2,slam:0,wave:0}));g.platforms=[{x:745,y:365,w:120},{x:1400,y:337,w:150},{x:1995,y:355,w:135}];g.notice='敵を倒してレベルアップ！';g.noticeT=4;stats(g,true);return g}
-function step(g,dt,input){E.step(g,dt,input);let r=g.rpg;for(const id of g.defeated.splice(0)){const t=g.targets[id];if(!t||t.rewarded)continue;t.rewarded=true;const old=r.level;r.xp+=t.xp;r.lints+=t.lints;g.texts.push({x:t.x,y:t.y-86,s:'+'+t.lints+' リント',color:'#fff1a3',life:1.2,max:1.2});g.events.push('coin');stats(g);if(r.level>old){g.notice='レベル '+r.level+'！ '+(r.level===2?E.MAGIC[g.selected].charge:r.level===3?E.MAGIC[g.selected].skill:r.level===4?E.MAGIC[g.selected].ultimate:'ステータス上昇')+' 習得！';g.noticeT=3.8;g.events.push('level');}if(t.boss){r.cleared=true;r.ko=false;r.items.hp++;r.items.mp++;g.events.push('win');}}
+function create(i){const g=E.createGame();E.select(g,i);g.selected=i;g.player.x=165;g.rpg={level:1,xp:0,lints:0,mp:24,maxMp:24,attack:2,defense:0,weapon:null,armor:false,ownedWeapon:false,ownedArmor:false,items:{hp:2,mp:2},cleared:false,ko:false};g.defeated=[];g.coins=[];g.targets=spawn.map(([x,species,hp,xp,lints],i)=>({x,home:x,y:E.G,type:'enemy',species,boss:species==='boss',locked:species==='boss',hp,max:hp,xp,lints,dead:0,hit:0,root:0,vx:0,seed:i,dir:-1,timer:2.2,slam:0,wave:0}));g.platforms=[{x:745,y:365,w:120},{x:1400,y:337,w:150},{x:1995,y:355,w:135}];g.notice='敵を倒してレベルアップ！';g.noticeT=4;stats(g,true);return g}
+// Coins are physical pickups; their values add up to the original enemy reward.
+function dropCoins(g,t){
+ const n=t.boss?5:Math.min(3,t.lints),base=Math.floor(t.lints/n),extra=t.lints%n;
+ for(let i=0;i<n;i++){const spread=i-(n-1)/2;g.coins.push({x:t.x,y:Math.min(E.G-14,t.y-38),vx:spread*92,vy:-175-Math.abs(spread)*25,value:base+(i<extra?1:0),boss:!!t.boss,age:0,landed:false,bounces:0});}
+ g.events.push('drop');
+}
+function collectCoins(g,dt){
+ const p=g.player,r=g.rpg;let received=0,bossCollected=false;
+ for(const c of g.coins){
+  c.age+=dt;
+  if(!c.landed){c.x=Math.max(24,Math.min(E.W-24,c.x+c.vx*dt));c.vy+=850*dt;c.y+=c.vy*dt;
+   if(c.y>=E.G-13){c.y=E.G-13;if(c.bounces<1&&c.vy>100){c.vy=-c.vy*.28;c.vx*=.52;c.bounces++;}else{c.landed=true;c.vx=c.vy=0;}}}
+  if(!r.ko&&c.age>.32&&Math.abs(c.x-p.x)<33&&c.y>=p.y-108&&c.y<=p.y+14){c.picked=true;received+=c.value;bossCollected ||= c.boss;
+   for(let i=0;i<6;i++){let a=i*Math.PI/3;g.particles.push({x:c.x,y:c.y,vx:Math.cos(a)*65,vy:Math.sin(a)*65-35,life:.35,max:.35,r:3,color:'#ffdc78',kind:'spark',spin:a});}}
+ }
+ g.coins=g.coins.filter(c=>!c.picked);
+ if(received){r.lints+=received;g.texts.push({x:p.x,y:p.y-120,s:'+'+received+' リント',color:'#fff1a3',life:1.1,max:1.1});g.events.push('coin');}
+ if(bossCollected&&!g.coins.some(c=>c.boss)){r.cleared=true;r.ko=false;r.items.hp++;r.items.mp++;g.events.push('win');}
+}
+function step(g,dt,input){dt=Math.max(0,Math.min(.05,dt));E.step(g,dt,input);let r=g.rpg;for(const id of g.defeated.splice(0)){const t=g.targets[id];if(!t||t.rewarded)continue;t.rewarded=true;const old=r.level;r.xp+=t.xp;dropCoins(g,t);stats(g);if(r.level>old){g.notice='レベル '+r.level+'！ '+(r.level===2?E.MAGIC[g.selected].charge:r.level===3?E.MAGIC[g.selected].skill:r.level===4?E.MAGIC[g.selected].ultimate:'ステータス上昇')+' 習得！';g.noticeT=3.8;g.events.push('level');}if(t.boss){g.notice='デカスライム撃破！ 落ちたリントを拾おう';g.noticeT=5;}}collectCoins(g,dt);
 const boss=g.targets.find(t=>t.boss);if(boss?.locked&&g.targets.filter(t=>!t.boss).every(t=>t.dead>0)){boss.locked=false;g.notice='デカスライムが目を覚ました！';g.noticeT=4;}}
 function buy(g,id){const r=g.rpg,w=weapons[g.selected];let p=id===w.id?w:id==='armor'?armor:goods[id];if(!p)return 'このキャラクターは装備できません';if((id===w.id&&r.ownedWeapon)||(id==='armor'&&r.ownedArmor))return '購入済みです';if(r.lints<p.price)return 'リントが足りません';r.lints-=p.price;if(id===w.id){r.ownedWeapon=true;r.weapon=w.id;}else if(id==='armor'){r.ownedArmor=true;r.armor=true;}else r.items[id]++;stats(g);return '購入しました！'}
 function equip(g,id){let r=g.rpg,w=weapons[g.selected];if(id===w.id&&r.ownedWeapon){r.weapon=r.weapon?null:w.id;stats(g);return true;}if(id==='armor'&&r.ownedArmor){r.armor=!r.armor;stats(g);return true;}return false}
 function use(g,id){let r=g.rpg;if(!r.items[id]||r.ko)return false;if(id==='hp'){if(g.player.hp>=g.player.maxHp)return false;E.heal(g,5);}else if(id==='mp'){if(r.mp>=r.maxMp-.1)return false;r.mp=Math.min(r.maxMp,r.mp+18);g.events.push('heal');g.notice='MP 回復！';g.noticeT=1.8;}else return false;r.items[id]--;return true}
 function rest(g){stats(g,true);g.rpg.ko=false;g.player.inv=1;g.player.vx=0;g.player.vy=0;}
-function snapshot(g,scene='town'){return {v:1,scene,selected:g.selected,rpg:{...g.rpg,ko:false,items:{...g.rpg.items}},hp:g.player.hp,x:g.player.x,targets:g.targets.map(t=>({hp:t.hp,dead:t.dead,rewarded:!!t.rewarded,locked:!!t.locked,x:t.x})),}}
-function restore(s){if(!s||s.v!==1||!Number.isInteger(s.selected)||s.selected<0||s.selected>5)return null;const g=create(s.selected);Object.assign(g.rpg,s.rpg);g.rpg.ko=false;stats(g);g.player.hp=Math.max(1,Math.min(g.player.maxHp,s.hp||g.player.maxHp));g.player.x=Math.max(55,Math.min(E.W-45,s.x||165));if(Array.isArray(s.targets))s.targets.forEach((t,i)=>{if(g.targets[i])Object.assign(g.targets[i],t)});return g}
+function snapshot(g,scene='town'){return {v:1,scene,selected:g.selected,rpg:{...g.rpg,ko:false,items:{...g.rpg.items}},hp:g.player.hp,x:g.player.x,coins:g.coins.map(c=>({...c})),targets:g.targets.map(t=>({hp:t.hp,dead:t.dead,rewarded:!!t.rewarded,locked:!!t.locked,x:t.x})),}}
+function restore(s){if(!s||s.v!==1||!Number.isInteger(s.selected)||s.selected<0||s.selected>5)return null;const g=create(s.selected);Object.assign(g.rpg,s.rpg);g.rpg.ko=false;stats(g);g.player.hp=Math.max(1,Math.min(g.player.maxHp,s.hp||g.player.maxHp));g.player.x=Math.max(55,Math.min(E.W-45,s.x||165));if(Array.isArray(s.coins))g.coins=s.coins.filter(c=>Number.isFinite(c.x)&&Number.isFinite(c.y)&&Number.isFinite(c.value)&&c.value>0).map(c=>({...c,picked:false}));if(Array.isArray(s.targets))s.targets.forEach((t,i)=>{if(g.targets[i])Object.assign(g.targets[i],t)});return g}
 const api={names,weapons,armor,goods,levels,create,step,buy,equip,use,rest,snapshot,restore,stats,levelFor};
 if(typeof module!=='undefined')module.exports=api;else root.PaperRPG=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

@@ -75,12 +75,24 @@ function hero(c,g,rigs,R,images){
  if(p.shield>0&&!V.draw(c,images,'shield',x+p.dir*37,y-59,66,66,{alpha:.96})){ c.save();c.translate(x+p.dir*37,y-59);c.rotate(-p.dir*.12);circle(c,0,0,25,'#e2a965c0');c.strokeStyle='#fff0bc';c.lineWidth=3;c.beginPath();c.arc(0,0,25,0,TAU);c.stroke();for(let i=0;i<6;i++){let a=i*TAU/6;circle(c,Math.cos(a)*13,Math.sin(a)*13,3,'#905d41');}c.restore();}
  if(p.dash>0&&!V.draw(c,images,'fire',x-p.dir*46,y-39,146,85,{flip:p.dir<0,ax:.58})){flame(c,x-p.dir*36,y-44,29,m.color,m.light,g.t);flame(c,x-p.dir*66,y-34,18,m.color,m.light,g.t);}
 }
+function drawCoin(c,q,now){
+ const spin=q.landed?.82+.18*Math.cos(now*4+q.x*.03):.25+.75*Math.abs(Math.cos(q.age*16));
+ const bob=q.landed?Math.sin(now*4+q.x*.04)*2:0;
+ ellipse(c,q.x,G,11,3,'#51432b36');
+ c.save();c.translate(q.x,q.y+bob);c.scale(spin,1);
+ const gold=c.createLinearGradient(-9,-12,10,13);gold.addColorStop(0,'#fff4ad');gold.addColorStop(.38,'#ffd369');gold.addColorStop(1,'#c88b2d');
+ circle(c,1,1,13,'#9e6328');circle(c,0,-1,12,gold);c.strokeStyle='#926125';c.lineWidth=1.5;c.stroke();
+ circle(c,0,-1,8,'#f3bb48');c.strokeStyle='#fff0a0';c.lineWidth=1;c.stroke();
+ star(c,0,-1,5,0,'#fff4b4','#bd862e');c.restore();
+ if(Math.sin(now*5+q.x*.13)>.8)star(c,q.x+9,q.y-11+bob,4,0,'#fff8ce');
+}
 function render(c,g,vw,H,rigs,R,bg,images){
  drawBackground(c,g,vw,H,bg);if(g.castFx?.action===2&&images?.sigil){c.fillStyle='rgba(24,26,48,'+Math.min(.19,g.castFx.life*.22)+')';c.fillRect(0,0,vw,H);}c.save();c.translate(-g.cam+(g.shake?Math.sin(g.t*83)*g.shake:0),0);
  for(let l of g.platforms)platform(c,l);for(let l of g.tempPlatforms)platform(c,l,true,images);
  c.save();c.translate(g.cam,0);ground(c,g,vw,H);c.restore();
  for(let f of g.flowers)flower(c,f,images);
  for(let t of g.targets)drawTarget(c,t,g.t,images);
+ for(let q of g.coins||[])drawCoin(c,q,g.t);
  for(let l of g.clones){c.save();c.globalAlpha=clamp(l.life,0,.63);glow(c,l.x,l.y-60,58,'#f3bc59');V.draw(c,images,'sigil',l.x,l.y-60,120,120,{angle:g.t,alpha:.73});if(rigs&&rigs[2])R.draw(c,rigs[2],{x:l.x,y:l.y,scale:.44,dir:l.dir,phase:g.t,mode:'idle',cast:true});c.restore();}
  for(let z of g.zones)if(z.delay<=0&&!V.zone(c,z,g.t,images))drawZone(c,z,g.t);
  V.castAura(c,g,images);hero(c,g,rigs,R,images);
