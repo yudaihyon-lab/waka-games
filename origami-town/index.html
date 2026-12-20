@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>折り紙の街</title>
+<!-- Load the webfont without blocking first paint: the home screen must
+     show immediately in the fallback font, even if Google Fonts is slow
+     or unreachable on the device's network. -->
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="state-home mode-one">
+<canvas id="scene" aria-label="折り紙の街を歩いて走るアニメーション"></canvas>
+
+<div class="hud" aria-live="polite">
+  <div class="state" id="stateLabel">てくてく歩くよ</div>
+  <div class="sub" id="stateSub">1.5秒歩くとダッシュ！</div>
+  <div class="meter"><div id="meterFill"></div></div>
+</div>
+
+<div class="coins" aria-label="集めたコイン"><span class="coin">★</span><span id="coinCount">× 0</span></div>
+<div class="life-hud" id="lifeHud" aria-label="ライフ">♥♥♥</div>
+<div class="weapon-hud" id="weaponHud">✦ 魔法</div>
+
+<div class="hint" id="hintText">右ボタン長押しで進む／↑スワイプでジャンプ／攻撃ボタンで装備した武器</div>
+<div class="top-actions">
+  <a href="../index.html" class="btn-auto workshop-link">工房に戻る</a>
+  <button class="btn-auto" id="autoBtn" type="button">⌂ ホーム</button>
+  <button class="btn-auto" id="soundBtn" type="button" aria-label="音のオンオフ">♪ 音</button>
+  <button class="btn-auto" id="fsBtn" type="button" aria-label="全画面にする">⛶ <span class="fs-label">全画面</span></button>
+  <button class="btn-auto" id="modeBtn" type="button" aria-label="操作方法を切り替える（いま片手モード）">操作：片手</button>
+</div>
+
+<!-- Control buttons are shared by both modes and rearranged by CSS
+     grid areas (body.mode-one / body.mode-two).
+     片手: right-thumb cluster — hold the big button to move, swipe up
+     on it or double-tap it to jump while still moving.
+     両手: ◀ ▶ bottom-left, jump + attack + weapon switch bottom-right. -->
+<div class="controls">
+  <button class="btn-dir" id="leftBtn" type="button" aria-label="左へ進む（長押し、上にスワイプでジャンプ）">◀</button>
+  <button class="btn-move" id="rightBtn" type="button" aria-label="右へ進む（長押し、上にスワイプか二度押しでジャンプ）"><span class="move-main" id="moveMain">▶ 進む</span><span class="move-sub">長押し ・ ↑スワイプ／二度押しでジャンプ</span></button>
+  <button class="btn-switch" id="switchBtn" type="button" aria-label="武器を切り替える">⇄ 武器</button>
+  <button class="btn-attack" id="attackBtn" type="button" aria-label="攻撃する（長押しで連射）"><span id="attackMain">✦ 魔法！</span><span class="atk-sub" id="attackSub">長押しで連射</span></button>
+  <button class="btn-jump" id="jumpBtn" type="button" aria-label="ジャンプする">ジャンプ<span class="jump-sub">敵を踏めるよ</span></button>
+</div>
+
+<div id="homeScreen">
+  <div class="home-card">
+    <div class="home-head">
+      <div class="hero-img" aria-hidden="true"></div>
+      <div>
+        <h1 class="game-title">折り紙の<span class="accent">街</span></h1>
+        <p class="game-sub">はじまりの森を駆けて、地下へ降りて、銃と魔法でゴールテープを切ろう！</p>
+      </div>
+    </div>
+    <div class="mode-picker" role="group" aria-label="操作方法を選ぶ">
+      <span class="mode-label">そうさ</span>
+      <div class="mode-seg">
+        <button type="button" class="mode-btn selected" id="modeOneBtn" aria-pressed="true"><span class="mode-btn-main">片手モード</span><span class="mode-btn-sub">右手だけ</span></button>
+        <button type="button" class="mode-btn" id="modeTwoBtn" aria-pressed="false"><span class="mode-btn-main">両手モード</span><span class="mode-btn-sub">左で移動・右で攻撃</span></button>
+      </div>
+    </div>
+    <!-- Static stage buttons so the home screen is complete and visible
+         before any JavaScript runs; buildStageButtons() replaces these
+         with wired-up copies (and clear stamps) on load. -->
+    <div class="stage-row" id="stageRow">
+      <button type="button" class="stage-btn" data-stage="0">
+        <div class="stage-band band-1"><span class="stage-num">STAGE 1</span><span class="sun-dot"></span><span class="hill" style="left:-30px;width:170px;height:80px;background:rgba(90,160,90,.55)"></span><span class="hill" style="right:-40px;width:190px;height:95px;background:rgba(70,140,80,.5)"></span></div>
+        <div class="stage-name">はじまりの森</div>
+        <p class="stage-desc">切り絵の森を冒険！段差・浮遊足場・谷と橋を越えて、大きな木のゴールへ。</p>
+        <div class="stage-meta">敵 9匹 ・ ゴールまで 286m</div>
+      </button>
+      <button type="button" class="stage-btn" data-stage="1">
+        <div class="stage-band band-2"><span class="stage-num">STAGE 2</span><span class="sun-dot"></span><span class="hill" style="left:-30px;width:170px;height:80px;background:rgba(90,160,90,.55)"></span><span class="hill" style="right:-40px;width:190px;height:95px;background:rgba(70,140,80,.5)"></span></div>
+        <div class="stage-name">夕焼けの坂道</div>
+        <p class="stage-desc">屋根を登って大滑り台！トゲ・空の敵・大砲植物が待ち受ける。</p>
+        <div class="stage-meta">敵 16匹 ・ ゴールまで 176m</div>
+      </button>
+      <button type="button" class="stage-btn" data-stage="2">
+        <div class="stage-band band-3"><span class="stage-num">STAGE 3</span><span class="sun-dot"></span><span class="hill" style="left:-30px;width:170px;height:80px;background:rgba(90,160,90,.55)"></span><span class="hill" style="right:-40px;width:190px;height:95px;background:rgba(70,140,80,.5)"></span></div>
+        <div class="stage-name">星空の屋根町</div>
+        <p class="stage-desc">地下へ2回、動く足場と幽霊…最後はどんぐりの守護者！</p>
+        <div class="stage-meta">敵 20匹 ・ ゴールまで 212m</div>
+      </button>
+    </div>
+    <div class="howto">
+      <span id="howtoMove"><b>右の大きなボタン長押し</b> 歩く → 1.5秒でダッシュ</span>
+      <span id="howtoJump"><b>↑スワイプ／二度押し</b> 進みながらジャンプして敵を踏む</span>
+      <span id="howtoMode"><b>片手OK</b> 右手の親指だけで遊べるよ</span>
+      <span><b>攻撃ボタン</b> 出発前に選んだ武器で戦う！</span>
+      <span><b>エレベーター</b> 奥に入って暗転、地下へ／地上へ</span>
+      <span><b>穴に落ちると</b> ゲームオーバー</span>
+      <span><b>ライフ</b> ♥3個。敵で1個減り、ハートで1回復</span>
+      <span><b>トゲ敵</b> 踏めない！武器で倒そう</span>
+      <span><b>ゴール</b> テープを切って止まって一回転！</span>
+    </div>
+    <div class="home-actions">
+      <a href="../index.html" class="btn-auto workshop-link">工房に戻る</a>
+      <button type="button" class="shop-open-btn" id="shopOpenBtn">武器・ペット工房</button>
+      <span class="wallet-pill">★ コイン <span id="walletCount">0</span></span>
+      <button type="button" class="landscape-note" id="fsCta" style="margin-top:0">⛶ 全画面で遊ぶ</button>
+    </div>
+    <div class="shop-note" id="companionNote">仲間は1匹だけ連れて行けるよ。コインはステージや敵を倒すと集まるよ！</div>
+  </div>
+</div>
+
+<div id="shopScreen" role="dialog" aria-label="装備選択">
+  <div class="shop-card">
+    <h2 id="loadoutTitle" class="shop-title">武器・ペット工房</h2>
+    <p class="shop-sub">武器1個と仲間1匹まで。コインで買った装備は何度でも使えるよ。</p>
+    <div class="shop-wallet"><span class="wallet-pill">★ コイン <span id="shopWalletCount">0</span></span></div>
+    <div class="loadout-tabs"><button type="button" id="weaponTab">武器</button><button type="button" id="petTab">ペット・仲間</button></div>
+    <div class="comp-row" id="weaponRow"></div>
+    <div class="comp-row" id="compRow" hidden></div>
+    <div class="loadout-footer">
+      <div class="loadout-summary" id="loadoutSummary"></div>
+      <div class="shop-foot">
+        <button type="button" id="compNoneBtn">仲間なし</button>
+        <button type="button" id="shopCloseBtn">戻る</button>
+        <button type="button" id="departBtn">出発する ▶</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="clearScreen">
+  <div class="clear-card">
+    <h2 class="clear-title" id="clearTitle">ステージ<span class="accent">クリア！</span></h2>
+    <p class="gameover-reason" id="gameOverReason" hidden></p>
+    <div class="clear-stats">
+      <div><span>コイン</span>★ <span id="clearCoins" style="display:inline;font-size:17px;color:#4a3421">0</span></div>
+      <div><span>たおした敵</span><span id="clearStomped" style="display:inline;font-size:17px;color:#4a3421">0</span></div>
+      <div><span>ぶつかった</span><span id="clearHits" style="display:inline;font-size:17px;color:#4a3421">0</span></div>
+    </div>
+    <div class="clear-btns">
+      <a href="../index.html" class="btn-auto workshop-link">工房に戻る</a>
+      <button type="button" id="nextBtn" class="primary">つぎの面へ ▶</button>
+      <button type="button" id="retryBtn">もういちど</button>
+      <button type="button" id="homeBtn">⌂ ホーム</button>
+    </div>
+  </div>
+</div>
+
+<script src="paper-adventurer-motion.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

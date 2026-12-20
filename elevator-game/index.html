@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>エレベーターゲーム 山手線</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header id="hud">
+  <div id="stationBadge" aria-label="いまいる駅">
+    <span class="jy" id="jyCode">JY01</span>
+    <span><span id="stationName">東京</span><br><span id="stationSub">山手線</span></span>
+  </div>
+  <span class="hudStat" id="stampStat" title="エレベータースタンプ">★ 0/30</span>
+  <span class="hudStat" id="discoveryStat" title="見つけた街の名所">名所 0/56</span>
+  <span class="hudStat" id="heartStat" title="あつめたハート">♥ 0</span>
+  <a id="studioBack" href="../index.html">工房に戻る</a>
+  <div class="toggles">
+    <button id="mapBtn">路線図</button>
+    <button class="toggle" id="soundBtn" aria-pressed="true">おと ON</button>
+    <button class="toggle" id="voiceBtn" aria-pressed="true">こえ ON</button>
+    <button class="toggle" id="voiceTestBtn" title="音声読み上げのテスト">音声テスト</button>
+  </div>
+</header>
+
+<div id="stageWrap">
+  <canvas id="game" aria-label="山手線の街を歩いてエレベーターに乗るゲーム"></canvas>
+  <div id="message" role="status" aria-live="polite"></div>
+  <div id="lcd" role="status" aria-live="polite">
+    <div id="lcdHead">山手線 車内放送</div>
+    <div id="lcdText"></div>
+  </div>
+
+  <!-- hall call panel -->
+  <div class="panel" id="hallPanel" aria-label="エレベーター呼びボタン">
+    <span class="screw tl"></span><span class="screw tr"></span>
+    <span class="screw bl"></span><span class="screw br"></span>
+    <div class="plate-label">エレベーター</div>
+    <div class="led" id="hallLed">▲ 1</div>
+    <button class="metal-btn" id="callBtn" aria-label="上へ行くエレベーターを呼ぶ">▲<small>うえへ</small></button>
+    <div class="plate-label" id="hallNote">ポチッと おしてね</div>
+  </div>
+
+  <!-- car operating panel -->
+  <div class="panel" id="copPanel" aria-label="エレベーターの中のボタン">
+    <span class="screw tl"></span><span class="screw tr"></span>
+    <span class="screw bl"></span><span class="screw br"></span>
+    <div class="led" id="copLed">▲ 1</div>
+    <div class="plate-label" id="copName">エレベーター</div>
+    <div class="speaker" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div id="floors" aria-label="行きたい階のボタン"></div>
+    <div class="door-row">
+      <button class="door-btn" id="openBtn" aria-label="ドアを開ける">◀▶<small>あく</small></button>
+      <button class="door-btn" id="closeBtn" aria-label="ドアを閉める">▶◀<small>しまる</small></button>
+    </div>
+    <button class="metal-btn" id="bellBtn" aria-label="非常ボタン">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#7a5600" stroke-width="2" stroke-linecap="round">
+        <path d="M6 16v-5a6 6 0 1 1 12 0v5l1.5 3h-15z" fill="#fff3bf"/>
+        <circle cx="12" cy="21" r="1.6" fill="#7a5600"/>
+      </svg>
+    </button>
+    <div class="plate-label">ひじょうボタン</div>
+    <div class="plate-label">ていいん 11にん</div>
+  </div>
+
+  <!-- mini game prompt after arriving at a floor -->
+  <div id="miniPrompt">
+    <button id="miniPlayBtn">ミニゲーム あそぶ</button>
+    <button id="miniSkipBtn">あとで</button>
+  </div>
+
+  <div id="title" class="overlay">
+    <div class="card">
+      <h1>山手線エレベーターめぐり</h1>
+      <p>山手線は ぜんぶで 30駅！ 駅ごとに 街と エレベーターが あるよ。<br>
+      いちばん上まで のぼると ★スタンプ。30駅ぜんぶ 集めよう。</p>
+      <p>街は ごちゃごちゃ。お店を のぞいたり、<b>裏道</b>に 入ったり、<br>
+      あられと ぽんずと 遊んだりできるよ。</p>
+      <p>電車に 乗ると つぎの駅へ。<b>路線図</b>から 好きな駅も 選べるよ。<br>
+      池袋からは <b>西武池袋線</b>に のりかえて 飯能まで！ 保谷からは <b>はなバス</b>で ちーちゃんち（うち）へ！ 中では みんなで クリスマスパーティだよ🎄<br>
+      駅メロも、本物みたいな 車内放送も 聞いてね。操作は ぜんぶ 右手だけで OK！</p>
+      <button id="startBtn">東京駅から スタート</button>
+    </div>
+  </div>
+
+  <div id="complete" class="overlay hidden">
+    <div class="card">
+      <h2>★ 山手線 ぜんぶ制覇！ ★</h2>
+      <p>30駅の エレベーター、ぜんぶ いちばん上まで のぼれたよ。<br>きみは 山手線エレベーターはかせ だ！</p>
+      <div class="row">
+        <button class="bigbtn" id="keepBtn">もっと あそぶ</button>
+        <button class="bigbtn" id="againBtn">さいしょから</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Yamanote route map -->
+  <div id="mapOverlay" class="overlay hidden" role="dialog" aria-label="山手線 路線図">
+    <div class="card">
+      <h2>山手線 路線図</h2>
+      <svg id="mapSvg" viewBox="0 0 800 600" aria-label="駅を選んでね"></svg>
+      <div id="mapSel">駅を えらんでね</div>
+      <div class="mapBtns">
+        <button class="mapBtn" id="mapPrev" aria-label="まえの駅">◀</button>
+        <button class="mapBtn" id="dirOut" aria-pressed="true">外回り</button>
+        <button class="mapBtn" id="dirIn" aria-pressed="false">内回り</button>
+        <button class="mapBtn" id="mapNext" aria-label="つぎの駅">▶</button>
+      </div>
+      <div class="mapBtns">
+        <button class="mapBtn" id="mapGo">ここへ 行く</button>
+        <button class="mapBtn" id="mapClose">とじる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- floor mini game -->
+  <div id="miniOverlay" class="overlay hidden" role="dialog" aria-label="ミニゲーム">
+    <div class="card">
+      <h2 id="miniTitle">ミニゲーム</h2>
+      <canvas id="miniCanvas" width="440" height="190"></canvas>
+      <div id="miniMsg">まんなかの ゾーンで ポチッ！</div>
+      <button id="miniTapBtn">ポチッ！</button>
+      <div class="row">
+        <button class="bigbtn" id="miniCloseBtn">やめる</button>
+        <a class="mini-back" href="../index.html">工房に戻る</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer id="controls">
+  <div id="hint">▶ あるく ／ オレンジのボタンで 入る・乗る・あそぶ<br>池袋で 西武池袋線に のりかえ、保谷からは はなバスで ちーちゃんち（うち）へ</div>
+
+  <div id="walkBtns">
+    <button class="toggle" id="autoBtn" aria-pressed="false" aria-label="じどうで あるく">じどう OFF</button>
+    <button class="walk" id="leftBtn" aria-label="ひだりへ あるく">◀</button>
+    <button class="walk" id="rightBtn" aria-label="みぎへ あるく">▶</button>
+    <button id="actionBtn" disabled>あるこう<small>▶ で すすんでね</small></button>
+  </div>
+
+  <div id="waitBtns">
+    <button id="busBtn" class="hidden">ピンポン<small>おりるボタン</small></button>
+    <button id="cancelBtn">やめる</button>
+  </div>
+
+  <div id="insideBtns">
+    <button id="exitBtn">おりる</button>
+  </div>
+</footer>
+
+<script src="game.js"></script>
+</body>
+</html>
