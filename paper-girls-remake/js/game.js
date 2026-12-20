@@ -57,11 +57,15 @@ function create(){scene=this;const forest=this.add.image(0,0,'forest').setOrigin
  this.actor=this.textures.createCanvas('actors',VW,H);this.actorCtx=this.actor.getContext();this.actorImage=this.add.image(0,0,'actors').setOrigin(0).setScrollFactor(0).setDepth(10);
  const dust=this.make.graphics({x:0,y:0,add:false});dust.fillStyle(0xffffff,1);dust.fillCircle(8,8,7);dust.generateTexture('paperDust',16,16);dust.destroy();
  this.dust=this.add.particles(0,0,'paperDust',{emitting:false,lifespan:{min:260,max:480},speedX:{min:-65,max:65},speedY:{min:-75,max:-20},gravityY:120,scale:{start:.55,end:0},alpha:{start:.55,end:0},tint:[0xe5d5a8,0xc3b58b,0xf4e7c6]}).setDepth(12);
+ this.spark=this.add.particles(0,0,'paperDust',{emitting:false,lifespan:{min:250,max:650},speed:{min:35,max:145},angle:{min:0,max:360},gravityY:35,scale:{start:.45,end:0},alpha:{start:.9,end:0},tint:[0xfff5c5,0xffcf69,0xffffff]}).setDepth(22);
+ this.cameras.main.fadeIn(420,18,38,31);
  this.glow=this.add.graphics().setScrollFactor(0).setDepth(21);this.lastHud=0;this.lastFlash=-9;this.lastShake=-9;
  this.cameras.main.setBounds(0,0,E.W,H).setScroll(g.cam,0);this.cameras.main.setBackgroundColor('rgba(0,0,0,0)');this.events.once('shutdown',()=>{scene=null});this.load.on('loaderror',f=>console.warn('asset',f.key));hud();if(g.rpg.cleared)showEnd();
 }
 function update(time,delta){if(!g||scene!==this)return;let dt=Math.min(.04,delta/1000),p=g.player;
- if(!paused&&$('entry-gate')?.hidden!==false){musicTick();P.step(g,dt,{left:key.has('ArrowLeft')||key.has('KeyA')||left.size>0,right:key.has('ArrowRight')||key.has('KeyD')||right.size>0,jump});jump=false;const ev=g.events.splice(0);for(const s of ev.slice(-8))fx(s);if(ev.includes('land'))this.dust.explode(9,p.x,p.y);if(ev.includes('jump'))this.dust.explode(5,p.x,p.y);if(ev.includes('defeat'))this.cameras.main.shake(130,.003);if(ev.includes('ultimate'))this.cameras.main.shake(210,.004);if(ev.includes('hurt'))this.cameras.main.shake(115,.004);if(ev.some(s=>['coin','level','drop','supply'].includes(s))||time-lastSave>3000){lastSave=time;save()}if(g.rpg.ko)showKO();else if(g.rpg.cleared)showEnd();
+ if(!paused&&$('entry-gate')?.hidden!==false){musicTick();P.step(g,dt,{left:key.has('ArrowLeft')||key.has('KeyA')||left.size>0,right:key.has('ArrowRight')||key.has('KeyD')||right.size>0,jump});jump=false;const ev=g.events.splice(0);for(const s of ev.slice(-8))fx(s);if(ev.includes('land'))this.dust.explode(9,p.x,p.y);if(ev.includes('jump'))this.dust.explode(5,p.x,p.y);if(ev.includes('coin'))this.spark.explode(7,p.x,p.y-45);
+ if(ev.includes('level')){this.spark.explode(24,p.x,p.y-65);this.cameras.main.flash(220,255,238,170,false);}
+ if(ev.includes('defeat'))this.cameras.main.shake(160,.004);if(ev.includes('ultimate')){this.cameras.main.shake(260,.005);this.spark.explode(28,p.x,p.y-60);}if(ev.includes('hurt'))this.cameras.main.shake(115,.004);if(ev.some(s=>['coin','level','drop','supply'].includes(s))||time-lastSave>3000){lastSave=time;save()}if(g.rpg.ko)showKO();else if(g.rpg.cleared)showEnd();
  let nowArea=areaAt(p.x);if(nowArea!==area){area=nowArea;$('area-name').textContent=areaNames[area];if(!g.rpg.cleared){g.notice=areaNames[area];g.noticeT=2.3;}}
  }
  const target=Phaser.Math.Clamp(p.x-VW*(p.dir>0?.32:.64)+p.vx*.17,0,E.W-VW);g.cam+=(target-g.cam)*Math.min(1,dt*6+.024);this.cameras.main.setScroll(g.cam,0);
