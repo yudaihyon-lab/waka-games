@@ -102,7 +102,7 @@ function createDark(img,makeCanvas){
 }
 async function load(configs,loadImg,makeCanvas,base='assets'){
  const out=[];
- for(let c of configs){const imgs=await Promise.all((c.plainForeArm?[...parts,'plainForeArm']:parts).map(async n=>{let img=await loadImg(base+'/'+c.id+'/'+n+'.webp'+(c.portrait&&typeof module==='undefined'?'?v=2':''));return [n,{img,dark:n==='body'?img:createDark(img,makeCanvas)}]}));out.push({config:makeConfig(c),images:Object.fromEntries(imgs)});}
+ for(let c of configs){const imgs=await Promise.all((c.plainForeArm?[...parts,'plainForeArm']:parts).map(async n=>{let img=await loadImg(base+'/'+c.id+'/'+n+'.webp'+(typeof module==='undefined'?(n==='body'&&['adventurer','water'].includes(c.id)?'?v=armfix1':c.portrait?'?v=2':''):''));return [n,{img,dark:n==='body'?img:createDark(img,makeCanvas)}]}));out.push({config:makeConfig(c),images:Object.fromEntries(imgs)});}
  return out;
 }
 const api={draw,gait,knee,makeConfig,load,parts,travelPerSecond};

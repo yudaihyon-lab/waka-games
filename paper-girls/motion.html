@@ -21,7 +21,7 @@ h3{font-size:15px;margin:0 0 9px;letter-spacing:.04em}#cards{display:grid;grid-t
 <div class="group secondary"><button id="flip" class="iconbtn" aria-label="向き反転">向き反転</button><button id="pause" class="iconbtn" aria-pressed="false">一時停止</button><label class="speed">速度 <input type="range" min=".25" max="1.5" value="1" step=".25" id="speed"><span id="speedVal">1×</span></label></div>
 </div>
 <h3>キャラクターを選ぶ</h3><div id="cards"></div><p class="status" id="status">6人とも共通の歩き・走りロジックを使用。速度を下げると手足の戻り方を確認できます。</p>
-</main><script src="skins.js?v=5"></script><script src="rig.js?v=6"></script><script>
+</main><script src="skins.js?v=5"></script><script src="rig.js?v=armfix1"></script><script>
 (function(){'use strict';
 const $=id=>document.getElementById(id), scene=$('scene'), ctx=scene.getContext('2d',{alpha:false});
 let selected=0,mode='walk',dir=1,paused=false,speed=1,phase=0,scroll=0,rigs=[],last=0,lastMini=0,thumbs=[],times=[0,0,0,0,0,0];
