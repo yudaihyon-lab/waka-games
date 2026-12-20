@@ -71,14 +71,14 @@ function hero(c,g,rigs,R,images){
  ellipse(c,x,p.grounded?y:groundAt(x),26,5,'#45382d55');
  if(p.flight>0&&p.flightKind==='bubble'&&!V.draw(c,images,'bubble',x,y-66,183,183,{alpha:.92})){ let r=81,cy=y-68;glow(c,x,cy,95,'#4cbdeb');const gr=c.createRadialGradient(x-25,cy-32,12,x,cy,r);gr.addColorStop(0,'#e7ffff19');gr.addColorStop(.8,'#75daed25');gr.addColorStop(1,'#74dfe685');circle(c,x,cy,r,gr);c.strokeStyle='#d7fbff';c.lineWidth=3;c.beginPath();c.arc(x,cy,r,0,TAU);c.stroke();ellipse(c,x-37,cy-42,17,7,'#ffffff95');}
  if(p.flight>0&&p.flightKind==='broom'&&!V.draw(c,images,'broom',x,y+7,174,50,{flip:p.dir<0})){ c.strokeStyle='#a87747';c.lineWidth=6;c.lineCap='round';c.beginPath();c.moveTo(x-p.dir*72,y+6);c.lineTo(x+p.dir*62,y-2);c.stroke();c.fillStyle='#e5bd6a';c.beginPath();c.moveTo(x-p.dir*48,y+5);c.lineTo(x-p.dir*86,y-7);c.lineTo(x-p.dir*87,y+19);c.closePath();c.fill();}
- c.save();if(p.inv>0&&Math.floor(p.inv*12)%2)c.globalAlpha=.52;
+ c.save();if(p.hurt>0){c.translate(x,y);c.rotate(-p.dir*.22*Math.min(1,p.hurt/.12));c.translate(-x,-y);}if(p.inv>0&&Math.floor(p.inv*12)%2)c.globalAlpha=.52;
  const ashSheet=images?.ash_melee;
  const ashAttack=g.selected===0&&p.melee>0&&ashSheet&&ashSheet.width===1920&&ashSheet.height===544;
  if(ashAttack){
   // Six dedicated hand-drawn poses per row; pivot stays at the feet.
   const elapsed=.42-p.melee,frame=elapsed<.045?0:elapsed<.095?1:elapsed<.16?2:elapsed<.24?3:elapsed<.32?4:5;
   const row=g.rpg?.weapon==='sword'?1:0,scale=.825;
-  c.save();c.translate(x,y);c.scale(p.meleeDir||p.dir,1);c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+  c.save();c.translate(x,y);c.scale(p.meleeDir||p.dir,1);if(p.combo===2)c.rotate(-.10*Math.sin(elapsed/.42*Math.PI));if(p.combo===3){c.rotate(.12*Math.sin(elapsed/.42*Math.PI));c.scale(1.07,1.07);}c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
   c.drawImage(ashSheet,frame*320,row*272,320,272,-145.6*scale,-260*scale,320*scale,272*scale);c.restore();
  }else if(rigs&&rigs[g.selected])R.draw(c,rigs[g.selected],{x,y,scale:sz,idleTime:g.selected===0&&p.grounded?g.t:undefined,dir:p.dir,mode:p.grounded?p.mode:'run',phase:p.grounded?p.phase:(p.vy<0?.18:.62),attack:p.melee>0?1-p.melee/.42:null,cast:p.pose>0||!!g.pending,weapon:g.rpg?.weapon?images?.['weapon_'+g.rpg.weapon]:null});else{circle(c,x,y-90,31,m.color);rr(c,x-20,y-68,40,68,6);c.fill();}
  c.restore();
