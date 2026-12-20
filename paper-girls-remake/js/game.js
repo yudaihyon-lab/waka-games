@@ -4,7 +4,7 @@ const base='../paper-girls/assets/',campaign=k=>base+'campaign/'+k+'.webp',magic
 const artNames=[['fire','pillar','tornado','fire'],['water','wave','dragon','bubble'],['claw','foxspirit','fox','sigil'],['star','meteor','starburst','broom'],['seed','vines','tree','flower'],['donut','pudding','candy','shield']];
 const types=['炎の冒険家','水の少女','キツネっ子','星の魔女','森の冒険家','お菓子職人'],labels=['通常','チャージ','必殺','固有技'];
 const SAVE='paper-girls-remake-stage1-v1',H=660;let VW=viewWidth(),sel=0,g=null,phaser=null,scene=null,rigs=null,images=null,ready=false,paused=false,sound=true,ac=null,beat=0,nextBeat=0,lastSave=0,area=-1,buttons=[],jump=false;
-function viewWidth(){return innerWidth<innerHeight?880:Math.max(1100,Math.round(660*innerWidth/innerHeight))}
+function viewWidth(){return innerWidth<innerHeight?880:Math.max(1100,Math.round(660*document.documentElement.clientWidth/document.documentElement.clientHeight))}
 const key=new Set(),left=new Set(),right=new Set(),pct=(x,n)=>Math.max(0,Math.min(100,n?100*x/n:0))+'%';
 const loadImg=url=>new Promise((res,rej)=>{let im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(Error('画像 '+url));im.src=url});
 const mk=(w,h)=>{let c=document.createElement('canvas');c.width=w;c.height=h;return c};
@@ -46,7 +46,7 @@ function groundChunk(sc,from,to,i){let w=to-from,tx=sc.textures.createCanvas('la
 function ledge(sc,l,i){let tx=sc.textures.createCanvas('ledge-'+i,l.w+20,75),c=tx.getContext();c.save();c.translate(10,15);surface(c,l.x,l.x+l.w,60,images.terrain,0);c.restore();tx.refresh();sc.add.image(l.x-10,l.y-15,'ledge-'+i).setOrigin(0).setDepth(3)}
 function bridge(sc){let q=sc.add.graphics().setDepth(2);let x0=1810,x1=2050,y=497;q.fillStyle(0x367e83,.9);q.fillRect(x0,y+45,x1-x0,H-y);for(let i=0;i<6;i++){q.lineStyle(2,0x9fe2db,.45);q.lineBetween(x0+12+(i%2)*24,y+70+i*16,x1-14-i*5,y+70+i*16)}q.lineStyle(9,0x6c4c34);q.lineBetween(x0,y+14,x1,y+14);for(let x=x0;x<x1;x+=24){q.fillStyle(0x64452f);q.fillRoundedRect(x,y-3,25,20,4);q.fillStyle(0xa78355);q.fillRoundedRect(x+1,y-5,22,14,4);q.lineStyle(1.5,0xd4b382);q.lineBetween(x+4,y-3,x+18,y-3)}for(let x=x0+10;x<=x1;x+=72){q.fillStyle(0x74523a);q.fillRoundedRect(x-4,y-43,9,52,4);q.fillStyle(0xd2b487);q.fillCircle(x,y-35,3)}q.lineStyle(3,0xc5a46a);q.lineBetween(x0+8,y-34,x1-15,y-34);q.lineStyle(2,0x9c7d50);q.lineBetween(x0+8,y-20,x1-15,y-20)}
 function scenery(sc){const prop=(x,y,frame,size,depth,alpha=1,flip=false,factor=1)=>sc.add.image(x,y,'props',frame).setOrigin(.5,.91).setDisplaySize(size,size).setDepth(depth).setAlpha(alpha).setFlipX(flip).setScrollFactor(factor);
- for(const [x,f,s] of [[210,0,410],[970,0,520],[1450,0,380],[2380,0,560],[2870,0,430],[3500,0,550]])prop(x,heightAt(x)+33,f,s,-2,.76,x%2===0);
+ // Disable opaque tree atlas frames until their transparency is repaired.
  for(const [x,f,s] of [[75,1,170],[550,2,165],[1035,3,160],[1420,1,170],[1700,5,135],[2200,4,175],[2630,1,190],[3020,3,180],[3320,5,160],[3730,4,160],[4040,4,210],[4490,5,175],[4960,4,220]])prop(x,heightAt(x)+12,f,s,1,.94,!!(x%3));
  // Nearby paper leaves move faster than the walking plane, but stay below the action.
  sc.near=[];for(const [x,f,s] of [[-40,1,235],[640,1,180],[1160,2,155],[1660,1,230],[2290,5,190],[2900,1,200],[3480,5,180],[4100,4,165],[4800,5,200],[5310,1,260]]){let o=prop(x,H+27,f,s,20,.90,!!(x%2),1.08);sc.near.push({o,x,y:H+27});}
