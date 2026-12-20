@@ -86,7 +86,7 @@ function step(g,dt,input={}){
  g.cd=g.cd.map(v=>Math.max(0,v-dt));p.pose=Math.max(0,p.pose-dt);p.inv=Math.max(0,p.inv-dt);p.shield=Math.max(0,p.shield-dt);p.flight=Math.max(0,p.flight-dt);p.dash=Math.max(0,p.dash-dt);
  if(g.pending){g.pending.time-=dt;if(g.pending.time<=0){let a=g.pending;g.pending=null;if(g.selected===a.el){g.cd[a.action]=0;cast(g,a.action,true)}}}
  let ix=(input.right?1:0)-(input.left?1:0);if(ix&&!(p.melee>0))p.dir=ix;
- let target=ix*285*(p.melee>0?.28:1);if(p.dash>0)target=p.dir*640;
+ let target=ix*365*(p.melee>0?.28:1);if(p.dash>0)target=p.dir*640;
  p.vx=lerp(p.vx,target,Math.min(1,dt*(ix?7.2:12)));let prevGround=groundAt(p.x);p.x=clamp(p.x+p.vx*dt,55,W-45);if(p.grounded&&Math.abs(p.y-prevGround)<5)p.y=groundAt(p.x);
  if(input.jump){if(p.flight>0){p.vy=-250;p.grounded=false;event(g,'jump');}else if(p.grounded){p.vy=-595;p.grounded=false;event(g,'jump');}}
  let oldY=p.y,wasGrounded=p.grounded,fallSpeed=p.vy;p.vy+=dt*(p.flight>0?(p.flightKind==='bubble'?85:100):1470);if(p.flight>0)p.vy=Math.min(p.vy,95);p.y+=p.vy*dt;p.y=Math.max(115,p.y);p.grounded=false;
