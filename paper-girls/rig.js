@@ -1,0 +1,110 @@
+/* Shared Paper Girls motion engine. Adapted from WAKA's Paper Adventurer V5/V6.
+   Stance & swing ankle trajectories, heel/toe roll, short seamless legs,
+   counter-phase arms, far-limb layers, straight trailing running arms. */
+(function(root){
+'use strict';
+const TAU=Math.PI*2, clamp=(v,l,h)=>Math.max(l,Math.min(h,v)), mix=(a,b,u)=>a+(b-a)*u, smooth=u=>u*u*(3-2*u);
+const parts=['body','upperArm','foreArm','thigh','shin','boot'];
+const imageWidth=i=>i.naturalWidth||i.width, imageHeight=i=>i.naturalHeight||i.height;
+const defaults={bodyH:350,hip:[.70,.92],shoulder:[.66,.65],farShoulder:[.78,.64],arm:[28,31],armWidths:[35,29],legs:[26,29],legWidths:[38,29],bootW:68,bootPivot:[.33,.17],walkStride:34,runStride:58,walkTilt:15,runTilt:21,walkHz:1.45,runHz:2.5,armSwing:.70,bootAngles:[-.15,.26,-.25,.35]};
+function makeConfig(o){return Object.assign({},defaults,o);}
+function getPart(rig,n,far){let a=rig.images[n];return far?(a.dark||a.img):a.img;}
+function drawPiece(ctx,img,p,q,from,to,width){
+ let w=imageWidth(img),h=imageHeight(img);
+ // Affine mapping: align textured piece's own skeleton endpoints to bone endpoints.
+ let px=from[0]*w,py=from[1]*h,ex=to[0]*w,ey=to[1]*h;
+ let dx=q.x-p.x,dy=q.y-p.y,len=Math.hypot(dx,dy),sy=len/Math.max(1,ey-py),sx=width/w;
+ ctx.save();ctx.translate(p.x,p.y);ctx.rotate(Math.atan2(-dx,dy));ctx.transform(sx,0,-sx*(ex-px)/Math.max(1,ey-py),sy,0,0);
+ ctx.translate(-px,-py);ctx.drawImage(img,0,0);ctx.restore();
+}
+function bootGeometry(rig){let c=rig.config,img=rig.images.boot.img,w=c.bootW,h=w*imageHeight(img)/imageWidth(img),px=c.bootPivot[0]*w,py=c.bootPivot[1]*h;
+ // Bottom corners model a planted sole instead of revolving about the ankle.
+ return {w,h,px,py,left:(c.soleLeft??.055)*w,right:(c.soleRight??.975)*w,base:.977*h};}
+function soleOffset(b,a){return Math.max(...[b.left,b.right].map(x=>Math.sin(a)*(x-b.px)+Math.cos(a)*(b.base-b.py)));}
+function rollCorrection(b,a){let px=(a<0?b.left:b.right)-b.px,py=b.base-b.py;return px-(Math.cos(a)*px-Math.sin(a)*py);}
+function gait(rig,t,hx,ground,mode,far=false){
+ const c=rig.config,b=bootGeometry(rig);t=((t%1)+1)%1;
+ if(mode==='idle')return{x:hx+(far?3:0),y:ground-soleOffset(b,0),a:0};
+ const run=mode==='run',stance=run?.39:.58,stride=run?c.runStride:c.walkStride,heel=c.bootAngles[run?2:0],toe=c.bootAngles[run?3:1];let x,y,a;
+ if(t<stance){let u=t/stance;
+  x=stride*(1-2*u);
+  a=u<.2?mix(heel,0,smooth(u/.2)):u>.74?mix(0,toe,smooth((u-.74)/.26)):0;
+  x+=rollCorrection(b,a);y=ground-soleOffset(b,a);
+ } else {
+  // Hermite swing: same velocity at toe-off and heel strike, no sudden snap-back.
+  let u=(t-stance)/(1-stance),s=smooth(u),m=-2*stride/stance*(1-stance),u2=u*u,u3=u2*u;
+  let x0=-stride+rollCorrection(b,toe),x1=stride+rollCorrection(b,heel);
+  x=(2*u3-3*u2+1)*x0+(u3-2*u2+u)*m+(-2*u3+3*u2)*x1+(u3-u2)*m;
+  let lift=(run?(c.runLift??26):(c.walkLift??10))*Math.sin(Math.PI*(run?Math.pow(u,.78):u))**2;
+  y=mix(ground-soleOffset(b,toe),ground-soleOffset(b,heel),s)-lift;
+  a=u<.52?mix(toe,0,smooth(u/.52)):mix(0,heel,smooth((u-.52)/.48));
+  // Prevent rolled swing feet dipping through the surface at contact.
+  y=Math.min(y,ground-soleOffset(b,a));
+ }
+ return{x:hx+x,y,a};
+}
+function knee(hip,ankle,L1,L2){
+ let dx=ankle.x-hip.x,dy=ankle.y-hip.y,r=Math.atan2(dy,dx),ux=Math.cos(r),uy=Math.sin(r),d=clamp(Math.hypot(dx,dy),Math.abs(L1-L2)+.1,L1+L2-.1);
+ let a=(L1*L1-L2*L2+d*d)/(2*d),h=Math.sqrt(Math.max(0,L1*L1-a*a));
+ return{x:hip.x+ux*a+uy*h,y:hip.y+uy*a-ux*h};
+}
+function leg(ctx,rig,far,h,t,ground,mode){
+ const c=rig.config,ankle=gait(rig,t,h.x,ground,mode,far),b=bootGeometry(rig),A=c.anchors||{};
+ // Chibi bodies already contain their skirt/shorts. Instead of stacking
+ // a second pair of shorts and forcing a long two-joint knee into a tiny
+ // space, render one continuous narrow lower leg, concealed by the hem.
+ // Its ankle is tucked INTO the boot collar, never hovering over it.
+ const upper={x:h.x,y:h.y-7};
+ const depth=Math.min(8,b.h*.15);
+ const inside={x:ankle.x-Math.sin(ankle.a)*depth,y:ankle.y+Math.cos(ankle.a)*depth};
+ drawPiece(ctx,getPart(rig,'shin',far),upper,inside,A.shinStart||[.50,.10],A.shinEnd||[.50,.86],(c.legWidths[1]+1)*(far?.92:1));
+ ctx.save();ctx.translate(ankle.x,ankle.y);ctx.rotate(ankle.a);ctx.drawImage(getPart(rig,'boot',far),-b.px,-b.py,b.w,b.h);ctx.restore();
+}
+function arm(ctx,rig,far,s,t,mode,casting=false,weapon=null){
+ let c=rig.config,A=c.anchors||{},a,b;
+ if(casting){a=far?.95:1.17;b=far?1.15:1.55;}
+ else if(c.holdWhisk&&far&&mode!=='run'){a=.32+(mode==='walk'?.12*Math.sin(TAU*t):0);b=2.02+(mode==='walk'?.11*Math.cos(TAU*t):0);}
+ else if(mode==='run'){a=(far?-.37:-.70)+.08*Math.cos(TAU*t);b=a; /* straight rear elbow */}
+ else if(mode==='walk'){a=-c.armSwing*Math.cos(TAU*t-.08);b=a+.38+.14*Math.sin(TAU*t);}
+ else {a=-.07;b=.12;}
+ const e={x:s.x+c.arm[0]*Math.sin(a),y:s.y+c.arm[0]*Math.cos(a)};
+ const h={x:e.x+c.arm[1]*Math.sin(b),y:e.y+c.arm[1]*Math.cos(b)};
+ // Far arm is behind the torso; near arm covers the near shoulder.
+ // Forearm first, so cuff hides the joint at the elbow.
+ if(weapon&&!far){const iw=imageWidth(weapon),ih=imageHeight(weapon),sz=96/Math.max(iw,ih),ww=iw*sz,hh=ih*sz;ctx.save();ctx.translate(h.x,h.y);ctx.rotate(-b*.22);ctx.drawImage(weapon,-ww*.20,-hh*.81,ww,hh);ctx.restore();}
+ const plain=rig.images.plainForeArm && (!far||c.unarmedChef);
+ drawPiece(ctx,getPart(rig,plain?'plainForeArm':'foreArm',far),e,h,plain?[.48,.12]:(A.foreStart||[.48,.12]),plain?[.52,.82]:(A.foreEnd||[.50,.80]),(plain?31:c.armWidths[1])*(far?.92:1));
+ drawPiece(ctx,getPart(rig,'upperArm',far),s,e,A.upperStart||[.50,.12],A.upperEnd||[.50,.85],c.armWidths[0]*(far?.92:1));
+}
+function draw(ctx,rig,opts={}){
+ const c=rig.config,t=((opts.phase||0)%1+1)%1,mode=opts.mode||'walk',run=mode==='run',idle=mode==='idle',sz=opts.scale??1,dir=opts.dir??1,
+ img=rig.images.body.img,bw=c.bodyH*imageWidth(img)/imageHeight(img),bh=c.bodyH,
+ bodyPivot={x:c.hip[0]*bw,y:c.hip[1]*bh},b=bootGeometry(rig),
+ ground=0,
+ // Keep the standing foot grounded; torso is free to bob and lean.
+ legVertical=(c.legs[0]+c.legs[1])*(run?.43:idle?.50:.50),
+ bob=idle?0:(run?3.5:1.8)*Math.cos(TAU*2*t-(run?2.6:.4)),
+ hip={x:0,y:-b.h*(1-c.bootPivot[1])-legVertical+bob},
+ tilt=(idle?0:run?c.runTilt:c.walkTilt)+(idle?0:run?1.7:1.2)*Math.cos(TAU*2*t),ang=tilt*Math.PI/180;
+ const get=(uv)=>{let dx=uv[0]*bw-bodyPivot.x,dy=uv[1]*bh-bodyPivot.y;return {x:hip.x+Math.cos(ang)*dx-Math.sin(ang)*dy,y:hip.y+Math.sin(ang)*dx+Math.cos(ang)*dy}};
+ ctx.save();ctx.translate(opts.x??0,opts.y??0);ctx.scale(sz*dir,sz);
+ ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+ const fh={x:hip.x+9,y:hip.y-2};
+ leg(ctx,rig,true,fh,t+.5,ground-2,mode);leg(ctx,rig,false,hip,t,ground,mode);
+ arm(ctx,rig,true,get(c.farShoulder),t+.5,mode,opts.cast);
+ ctx.save();ctx.translate(hip.x,hip.y);ctx.rotate(ang);ctx.drawImage(img,-bodyPivot.x,-bodyPivot.y,bw,bh);ctx.restore();
+ arm(ctx,rig,false,get(c.shoulder),t,mode,opts.cast,opts.weapon);
+ ctx.restore();
+}
+function travelPerSecond(rig,mode){let c=rig.config;return mode==='run'?2*c.runStride/.39*c.runHz:mode==='walk'?2*c.walkStride/.58*c.walkHz:0;}
+function createDark(img,makeCanvas){
+ let c=makeCanvas(imageWidth(img),imageHeight(img)),ctx=c.getContext('2d');ctx.drawImage(img,0,0);ctx.globalCompositeOperation='source-atop';ctx.fillStyle='rgba(43,31,55,.20)';ctx.fillRect(0,0,c.width,c.height);ctx.globalCompositeOperation='source-over';return c;
+}
+async function load(configs,loadImg,makeCanvas,base='assets'){
+ const out=[];
+ for(let c of configs){const imgs=await Promise.all((c.plainForeArm?[...parts,'plainForeArm']:parts).map(async n=>{let img=await loadImg(base+'/'+c.id+'/'+n+'.webp'+(c.portrait&&typeof module==='undefined'?'?v=2':''));return [n,{img,dark:n==='body'?img:createDark(img,makeCanvas)}]}));out.push({config:makeConfig(c),images:Object.fromEntries(imgs)});}
+ return out;
+}
+const api={draw,gait,knee,makeConfig,load,parts,travelPerSecond};
+if(typeof module!=='undefined')module.exports=api;else root.PaperGirlsRig=api;
+})(typeof globalThis!=='undefined'?globalThis:this);

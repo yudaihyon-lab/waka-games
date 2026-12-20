@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#202a31"><title>紙の少女たち | モーション試作</title>
+<style>
+:root{color-scheme:dark;--ink:#f0ede5;--muted:#a8b4b5;--panel:#29343b;--line:#465159;--accent:#f4c87a;font-family:system-ui,"Hiragino Sans",Meiryo,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:#202a31;color:var(--ink);min-height:100dvh}main{max-width:1040px;padding:18px clamp(12px,3vw,32px) 30px;margin:auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}h1{font-size:clamp(20px,3vw,27px);font-weight:750;margin:0;letter-spacing:.035em}.sub{color:var(--muted);font-size:13px;margin:4px 0 0}.go{border:1px solid var(--line);border-radius:12px;padding:9px 12px;background:#303b42;color:#e8e3d9;text-decoration:none;font-size:13px;white-space:nowrap}
+.stage{position:relative;border:1px solid #5a625d;border-radius:22px;overflow:hidden;box-shadow:0 12px 35px #0c111950;background:#efe6d9;isolation:isolate}
+#scene{width:100%;height:clamp(330px,56vw,508px);display:block}
+.scene-label{position:absolute;top:14px;left:15px;pointer-events:none;color:#463c35}.scene-label h2{font-size:clamp(16px,2.6vw,23px);margin:0;letter-spacing:.045em;font-weight:800}.scene-label span{display:block;font-size:12px;margin-top:3px;color:#82756c}.mode-label{position:absolute;right:15px;top:15px;color:#5b5248;border:1px solid #afa69a;border-radius:18px;padding:5px 10px;background:#fff7ebda;font-size:12px;font-weight:750}
+.controls{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;margin:15px 0 20px;align-items:center}
+.group{display:flex;align-items:center;gap:6px;flex-wrap:wrap}button{font:inherit;color:var(--ink);border:1px solid var(--line);border-radius:11px;background:#2e3b43;cursor:pointer;touch-action:manipulation;min-height:44px;transition:background .15s,border .15s}button:hover{background:#41515a}button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}button.active,button[aria-pressed="true"]{background:#f1cc8d;color:#3e382d;border-color:#f1cc8d;font-weight:800}
+.motion-btn{padding:10px 16px;min-width:75px}.iconbtn{padding:8px 11px;font-size:14px}.speed{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--muted);white-space:nowrap}.speed input{width:100px;accent-color:#f1cc8d}.speed span{min-width:36px;text-align:right}
+h3{font-size:15px;margin:0 0 9px;letter-spacing:.04em}#cards{display:grid;grid-template-columns:repeat(6,1fr);gap:9px}.char{min-width:0;display:flex;flex-direction:column;align-items:center;padding:0 0 9px;overflow:hidden;background:#2a363e;border:1px solid #48545d;border-radius:13px;font-size:13px;font-weight:650}.char.selected{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent);color:#ffe6bd;background:#3f4140}.char canvas{width:100%;height:clamp(105px,15vw,175px);display:block;pointer-events:none}.char span{padding:0 5px;text-align:center;line-height:1.35}.status{color:var(--muted);font-size:13px;margin:14px 0 0;line-height:1.5}
+#loader{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:#f5e9dade;color:#594e43;font-weight:bold;padding:20px}#loader[hidden]{display:none}
+@media(max-width:640px){main{padding-top:12px}.controls{grid-template-columns:1fr;gap:9px}.motion-btn{flex:1;padding:8px 14px;min-width:65px}.group.secondary{justify-content:space-between}.speed{flex:1;justify-content:flex-end}.speed input{width:84px}#cards{grid-template-columns:repeat(3,1fr)}.char canvas{height:130px}.stage{border-radius:17px}.go{padding:8px;font-size:12px}#scene{height:clamp(345px,85vw,430px)}}@media(prefers-reduced-motion:reduce){button{transition:none}}
+</style></head><body><main>
+<header><div><h1>紙の少女たち</h1><p class="sub">第3作・モーション試作</p></div><a class="go" href="../index.html">ゲーム工房</a></header>
+<section class="stage" aria-label="キャラクターのモーション確認"><canvas id="scene"></canvas><div class="scene-label"><h2 id="charName">赤いマフラーの冒険家</h2><span>動きの確認</span></div><div class="mode-label" id="modeLabel">歩き</div><div id="loader">6人のモーションを読み込み中…</div></section>
+<div class="controls">
+<div class="group" aria-label="モーション切り替え"><button data-mode="idle" class="motion-btn">待機</button><button data-mode="walk" class="motion-btn active" aria-pressed="true">歩き</button><button data-mode="run" class="motion-btn">走り</button></div>
+<div class="group secondary"><button id="flip" class="iconbtn" aria-label="向き反転">向き反転</button><button id="pause" class="iconbtn" aria-pressed="false">一時停止</button><label class="speed">速度 <input type="range" min=".25" max="1.5" value="1" step=".25" id="speed"><span id="speedVal">1×</span></label></div>
+</div>
+<h3>キャラクターを選ぶ</h3><div id="cards"></div><p class="status" id="status">6人とも共通の歩き・走りロジックを使用。速度を下げると手足の戻り方を確認できます。</p>
+</main><script src="skins.js?v=5"></script><script src="rig.js?v=6"></script><script>
+(function(){'use strict';
+const $=id=>document.getElementById(id), scene=$('scene'), ctx=scene.getContext('2d',{alpha:false});
+let selected=0,mode='walk',dir=1,paused=false,speed=1,phase=0,scroll=0,rigs=[],last=0,lastMini=0,thumbs=[],times=[0,0,0,0,0,0];
+const labels={idle:'待機',walk:'歩き',run:'走り'};
+const makeCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
+const loadImg=url=>new Promise((resolve,reject)=>{let i=new Image();i.onload=()=>resolve(i);i.onerror=()=>reject(Error(url));i.src=url;});
+function size(c){let d=Math.min(devicePixelRatio||1,2),w=Math.max(1,Math.round(c.clientWidth*d)),h=Math.max(1,Math.round(c.clientHeight*d));if(c.width!==w||c.height!==h){c.width=w;c.height=h;}return[c.clientWidth,c.clientHeight,d];}
+function select(i){selected=i;document.querySelectorAll('.char').forEach((b,j)=>{b.classList.toggle('selected',j===i);b.setAttribute('aria-pressed',String(j===i));});$('charName').textContent=PAPER_GIRLS[i].name;}
+PAPER_GIRLS.forEach((c,i)=>{let b=document.createElement('button');b.className='char'+(i===0?' selected':'');b.type='button';b.setAttribute('aria-pressed',String(i===0));b.setAttribute('aria-label',c.name);let v=document.createElement('canvas');b.append(v);let s=document.createElement('span');s.textContent=c.short;b.append(s);$('cards').append(b);b.onclick=()=>select(i);thumbs.push(v);});
+function change(m){mode=m;$('modeLabel').textContent=labels[mode];document.querySelectorAll('[data-mode]').forEach(b=>{let a=b.dataset.mode===m;b.classList.toggle('active',a);b.setAttribute('aria-pressed',String(a));});}
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>change(b.dataset.mode));
+$('flip').onclick=()=>{dir=-dir;};$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'再生':'一時停止';$('pause').setAttribute('aria-pressed',String(paused));};
+$('speed').addEventListener('input',e=>{speed=+e.target.value;$('speedVal').textContent=speed+'×';});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='BUTTON')return;if(e.code==='ArrowLeft'){dir=-1;e.preventDefault();}if(e.code==='ArrowRight'){dir=1;e.preventDefault();}if(e.code==='Space'){change(mode==='run'?'walk':'run');e.preventDefault();}});
+function floor(c,w,h,ground,sc,accent,bg){
+ let grad=c.createLinearGradient(0,0,0,h);grad.addColorStop(0,bg?'#f7f0e8':'#344149');grad.addColorStop(1,bg?'#e7d6bf':'#30383d');c.fillStyle=grad;c.fillRect(0,0,w,h);
+ if(!bg)return;
+ c.fillStyle='#e5d5bd';c.fillRect(0,ground,w,h-ground);
+ c.strokeStyle='#b7a286';c.lineWidth=1.6;c.beginPath();c.moveTo(0,ground);c.lineTo(w,ground);c.stroke();
+ c.fillStyle='#e0cdb0';let step=42;for(let x=-step-((sc%step)+step)%step;x<w+step;x+=step){c.beginPath();c.moveTo(x,ground+13);c.lineTo(x+19,ground+13);c.lineTo(x+29,ground+17);c.lineTo(x+10,ground+17);c.closePath();c.fill();}
+ c.strokeStyle='#d8c3a2';c.lineWidth=1;c.beginPath();c.moveTo(0,ground+23);c.lineTo(w,ground+23);c.stroke();
+}
+function paint(cv,i,mini){
+ let [w,h,d]=size(cv);if(w<2||h<2)return;let c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);let rig=rigs[i],config=rig.config,ground=mini?h-10:h-38,scale=mini?Math.min((h-9)/475,w/430):Math.min((h-77)/455,w/450),center=mini?w*.53:w*.53;
+ floor(c,w,h,ground,scroll*scale*dir,config.color,!mini);
+ if(mini){c.fillStyle=config.color+'32';c.beginPath();c.arc(w/2,h*.43,Math.min(w,h)*.32,0,Math.PI*2);c.fill();}
+ c.save();c.translate(center,ground+1);c.scale(1,.21);let sh=c.createRadialGradient(0,0,0,0,0,Math.max(10,74*scale));sh.addColorStop(0,mini?'#10182080':'#70553e56');sh.addColorStop(1,'#70553e00');c.fillStyle=sh;c.beginPath();c.arc(0,0,74*scale,0,Math.PI*2);c.fill();c.restore();
+ PaperGirlsRig.draw(c,rig,{x:center,y:ground,scale,dir,phase:times[i],mode});
+}
+function tick(now){let dt=Math.min(.05,(now-last)/1000||0);last=now;if(!paused&&mode!=='idle'){rigs.forEach((r,i)=>{times[i]=(times[i]+dt*speed*(mode==='run'?r.config.runHz:r.config.walkHz))%1;});scroll+=dt*speed*PaperGirlsRig.travelPerSecond(rigs[selected],mode);}
+ paint(scene,selected,false);if(now-lastMini>42||!lastMini){thumbs.forEach((c,i)=>paint(c,i,true));lastMini=now;}requestAnimationFrame(tick);}
+PaperGirlsRig.load(PAPER_GIRLS,loadImg,makeCanvas).then(r=>{rigs=r;select(0);$('loader').hidden=true;requestAnimationFrame(tick);}).catch(e=>{$('loader').textContent='素材を読み込めませんでした。ページを再読み込みしてね。';console.error(e);});
+})();
+</script></body></html>

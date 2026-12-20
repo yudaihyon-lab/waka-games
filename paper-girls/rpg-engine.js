@@ -1,0 +1,31 @@
+(function(root){'use strict';
+const E=typeof module!=='undefined'?require('./magic-engine.js'):root.MagicTraining;
+const names=['アッシュ','マリン','コハク','ルナ','リーフ','ミルフィ'];
+const weapons=[
+ {id:'sword',name:'赤樫の木剣',price:22,atk:2,owner:0},
+ {id:'shell',name:'しずくの杖',price:22,atk:2,owner:1},
+ {id:'fan',name:'狐火の扇',price:22,atk:2,owner:2},
+ {id:'starwand',name:'星のステッキ',price:22,atk:2,owner:3},
+ {id:'leafstaff',name:'若葉の杖',price:22,atk:2,owner:4},
+ {id:'whisk',name:'お菓子の泡立て器',price:22,atk:2,owner:5}
+];
+const armor={id:'armor',name:'旅人の軽装',price:18,def:1};
+const goods={hp:{id:'hp',name:'緑の金平糖',price:5},mp:{id:'mp',name:'青の金平糖',price:5}};
+const levels=[0,8,20,36,56,80,112,150],maxLevel=levels.length;
+function levelFor(xp){let i=0;while(i+1<levels.length&&xp>=levels[i+1])i++;return i+1}
+function stats(g,refill=false){const r=g.rpg,p=g.player,r0=p.maxHp||0,m0=r.maxMp||0;r.level=levelFor(r.xp);r.attack=2+(r.level-1)+(r.weapon?2:0);r.defense=r.armor?1:0;p.maxHp=8+2*(r.level-1);r.maxMp=24+4*(r.level-1);if(refill){p.hp=p.maxHp;r.mp=r.maxMp;}else{p.hp=Math.min(p.maxHp,p.hp+Math.max(0,p.maxHp-r0));r.mp=Math.min(r.maxMp,r.mp+Math.max(0,r.maxMp-m0));}}
+const spawn=[
+ [410,'slime',4,4,6],[645,'mushroom',5,4,7],[865,'slime',4,4,6],[1090,'bat',5,5,8],[1295,'acorn',6,5,8],[1510,'mushroom',6,5,8],[1740,'thorn',8,5,10],[1950,'bat',7,5,9],[2170,'acorn',8,6,10],[2470,'boss',48,18,35]
+];
+function create(i){const g=E.createGame();E.select(g,i);g.selected=i;g.player.x=165;g.rpg={level:1,xp:0,lints:0,mp:24,maxMp:24,attack:2,defense:0,weapon:null,armor:false,ownedWeapon:false,ownedArmor:false,items:{hp:2,mp:2},cleared:false,ko:false};g.defeated=[];g.targets=spawn.map(([x,species,hp,xp,lints],i)=>({x,home:x,y:E.G,type:'enemy',species,boss:species==='boss',locked:species==='boss',hp,max:hp,xp,lints,dead:0,hit:0,root:0,vx:0,seed:i,dir:-1,timer:2.2,slam:0,wave:0}));g.platforms=[{x:745,y:365,w:120},{x:1400,y:337,w:150},{x:1995,y:355,w:135}];g.notice='敵を倒してレベルアップ！';g.noticeT=4;stats(g,true);return g}
+function step(g,dt,input){E.step(g,dt,input);let r=g.rpg;for(const id of g.defeated.splice(0)){const t=g.targets[id];if(!t||t.rewarded)continue;t.rewarded=true;const old=r.level;r.xp+=t.xp;r.lints+=t.lints;g.texts.push({x:t.x,y:t.y-86,s:'+'+t.lints+' リント',color:'#fff1a3',life:1.2,max:1.2});g.events.push('coin');stats(g);if(r.level>old){g.notice='レベル '+r.level+'！ '+(r.level===2?E.MAGIC[g.selected].charge:r.level===3?E.MAGIC[g.selected].skill:r.level===4?E.MAGIC[g.selected].ultimate:'ステータス上昇')+' 習得！';g.noticeT=3.8;g.events.push('level');}if(t.boss){r.cleared=true;r.ko=false;r.items.hp++;r.items.mp++;g.events.push('win');}}
+const boss=g.targets.find(t=>t.boss);if(boss?.locked&&g.targets.filter(t=>!t.boss).every(t=>t.dead>0)){boss.locked=false;g.notice='デカスライムが目を覚ました！';g.noticeT=4;}}
+function buy(g,id){const r=g.rpg,w=weapons[g.selected];let p=id===w.id?w:id==='armor'?armor:goods[id];if(!p)return 'このキャラクターは装備できません';if((id===w.id&&r.ownedWeapon)||(id==='armor'&&r.ownedArmor))return '購入済みです';if(r.lints<p.price)return 'リントが足りません';r.lints-=p.price;if(id===w.id){r.ownedWeapon=true;r.weapon=w.id;}else if(id==='armor'){r.ownedArmor=true;r.armor=true;}else r.items[id]++;stats(g);return '購入しました！'}
+function equip(g,id){let r=g.rpg,w=weapons[g.selected];if(id===w.id&&r.ownedWeapon){r.weapon=r.weapon?null:w.id;stats(g);return true;}if(id==='armor'&&r.ownedArmor){r.armor=!r.armor;stats(g);return true;}return false}
+function use(g,id){let r=g.rpg;if(!r.items[id]||r.ko)return false;if(id==='hp'){if(g.player.hp>=g.player.maxHp)return false;E.heal(g,5);}else if(id==='mp'){if(r.mp>=r.maxMp-.1)return false;r.mp=Math.min(r.maxMp,r.mp+18);g.events.push('heal');g.notice='MP 回復！';g.noticeT=1.8;}else return false;r.items[id]--;return true}
+function rest(g){stats(g,true);g.rpg.ko=false;g.player.inv=1;g.player.vx=0;g.player.vy=0;}
+function snapshot(g,scene='town'){return {v:1,scene,selected:g.selected,rpg:{...g.rpg,ko:false,items:{...g.rpg.items}},hp:g.player.hp,x:g.player.x,targets:g.targets.map(t=>({hp:t.hp,dead:t.dead,rewarded:!!t.rewarded,locked:!!t.locked,x:t.x})),}}
+function restore(s){if(!s||s.v!==1||!Number.isInteger(s.selected)||s.selected<0||s.selected>5)return null;const g=create(s.selected);Object.assign(g.rpg,s.rpg);g.rpg.ko=false;stats(g);g.player.hp=Math.max(1,Math.min(g.player.maxHp,s.hp||g.player.maxHp));g.player.x=Math.max(55,Math.min(E.W-45,s.x||165));if(Array.isArray(s.targets))s.targets.forEach((t,i)=>{if(g.targets[i])Object.assign(g.targets[i],t)});return g}
+const api={names,weapons,armor,goods,levels,create,step,buy,equip,use,rest,snapshot,restore,stats,levelFor};
+if(typeof module!=='undefined')module.exports=api;else root.PaperRPG=api;
+})(typeof globalThis!=='undefined'?globalThis:this);

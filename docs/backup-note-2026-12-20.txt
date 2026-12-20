@@ -1,0 +1,20 @@
+WAKA ゲーム工房 — 全3作品バックアップ
+2026-12-20
+
+起動: ZIPを解凍して index.html を開きます。
+ブラウザーで直接開けない場合は解凍先で python -m http.server 8000 を実行し、
+http://localhost:8000 を開いてください。
+
+第1作 折り紙の街: origami-town.html
+第2作 山手線エレベーターめぐり: elevator-game.html
+  以上2作はゲーム工房 V3（公開直近版）を収録。
+第3作 紙の魔法少女たち: paper-girls/index.html
+  RPG V10（公開直近版）を収録。
+  paper-girls/training.html: 魔法の練習場
+  paper-girls/motion.html: モーション試作
+
+art/ と paper-girls/assets/ を含む全ゲーム用画像素材を収録。
+第1作・第2作のゲーム本体は元版と同一です。
+ゲーム工房のトップに第3作の入口を追加し、第3作から工房に戻るリンクをローカル向けに変更しました。
+ChatGPT Sites固有の配備設定・個人のブラウザーセーブデータは含みません。
+音声読み上げ等は、端末・ブラウザーの対応状況に依存します。

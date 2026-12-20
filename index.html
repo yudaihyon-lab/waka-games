@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b3029">
+<title>WAKA ゲーム工房</title>
+<style>
+*{box-sizing:border-box}
+html{color-scheme:dark}
+body{margin:0;min-height:100dvh;font-family:"Hiragino Sans","Yu Gothic",Meiryo,system-ui,sans-serif;background:radial-gradient(ellipse at 0% 0%,#375742 0%,transparent 45%),#1b3029;color:#f8f2e3}
+main{max-width:1060px;margin:0 auto;padding:clamp(24px,5vw,68px) clamp(16px,4vw,42px) 52px;}
+header{margin:0 0 34px;display:flex;gap:14px;align-items:center}
+.mark{width:45px;height:45px;position:relative;border-radius:14px;background:#eadb9e;box-shadow:0 7px 15px #0004;transform:rotate(-7deg);flex:none}
+.mark:before,.mark:after{position:absolute;content:"";background:#67824f;width:17px;height:29px;top:8px;transform:skewY(-23deg);left:6px;border-radius:2px 0 2px 2px;}
+.mark:after{transform:skewY(23deg);left:23px;background:#486b43}
+h1{font-size:clamp(24px,5vw,35px);line-height:1.1;margin:0;font-weight:850;letter-spacing:-.035em}
+.games{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+.game{display:block;border:1px solid #ffffff22;border-radius:21px;text-decoration:none;color:inherit;overflow:hidden;background:#2a4539;box-shadow:0 20px 50px #0a161b38;transition:transform .18s,box-shadow .18s}
+.game:focus-visible{outline:4px solid #efd79a;outline-offset:4px}
+.game:active{transform:scale(.985)}
+.image{position:relative;aspect-ratio:16/9;overflow:hidden;background:#597451}
+.image img{width:100%;height:100%;object-fit:cover;display:block}
+.game:hover .image img{transform:scale(1.025);transition:.3s}
+.details{padding:24px;display:flex;flex-direction:column;gap:12px}
+h2{font-size:clamp(19px,4vw,25px);line-height:1.2;margin:0;letter-spacing:-.025em}
+p{font-size:15px;color:#d2ded0;margin:0;line-height:1.6}
+.play{display:flex;justify-content:center;align-items:center;gap:8px;min-height:48px;background:#e9d8a0;border-radius:11px;color:#24392c;font-size:16px;font-weight:800;margin-top:7px;box-shadow:0 3px 0 #af9c60}
+.train .play{background:#b9d7dc;box-shadow:0 3px 0 #72999e}
+.train{background:#29454b}
+@media(max-width:620px){main{padding-top:28px}header{margin-bottom:24px}.games{grid-template-columns:1fr;gap:18px}.details{padding:19px;gap:9px}.image{aspect-ratio:16/9}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="mark" aria-hidden="true"></div><h1>WAKA ゲーム工房</h1></header>
+<section class="games" aria-label="ゲームを選ぶ">
+<a class="game" href="origami-town.html">
+<div class="image"><img src="origami-preview.webp" alt="紙細工の冒険家が森で敵と出会う"></div>
+<div class="details"><h2>折り紙の街</h2><p>10の世界をめぐる冒険。大砲、ロープ、トロッコ、新ギミックで大冒険！</p><span class="play">プレイする</span></div>
+</a>
+<a class="game train" href="elevator-game.html">
+<div class="image"><img src="elevator-preview.webp" alt="紙細工の主人公と駅舎、エレベーター"></div>
+<div class="details"><h2>山手線エレベーターめぐり</h2><p>個性豊かな駅の街を探索。名所発見・電車とエレベーターの旅。</p><span class="play">プレイする</span></div>
+</a>
+<a class="game" href="paper-girls/index.html">
+<div class="image"><img src="paper-girls/assets/campaign/town.webp" alt="紙細工のリーフ村"></div>
+<div class="details"><h2>紙の魔法少女たち</h2><p>6人の少女から選び、魔法を覚え、装備をそろえてデカスライムに挑むアクションRPG。</p><span class="play">プレイする</span></div>
+</a>
+</section>
+</main>
+</body>
+</html>
