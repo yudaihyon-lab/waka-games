@@ -78,7 +78,7 @@ function arm(ctx,rig,far,s,t,mode,casting=false,weapon=null,attack=null){
    // Match the attack sheet's wooden sword scale and its true handle socket.
    // Keep the blade behind the fist and carry it trailing while sprinting.
    const hh=220*.44/.46,ww=hh*iw/ih;
-   const blade=attack!=null?48-b*180/Math.PI:casting?-25:mode==='run'?-165:mode==='walk'?-18+b*8:-17;
+   const blade=attack!=null?48-b*180/Math.PI:casting?-25:mode==='run'?12:mode==='walk'?-18+b*8:-17;
    ctx.save();ctx.translate(h.x-3*Math.sin(b),h.y-3*Math.cos(b));ctx.rotate((blade+48)*Math.PI/180);
    ctx.drawImage(weapon,-ww*.235,-hh*.79,ww,hh);ctx.restore();
   }else{
