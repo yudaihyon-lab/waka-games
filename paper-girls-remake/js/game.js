@@ -96,7 +96,18 @@ function impactSound(heavy){
  src.connect(gain).connect(ac.destination);src.start(t,i*.4,len);src.stop(t+duration+.005);
  return true;
 }
-function fx(s){if(s==='equip'){tone(780,450,.055,.045,'triangle');tone(1100,850,.08,.035,'sine',.045)}else if(s==='dodge')tone(450,120,.16,.035,'triangle');else if(s==='swing'){if(!swordSwing())tone(380,95,.13,.035,'triangle');}else if(s==='step')footstep();else if(s==='land')footstep(true);else if(s==='jump')tone(280,650,.16,.035);else if(s==='spring'){tone(155,800,.22,.05,'triangle');tone(800,1200,.18,.025,'sine',.06)}else if(s==='hitPhysical'||s==='hitHeavy'){if(!impactSound(s==='hitHeavy'))tone(240,70,.12,.06,'triangle');}else if(s==='hit')tone(240,70,.12,.06,'triangle');else if(s==='hurt')tone(140,45,.18,.045,'sawtooth');else if(s==='coin'){tone(950,1450,.13,.04);tone(1400,1900,.15,.025,'sine',.06)}else if(s==='drop')tone(510,270,.1,.023,'triangle');else if(s==='defeat'){tone(180,60,.20,.06,'triangle');tone(520,1030,.2,.025,'sine',.04)}else if(['level','heal','win','supply'].includes(s)){[392,523,659,784].forEach((f,i)=>tone(f,f,.22,.034,'sine',i*.07))}else if(s==='charge')tone(180,710,.38,.04,'triangle');else if(s==='ultimate')tone(500,105,.46,.07,'triangle');else tone(410,650,.15,.035)}
+function skidSound(){
+ if(!sound||ac?.state!=='running'||!g)return;
+ // Short synthesized scraping burst. Recorded contact sounds remain unchanged.
+ const wood=g.player.x>=1810&&g.player.x<=2050&&Math.abs(g.player.y-497)<8,t=ac.currentTime,dur=.13;
+ const buf=ac.createBuffer(1,Math.ceil(ac.sampleRate*dur),ac.sampleRate),data=buf.getChannelData(0);
+ for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1);
+ const src=ac.createBufferSource(),filter=ac.createBiquadFilter(),gain=ac.createGain();src.buffer=buf;
+ filter.type='bandpass';filter.frequency.value=wood?1500:1000;filter.Q.value=.65;
+ gain.gain.setValueAtTime(.001,t);gain.gain.linearRampToValueAtTime(.17,t+.009);gain.gain.exponentialRampToValueAtTime(.001,t+dur);
+ src.connect(filter).connect(gain).connect(ac.destination);src.start(t);src.stop(t+dur);
+}
+function fx(s){if(s==='equip'){tone(780,450,.055,.045,'triangle');tone(1100,850,.08,.035,'sine',.045)}else if(s==='dodge')tone(450,120,.16,.035,'triangle');else if(s==='swing'){if(!swordSwing())tone(380,95,.13,.035,'triangle');}else if(s==='skid')skidSound();else if(s==='step')footstep();else if(s==='land')footstep(true);else if(s==='jump')tone(280,650,.16,.035);else if(s==='spring'){tone(155,800,.22,.05,'triangle');tone(800,1200,.18,.025,'sine',.06)}else if(s==='hitPhysical'||s==='hitHeavy'){if(!impactSound(s==='hitHeavy'))tone(240,70,.12,.06,'triangle');}else if(s==='hit')tone(240,70,.12,.06,'triangle');else if(s==='hurt')tone(140,45,.18,.045,'sawtooth');else if(s==='coin'){tone(950,1450,.13,.04);tone(1400,1900,.15,.025,'sine',.06)}else if(s==='drop')tone(510,270,.1,.023,'triangle');else if(s==='defeat'){tone(180,60,.20,.06,'triangle');tone(520,1030,.2,.025,'sine',.04)}else if(['level','heal','win','supply'].includes(s)){[392,523,659,784].forEach((f,i)=>tone(f,f,.22,.034,'sine',i*.07))}else if(s==='charge')tone(180,710,.38,.04,'triangle');else if(s==='ultimate')tone(500,105,.46,.07,'triangle');else tone(410,650,.15,.035)}
 function clear(){resetSlide();left.clear();right.clear();key.clear();jump=false;document.querySelectorAll('.held').forEach(a=>a.classList.remove('held'))}
 function select(i){sel=i;document.querySelectorAll('.hero-choice').forEach((b,j)=>b.classList.toggle('active',i===j));$('choice-detail').innerHTML='<strong>'+types[i]+'　'+E.MAGIC[i].name+'の魔法</strong><br>'+E.MAGIC[i].info}
 P.names.forEach((name,i)=>{let b=document.createElement('button');b.className='hero-choice';b.innerHTML='<img src="'+campaign('portrait_'+i)+'" alt=""><strong>'+name+'</strong>';b.onclick=()=>select(i);$('hero-choices').append(b)});select(0);

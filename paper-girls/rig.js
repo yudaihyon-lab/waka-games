@@ -137,8 +137,29 @@ function jumpPose(c,opts){
   near:{x:a[2]*profile.spread,lift:a[3]*profile.spread,angle:a[4],arm:[armAngle(a[8]),armAngle(a[9])]},
   far:{x:a[5]*profile.spread,lift:a[6]*profile.spread,angle:a[7],arm:[armAngle(a[10]),armAngle(a[11])]}};
 }
-function leg(ctx,rig,far,h,t,ground,mode,newRun=true,jump=null){
+// Locomotion blend derived from actual speed; no switch at the run threshold.
+function ashGaitMix(c,opts){
+ if(c.id!=='adventurer'||opts.airborne||opts.attack!=null||opts.cast||!Number.isFinite(opts.speed))return null;
+ const v=Math.abs(opts.speed),move=smooth(clamp((v-8)/95,0,1)),run=smooth(clamp((v-140)/155,0,1));
+ return {idle:1-move,walk:move*(1-run),run:move*run};
+}
+function locomotionPose(c,opts){
+ if(c.id!=='adventurer'||opts.airborne||opts.cast||opts.attack!=null||!opts.motion)return null;
+ const m=opts.motion,u=clamp(1-m.left/m.duration,0,1),w=(1-smooth(u))*(m.strength??1);
+ if(w<.001)return null;
+ if(m.kind==='launch')return {weight:w,tilt:32,hip:10,fall:0,motion:true,
+  near:{x:-34,lift:0,angle:.38,arm:[-.85,-.85]},far:{x:24,lift:8,angle:-.25,arm:[.56,1.12]}};
+ const tilt=m.kind==='turn'?-12:-17;
+ return {weight:w,tilt,hip:m.kind==='turn'?18:12,fall:0,motion:true,
+  near:{x:48,lift:0,angle:-.28,arm:[.55,.82]},far:{x:-24,lift:0,angle:.10,arm:[-.52,-.30]}};
+}
+function leg(ctx,rig,far,h,t,ground,mode,newRun=true,jump=null,blend=null){
  const c=rig.config,ankle=gait(rig,t,h.x,ground,mode,far,newRun),b=bootGeometry(rig),A=c.anchors||{};
+ if(blend){
+  const a=['idle','walk','run'].map(m=>gait(rig,t,h.x,ground,m,far,true)),w=[blend.idle,blend.walk,blend.run];
+  ankle.x=a.reduce((n,k,i)=>n+k.x*w[i],0);ankle.a=a.reduce((n,k,i)=>n+k.a*w[i],0);
+  ankle.y=a.reduce((n,k,i)=>n+(k.y+soleOffset(b,k.a))*w[i],0)-soleOffset(b,ankle.a);
+ }
  // Chibi bodies already contain their skirt/shorts. Instead of stacking
  // a second pair of shorts and forcing a long two-joint knee into a tiny
  // space, render one continuous narrow lower leg, concealed by the hem.
@@ -186,7 +207,7 @@ function leg(ctx,rig,far,h,t,ground,mode,newRun=true,jump=null){
  drawPiece(ctx,getPart(rig,'shin',far),upper,inside,A.shinStart||[.50,.10],A.shinEnd||[.50,.86],(c.legWidths[1]+1)*(far?.92:1));
  ctx.save();ctx.translate(ankle.x,ankle.y);ctx.rotate(ankle.a);ctx.drawImage(getPart(rig,'boot',far),-b.px,-b.py,b.w,b.h);ctx.restore();
 }
-function arm(ctx,rig,far,s,t,mode,casting=false,weapon=null,attack=null,newRun=true,jump=null){
+function arm(ctx,rig,far,s,t,mode,casting=false,weapon=null,attack=null,newRun=true,jump=null,blend=null){
  let c=rig.config,A=c.anchors||{},a,b;
  if(attack!=null){const q=attack<.4?attack/.4:Math.min(1,(attack-.4)/.6);a=far?-.35:attack<.4?-1.25+q*3.1:1.85-q*1.92;b=a+(far?.35:.18);}
  else if(casting){a=far?.95:1.17;b=far?1.15:1.55;}
@@ -194,6 +215,10 @@ function arm(ctx,rig,far,s,t,mode,casting=false,weapon=null,attack=null,newRun=t
  else if(mode==='run'){a=newRun&&c.id==='adventurer'?(far?-.45:-.88)+.25*Math.cos(TAU*t-.45):(far?-.37:-.70)+.08*Math.cos(TAU*t);b=a; /* straight rear elbow */}
  else if(mode==='walk'){a=-c.armSwing*Math.cos(TAU*t-.08);b=a+.38+.14*Math.sin(TAU*t);}
  else {a=-.07;b=.12;}
+ if(blend){
+  const wa=-c.armSwing*Math.cos(TAU*t-.08),wb=wa+.38+.14*Math.sin(TAU*t),ra=(far?-.45:-.88)+.25*Math.cos(TAU*t-.45);
+  a=-.07*blend.idle+wa*blend.walk+ra*blend.run;b=.12*blend.idle+wb*blend.walk+ra*blend.run;
+ }
  if(jump){const q=far?jump.far.arm:jump.near.arm;a=mix(a,q[0],jump.weight);b=mix(b,q[1],jump.weight);}
  const e={x:s.x+c.arm[0]*Math.sin(a),y:s.y+c.arm[0]*Math.cos(a)};
  const h={x:e.x+c.arm[1]*Math.sin(b),y:e.y+c.arm[1]*Math.cos(b)};
@@ -205,7 +230,7 @@ function arm(ctx,rig,far,s,t,mode,casting=false,weapon=null,attack=null,newRun=t
    // Match the attack sheet's wooden sword scale and its true handle socket.
    // Keep the blade behind the fist and carry it trailing while sprinting.
    const hh=220*.44/.46,ww=hh*iw/ih;
-   const blade=attack!=null?48-b*180/Math.PI:casting?-25:jump?mix(mode==='run'?12:-17,mix(-12-7*b,-4,jump.fall),jump.weight):mode==='run'?12:mode==='walk'?-18+b*8:-17;
+   const blade=attack!=null?48-b*180/Math.PI:casting?-25:jump?mix(mode==='run'?12:-17,jump.motion?(-10-8*b):mix(-12-7*b,-4,jump.fall),jump.weight):blend?(-17*blend.idle+(-18+b*8)*blend.walk+12*blend.run):mode==='run'?12:mode==='walk'?-18+b*8:-17;
    ctx.save();ctx.translate(h.x-3*Math.sin(b),h.y-3*Math.cos(b));ctx.rotate((blade+48)*Math.PI/180);
    ctx.drawImage(weapon,-ww*.235,-hh*.79,ww,hh);ctx.restore();
   }else{
@@ -221,32 +246,32 @@ function draw(ctx,rig,opts={}){
  const c=rig.config,t=((opts.phase||0)%1+1)%1,mode=opts.mode||'walk',run=mode==='run',idle=mode==='idle',sz=opts.scale??1,dir=opts.dir??1,
  img=rig.images.body.img,bw=c.bodyH*imageWidth(img)/imageHeight(img),bh=c.bodyH,
  bodyPivot={x:c.hip[0]*bw,y:c.hip[1]*bh},b=bootGeometry(rig),
- ground=0,jump=jumpPose(c,opts),
+ ground=0,jump=jumpPose(c,opts)||locomotionPose(c,opts),blend=ashGaitMix(c,opts),
  // Keep the standing foot grounded; torso is free to bob and lean.
- legVertical=(c.legs[0]+c.legs[1])*(run?.43:idle?.50:.50),
+ legVertical=(c.legs[0]+c.legs[1])*(blend?mix(.50,.43,blend.run):run?.43:.50),
  breath=idle&&!opts.cast&&Number.isFinite(opts.idleTime)?Math.sin(opts.idleTime*2.1):0,
- ashRun=run&&c.id==='adventurer'&&!opts.airborne&&!opts.cast&&opts.attack==null,
- bob=ashRun?cycleValue([[0,3,20],[.12,6,0],[.31,-4,-75],[.405,-12,0],[.5,3,20]],t% .5):idle?breath*2.6:(run?3.5:1.8)*Math.cos(TAU*2*t-(run?2.6:.4)),
+ ashRun=(blend?blend.run>0:run)&&c.id==='adventurer'&&!opts.airborne&&!opts.cast&&opts.attack==null,
+ runBob=cycleValue([[0,3,20],[.12,6,0],[.31,-4,-75],[.405,-12,0],[.5,3,20]],t% .5),bob=blend?breath*2.6*blend.idle+1.8*Math.cos(TAU*2*t-.4)*blend.walk+runBob*blend.run:ashRun?runBob:idle?breath*2.6:(run?3.5:1.8)*Math.cos(TAU*2*t-(run?2.6:.4)),
  hip={x:idle?breath*1.8:0,y:-b.h*(1-c.bootPivot[1])-legVertical+(jump?mix(bob,jump.hip,jump.weight):bob)},
- baseTilt=(opts.attack!=null?Math.sin(opts.attack*Math.PI)*9:idle?breath*.65:run?(ashRun?26:c.runTilt):c.walkTilt)+(idle?0:run?(ashRun?3:1.7):1.2)*Math.cos(TAU*2*t),tilt=jump?mix(baseTilt,jump.tilt,jump.weight):baseTilt,ang=tilt*Math.PI/180;
+ baseTilt=blend?breath*.65*blend.idle+(c.walkTilt+1.2*Math.cos(TAU*2*t))*blend.walk+(26+3*Math.cos(TAU*2*t))*blend.run:(opts.attack!=null?Math.sin(opts.attack*Math.PI)*9:idle?breath*.65:run?(ashRun?26:c.runTilt):c.walkTilt)+(idle?0:run?(ashRun?3:1.7):1.2)*Math.cos(TAU*2*t),tilt=jump?mix(baseTilt,jump.tilt,jump.weight):baseTilt,ang=tilt*Math.PI/180;
  const get=(uv)=>{let dx=uv[0]*bw-bodyPivot.x,dy=uv[1]*bh-bodyPivot.y;return {x:hip.x+Math.cos(ang)*dx-Math.sin(ang)*dy,y:hip.y+Math.sin(ang)*dx+Math.cos(ang)*dy}};
  ctx.save();ctx.translate(opts.x??0,opts.y??0);ctx.scale(sz*dir,sz);
  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
  const fh={x:hip.x+(ashRun?4:9),y:hip.y-2};
- leg(ctx,rig,true,fh,t+.5,ground-2,mode,ashRun,jump);if(!jump?.articulated||!jump.airborne)leg(ctx,rig,false,hip,t,ground,mode,ashRun,jump);
- arm(ctx,rig,true,get(c.farShoulder),t+.5,mode,opts.cast,null,opts.attack,ashRun,jump);
+ leg(ctx,rig,true,fh,t+.5,ground-2,mode,ashRun,jump,blend);if(!jump?.articulated||!jump.airborne)leg(ctx,rig,false,hip,t,ground,mode,ashRun,jump,blend);
+ arm(ctx,rig,true,get(c.farShoulder),t+.5,mode,opts.cast,null,opts.attack,ashRun,jump,blend);
  ctx.save();ctx.translate(hip.x,hip.y);ctx.rotate(ang);ctx.translate(-bodyPivot.x,-bodyPivot.y);
- if(ashRun){
+ if(ashRun||jump?.motion&&c.id==='adventurer'){
   // The head already exists in the body texture. Split along the scarf seam
   // in the renderer, preserving the pixels and turning it around the neck.
   const hw=bw/514,hh=bh/680,head=[[0,0],[514,0],[514,349],[485,355],[445,358],[401,353],[353,349],[310,355],[257,365],[202,374],[0,374]];
   const path=()=>{head.forEach(([x,y],i)=>i?ctx.lineTo(x*hw,y*hh):ctx.moveTo(x*hw,y*hh));ctx.closePath();};
   ctx.save();ctx.beginPath();ctx.rect(0,0,bw,bh);path();ctx.clip('evenodd');ctx.drawImage(img,0,0,bw,bh);ctx.restore();
-  ctx.save();ctx.translate(418*hw,352*hh);ctx.rotate(-11*Math.PI/180);ctx.translate(-418*hw,-352*hh);ctx.beginPath();path();ctx.clip();ctx.drawImage(img,0,0,bw,bh);ctx.restore();
+  ctx.save();ctx.translate(418*hw,352*hh);ctx.rotate((jump?.motion?mix(-11*(blend?blend.run:1),-jump.tilt*.48,jump.weight):-11*(blend?blend.run:1))*Math.PI/180);ctx.translate(-418*hw,-352*hh);ctx.beginPath();path();ctx.clip();ctx.drawImage(img,0,0,bw,bh);ctx.restore();
  }else ctx.drawImage(img,0,0,bw,bh);
  ctx.restore();
- if(jump?.articulated&&jump.airborne)leg(ctx,rig,false,hip,t,ground,mode,ashRun,jump);
- arm(ctx,rig,false,get(c.shoulder),t,mode,opts.cast,opts.weapon,opts.attack,ashRun,jump);
+ if(jump?.articulated&&jump.airborne)leg(ctx,rig,false,hip,t,ground,mode,ashRun,jump,blend);
+ arm(ctx,rig,false,get(c.shoulder),t,mode,opts.cast,opts.weapon,opts.attack,ashRun,jump,blend);
  ctx.restore();
 }
 function travelPerSecond(rig,mode){let c=rig.config;return mode==='run'?2*c.runStride/.39*c.runHz:mode==='walk'?2*c.walkStride/.58*c.walkHz:0;}
@@ -258,6 +283,6 @@ async function load(configs,loadImg,makeCanvas,base='assets'){
  for(let c of configs){const imgs=await Promise.all((c.plainForeArm?[...parts,'plainForeArm']:parts).map(async n=>{let img=await loadImg(base+'/'+c.id+'/'+n+'.webp'+(typeof module==='undefined'?(n==='body'&&['adventurer','water'].includes(c.id)?'?v=armfix1':c.portrait?'?v=2':''):''));return [n,{img,dark:n==='body'?img:createDark(img,makeCanvas)}]}));out.push({config:makeConfig(c),images:Object.fromEntries(imgs)});}
  return out;
 }
-const api={draw,gait,knee,makeConfig,load,parts,travelPerSecond,jumpPose};
+const api={draw,gait,knee,makeConfig,load,parts,travelPerSecond,jumpPose,locomotionPose,ashGaitMix};
 if(typeof module!=='undefined')module.exports=api;else root.PaperGirlsRig=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
