@@ -299,9 +299,60 @@ function spawn(boss=false){
  monsters.push({id:Math.random(),kind,boss,x,z,hp,max:hp,dir:-side,vx:0,vz:0,hit:0,wind:0,cd:rand(1.0,2.4),slow:0,burn:0,stun:0,seed:rand(0,7),born:.3,r:boss?68:kind==='bat'?27:32})
 }
 function addDrop(x,z,kind,value){drops.push({x,z,h:rand(25,55),vy:rand(170,285),vx:rand(-155,155),vz:rand(-90,90),kind,value,age:0})}
+// Beads are cosmetic only; collectible material drops remain their own pixel sprites.
+const beadPalettes={
+ slime:['#c6eb56','#9bd337','#5fac38','#e3ef8e','#f7f5bd'],
+ mushroom:['#ee5b83','#ff9fb5','#ffb7a2','#ffe4bb','#f8dbeb'],
+ acorn:['#d99848','#a76138','#f1bd68','#f5dfae','#e3b078'],
+ thorn:['#9bdedb','#4cb5cd','#6bc9ed','#c3f2ea','#d6e8ff'],
+ bat:['#926ebc','#c999ea','#7570ba','#c4b8f7','#e4e2ff'],
+ boss:['#3fb8d0','#88e8e0','#bdf4ea','#f8d36f','#fff0af']
+};
 function burst(e,heavy){
- const pal=e.kind==='slime'?['#e4ee91','#a4d744','#78a83c']:e.kind==='mushroom'?['#ffbeb1','#ed6d86','#ffe3a9']:e.kind==='acorn'?['#f2b56c','#bd8546','#f0dba1']:e.kind==='boss'?['#a5f8e7','#67d3d8','#f6dd85']:['#b7a8ff','#7c92cf','#d9e5ff'];
- for(let i=0;i<(heavy?34:21);i++)particles.push({x:e.x,z:e.z,h:rand(8,e.boss?85:42),vx:rand(-300,300),vz:rand(-155,155),vy:rand(110,400),a:rand(-3,3),spin:rand(-9,9),size:rand(3,8),color:pal[i%pal.length],life:rand(.55,1.05)});
+ const pal=beadPalettes[e.kind]||beadPalettes.slime,count=e.boss?96:heavy?62:46,dir=Math.sign(e.vx)||p.dir;
+ for(let i=0;i<count;i++){const angle=rand(0,TAU),speed=rand(110,e.boss?520:380),size=rand(7,e.boss?17:14);
+  particles.push({bead:true,x:e.x+Math.cos(angle)*rand(3,14),z:e.z+Math.sin(angle)*rand(3,14),h:rand(12,e.boss?118:66),vx:Math.cos(angle)*speed+dir*35,vz:Math.sin(angle)*speed*.67,vy:rand(145,e.boss?525:360),a:rand(0,TAU),spin:0,size,color:pal[i%pal.length],life:rand(1.45,2.05),landed:false,roll:rand(0,TAU),bounces:0});
+ }
+ effects.push({type:'beadPop',x:e.x,z:e.z,h:e.boss?70:35,life:.32,max:.32,color:pal[1],boss:e.boss});
+}
+function updateParticle(f,dt){
+ f.life-=dt;
+ if(!f.bead){f.x+=f.vx*dt;f.z+=f.vz*dt;f.h+=f.vy*dt;f.vy-=1050*dt;f.a+=f.spin*dt;if(f.h<=0){f.h=0;f.vy=Math.abs(f.vy)*.31;f.vx*=.62;f.vz*=.62;f.spin*=.62}return}
+ // The bead keeps its lateral momentum when it touches the ground, then actually rolls.
+ f.x+=f.vx*dt;f.z+=f.vz*dt;let speed=Math.hypot(f.vx,f.vz);
+ if(f.landed){const drag=Math.pow(.12,dt);f.vx*=drag;f.vz*=drag;f.roll+=speed*dt/Math.max(3,f.size*.5);if(speed<4)f.vx=f.vz=0}
+ else{f.h+=f.vy*dt;f.vy-=1270*dt;f.roll+=speed*dt/Math.max(4,f.size*.5)*.7;
+  if(f.h<=0){f.h=0;const impact=Math.abs(f.vy);f.bounces++;f.vx*=.86;f.vz*=.86;if(impact>75&&f.bounces<3)f.vy=impact*.41;else{f.vy=0;f.landed=true}
+   if(impact>100&&run&&t-(run.lastBeadTick||-1)>.085){run.lastBeadTick=t;tone(rand(780,1400),rand(450,680),.045,.014,'sine')}
+  }
+ }
+ if(f.x<12||f.x>width()-12){f.x=clamp(f.x,12,width()-12);f.vx*=-.38}
+ if(f.z<12||f.z>worldD-12){f.z=clamp(f.z,12,worldD-12);f.vz*=-.38}
+}
+function makeBeadArt(){
+ art.beads={};
+ for(let color of new Set(Object.values(beadPalettes).flat())){
+  let cv=mk(40,40),g=cv.getContext('2d'),v=g.createRadialGradient(13,10,1,21,23,21);
+  v.addColorStop(0,'#fffaf0');v.addColorStop(.23,color);v.addColorStop(.73,color);v.addColorStop(1,'#3b352c');
+  g.fillStyle=v;g.beginPath();g.arc(20,20,18,0,TAU);g.fill();g.strokeStyle='#352c2e66';g.lineWidth=1.5;g.stroke();
+  art.beads[color]=cv
+ }
+}
+function drawParticle(f){
+ c.save();let x=sx(f.x),y=sy(f.z);c.globalAlpha=Math.min(1,f.life*(f.bead?3.5:3));
+ if(f.bead){let size=f.size*(.85+f.z/worldD*.24),r=size*.5;
+  ellipse(c,x,y,r*.96,Math.max(1,r*.42),'#162b2355');
+  c.translate(x,y-f.h-r);
+  const im=art.beads[f.color];c.drawImage(im,-r,-r,size,size);
+  // Tiny rotating inset makes the round bead's rolling visible, instead of simply sliding.
+  c.save();c.rotate(f.roll*.34+f.a);c.globalAlpha*=.75;ellipse(c,r*.25,-r*.18,r*.24,r*.13,'#4b3439a0');ellipse(c,r*.25,-r*.22,r*.11,r*.052,'#fff7dfba');c.restore();
+  ellipse(c,-r*.28,-r*.34,r*.23,r*.14,'#ffffffe8');
+ }else{ellipse(c,x,y,3,1.4,'#252c2540');c.translate(x,y-f.h);c.rotate(f.a);c.fillStyle=f.color;c.fillRect(-f.size/2,-f.size/3,f.size,f.size*.7);c.fillStyle='#ffffff85';c.fillRect(-f.size/2,-f.size/3,f.size,1)}
+ c.restore()
+}
+function drawBeadPop(e){const k=1-e.life/e.max,r=(e.boss?48:25)+(e.boss?125:77)*k;
+ c.save();c.translate(sx(e.x),sy(e.z)-e.h);c.globalAlpha=(1-k)*.85;c.strokeStyle=e.color;c.lineWidth=5*(1-k)+1;c.beginPath();c.arc(0,0,r,0,TAU);c.stroke();
+ c.strokeStyle='#fff8d8';c.lineWidth=2;for(let j=0;j<8;j++){const a=j*TAU/8+.2;c.beginPath();c.moveTo(Math.cos(a)*r*.7,Math.sin(a)*r*.7);c.lineTo(Math.cos(a)*r*1.13,Math.sin(a)*r*1.13);c.stroke()}c.restore()
 }
 function damage(e,n,heavy=false,opts={}){
  if(e.hp<=0)return false;
@@ -415,8 +466,8 @@ function update(dt){
  e.x=clamp(e.x,40,width()-40);e.z=clamp(e.z,25,worldD-17)
  }
  tickShots(dt);monsters=monsters.filter(e=>e.hp>0);
- for(let f of particles){f.life-=dt;f.x+=f.vx*dt;f.z+=f.vz*dt;f.h+=f.vy*dt;f.vy-=1050*dt;f.a+=f.spin*dt;if(f.h<=0){f.h=0;f.vy=Math.abs(f.vy)*.31;f.vx*=.62;f.vz*=.62;f.spin*=.62}}
- particles=particles.filter(f=>f.life>0).slice(-450);
+ for(let f of particles)updateParticle(f,dt);
+ particles=particles.filter(f=>f.life>0).slice(-580);
  for(let f of floaters){f.life-=dt;f.h+=dt*45}floaters=floaters.filter(f=>f.life>0);
  for(let d of drops){d.age+=dt;d.h+=d.vy*dt;d.vy-=950*dt;if(d.h<0){d.h=0;d.vy=Math.abs(d.vy)*.28;d.vx*=.64;d.vz*=.64}d.x+=d.vx*dt;d.z+=d.vz*dt;d.x=clamp(d.x,22,width()-22);d.z=clamp(d.z,14,worldD-14);let dx=p.x-d.x,dz=p.z-d.z,dis=hypot(dx,dz);if(d.age>.2&&(dis<85)){d.x+=dx/Math.max(1,dis)*Math.min(dis,540*dt);d.z+=dz/Math.max(1,dis)*Math.min(dis,540*dt)}if(dis<40&&d.age>.18){if(d.kind==='coin')run.lint+=d.value;else if(d.kind==='material')run.material+=d.value;else run.bag[d.kind]=(run.bag[d.kind]||0)+d.value;d.taken=true;floaters.push({x:p.x,z:p.z,h:70,s:d.kind==='coin'?'◆ リント +'+d.value:(mats[d.kind]||zones[stage].material)+' +'+d.value,life:1.15,heavy:false,color:'#fff1a6'});play('coin')}}
  drops=drops.filter(d=>!d.taken);if(art.ring)art.ring.life-=dt;
@@ -425,7 +476,7 @@ function update(dt){
   run.wait+=dt;if(run.wait>1.0){
    if(!run.intermission){run.intermission=true;shots=[];effects=[];notice(run.wave===3?'討伐成功！ 素材を拾って右へ →':'WAVE CLEAR！ 素材を拾って右へ →',3);play('win')}
    else if(run.wave===3&&(!drops.length||p.x>width()-175)){report(true)}
-   else if(run.wave<3&&p.x>width()-175){run.intermission=false;run.wait=0;run.wave++;p.x=220;p.z=235;cam=0;p.inv=.6;drops=[];shots=[];effects=[];if(run.wave===2){run.toSpawn=17+difficulty*5;run.spawnTimer=.1;notice('WAVE 2　魔物の群れ！',2)}else{spawn(true);run.toSpawn=6+difficulty*3;run.spawnTimer=.5;notice('BOSS　デカスライム',2.5)}}
+   else if(run.wave<3&&p.x>width()-175){run.intermission=false;run.wait=0;run.wave++;p.x=220;p.z=235;cam=0;p.inv=.6;drops=[];shots=[];effects=[];particles=[];if(run.wave===2){run.toSpawn=17+difficulty*5;run.spawnTimer=.1;notice('WAVE 2　魔物の群れ！',2)}else{spawn(true);run.toSpawn=6+difficulty*3;run.spawnTimer=.5;notice('BOSS　デカスライム',2.5)}}
   }
  }else run.wait=0
 }
@@ -463,7 +514,7 @@ function drawShot(b){let x=sx(b.x),y=sy(b.z)-b.h,ang=Math.atan2(b.vz*.94,b.vx),s
 }
 
 function createArt(){
- makeLootArt();
+ makeLootArt();makeBeadArt();
  // Pre-render shallow depth of field and ground textures once, no texture blur per frame.
  let bgImgs=[A.town,A.forest,A.cave];
  art.bg=bgImgs.map((im,i)=>{let cv=mk(W+230,H),g=cv.getContext('2d');g.filter='blur(1.6px)';cover(g,im,-12,-35,W+254,H+70);g.filter='none';let sky=g.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#192e2929');sky.addColorStop(.4,i===2?'#abd9da17':'#f4deb510');sky.addColorStop(1,'#243f2f44');g.fillStyle=sky;g.fillRect(0,0,cv.width,H);return cv});
@@ -542,8 +593,8 @@ function render(){
  list.push({z:p.z,fn:drawPlayer});
  for(let d of drops)list.push({z:d.z,fn:()=>drawLoot(d)});
  for(let b of shots)list.push({z:b.z,fn:()=>drawShot(b)});
- for(let f of particles)list.push({z:f.z,fn:()=>{c.save();c.globalAlpha=Math.min(1,f.life*3);let x=sx(f.x),y=sy(f.z);ellipse(c,x,y,3,1.4,'#252c2540');c.translate(x,y-f.h);c.rotate(f.a);c.fillStyle=f.color;c.fillRect(-f.size/2,-f.size/3,f.size,f.size*.7);c.fillStyle='#ffffff85';c.fillRect(-f.size/2,-f.size/3,f.size,1);c.restore()}});
- list.sort((a,b)=>a.z-b.z);for(let o of list)o.fn();for(let e of effects)if(e.type==='beam'){c.save();c.globalAlpha=Math.min(1,e.life*8);drawBeam(e.x,e.z,e.tx,e.tz,e.h,e.color,false);c.restore()}
+ for(let f of particles)list.push({z:f.z,fn:()=>drawParticle(f)});
+ list.sort((a,b)=>a.z-b.z);for(let o of list)o.fn();for(let e of effects)if(e.type==='beam'){c.save();c.globalAlpha=Math.min(1,e.life*8);drawBeam(e.x,e.z,e.tx,e.tz,e.h,e.color,false);c.restore()}else if(e.type==='beadPop')drawBeadPop(e)
  if(art.ring?.life>0){let a=art.ring,k=1-a.life/.4,r=35+245*k;c.save();c.globalAlpha=a.life/.4;c.strokeStyle='#ffe5a3';c.lineWidth=12*(1-k)+2;c.beginPath();c.ellipse(sx(a.x),sy(a.z),r,r*.58,0,0,TAU);c.stroke();c.strokeStyle=a.color||'#ee8a42';c.lineWidth=4;c.stroke();c.restore()}
  for(let f of floaters){c.save();c.globalAlpha=Math.min(1,f.life*4);text(c,f.s,sx(f.x),sy(f.z)-f.h,f.heavy?29:21,f.color||(f.heavy?'#ffdf75':'#fff9da'),'#9d5639','sans-serif');c.restore()}
  lightDust();c.restore();
