@@ -10,7 +10,7 @@ const loadImg=url=>new Promise((res,rej)=>{let im=new Image();im.onload=()=>res(
 const mk=(w,h)=>{let c=document.createElement('canvas');c.width=w;c.height=h;return c};
 function save(){if(g)try{localStorage.setItem(SAVE,JSON.stringify(P.snapshot(g,'stage')))}catch(_){}}
 function stored(){try{return JSON.parse(localStorage.getItem(SAVE)||'null')}catch(_){return null}}
-function unlock(){if(!sound)return;try{if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume().catch(()=>{});prepareFootsteps()}catch(_){}}
+function unlock(){if(!sound)return;try{if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume().catch(()=>{});prepareFootsteps();prepareSword()}catch(_){}}
 function tone(f,to,dur=.12,vol=.04,type='sine',delay=0){if(!sound||ac?.state!=='running')return;let t=ac.currentTime+delay,o=ac.createOscillator(),a=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(Math.max(30,to),t+dur);a.gain.setValueAtTime(.001,t);a.gain.exponentialRampToValueAtTime(vol,t+.014);a.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(a).connect(ac.destination);o.start(t);o.stop(t+dur+.02)}
 const tune=[523,0,659,784,659,0,587,0,494,0,587,698,659,587,523,0,440,0,523,659,587,0,523,0,392,0,494,587,523,494,440,0];
 function musicTick(){if(!sound||paused||ac?.state!=='running')return;let n=ac.currentTime;if(n>nextBeat+.6)nextBeat=n;if(n>=nextBeat){let i=beat++%32,f=tune[i];if(g.player.x>3300)f=f?f*.75:0;if(f){tone(f,f,.33,.012);tone(f*2,f*1.99,.18,.003,'triangle')}if(i%4===0){let b=[130.8,98,110,98][i>>3];tone(b,b,.62,.009);tone(b*1.5,b*1.5,.56,.004)}nextBeat=n+.32}}
@@ -56,7 +56,26 @@ function footstep(landing=false){
  else tone(stone?155:110,stone?76:52,landing?.10:.055,landing?.09:.052,'triangle');
 }
 
-function fx(s){if(s==='equip'){tone(780,450,.055,.045,'triangle');tone(1100,850,.08,.035,'sine',.045)}else if(s==='dodge')tone(450,120,.16,.035,'triangle');else if(s==='swing')tone(380,95,.13,.035,'triangle');else if(s==='step')footstep();else if(s==='land')footstep(true);else if(s==='jump')tone(280,650,.16,.035);else if(s==='spring'){tone(155,800,.22,.05,'triangle');tone(800,1200,.18,.025,'sine',.06)}else if(s==='hit')tone(240,70,.12,.06,'triangle');else if(s==='hurt')tone(140,45,.18,.045,'sawtooth');else if(s==='coin'){tone(950,1450,.13,.04);tone(1400,1900,.15,.025,'sine',.06)}else if(s==='drop')tone(510,270,.1,.023,'triangle');else if(s==='defeat'){tone(180,60,.20,.06,'triangle');tone(520,1030,.2,.025,'sine',.04)}else if(['level','heal','win','supply'].includes(s)){[392,523,659,784].forEach((f,i)=>tone(f,f,.22,.034,'sine',i*.07))}else if(s==='charge')tone(180,710,.38,.04,'triangle');else if(s==='ultimate')tone(500,105,.46,.07,'triangle');else tone(410,650,.15,.035)}
+// Three recorded wind-cut variations, played only for Ash's equipped sword.
+const swordRecording=fetch('audio/sword-swings.mp3?v=ash08').then(r=>{if(!r.ok)throw Error('sword '+r.status);return r.arrayBuffer()}).catch(()=>null);
+let swordBuffer=null,swordLoading=false,lastSword=-1;
+function prepareSword(){
+ if(!ac||swordBuffer||swordLoading)return;
+ swordLoading=true;
+ swordRecording.then(bytes=>bytes?ac.decodeAudioData(bytes.slice(0)):null).then(b=>{swordBuffer=b}).catch(()=>{}).finally(()=>{swordLoading=false});
+}
+function swordSwing(){
+ if(!sound||ac?.state!=='running'||!swordBuffer||g?.selected!==0||!g.rpg?.weapon)return false;
+ const choices=[0,1,2].filter(i=>i!==lastSword);
+ const i=lastSword=choices[Math.floor(Math.random()*choices.length)],src=ac.createBufferSource(),gain=ac.createGain(),t=ac.currentTime;
+ const rate=1.08+Math.random()*.14,duration=.28/rate,vol=.37;
+ src.buffer=swordBuffer;src.playbackRate.value=rate;
+ gain.gain.setValueAtTime(.001,t);gain.gain.linearRampToValueAtTime(vol,t+.004);
+ gain.gain.setValueAtTime(vol,t+duration-.025);gain.gain.linearRampToValueAtTime(.001,t+duration);
+ src.connect(gain).connect(ac.destination);src.start(t,i*.34,.28);src.stop(t+duration+.005);
+ return true;
+}
+function fx(s){if(s==='equip'){tone(780,450,.055,.045,'triangle');tone(1100,850,.08,.035,'sine',.045)}else if(s==='dodge')tone(450,120,.16,.035,'triangle');else if(s==='swing'){if(!swordSwing())tone(380,95,.13,.035,'triangle');}else if(s==='step')footstep();else if(s==='land')footstep(true);else if(s==='jump')tone(280,650,.16,.035);else if(s==='spring'){tone(155,800,.22,.05,'triangle');tone(800,1200,.18,.025,'sine',.06)}else if(s==='hit')tone(240,70,.12,.06,'triangle');else if(s==='hurt')tone(140,45,.18,.045,'sawtooth');else if(s==='coin'){tone(950,1450,.13,.04);tone(1400,1900,.15,.025,'sine',.06)}else if(s==='drop')tone(510,270,.1,.023,'triangle');else if(s==='defeat'){tone(180,60,.20,.06,'triangle');tone(520,1030,.2,.025,'sine',.04)}else if(['level','heal','win','supply'].includes(s)){[392,523,659,784].forEach((f,i)=>tone(f,f,.22,.034,'sine',i*.07))}else if(s==='charge')tone(180,710,.38,.04,'triangle');else if(s==='ultimate')tone(500,105,.46,.07,'triangle');else tone(410,650,.15,.035)}
 function clear(){resetSlide();left.clear();right.clear();key.clear();jump=false;document.querySelectorAll('.held').forEach(a=>a.classList.remove('held'))}
 function select(i){sel=i;document.querySelectorAll('.hero-choice').forEach((b,j)=>b.classList.toggle('active',i===j));$('choice-detail').innerHTML='<strong>'+types[i]+'　'+E.MAGIC[i].name+'の魔法</strong><br>'+E.MAGIC[i].info}
 P.names.forEach((name,i)=>{let b=document.createElement('button');b.className='hero-choice';b.innerHTML='<img src="'+campaign('portrait_'+i)+'" alt=""><strong>'+name+'</strong>';b.onclick=()=>select(i);$('hero-choices').append(b)});select(0);
