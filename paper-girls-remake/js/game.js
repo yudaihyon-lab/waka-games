@@ -68,7 +68,7 @@ function swordSwing(){
  if(!sound||ac?.state!=='running'||!swordBuffer||g?.selected!==0||!g.rpg?.weapon)return false;
  const choices=[0,1,2].filter(i=>i!==lastSword);
  const i=lastSword=choices[Math.floor(Math.random()*choices.length)],src=ac.createBufferSource(),gain=ac.createGain(),t=ac.currentTime;
- const rate=1.08+Math.random()*.14,duration=.28/rate,vol=.37;
+ const combo=g.player.combo||1,rate=(combo===3?.94:combo===2?1.19:1.12)+Math.random()*.08,duration=.28/rate,vol=combo===3?.46:.37;
  src.buffer=swordBuffer;src.playbackRate.value=rate;
  gain.gain.setValueAtTime(.001,t);gain.gain.linearRampToValueAtTime(vol,t+.004);
  gain.gain.setValueAtTime(vol,t+duration-.025);gain.gain.linearRampToValueAtTime(.001,t+duration);

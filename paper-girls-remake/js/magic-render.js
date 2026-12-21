@@ -95,13 +95,47 @@ function ashHeadDraw(ctx,sheet,k,adjust){
  ctx.save();ctx.translate(head.pivot[0]-cx,head.pivot[1]-cy);ctx.rotate(head.angle*Math.PI/180);ctx.translate(cx-head.pivot[0],cy-head.pivot[1]);ctx.beginPath();path();ctx.clip();draw();ctx.restore();
 }
 
+// Reuse the approved hand-drawn poses, but change their order and timing so
+// the return strike rises and the finisher has a deliberate overhead wind-up.
+const ashCombos=[
+ null,
+ {duration:.30,hit:.11,frames:[[0,0],[.025,1],[.075,2],[.105,3],[.145,4],[.235,5]],trail:[2,3,4]},
+ {duration:.30,hit:.10,frames:[[0,4],[.055,3],[.10,2],[.235,5]],trail:[4,3,2]},
+ {duration:.38,hit:.17,frames:[[0,2],[.163,3],[.208,4],[.305,5]],trail:[2,3,4]}
+];
+function ashComboPose(p){
+ const combo=Math.max(1,Math.min(3,p.combo||1)),seq=ashCombos[combo],elapsed=clamp(seq.duration-p.melee,0,seq.duration);
+ let idx=seq.frames[0][1];for(const f of seq.frames)if(elapsed+1e-8>=f[0])idx=f[1];
+ if(p.comboQueued&&idx===5)idx=combo===1?4:combo===2?2:5;
+ const power=combo===3?Math.max(0,1-Math.abs(elapsed-.20)/.14):0;
+ return {combo,seq,elapsed,idx,power};
+}
+function drawAshTrail(c,pose,weapon,s){
+ const {seq,elapsed,combo}=pose,age=elapsed-seq.hit;
+ if(age<-.018||age>.12)return;
+ const opacity=clamp(1-Math.max(0,age)/.12,0,1)*.65;
+ const n=weapon?105:26,inner=weapon?75:16,angles=seq.trail.map(i=>ashKeys[i]);
+ // Interpolate the actual tip arc between the drawn hand positions.
+ const points=[];for(let j=0;j<angles.length-1;j++){const a=angles[j],b=angles[j+1];for(let k=0;k<=6;k++){
+  const t=k/6,q=a.angle+(b.angle-a.angle)*t,rad=q*Math.PI/180;
+  const x=(a.grip[0]-a.hip)*s+(b.grip[0]-b.hip-a.grip[0]+a.hip)*s*t+(a.dx+(b.dx-a.dx)*t)*.58;
+  const y=(a.grip[1]-a.sole)*s+(b.grip[1]-b.sole-a.grip[1]+a.sole)*s*t;
+  points.push({x,y,rad});
+ }}
+ const count=Math.max(3,Math.ceil(points.length*clamp((age+.04)/.075,.18,1))),part=points.slice(0,count);
+ c.save();c.globalAlpha*=opacity*(weapon?1:.48);c.fillStyle=weapon?'#fff1bd':'#f7e4d2';c.beginPath();
+ for(let i=0;i<part.length;i++){const q=part[i],r=n*(combo===3?1.10:1);const x=q.x+Math.cos(q.rad)*r,y=q.y+Math.sin(q.rad)*r;i?c.lineTo(x,y):c.moveTo(x,y);}
+ for(let i=part.length-1;i>=0;i--){const q=part[i],r=n-(n-inner)*Math.sin(Math.PI*i/Math.max(1,part.length-1));c.lineTo(q.x+Math.cos(q.rad)*r,q.y+Math.sin(q.rad)*r);}
+ c.closePath();c.fill();c.restore();
+}
 function drawAshSlash(c,sheet,weapon,p,x,y,rigScale){
- const elapsed=.30-p.melee,idx=elapsed<.025?0:elapsed<.075?1:elapsed<.105?2:elapsed<.145?3:elapsed<.205?4:5;
+ const pose=ashComboPose(p),{idx,combo,power}=pose;
  // The illustrated attack frames have a larger native body than the walk rig.
  // Calibrate to the standing rig's proportions, anchored at the soles.
  const k=ashKeys[idx],cx=k.cell[0],cy=k.cell[1],s=rigScale*(.40/.46);
  c.save();c.translate(x,y);c.scale(p.meleeDir||p.dir,1);
- c.translate(k.dx*.58-(k.hip-cx)*s,-(k.sole-cy)*s);c.scale(s,s);
+ drawAshTrail(c,pose,weapon,s);
+ c.translate(k.dx*.58+power*11-(k.hip-cx)*s,-(k.sole-cy)*s);c.scale(s,s);
  c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
  ashHeadDraw(c,sheet,k,true);
  if(weapon){
@@ -126,7 +160,7 @@ function hero(c,g,rigs,R,images){
  const ashAttack=g.selected===0&&p.melee>0&&ashSheet&&ashSheet.width===1536&&ashSheet.height===1024;
  if(ashAttack){
   drawAshSlash(c,ashSheet,g.rpg?.weapon?images?.['weapon_'+g.rpg.weapon]:null,p,x,y,sz);
- }else if(rigs&&rigs[g.selected])R.draw(c,rigs[g.selected],{x,y,scale:sz,idleTime:g.selected===0&&p.grounded?g.t:undefined,dir:motion?.dir||p.dir,speed:p.vx,motion,airborne:!p.grounded,jump:jumping?{airborne:!p.grounded,vy:p.vy,land:p.landPose,landSpeed:p.landSpeed}:null,mode:p.grounded?p.mode:jumping?'idle':'run',phase:p.grounded?p.phase:(p.vy<0?.18:.62),attack:p.melee>0?1-p.melee/(g.selected===0?.30:.42):null,cast:p.pose>0||!!g.pending,weapon:g.rpg?.weapon?images?.['weapon_'+g.rpg.weapon]:null});else{circle(c,x,y-90,31,m.color);rr(c,x-20,y-68,40,68,6);c.fill();}
+ }else if(rigs&&rigs[g.selected])R.draw(c,rigs[g.selected],{x,y,scale:sz,idleTime:g.selected===0&&p.grounded?g.t:undefined,dir:motion?.dir||p.dir,speed:p.vx,motion,airborne:!p.grounded,jump:jumping?{airborne:!p.grounded,vy:p.vy,land:p.landPose,landSpeed:p.landSpeed}:null,mode:p.grounded?p.mode:jumping?'idle':'run',phase:p.grounded?p.phase:(p.vy<0?.18:.62),attack:p.melee>0?1-p.melee/M.meleeTiming(g).duration:null,cast:p.pose>0||!!g.pending,weapon:g.rpg?.weapon?images?.['weapon_'+g.rpg.weapon]:null});else{circle(c,x,y-90,31,m.color);rr(c,x-20,y-68,40,68,6);c.fill();}
  c.restore();
  if(!ashAttack&&p.melee>0&&p.melee<.28&&p.melee>.12){c.save();c.translate(x,y-55);c.scale(p.dir,1);c.globalAlpha=Math.sin((p.melee-.12)/.16*Math.PI)*.8;c.strokeStyle=g.rpg?.weapon?'#fff4cd':'#e9dfc7';c.lineWidth=g.rpg?.weapon?7:3;c.beginPath();c.ellipse(20,0,g.rpg?.weapon?78:48,53,-.35,-1.3,1.05);c.stroke();c.restore();}
  if(g.pending&&!V.hand(c,g,images)){glow(c,x+p.dir*35,y-67,39,m.color);circle(c,x+p.dir*35,y-67,10+Math.sin(g.t*17)*4,m.light);for(let i=0;i<5;i++){let a=g.t*9+i*TAU/5;star(c,x+p.dir*35+Math.sin(a)*28,y-67+Math.cos(a)*23,5,a,m.light);}}
@@ -165,7 +199,7 @@ function render(c,g,vw,H,rigs,R,bg,images){
  for(let a of g.texts){c.save();c.globalAlpha=clamp(a.life/.25,0,1);c.font='800 21px sans-serif';c.textAlign='center';c.strokeStyle='#544339';c.lineWidth=4;c.strokeText(a.s,a.x,a.y);c.fillStyle=a.color;c.fillText(a.s,a.x,a.y);c.restore();}
  c.restore();if(g.flash>0){c.globalAlpha=g.flash*.77;c.fillStyle=g.flashColor;c.fillRect(0,0,vw,H);c.globalAlpha=1;}
 }
-const api={render};
+const api={render,ashComboPose};
 if(typeof module!=='undefined')module.exports=api;else root.MagicArt=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
 

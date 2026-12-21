@@ -31,9 +31,12 @@ let zoneId=0;
 function zone(g,o){let a={x:o.x,y:o.y??G,el:o.el??g.selected,kind:o.kind,art:o.art??null,dir:o.dir??1,strike:o.strike??0,life:o.life??1.0,max:o.life??1.0,w:o.w??100,h:o.h??140,dmg:o.dmg??1,interval:o.interval??.35,delay:o.delay??0,vx:o.vx??0,root:o.root??0,knock:o.knock??0,id:++zoneId,next:{},age:0};g.zones.push(a);return a;}
 function meteor(g,x,el,delay=0){shot(g,{x,y:65,vx:0,vy:460,el,kind:el===5?'candy':'star',r:18,dmg:2,gravity:480,explode:75,life:1.8,delay});}
 function explode(g,p){zone(g,{x:p.x,y:Math.min(groundAt(p.x),p.y+64),el:p.el,kind:p.el===5?'cream':'burst',art:p.art,w:p.explode*1.6,h:146,life:.32,dmg:p.dmg,interval:1});particle(g,p.x,p.y,MAGIC[p.el].color,25,p.el===5?'candy':'spark',1.4)}
-function normalAttack(g){const p=g.player;if(g.rpg?.ko||g.rpg?.cleared||p.pose>0||g.pending||p.hurt>0)return false;if(p.melee>0){if(p.combo<3&&p.melee<(g.selected===0?.23:.32))p.comboQueued=true;return false;}p.combo=1;p.comboQueued=false;startMelee(g);return true;}
+// Ash's three strikes have distinct wind-up and contact timing.
+const ashMeleeTiming=[null,{duration:.30,contact:.11},{duration:.30,contact:.10},{duration:.38,contact:.17}];
+function meleeTiming(g){return g.selected===0?ashMeleeTiming[g.player.combo]||ashMeleeTiming[1]:{duration:.42,contact:.17};}
+function normalAttack(g){const p=g.player;if(g.rpg?.ko||g.rpg?.cleared||p.pose>0||g.pending||p.hurt>0)return false;if(p.melee>0){if(p.combo<3&&p.melee<meleeTiming(g).duration-(g.selected===0?.07:.10))p.comboQueued=true;return false;}p.combo=1;p.comboQueued=false;startMelee(g);return true;}
 function dodge(g,dir){const p=g.player;if(g.rpg?.ko||g.rpg?.cleared||p.hurt>0||p.pose>0||g.pending||p.dash>0||p.dodgeCd>0)return false;p.dir=dir;p.melee=0;p.comboQueued=false;p.dash=.22;p.dodgeCd=.85;p.inv=Math.max(p.inv,.32);event(g,'dodge');return true;}
-function startMelee(g){const p=g.player;p.melee=g.selected===0?.30:.42;p.meleeDir=p.dir;p.meleeHit=false;if(g.selected!==0)event(g,'swing');}
+function startMelee(g){const p=g.player;p.melee=meleeTiming(g).duration;p.meleeDir=p.dir;p.meleeHit=false;if(g.selected!==0)event(g,'swing');}
 function cast(g,action,now=false){if(!now&&g.player.melee>0)return false;
  const idx=typeof action==='number'?action:ACTIONS.indexOf(action);if(idx<0||idx>3||g.cd[idx]>0)return false;
  if(g.rpg&&!now){if(g.rpg.ko||g.rpg.cleared)return false;if(g.rpg.level<UNLOCK[idx]){setNotice(g,'Lv'+UNLOCK[idx]+'で習得！',1.8);return false;}if(idx===1&&g.pending)return false;if(g.rpg.mp<MP_COST[idx]){setNotice(g,'MPが足りない！ 青い金平糖で回復',1.8);return false;}g.rpg.mp-=MP_COST[idx];}
@@ -116,7 +119,7 @@ function step(g,dt,input={}){
  if(g.rpg&&p.grounded&&!wasGrounded&&fallSpeed>200){p.landPose=.18;p.landSpeed=fallSpeed;particle(g,p.x,p.y-3,'#dac9a3',8,'leaf',.36);event(g,'land');}
  p.mode=!p.grounded?'idle':Math.abs(p.vx)>205?'run':Math.abs(p.vx)>18?'walk':'idle';
  if(p.mode!=='idle'){const before=p.phase,after=before+dt*(g.selected===0?1.45+1.05*clamp((Math.abs(p.vx)-135)/150,0,1):p.mode==='run'?2.5:1.45);p.phase=after%1;if(Math.floor(before*2)!==Math.floor(after*2)&&p.grounded&&wasGrounded&&!(p.motion&&p.motion.kind!=='launch'&&p.motion.left>.055)&&!(p.melee>0)&&!(p.pose>0)&&!(p.dash>0)&&!(p.hurt>0)){event(g,'step');if(g.rpg&&!(p.x>=1810&&p.x<=2050&&Math.abs(p.y-497)<8))particle(g,p.x-p.dir*12,p.y-3,'#d4c49a',3,'leaf',.22);}}else p.normalTimer=0;
- if(p.melee>0){p.melee=Math.max(0,p.melee-dt);if(!p.meleeHit&&p.melee<=(g.selected===0?.19:.25)){p.meleeHit=true;if(g.selected===0)event(g,'swing');const reach=(g.rpg?.weapon?150:100)+(p.combo===3?20:0);for(const t of g.targets){const dx=(t.x-p.x)*p.meleeDir;if(dx>=-12&&dx<=reach+(t.boss?35:0)&&Math.abs(t.y-p.y)<85)hit(g,t,(g.rpg?.weapon?2:1)+(p.combo===3?1:0),g.selected,p.meleeDir*(p.combo===3?180:85),0,'physical');}}if(p.melee===0&&p.comboQueued&&p.combo<3){p.combo++;p.comboQueued=false;startMelee(g);}else if(p.melee===0){p.combo=0;p.comboQueued=false;}}
+ if(p.melee>0){p.melee=Math.max(0,p.melee-dt);if(!p.meleeHit&&p.melee<=meleeTiming(g).duration-meleeTiming(g).contact+1e-8){p.meleeHit=true;if(g.selected===0)event(g,'swing');const reach=(g.rpg?.weapon?150:100)+(p.combo===3?20:0);for(const t of g.targets){const dx=(t.x-p.x)*p.meleeDir;if(dx>=-12&&dx<=reach+(t.boss?35:0)&&Math.abs(t.y-p.y)<85)hit(g,t,(g.rpg?.weapon?2:1)+(p.combo===3?1:0),g.selected,p.meleeDir*(p.combo===3?180:85),0,'physical');}}if(p.melee===0&&p.comboQueued&&p.combo<3){p.combo++;p.comboQueued=false;startMelee(g);}else if(p.melee===0){p.combo=0;p.comboQueued=false;}}
  // training targets and contact-damage slimes
  for(let t of g.targets){
    t.hit=Math.max(0,t.hit-dt);t.root=Math.max(0,t.root-dt);
@@ -151,7 +154,7 @@ function step(g,dt,input={}){
  for(let name of ['projectiles','zones','particles','impacts','texts','clones','flowers','tempPlatforms'])g[name]=g[name].filter(o=>o.life>0);
  if(g.events.length>100)g.events.splice(0,g.events.length-100);
 }
-const api={MAGIC,ACTIONS,UNLOCK,MP_COST,G,W,TERRAIN,groundAt,cooldown,createGame,resetTargets,select,cast,normalAttack,dodge,step,heal};
+const api={MAGIC,ACTIONS,UNLOCK,MP_COST,G,W,TERRAIN,groundAt,cooldown,meleeTiming,createGame,resetTargets,select,cast,normalAttack,dodge,step,heal};
 if(typeof module!=='undefined')module.exports=api;else root.MagicTraining=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
 
