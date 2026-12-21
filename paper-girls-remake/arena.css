@@ -14,3 +14,41 @@ body.village #game:before{background-image:linear-gradient(#243d2777,#243d2788),
 #trainAction{touch-action:none;user-select:none}
 .training-result{font:bold 40px serif;color:#ffe197;text-align:center}
 .enough{color:#b7e38c}.lack{color:#f3a78e}.material-list{font-size:11px!important;line-height:1.7!important}
+
+/* Equipment: a large illustrated card, plus a scrollable catalogue. */
+#panel.shop-panel{width:min(1000px,96vw);grid-template-columns:31% 1fr;overflow:hidden;max-height:94dvh}
+#panel.shop-panel #art{background-position:center;min-height:0}
+#panel.shop-panel #content{min-height:0;max-height:92dvh;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:clamp(12px,2vw,22px);gap:8px}
+.shop-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.shop-head>b{color:#ffdea0;white-space:nowrap;font-size:13px}
+#content .shop-head h2{font-size:clamp(20px,3vw,30px)}
+.weapon-detail{display:grid;grid-template-columns:minmax(82px,32%) 1fr;gap:12px;align-items:center;background:linear-gradient(120deg,#3c5844,#223b31);border:1px solid #c0a870;border-radius:13px;padding:10px}
+.weapon-detail>img{width:100%;max-height:140px;object-fit:contain;filter:drop-shadow(0 5px 4px #10231b99)}
+.weapon-detail h3{font:700 19px serif;color:#ffe8af;margin:0 0 3px}.weapon-detail p{font-size:12px!important;line-height:1.4!important}.weapon-detail button{margin-top:7px;padding:6px 12px;font-size:12px}
+.weapon-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;max-height:34dvh;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-color:#bb9c68 #24392e;padding:2px 3px 4px 1px}
+#content .weapon-card{display:flex;align-items:center;gap:7px;text-align:left;min-width:0;padding:7px;background:linear-gradient(#395443,#263e32);border:1px solid #947c52;color:#fff4df;font-weight:normal;box-shadow:none}
+#content .weapon-card.active{border:2px solid #ffe39e;background:#5a6448;padding:6px}
+.weapon-card img{width:44px;height:44px;object-fit:contain;flex:0 0 44px;filter:drop-shadow(0 3px 2px #13251a88)}.weapon-card span{min-width:0}.weapon-card b{display:block;font-size:12px}.weapon-card small{display:block;color:#ded1a5;font-size:10px;margin-top:3px}
+@media(max-height:500px) and (orientation:landscape){#panel.shop-panel #content{padding:9px;gap:5px}.weapon-detail{padding:5px;gap:7px;grid-template-columns:85px 1fr}.weapon-detail>img{max-height:100px}.weapon-detail h3{font-size:15px}.weapon-detail button{margin-top:3px}.weapon-grid{max-height:33dvh}.weapon-card img{width:34px;height:34px;flex-basis:34px}}
+@media(orientation:portrait){#panel.shop-panel{grid-template-columns:1fr;grid-template-rows:100px minmax(0,1fr)}#panel.shop-panel #content{max-height:calc(92dvh - 100px)}.weapon-grid{max-height:37dvh}.weapon-card b{font-size:11px}.weapon-card img{width:34px;height:34px;flex-basis:34px}}
+#panel.shop-panel #art{background-position:30% center}
+#panel.shop-panel #content{height:min(600px,92dvh)}
+.shop-head,.shop-panel .choices,.weapon-detail,.shop-panel #cancel{flex-shrink:0}
+.weapon-grid{flex:1 1 auto;min-height:110px;max-height:none}
+@media(min-width:750px){.weapon-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-height:500px) and (orientation:landscape){
+ #panel.shop-panel #content{padding:7px 10px;gap:4px}
+ .shop-head .eyebrow{font-size:9px!important;line-height:1!important}
+ #content .shop-head h2{font-size:19px;line-height:1.15}
+ .shop-panel .choices button,.shop-panel #cancel{padding:4px 10px;font-size:12px;line-height:1.2}
+ .weapon-detail{padding:5px 9px;grid-template-columns:80px 1fr;gap:8px}
+ .weapon-detail h3{font-size:14px;line-height:1.1;margin:0 0 1px}
+ .weapon-detail p{font-size:10px!important;line-height:1.22!important}
+ .weapon-detail .material-list{font-size:10px!important;line-height:1.22!important}
+ .weapon-detail button{padding:3px 8px;line-height:1.15;margin-top:3px;font-size:11px}
+ .weapon-grid{min-height:100px;gap:4px}
+ #content .weapon-card{padding:4px;gap:4px}
+ #content .weapon-card.active{padding:3px}
+ .weapon-card b{font-size:10px}.weapon-card small{font-size:9px;margin-top:1px}
+}
+#content .weapon-card:first-of-type{background:linear-gradient(#395443,#263e32);color:#fff4df;font-weight:normal}
+#content .weapon-card:first-of-type.active{background:#5a6448}

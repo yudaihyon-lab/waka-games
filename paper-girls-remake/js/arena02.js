@@ -93,9 +93,27 @@ const player=()=>({id:'p1',x:0,z:260,dir:1,phase:0,speed:0,hp:100,maxHp:100,mele
 let players=[player()],p=players[0],monsters=[],particles=[],drops=[],floaters=[],run=null, input={x:0,z:0,attack:false,skill:false,dodge:false},keys=new Set(),stick=null;
 const saveKey='paper-girls-arena02-v1',fresh=()=>({lint:0,forest:0,crystal:0,rank:1,armor:0,clears:[0,0],xp:0,ore:0,fang:0,core:0,flame:0,stats:{power:0,guard:0,spirit:0,agility:0},daily:{date:'',used:{}},economy:2});
 let profile=fresh();try{let q=JSON.parse(localStorage.getItem(saveKey));if(q&&Number.isFinite(q.lint)&&Array.isArray(q.clears))profile={...profile,...q,stats:{...profile.stats,...q.stats},economy:2};if(q&&!q.economy){if(q.rank===2)profile.rank=3;if(q.rank===3)profile.rank=4}}catch(_){}
-profile.rank=clamp(profile.rank||1,1,5);profile.armor=clamp(profile.armor||0,0,3);
+profile.rank=clamp(Math.floor(Number(profile.rank)||1),1,12);profile.armor=clamp(profile.armor||0,0,3);
 const save=()=>{try{localStorage.setItem(saveKey,JSON.stringify(profile))}catch(_){}};
-const weapons=[null,{name:'木の剣',atk:20,cost:0,mat:{}},{name:'鉄の剣',atk:27,cost:150,mat:{ore:5,forest:3}},{name:'森守の剣',atk:33,cost:400,mat:{forest:8,fang:5}},{name:'蒼晶の剣',atk:44,cost:800,mat:{crystal:10,ore:8}},{name:'紅蓮の剣',atk:58,cost:2000,mat:{flame:5,core:2}}];
+const weapons=[null,
+ {name:'木の剣',atk:20,cost:0,mat:{},speed:1,range:1,desc:'旅人の頼れる相棒'},
+ {name:'鉄の剣',atk:27,cost:150,mat:{ore:5,forest:3},speed:1,range:1,desc:'扱いやすい片手剣'},
+ {name:'森守の剣',atk:33,cost:400,mat:{forest:8,fang:5},speed:1.05,range:1.05,desc:'森の力を宿した緑の刃'},
+ {name:'蒼晶の剣',atk:44,cost:800,mat:{crystal:10,ore:8},speed:1,range:1.12,desc:'青水晶を削り出した長剣'},
+ {name:'紅蓮の剣',atk:58,cost:2000,mat:{flame:5,core:2},speed:1,range:1.12,desc:'燃えるような紅の結晶'},
+ {name:'騎士の剣',atk:36,cost:480,mat:{ore:12,fang:3},speed:.97,range:1.1,desc:'安定した威力と間合い'},
+ {name:'巨鉄の大剣',atk:48,cost:720,mat:{ore:18,core:1},speed:.78,range:1.25,desc:'重い一撃・広い間合い'},
+ {name:'銀翼の短剣',atk:25,cost:200,mat:{ore:5,fang:4},speed:1.35,range:.8,desc:'素早い連撃が得意'},
+ {name:'花の剣',atk:32,cost:340,mat:{forest:12,crystal:2},speed:1.15,range:.95,desc:'花びらのように軽やか'},
+ {name:'星屑の剣',atk:52,cost:1250,mat:{crystal:14,core:2},speed:1.08,range:1.14,desc:'星明かりをまとう魔法剣'},
+ {name:'黒曜の剣',atk:66,cost:2500,mat:{ore:20,flame:4,core:3},speed:.9,range:1.17,desc:'黒い鉱石の鋭い一撃'},
+ {name:'黄金の竜牙剣',atk:78,cost:3800,mat:{fang:24,flame:8,core:5},speed:.96,range:1.2,desc:'竜の牙を象った黄金の名剣'}
+];
+profile.ownedWeapons=Array.isArray(profile.ownedWeapons)?[...new Set([1,profile.rank,...profile.ownedWeapons.filter(n=>Number.isInteger(n)&&weapons[n])])]:Array.from({length:Math.min(profile.rank,5)},(_,i)=>i+1);
+if(!profile.ownedWeapons.includes(profile.rank))profile.rank=1;
+const weaponArt=n=>n===1?camp+'sword.webp':'art/weapons/weapon-'+n+'.webp';
+const heldWeapon=()=>A['weapon'+profile.rank]||A.sword;
+const equipped=()=>weapons[profile.rank];
 const armors=[{name:'旅人の服',def:0,cost:0,mat:{}},{name:'森の革鎧',def:2,cost:120,mat:{forest:5,fang:2}},{name:'鉄の胸当て',def:4,cost:350,mat:{ore:10,fang:4}},{name:'青晶の鎧',def:7,cost:700,mat:{crystal:10,core:1}}];
 const mats={forest:'古木',crystal:'青水晶',ore:'鉄鉱石',fang:'魔物の牙',core:'ボスの核',flame:'炎の結晶'};
 const atk=()=>weapons[profile.rank].atk+profile.stats.power;
@@ -175,8 +193,8 @@ function unlock(){if(!sound)return;try{ac??=new (window.AudioContext||window.web
 function tone(a,b,d=.1,v=.04,type='sine'){if(!sound||ac?.state!=='running')return;const time=ac.currentTime,o=ac.createOscillator(),n=ac.createGain();o.type=type;o.frequency.setValueAtTime(a,time);o.frequency.exponentialRampToValueAtTime(b,time+d);n.gain.setValueAtTime(v,time);n.gain.exponentialRampToValueAtTime(.001,time+d);o.connect(n).connect(ac.destination);o.start();o.stop(time+d+.01)}
 function sample(k,i,start,len,rate,vol){if(!sound||ac?.state!=='running')return;let b=samples[k];if(!b||start>=b.duration){if(k!=='step')tone(k==='swing'?560:180,65,.12,.06,'triangle');return}let n=ac.createBufferSource(),g=ac.createGain(),time=ac.currentTime;n.buffer=b;n.playbackRate.value=rate;g.gain.setValueAtTime(.001,time);g.gain.linearRampToValueAtTime(vol,time+.006);g.gain.exponentialRampToValueAtTime(.001,time+len/rate);n.connect(g).connect(ac.destination);n.start(time,start,Math.min(len,b.duration-start));}
 function play(k){if(k==='step'){let i=(lastStep+1+Math.floor(rand(0,27)))%28;lastStep=i;sample(k,i,i*.29,.23,1.2,mode==='map'?.12:.22)}else if(k==='swing'){let i=(lastSwing+1+Math.floor(rand(0,2)))%3;lastSwing=i;sample(k,i,i*.34,.28,p.combo===3?.95:1.18,.43)}else if(k==='hit'){let i=lastHitSound=lastHitSound===0?1:0;sample(k,i,i*.4,i===0?.35:.28,rand(.96,1.17),.35)}else if(k==='pop'){let key='pop'+(1+Math.floor(Math.random()*3));if(samples[key])sample(key,0,0,Math.min(1.5,samples[key].duration),rand(.98,1.12),.36);else tone(240,90,.075,.08,'triangle')}else if(k==='coin')tone(1100,1700,.09,.045,'triangle');else if(k==='skill'){tone(420,70,.25,.09,'sawtooth');tone(950,330,.22,.035)}else if(k==='win'){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,f,.24,.055,'triangle'),i*100))}}
-function modal(html,im=camp+'forest_stage.webp'){paused=true;resetInput();$('art').style.backgroundImage='url("'+im+'")';$('content').innerHTML=html;$('overlay').hidden=false}
-function close(){paused=false;$('overlay').hidden=true;resetInput()}
+function modal(html,im=camp+'forest_stage.webp'){ $('panel').classList.remove('shop-panel');paused=true;resetInput();$('art').style.backgroundImage='url("'+im+'")';$('content').innerHTML=html;$('overlay').hidden=false}
+function close(){$('panel').classList.remove('shop-panel');paused=false;$('overlay').hidden=true;resetInput()}
 function button(id,fn){$(id).onclick=()=>{unlock();fn()}}
 function openMap(spot='start'){mode='map';document.body.classList.add('overworld');document.body.classList.remove('village');run=null;monsters=[];particles=[];drops=[];floaters=[];p=players[0]=player();let pos=spot==='village'?mapXY(890,430):spot==='forest'?mapXY(398,449):spot==='cave'?mapXY(1372,529):mapXY(823,613);p.x=pos.x;p.z=pos.z;p.maxHp=maxHp();p.hp=p.maxHp;cam=0;modalGate=null;combo=0;comboTime=0;close();hud();notice('冒険の入口を探そう',1.6);syncBgm()}
 function openVillage(){openMap();mode='village';document.body.classList.add('village');let pos=mapXY(800,775);p.x=pos.x;p.z=pos.z;hud();notice('修行の村へようこそ',1.7);syncBgm()}
@@ -192,12 +210,27 @@ function gate(g){
  const choose=n=>{d=n;$('easy').classList.toggle('selected',!n);$('hard').classList.toggle('selected',!!n);$('reward').textContent=(n?'報酬増量：':'報酬：')+'リント・'+z.material};
  button('easy',()=>choose(0));button('hard',()=>choose(1));button('enter',()=>startBattle(i,d));button('cancel',close)
 }
-function shop(tab='weapon'){
- const list=tab==='weapon'?weapons:armors,key=tab==='weapon'?'rank':'armor',rank=profile[key],next=list[rank+1],have=next&&profile.lint>=next.cost&&Object.entries(next.mat).every(([k,v])=>profile[k]>=v);
- let req=next?Object.entries(next.mat).map(([k,v])=>'<span class="'+(profile[k]>=v?'enough':'lack')+'">'+mats[k]+' '+profile[k]+'/'+v+'</span>').join('　'):'';
- modal('<p class="eyebrow">ミーナの鍛冶屋</p><h2>装備の製作</h2><p>◆ '+profile.lint+' リント</p><div class="choices"><button id="weaponTab" class="'+(tab==='weapon'?'selected':'')+'">武器</button><button id="armorTab" class="'+(tab==='armor'?'selected':'')+'">防具</button></div><div class="shopitem"><img src="'+camp+(tab==='weapon'?'sword.webp':'armor.webp')+'"><span><b>'+list[rank].name+'</b><br>装備中　'+(tab==='weapon'?'攻撃 '+list[rank].atk:'防御 '+list[rank].def)+'</span></div>'+(next?'<div class="shopitem"><img src="'+camp+(tab==='weapon'?'sword.webp':'armor.webp')+'"><span><b>'+next.name+'</b><br>'+next.cost+' リント<br>'+req+'</span><button id="forge" '+(!have?'disabled':'')+'>製作</button></div>':'<p>最高ランクです</p>')+'<p class="material-list">'+Object.entries(mats).map(([k,n])=>n+' ×'+profile[k]).join('　')+'</p><button id="cancel">戻る</button>',camp+'shop.webp');
- button('weaponTab',()=>shop('weapon'));button('armorTab',()=>shop('armor'));
- if($('forge'))button('forge',()=>{if(!have)return;profile.lint-=next.cost;for(let [k,v] of Object.entries(next.mat))profile[k]-=v;profile[key]++;save();play('coin');hud();shop(tab)});button('cancel',close)
+function canForge(w){return !!w&&profile.lint>=w.cost&&Object.entries(w.mat).every(([k,v])=>profile[k]>=v)}
+function shop(tab='weapon',selected=profile.rank,inventory=false){
+ const owned=n=>profile.ownedWeapons.includes(n);
+ const matText=w=>Object.entries(w.mat).map(([k,v])=>'<span class="'+(profile[k]>=v?'enough':'lack')+'">'+mats[k]+' '+profile[k]+'/'+v+'</span>').join('　')||'素材不要';
+ if(tab==='weapon'){
+  if(!weapons[selected]||(inventory&&!owned(selected)))selected=profile.rank;
+  const w=weapons[selected],isOwned=owned(selected),isEquipped=profile.rank===selected;
+  const sorted=weapons.map((w,n)=>({w,n})).filter(({w,n})=>w&&(!inventory||owned(n))).sort((a,b)=>a.w.cost-b.w.cost);
+  const items=sorted.map(({w,n})=>'<button class="weapon-card '+(selected===n?'active':'')+'" data-weapon="'+n+'"><img src="'+weaponArt(n)+'" alt=""><span><b>'+w.name+'</b><small>攻撃 '+w.atk+'　'+(profile.rank===n?'装備中':owned(n)?'所持済':w.cost+' リント')+'</small></span></button>').join('');
+  modal('<div class="shop-head"><div><p class="eyebrow">'+(inventory?'冒険の手帳':'ミーナの鍛冶屋')+'</p><h2>'+(inventory?'武器の付け替え':'武器の製作')+'</h2></div><b>◆ '+profile.lint+' リント</b></div>'+(!inventory?'<div class="choices"><button id="weaponTab" class="selected">武器</button><button id="armorTab">防具</button></div>':'')+
+  '<div class="weapon-detail"><img src="'+weaponArt(selected)+'" alt="'+w.name+'"><div><h3>'+w.name+'</h3><p>'+w.desc+'</p><p>攻撃力 <b>'+w.atk+'</b> <span class="'+(w.atk>=equipped().atk?'enough':'lack')+'">('+(w.atk-equipped().atk>=0?'+':'')+(w.atk-equipped().atk)+')</span></p><p>攻撃速度 '+Math.round(w.speed*100)+'%　間合い '+Math.round(w.range*100)+'%</p>'+(!isOwned?'<p>◆ '+w.cost+' リント</p><p class="material-list">'+matText(w)+'</p>':'')+'<button id="forgeWeapon" '+(isEquipped||(!isOwned&&!canForge(w))?'disabled':'')+'>'+(isEquipped?'装備中':isOwned?'装備する':'製作して装備')+'</button></div></div><div class="weapon-grid" id="weaponGrid">'+items+'</div><button id="cancel">戻る</button>',camp+'shop.webp');
+  $('panel').classList.add('shop-panel');
+  if(!inventory){button('weaponTab',()=>shop());button('armorTab',()=>shop('armor'))}
+  for(let el of document.querySelectorAll('[data-weapon]'))el.onclick=()=>{let pos=$('weaponGrid').scrollTop;shop('weapon',Number(el.dataset.weapon),inventory);$('weaponGrid').scrollTop=pos};
+  button('forgeWeapon',()=>{if(profile.rank===selected)return;if(!owned(selected)){if(inventory||!canForge(w))return;profile.lint-=w.cost;for(let [k,v] of Object.entries(w.mat))profile[k]-=v;profile.ownedWeapons.push(selected)}profile.rank=selected;save();play('coin');hud();shop('weapon',selected,inventory)});
+  button('cancel',close);return;
+ }
+ const rank=profile.armor,next=armors[rank+1],have=canForge(next);
+ modal('<p class="eyebrow">ミーナの鍛冶屋</p><h2>防具の製作</h2><p>◆ '+profile.lint+' リント</p><div class="choices"><button id="weaponTab">武器</button><button id="armorTab" class="selected">防具</button></div><div class="shopitem"><img src="'+camp+'armor.webp"><span><b>'+armors[rank].name+'</b><br>装備中　防御 '+armors[rank].def+'</span></div>'+(next?'<div class="shopitem"><img src="'+camp+'armor.webp"><span><b>'+next.name+'</b><br>'+next.cost+' リント<br>'+matText(next)+'</span><button id="forge" '+(!have?'disabled':'')+'>製作</button></div>':'<p>最高ランクです</p>')+'<p class="material-list">'+Object.entries(mats).map(([k,n])=>n+' ×'+profile[k]).join('　')+'</p><button id="cancel">戻る</button>',camp+'shop.webp');
+ button('weaponTab',()=>shop());button('armorTab',()=>shop('armor'));
+ if($('forge'))button('forge',()=>{if(!canForge(next))return;profile.lint-=next.cost;for(let [k,v] of Object.entries(next.mat))profile[k]-=v;profile.armor++;save();play('coin');hud();shop('armor')});button('cancel',close)
 }
 function trainMenu(kind){
  const used=daily()[kind]||0,desc={power:'上下するゲージを最大で止め、振り子を中央に合わせよう。',guard:'迫ってくる丸太をタイミングよくガード！ 5回の精度で評価。',spirit:'長押しで光の糸を上げ、離すと下がる。右から流れてくる輪をくぐろう。',agility:'迫ってくる障害物をタイミングよくジャンプで越えよう。'}[kind];
@@ -263,12 +296,12 @@ function beginAttack(){
  p.combo=next;p.melee=ashCombos[next].duration;p.meleeDir=p.dir;p.comboQueued=false;p.hitDone=false;p.chain=.52;play('swing')
 }
 function meleeHit(){
- let hits=0,kills=0;const heavy=p.combo===3,range=heavy?172:136,zrange=heavy?116:88;
+ let hits=0,kills=0;const heavy=p.combo===3,range=(heavy?172:136)*equipped().range,zrange=(heavy?116:88)*Math.sqrt(equipped().range);
  for(let e of monsters){let dx=(e.x-p.x)*p.meleeDir,dz=Math.abs(e.z-p.z);
  if(dx>=-30-e.r&&dx<=range+e.r*.55&&dz<zrange+e.r*.3){hits++;if(damage(e,Math.round(atk()*(heavy?1.75:p.combo===2?1.12:1)),heavy))kills++}}
  if(hits){play('hit');shake=Math.min(9,3+hits);hitstop=heavy?.071:.037;flash=heavy?.13:.055}
 }
-function cast(){if(p.skill>0||p.dodge||mode!=='battle')return;p.skill=7.5;play('skill');let n=0;for(let e of monsters)if(hypot(e.x-p.x,e.z-p.z)<280){damage(e,48+(profile.rank-1)*12+profile.stats.spirit*2,true);n++}art.ring={x:p.x,z:p.z,life:.4};shake=9;if(n){play('hit');hitstop=.075}flash=.2}
+function cast(){if(p.skill>0||p.dodge||mode!=='battle')return;p.skill=7.5;play('skill');let n=0;for(let e of monsters)if(hypot(e.x-p.x,e.z-p.z)<280){damage(e,48+Math.round((equipped().atk-20)*1.2)+profile.stats.spirit*2,true);n++}art.ring={x:p.x,z:p.z,life:.4};shake=9;if(n){play('hit');hitstop=.075}flash=.2}
 function heal(){if(!paused&&mode==='battle'&&p.heal>0&&p.hp<p.maxHp){p.heal--;p.hp=Math.min(p.maxHp,p.hp+40);play('coin');notice('HP 回復！',1);hud()}}
 function readInput(){let x=(keys.has('ArrowRight')||keys.has('KeyD')?1:0)-(keys.has('ArrowLeft')||keys.has('KeyA')?1:0),z=(keys.has('ArrowDown')||keys.has('KeyS')?1:0)-(keys.has('ArrowUp')||keys.has('KeyW')?1:0);if(stick){x=input.x;z=input.z}let n=Math.max(1,Math.hypot(x,z));return [x/n,z/n]}
 function update(dt){
@@ -295,7 +328,7 @@ function update(dt){
  p.dodgeCd=Math.max(0,(p.dodgeCd||0)-dt);
  if(input.skill||keys.has('KeyK')){cast();input.skill=false}
  if(input.attack||keys.has('KeyJ'))beginAttack();
- if(p.melee){const s=ashCombos[p.combo],before=p.melee;p.melee=Math.max(0,p.melee-dt);if(!p.hitDone&&s.duration-p.melee>=s.hit){p.hitDone=true;meleeHit()}if(!p.melee&&p.comboQueued){p.comboQueued=false;beginAttack()} }
+ if(p.melee){const s=ashCombos[p.combo],before=p.melee;p.melee=Math.max(0,p.melee-dt*equipped().speed);if(!p.hitDone&&s.duration-p.melee>=s.hit){p.hitDone=true;meleeHit()}if(!p.melee&&p.comboQueued){p.comboQueued=false;beginAttack()} }
  }
  let moving=p.dodge?1:n,ms=p.dodge?870:p.melee?speed*.20:speed;
  p.x=clamp(p.x+(p.dodge?p.dx:ix)*ms*dt,50,width()-50);
@@ -383,8 +416,8 @@ function drawEnemy(e){
 function drawPlayer(){
  const x=sx(p.x),y=sy(p.z),s=sc(p.z);ellipse(c,x,y,30,9,'#172d2673');ellipse(c,x,y,15,5,'#182b2566');
  c.save();if(p.inv>0&&Math.floor(p.inv*17)%2)c.globalAlpha=.60;
- if(p.dodge>0){c.globalAlpha*=.6;for(let i=2;i>0;i--){c.save();c.globalAlpha*=.22;R.draw(c,rig,{x:x-p.dx*i*20,y:y-p.dz*i*10,scale:s,dir:p.dir,phase:p.phase,mode:'run',speed:310,weapon:A.sword});c.restore()}}
- if(p.melee>0)drawAshSlash(c,A.slash,A.sword,p,x,y,s);else R.draw(c,rig,{x,y,scale:s,dir:p.dir,phase:p.phase,mode:p.speed>220?'run':p.speed>16?'walk':'idle',speed:mode==='map'?p.speed*.5:p.speed,idleTime:t,weapon:A.sword});
+ if(p.dodge>0){c.globalAlpha*=.6;for(let i=2;i>0;i--){c.save();c.globalAlpha*=.22;R.draw(c,rig,{x:x-p.dx*i*20,y:y-p.dz*i*10,scale:s,dir:p.dir,phase:p.phase,mode:'run',speed:310,weapon:heldWeapon()});c.restore()}}
+ if(p.melee>0)drawAshSlash(c,A.slash,heldWeapon(),p,x,y,s);else R.draw(c,rig,{x,y,scale:s,dir:p.dir,phase:p.phase,mode:p.speed>220?'run':p.speed>16?'walk':'idle',speed:mode==='map'?p.speed*.5:p.speed,idleTime:t,weapon:heldWeapon()});
  c.restore()
 }
 function renderMap(){
@@ -397,7 +430,7 @@ function renderMap(){
   if(near){c.font='bold 11px sans-serif';c.fillStyle='#fff7dd';c.textAlign='center';c.fillText(a.sub,a.x,y+30)}
  }
  const scale=.128;ellipse(c,p.x,p.z,12,4,'#443a245a');
- R.draw(c,rig,{x:p.x,y:p.z,scale,dir:p.dir,phase:p.phase,mode:p.speed>35?'run':'idle',speed:p.speed,idleTime:t,weapon:A.sword});
+ R.draw(c,rig,{x:p.x,y:p.z,scale,dir:p.dir,phase:p.phase,mode:p.speed>35?'run':'idle',speed:p.speed,idleTime:t,weapon:heldWeapon()});
  // Fine airborne motes, kept out of the way of the beautifully painted map.
  for(let j=0;j<18;j++){let x=(j*139+Math.sin(t*.55+j)*13)%W,y=(j*73+Math.sin(t*.8+j)*8+H)%H;ellipse(c,x,y,1.2,1.2,'rgba(255,244,183,'+(.2+.18*Math.sin(t+j))+')')}
 }
@@ -426,7 +459,7 @@ function render(){
 }
 async function phaser(){let r=await fetch('vendor/phaser.min.js.gz');if(!r.ok)throw Error('Phaser');let bytes=await r.arrayBuffer(),blob=new Blob([bytes]);if(new Uint8Array(bytes)[0]===31)blob=await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).blob();let url=URL.createObjectURL(new Blob([blob],{type:'text/javascript'}));await new Promise((ok,no)=>{let s=document.createElement('script');s.src=url;s.onload=ok;s.onerror=no;document.head.append(s)});URL.revokeObjectURL(url)}
 function setupGame(){game=new Phaser.Game({type:Phaser.CANVAS,width:W,height:H,parent:'game',backgroundColor:'#20382e',scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},fps:{target:60},scene:{create(){scene=this;canvasTex=this.textures.createCanvas('diorama',W,H);c=canvasTex.getContext();this.add.image(0,0,'diorama').setOrigin(0);openMap();paused=true;modal('<p class="eyebrow">紙の少女たち</p><h1>こもれびの冒険</h1><p>森の奥には、まだ見ぬ宝物。<br>アッシュと小さな世界へ旅立とう。</p><button id="begin">冒険へ</button><a href="index.html?v=woodland01">以前の冒険版</a><a href="../">ゲーム工房</a>','art/leaf-village-map.webp');button('begin',async()=>{try{if(!document.fullscreenElement&&innerWidth>innerHeight)await document.documentElement.requestFullscreen()}catch(_){}openMap()})},update(time,delta){update(Math.min(delta/1000,.055));render();canvasTex.refresh();if(time-hudClock>130){hudClock=time;hud()}}}})}
-const assets={overworld:'art/leaf-village-map.webp',village:'art/training-village.webp',house:'../paper-depth/house-textures.webp',forest:zones[0].bg,cave:zones[1].bg,town:camp+'town.webp',ground:'art/ground-materials.webp',props:'art/forest-props.webp',slash:'art/ash-slash.webp',sword:camp+'sword.webp',hp:camp+'hp.webp',mp:camp+'mp.webp',...Object.fromEntries(['slime','mushroom','acorn','thorn','bat','boss'].map(k=>[k,camp+'enemy_'+k+'.webp']))};
+const assets={overworld:'art/leaf-village-map.webp',village:'art/training-village.webp',house:'../paper-depth/house-textures.webp',forest:zones[0].bg,cave:zones[1].bg,town:camp+'town.webp',ground:'art/ground-materials.webp',props:'art/forest-props.webp',slash:'art/ash-slash.webp',sword:camp+'sword.webp',hp:camp+'hp.webp',mp:camp+'mp.webp',...Object.fromEntries(weapons.slice(2).map((w,i)=>['weapon'+(i+2),weaponArt(i+2)])),...Object.fromEntries(['slime','mushroom','acorn','thorn','bat','boss'].map(k=>[k,camp+'enemy_'+k+'.webp']))};
 Promise.all([phaser(),R.load([PAPER_GIRLS[0]],load,mk,base.slice(0,-1)),Promise.all(Object.entries(assets).map(async ([k,v])=>[k,await load(v)]))]).then(([,r,a])=>{rig=r[0];A=Object.fromEntries(a);createArt();setupGame()}).catch(e=>{$('start').textContent='読み込み失敗・再読み込み';$('start').disabled=false;$('start').onclick=()=>location.reload();console.error(e)});
 $('pad').onpointerdown=e=>{if(paused||stick)return;e.preventDefault();unlock();stick={id:e.pointerId,x:e.clientX,y:e.clientY};let b=$('base'),r=$('pad').getBoundingClientRect();b.style.display='block';b.style.left=e.clientX-r.left+'px';b.style.top=e.clientY-r.top+'px';b.firstElementChild.style.transform='translate(-50%,-50%)';$('pad').setPointerCapture(e.pointerId)};
 $('pad').onpointermove=e=>{if(stick?.id!==e.pointerId)return;const dx=e.clientX-stick.x,dz=e.clientY-stick.y,m=Math.max(42,Math.hypot(dx,dz));input.x=dx/m;input.z=dz/m;$('base').firstElementChild.style.transform='translate(calc(-50% + '+input.x*36+'px),calc(-50% + '+input.z*36+'px))'};
@@ -435,7 +468,7 @@ $('attack').onpointerdown=e=>{e.preventDefault();unlock();input.attack=true;$('a
 $('skill').onclick=()=>{unlock();if(!paused)cast()};$('dodge').onclick=()=>{unlock();if(!paused)input.dodge=true};$('heal').onclick=()=>{unlock();heal()};
 $('sound').onclick=()=>{sound=!sound;$('sound').textContent=sound?'♪':'消音';if(sound)unlock();else silenceBgm()};
 $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else{await document.documentElement.requestFullscreen();try{await screen.orientation?.lock?.('landscape')}catch(_){}}}catch(_){}};
-function menu(){if(paused)return;modal('<p class="eyebrow">冒険の手帳</p><h2>アッシュ　Lv.'+level()+'</h2><p>◆ '+profile.lint+' リント　森のかけら '+profile.forest+'　青晶 '+profile.crystal+'</p><p>攻撃力 '+atk()+'　守り '+def()+'　精神 '+profile.stats.spirit+'　俊敏 '+profile.stats.agility+'　討伐 '+profile.clears.reduce((a,b)=>a+b,0)+' 回</p><button id="resume">冒険を続ける</button>'+(mode==='battle'?'<button id="abandon">冒険を中断して街へ</button>':'<button id="shop">装備強化</button>')+'<a href="../">ゲーム工房</a><a href="index.html">従来の横スクロール版</a>',camp+'portrait_0.webp');button('resume',close);if($('abandon'))button('abandon',()=>openMap());if($('shop'))button('shop',shop)}
+function menu(){if(paused)return;modal('<p class="eyebrow">冒険の手帳</p><h2>アッシュ　Lv.'+level()+'</h2><p>◆ '+profile.lint+' リント　森のかけら '+profile.forest+'　青晶 '+profile.crystal+'</p><p>攻撃力 '+atk()+'　守り '+def()+'　精神 '+profile.stats.spirit+'　俊敏 '+profile.stats.agility+'　討伐 '+profile.clears.reduce((a,b)=>a+b,0)+' 回</p><button id="resume">冒険を続ける</button>'+(mode==='battle'?'<button id="abandon">冒険を中断して街へ</button>':'<button id="shop">所持武器を装備</button>'+ (mode==='village'?'<button id="forgeShop">鍛冶屋</button>':''))+'<a href="../">ゲーム工房</a><a href="index.html">従来の横スクロール版</a>',camp+'portrait_0.webp');button('resume',close);if($('abandon'))button('abandon',()=>openMap());if($('shop'))button('shop',()=>shop('weapon',profile.rank,true));if($('forgeShop'))button('forgeShop',()=>shop())}
 $('menu').onclick=menu;
 addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','Space','KeyJ','KeyK','KeyH','Escape'].includes(e.code))return;e.preventDefault();if(paused)return;unlock();keys.add(e.code);if(e.code==='KeyJ'&&!e.repeat)beginAttack();if(e.code==='KeyH'&&!e.repeat)heal();if(e.code==='Escape'&&!e.repeat)menu()});addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',resetInput);document.addEventListener('visibilitychange',()=>{resetInput();if(document.hidden)silenceBgm();else if(sound&&bgmStarted){if(ac?.state==='suspended')ac.resume().catch(()=>{});syncBgm()}});
 })();
