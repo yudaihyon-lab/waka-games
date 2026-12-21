@@ -10,7 +10,7 @@ const loadImg=url=>new Promise((res,rej)=>{let im=new Image();im.onload=()=>res(
 const mk=(w,h)=>{let c=document.createElement('canvas');c.width=w;c.height=h;return c};
 function save(){if(g)try{localStorage.setItem(SAVE,JSON.stringify(P.snapshot(g,'stage')))}catch(_){}}
 function stored(){try{return JSON.parse(localStorage.getItem(SAVE)||'null')}catch(_){return null}}
-function unlock(){if(!sound)return;try{if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume().catch(()=>{});prepareFootsteps();prepareSword()}catch(_){}}
+function unlock(){if(!sound)return;try{if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume().catch(()=>{});prepareFootsteps();prepareSword();prepareImpacts()}catch(_){}}
 function tone(f,to,dur=.12,vol=.04,type='sine',delay=0){if(!sound||ac?.state!=='running')return;let t=ac.currentTime+delay,o=ac.createOscillator(),a=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(Math.max(30,to),t+dur);a.gain.setValueAtTime(.001,t);a.gain.exponentialRampToValueAtTime(vol,t+.014);a.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(a).connect(ac.destination);o.start(t);o.stop(t+dur+.02)}
 const tune=[523,0,659,784,659,0,587,0,494,0,587,698,659,587,523,0,440,0,523,659,587,0,523,0,392,0,494,587,523,494,440,0];
 function musicTick(){if(!sound||paused||ac?.state!=='running')return;let n=ac.currentTime;if(n>nextBeat+.6)nextBeat=n;if(n>=nextBeat){let i=beat++%32,f=tune[i];if(g.player.x>3300)f=f?f*.75:0;if(f){tone(f,f,.33,.012);tone(f*2,f*1.99,.18,.003,'triangle')}if(i%4===0){let b=[130.8,98,110,98][i>>3];tone(b,b,.62,.009);tone(b*1.5,b*1.5,.56,.004)}nextBeat=n+.32}}
@@ -75,7 +75,28 @@ function swordSwing(){
  src.connect(gain).connect(ac.destination);src.start(t,i*.34,.28);src.stop(t+duration+.005);
  return true;
 }
-function fx(s){if(s==='equip'){tone(780,450,.055,.045,'triangle');tone(1100,850,.08,.035,'sine',.045)}else if(s==='dodge')tone(450,120,.16,.035,'triangle');else if(s==='swing'){if(!swordSwing())tone(380,95,.13,.035,'triangle');}else if(s==='step')footstep();else if(s==='land')footstep(true);else if(s==='jump')tone(280,650,.16,.035);else if(s==='spring'){tone(155,800,.22,.05,'triangle');tone(800,1200,.18,.025,'sine',.06)}else if(s==='hit')tone(240,70,.12,.06,'triangle');else if(s==='hurt')tone(140,45,.18,.045,'sawtooth');else if(s==='coin'){tone(950,1450,.13,.04);tone(1400,1900,.15,.025,'sine',.06)}else if(s==='drop')tone(510,270,.1,.023,'triangle');else if(s==='defeat'){tone(180,60,.20,.06,'triangle');tone(520,1030,.2,.025,'sine',.04)}else if(['level','heal','win','supply'].includes(s)){[392,523,659,784].forEach((f,i)=>tone(f,f,.22,.034,'sine',i*.07))}else if(s==='charge')tone(180,710,.38,.04,'triangle');else if(s==='ultimate')tone(500,105,.46,.07,'triangle');else tone(410,650,.15,.035)}
+// Recorded punch/impact sounds, kept separate from swing and magic effects.
+const impactRecording=fetch('audio/physical-impacts.mp3?v=ash09').then(r=>{if(!r.ok)throw Error('impacts '+r.status);return r.arrayBuffer()}).catch(()=>null);
+let impactBuffer=null,impactLoading=false,lastImpact=-1;
+function prepareImpacts(){
+ if(!ac||impactBuffer||impactLoading)return;
+ impactLoading=true;
+ impactRecording.then(bytes=>bytes?ac.decodeAudioData(bytes.slice(0)):null).then(b=>{impactBuffer=b}).catch(()=>{}).finally(()=>{impactLoading=false});
+}
+function impactSound(heavy){
+ if(!sound||ac?.state!=='running'||!impactBuffer)return false;
+ // Use the more weighty sound for combo finishers; keep variation between normal strikes.
+ const i=lastImpact=heavy?1:lastImpact===1?0:lastImpact===0?1:Math.floor(Math.random()*2);
+ const src=ac.createBufferSource(),gain=ac.createGain(),t=ac.currentTime;
+ const rate=(heavy?.96:1.10)+Math.random()*.10,len=i===0?.354:.285,duration=len/rate;
+ const vol=heavy?.43:i===1?.27:.36;
+ src.buffer=impactBuffer;src.playbackRate.value=rate;
+ gain.gain.setValueAtTime(.001,t);gain.gain.linearRampToValueAtTime(vol,t+.002);
+ gain.gain.setValueAtTime(vol,t+duration-.025);gain.gain.linearRampToValueAtTime(.001,t+duration);
+ src.connect(gain).connect(ac.destination);src.start(t,i*.4,len);src.stop(t+duration+.005);
+ return true;
+}
+function fx(s){if(s==='equip'){tone(780,450,.055,.045,'triangle');tone(1100,850,.08,.035,'sine',.045)}else if(s==='dodge')tone(450,120,.16,.035,'triangle');else if(s==='swing'){if(!swordSwing())tone(380,95,.13,.035,'triangle');}else if(s==='step')footstep();else if(s==='land')footstep(true);else if(s==='jump')tone(280,650,.16,.035);else if(s==='spring'){tone(155,800,.22,.05,'triangle');tone(800,1200,.18,.025,'sine',.06)}else if(s==='hitPhysical'||s==='hitHeavy'){if(!impactSound(s==='hitHeavy'))tone(240,70,.12,.06,'triangle');}else if(s==='hit')tone(240,70,.12,.06,'triangle');else if(s==='hurt')tone(140,45,.18,.045,'sawtooth');else if(s==='coin'){tone(950,1450,.13,.04);tone(1400,1900,.15,.025,'sine',.06)}else if(s==='drop')tone(510,270,.1,.023,'triangle');else if(s==='defeat'){tone(180,60,.20,.06,'triangle');tone(520,1030,.2,.025,'sine',.04)}else if(['level','heal','win','supply'].includes(s)){[392,523,659,784].forEach((f,i)=>tone(f,f,.22,.034,'sine',i*.07))}else if(s==='charge')tone(180,710,.38,.04,'triangle');else if(s==='ultimate')tone(500,105,.46,.07,'triangle');else tone(410,650,.15,.035)}
 function clear(){resetSlide();left.clear();right.clear();key.clear();jump=false;document.querySelectorAll('.held').forEach(a=>a.classList.remove('held'))}
 function select(i){sel=i;document.querySelectorAll('.hero-choice').forEach((b,j)=>b.classList.toggle('active',i===j));$('choice-detail').innerHTML='<strong>'+types[i]+'　'+E.MAGIC[i].name+'の魔法</strong><br>'+E.MAGIC[i].info}
 P.names.forEach((name,i)=>{let b=document.createElement('button');b.className='hero-choice';b.innerHTML='<img src="'+campaign('portrait_'+i)+'" alt=""><strong>'+name+'</strong>';b.onclick=()=>select(i);$('hero-choices').append(b)});select(0);
@@ -124,7 +145,7 @@ function create(){scene=this;const forest=this.add.image(0,0,'forest').setOrigin
  this.cameras.main.setBounds(0,0,E.W,H).setScroll(g.cam,0);this.cameras.main.setBackgroundColor('rgba(0,0,0,0)');this.events.once('shutdown',()=>{scene=null});this.load.on('loaderror',f=>console.warn('asset',f.key));hud();if(g.rpg.cleared)showEnd();
 }
 function update(time,delta){if(!g||scene!==this)return;let dt=Math.min(.04,delta/1000),p=g.player;
- if(!paused&&$('entry-gate')?.hidden!==false){musicTick();if(g.hitStop>0){g.hitStop=Math.max(0,g.hitStop-dt);}else{P.step(g,dt,{left:key.has('ArrowLeft')||key.has('KeyA')||left.size>0,right:key.has('ArrowRight')||key.has('KeyD')||right.size>0,moveStrength:slideId!==null?slideStrength:undefined,jump});jump=false;}const ev=g.events.splice(0);for(const s of ev.slice(-8))fx(s);if(ev.includes('dodge'))this.dust.explode(14,p.x,p.y);if(ev.includes('land'))this.dust.explode(9,p.x,p.y);if(ev.includes('jump'))this.dust.explode(5,p.x,p.y);if(ev.includes('coin'))this.spark.explode(7,p.x,p.y-45);
+ if(!paused&&$('entry-gate')?.hidden!==false){musicTick();if(g.hitStop>0){g.hitStop=Math.max(0,g.hitStop-dt);}else{P.step(g,dt,{left:key.has('ArrowLeft')||key.has('KeyA')||left.size>0,right:key.has('ArrowRight')||key.has('KeyD')||right.size>0,moveStrength:slideId!==null?slideStrength:undefined,jump});jump=false;}const ev=g.events.splice(0);let impactPlayed=false;for(const s of ev.slice(-8)){if(s==='hitPhysical'||s==='hitHeavy'){if(!impactPlayed)fx(ev.includes('hitHeavy')?'hitHeavy':'hitPhysical');impactPlayed=true;}else fx(s);}if(ev.includes('dodge'))this.dust.explode(14,p.x,p.y);if(ev.includes('land'))this.dust.explode(9,p.x,p.y);if(ev.includes('jump'))this.dust.explode(5,p.x,p.y);if(ev.includes('coin'))this.spark.explode(7,p.x,p.y-45);
  if(ev.includes('level')){this.spark.explode(24,p.x,p.y-65);this.cameras.main.flash(220,255,238,170,false);}
  if(ev.includes('defeat'))this.cameras.main.shake(160,.004);if(ev.includes('ultimate')){this.cameras.main.shake(260,.005);this.spark.explode(28,p.x,p.y-60);}if(ev.includes('hurt'))this.cameras.main.shake(115,.004);if(ev.some(s=>['coin','level','drop','supply'].includes(s))||time-lastSave>3000){lastSave=time;save()}if(g.rpg.ko)showKO();else if(g.rpg.cleared)showEnd();
  let nowArea=areaAt(p.x);if(nowArea!==area){area=nowArea;$('area-name').textContent=areaNames[area];if(!g.rpg.cleared){g.notice=areaNames[area];g.noticeT=2.3;}}
