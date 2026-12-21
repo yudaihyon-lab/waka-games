@@ -77,28 +77,35 @@ const jumpProfiles={
 // [tilt, hipShift, frontX, frontLift, frontAngle, rearX, rearLift, rearAngle,
 //  front upper/forearm angles, rear upper/forearm angles]
 const jumpKeys=[
- [-1,[17,-7,47,4,-.37,-42,15,.55,-.65,-.48,.88,1.62]],
- [-.45,[10,0,44,14,-.26,-35,35,.62,.72,1.62,-.62,-.20]],
- [0,[3,2,39,26,-.10,-35,38,.45,1.14,1.75,-.23,.20]],
- [.45,[5,0,39,12,-.14,-33,21,.24,.97,1.55,.24,.76]],
- [1,[9,0,32,0,-.07,-29,0,.05,.72,1.08,.28,.60]]
+ [-1,[17,-7,47,4,-.37,-42,15,.55,-.65,-.48,.48,.68]],
+ [-.45,[10,0,44,14,-.26,-35,35,.62,.12,.48,-.62,-.34]],
+ [0,[3,2,39,26,-.10,-35,38,.45,.45,.85,-.44,-.62]],
+ [.45,[5,0,39,12,-.14,-33,21,.24,1.45,2.12,1.52,2.22]],
+ [1,[5,0,32,0,-.07,-29,0,.05,1.78,2.35,1.96,2.50]]
 ];
+function airborneKeys(vy){
+ const v=clamp(vy/595,-1,1);let i=1;while(i<jumpKeys.length-1&&v>jumpKeys[i][0])i++;
+ const l=jumpKeys[i-1],r=jumpKeys[i],u=smooth(clamp((v-l[0])/(r[0]-l[0]),0,1));
+ return l[1].map((x,k)=>mix(x,r[1][k],u));
+}
 function jumpPose(c,opts){
  const profile=jumpProfiles[c.id]||jumpProfiles.adventurer;
  if(opts.cast||opts.attack!=null||!opts.jump)return null;
  const j=opts.jump;let a,weight=1;
  if(j.airborne){
-  let v=clamp(j.vy/595,-1,1),i=1;while(i<jumpKeys.length-1&&v>jumpKeys[i][0])i++;
-  const l=jumpKeys[i-1],r=jumpKeys[i],u=smooth(clamp((v-l[0])/(r[0]-l[0]),0,1));
-  a=l[1].map((x,k)=>mix(x,r[1][k],u));
+  a=airborneKeys(j.vy);
  }else if(j.land>0){
   const u=clamp(1-j.land/.18,0,1),compress=u<.22?smooth(u/.22):1-smooth((u-.22)/.78);
   weight=1-smooth(u);
-  a=[9+12*compress,21*compress,32,0,-.07,-29,0,.05,.72+.45*compress,1.08+.25*compress,.28+.55*compress,.60+.32*compress];
+  const impact=airborneKeys(j.landSpeed??595),release=smooth(clamp(u/.52,0,1));
+  a=[mix(impact[0],9,release)+12*compress,21*compress,32,0,-.07,-29,0,.05,
+   mix(impact[8],.20,release),mix(impact[9],.48,release),
+   mix(impact[10],-.28,release),mix(impact[11],.20,release)];
  }else return null;
- return {weight,tilt:a[0],hip:a[1]*profile.compression,
-  near:{x:a[2]*profile.spread,lift:a[3]*profile.spread,angle:a[4],arm:[a[8]*profile.arm,a[9]*profile.arm]},
-  far:{x:a[5]*profile.spread,lift:a[6]*profile.spread,angle:a[7],arm:[a[10]*profile.arm,a[11]*profile.arm]}};
+ const armAngle=v=>mix(v*profile.arm,v,smooth(clamp((v-.8)/.7,0,1)));
+ return {weight,fall:j.airborne?clamp(j.vy/595,0,1):clamp((j.landSpeed??595)/595,0,1)*weight,tilt:a[0],hip:a[1]*profile.compression,
+  near:{x:a[2]*profile.spread,lift:a[3]*profile.spread,angle:a[4],arm:[armAngle(a[8]),armAngle(a[9])]},
+  far:{x:a[5]*profile.spread,lift:a[6]*profile.spread,angle:a[7],arm:[armAngle(a[10]),armAngle(a[11])]}};
 }
 function leg(ctx,rig,far,h,t,ground,mode,newRun=true,jump=null){
  const c=rig.config,ankle=gait(rig,t,h.x,ground,mode,far,newRun),b=bootGeometry(rig),A=c.anchors||{};
@@ -138,7 +145,7 @@ function arm(ctx,rig,far,s,t,mode,casting=false,weapon=null,attack=null,newRun=t
    // Match the attack sheet's wooden sword scale and its true handle socket.
    // Keep the blade behind the fist and carry it trailing while sprinting.
    const hh=220*.44/.46,ww=hh*iw/ih;
-   const blade=attack!=null?48-b*180/Math.PI:casting?-25:jump?mix(mode==='run'?12:-17,-18-14*b,jump.weight):mode==='run'?12:mode==='walk'?-18+b*8:-17;
+   const blade=attack!=null?48-b*180/Math.PI:casting?-25:jump?mix(mode==='run'?12:-17,mix(-18-14*b,-8,jump.fall),jump.weight):mode==='run'?12:mode==='walk'?-18+b*8:-17;
    ctx.save();ctx.translate(h.x-3*Math.sin(b),h.y-3*Math.cos(b));ctx.rotate((blade+48)*Math.PI/180);
    ctx.drawImage(weapon,-ww*.235,-hh*.79,ww,hh);ctx.restore();
   }else{
