@@ -17,23 +17,43 @@ const defs={
  ]}
 };
 function path(c,poly,off){c.beginPath();poly.forEach((q,i)=>i?c.lineTo(q[0]-off,q[1]):c.moveTo(q[0]-off,q[1]));c.closePath()}
+// Match the established side-view rig: large head, compact torso and
+// short legs. Map the same heights on every layer so joints stay aligned.
+const bands=[[0,440,1],[440,775,.83],[775,1024,.61]];
+function mapY(y){let n=0;for(const [a,b,k] of bands){if(y<=b)return n+(y-a)*k;n+=(b-a)*k}return n}
+function reshape(source,mk){const c=mk(768,Math.ceil(mapY(1024))),g=c.getContext('2d');for(const [a,b,k] of bands){g.drawImage(source,0,a,768,b-a,0,mapY(a),768,(b-a)*k)}return c}
 function prepare(im,mk){const out={};for(let [key,d] of Object.entries(defs)){const full=mk(768,1024),g=full.getContext('2d'),factor=im.width/1536;g.drawImage(im,d.off*factor,0,768*factor,im.height,0,0,768,1024);const body=mk(768,1024),b=body.getContext('2d');b.drawImage(full,0,0);
  const parts=d.parts.map(spec=>{let c=mk(768,1024),cg=c.getContext('2d');cg.save();const overlap=spec.name.startsWith('leg')?spec.poly.map(([x,y])=>[x,y===775?748:y]):spec.poly.map(([x,y])=>[x,y<615?y-7:y]);path(cg,overlap,d.off);cg.clip();cg.drawImage(full,0,0);cg.restore();
  // feather only by sharing a small sliver at the joints; the source texture is unchanged.
  b.save();b.globalCompositeOperation='destination-out';path(b,spec.poly,d.off);b.fillStyle='#fff';b.fill();b.restore();
- return {...spec,pivot:[spec.pivot[0]-d.off,spec.pivot[1]],img:c}});
- out[key]={...d,full,body,parts,cx:d.cx-d.off};
+ return {...spec,pivot:[spec.pivot[0]-d.off,mapY(spec.pivot[1])],img:reshape(c,mk)}});
+ out[key]={...d,full:reshape(full,mk),body:reshape(body,mk),parts,cx:d.cx-d.off,feet:mapY(d.feet),top:mapY(d.top),face:key};
  }return out}
-function draw(ctx,rig,x,y,h,p,speed,t){if(!rig)return;const scale=h/(rig.feet-rig.top),moving=speed>.28,air=!p.ground,attack=p.attack>0,amp=Math.min(1,speed/5),phase=p.phase*Math.PI*2;
+function draw(ctx,rig,x,y,h,p,speed,t){if(!rig)return;const scale=h*.966/(rig.feet-rig.top),moving=speed>.28,air=!p.ground,attack=p.attack>0,amp=Math.min(1,speed/5),phase=p.phase*Math.PI*2;
  ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);ctx.translate(-rig.cx,-rig.feet);
  if(!moving&&!air&&!attack&&!p.land){ctx.drawImage(rig.full,0,Math.sin(t*2.4)*2);ctx.restore();return}
- let bob=air?-3:p.land>0?Math.sin(p.land/.18*Math.PI)*12:-Math.abs(Math.sin(phase))*9*amp;
- for(let piece of rig.parts){let L=piece.name.endsWith('L'),arm=piece.name.startsWith('arm'),wave=Math.sin(phase+(L?0:Math.PI)),dir=L?-1:1,px=piece.pivot[0],py=piece.pivot[1],rot=0,sx=1,sy=1,dy=bob,dx=0;
- if(arm){rot=air?-dir*(p.vy>0?.18:.52):dir*wave*.105*amp;if(attack)rot=dir*(L?.20:.60)*Math.sin((1-p.attack/.31)*Math.PI);sy=1-.055*Math.max(0,-wave)*amp;dy=bob}
- else{const lift=air?(.07+(L?.05:.13)):Math.max(0,wave)*.15*amp;sy=1-lift;rot=air?dir*.11:dir*wave*.024*amp;sx=1+Math.max(0,-wave)*.025*amp;dy=air?-3:bob*Math.max(0,wave);dx=air?dir*9:0}
+ let bob=air?-3:p.land>0?Math.sin(p.land/.18*Math.PI)*10:-Math.abs(Math.sin(phase))*7*amp;
+ let foreground=[];
+ function limb(piece,drawNow=true){let L=piece.name.endsWith('L'),arm=piece.name.startsWith('arm'),wave=Math.sin(phase+(L?0:Math.PI)),dir=L?-1:1,px=piece.pivot[0],py=piece.pivot[1],rot=0,sx=1,sy=1,dy=bob,dx=0;
+ if(arm){
+  // A visible elbow hinge: opposite arms bend and reach, not just
+  // rotate the entire arm as a rigid stick. Projected forearm shortens
+  // as the hand moves toward the camera, and bends inward/upwards.
+  let forward=(rig.face==='front'?1:-1)*wave,flex=(.72+1.08*Math.max(0,forward))*amp;
+  rot=air?-dir*(p.vy>0?.25:.67):dir*flex;
+  if(attack)rot=dir*(L?.48:1.2)*Math.sin((1-p.attack/.31)*Math.PI);
+  sy=air?1:1-.15*Math.max(0,forward)*amp;dx=0;dy=bob;
+  if(!air&&(forward>.0||attack)&&rig.face==='front'&&drawNow){foreground.push(piece);return}
+  if(!air&&forward<0&&rig.face==='back'&&drawNow){foreground.push(piece);return}
+ }
+ else{const lift=air?(.10+(L?.08:.14)):Math.max(0,wave)*.20*amp;sy=1-lift;rot=air?dir*.12:dir*wave*.035*amp;sx=1+Math.max(0,-wave)*.035*amp;dy=air?-3:bob*Math.max(0,wave);dx=air?dir*9:0}
  ctx.save();ctx.translate(px+dx,py+dy);ctx.rotate(rot);ctx.scale(sx,sy);ctx.translate(-px,-py);ctx.drawImage(piece.img,0,0);ctx.restore()
  }
- ctx.drawImage(rig.body,0,bob);ctx.restore()
+ for(const piece of rig.parts)limb(piece);
+ ctx.drawImage(rig.body,0,bob);
+ for(const piece of foreground)limb(piece,false);
+ ctx.restore()
+
 }
 globalThis.PaperTurn={prepare,draw};
 })();
