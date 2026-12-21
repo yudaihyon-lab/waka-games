@@ -149,7 +149,7 @@ function drawAshSlash(c,sheet,weapon,p,x,y,rigScale){
 }
 
 function hero(c,g,rigs,R,images){
- const p=g.player,m=MAGIC[g.selected],y=p.y,x=p.x,sz=.46;
+ const p=g.player,m=MAGIC[g.selected],y=p.y+(g.parkour?0:p.lane||0),x=p.x,sz=.46;
  const motion=g.selected===0&&p.grounded&&!p.melee&&!p.pose&&!p.hurt&&!p.dash&&!p.flight&&!p.landPose?p.motion:null;
  const jumping=!(p.melee>0)&&!(p.pose>0)&&!(p.hurt>0)&&!(p.dash>0)&&!(p.flight>0)&&(!p.grounded||p.landPose>0);
  ellipse(c,x,p.grounded?y:groundAt(x),26,5,'#45382d55');
@@ -160,7 +160,7 @@ function hero(c,g,rigs,R,images){
  const ashAttack=g.selected===0&&p.melee>0&&ashSheet&&ashSheet.width===1536&&ashSheet.height===1024;
  if(ashAttack){
   drawAshSlash(c,ashSheet,g.rpg?.weapon?images?.['weapon_'+g.rpg.weapon]:null,p,x,y,sz);
- }else if(rigs&&rigs[g.selected])R.draw(c,rigs[g.selected],{x,y,scale:sz,idleTime:g.selected===0&&p.grounded?g.t:undefined,dir:motion?.dir||p.dir,speed:p.vx,motion,airborne:!p.grounded,jump:jumping?{airborne:!p.grounded,vy:p.vy,land:p.landPose,landSpeed:p.landSpeed}:null,mode:p.grounded?p.mode:jumping?'idle':'run',phase:p.grounded?p.phase:(p.vy<0?.18:.62),attack:p.melee>0?1-p.melee/M.meleeTiming(g).duration:null,cast:p.pose>0||!!g.pending,weapon:g.rpg?.weapon?images?.['weapon_'+g.rpg.weapon]:null});else{circle(c,x,y-90,31,m.color);rr(c,x-20,y-68,40,68,6);c.fill();}
+ }else if(rigs&&rigs[g.selected])R.draw(c,rigs[g.selected],{x,y,scale:sz,idleTime:g.selected===0&&p.grounded?g.t:undefined,dir:motion?.dir||p.dir,speed:p.laneWalking?p.dir*95:p.vx,motion,airborne:!p.grounded,jump:jumping?{airborne:!p.grounded,vy:p.vy,land:p.landPose,landSpeed:p.landSpeed}:null,mode:p.grounded?p.mode:jumping?'idle':'run',phase:p.grounded?p.phase:(p.vy<0?.18:.62),attack:p.melee>0?1-p.melee/M.meleeTiming(g).duration:null,cast:p.pose>0||!!g.pending,weapon:g.rpg?.weapon?images?.['weapon_'+g.rpg.weapon]:null});else{circle(c,x,y-90,31,m.color);rr(c,x-20,y-68,40,68,6);c.fill();}
  c.restore();
  if(!ashAttack&&p.melee>0&&p.melee<.28&&p.melee>.12){c.save();c.translate(x,y-55);c.scale(p.dir,1);c.globalAlpha=Math.sin((p.melee-.12)/.16*Math.PI)*.8;c.strokeStyle=g.rpg?.weapon?'#fff4cd':'#e9dfc7';c.lineWidth=g.rpg?.weapon?7:3;c.beginPath();c.ellipse(20,0,g.rpg?.weapon?78:48,53,-.35,-1.3,1.05);c.stroke();c.restore();}
  if(g.pending&&!V.hand(c,g,images)){glow(c,x+p.dir*35,y-67,39,m.color);circle(c,x+p.dir*35,y-67,10+Math.sin(g.t*17)*4,m.light);for(let i=0;i<5;i++){let a=g.t*9+i*TAU/5;star(c,x+p.dir*35+Math.sin(a)*28,y-67+Math.cos(a)*23,5,a,m.light);}}
@@ -188,11 +188,14 @@ function render(c,g,vw,H,rigs,R,bg,images){
  c.clearRect(0,0,vw,H);if(g.castFx?.action===2&&images?.sigil){c.fillStyle='rgba(24,26,48,'+Math.min(.19,g.castFx.life*.22)+')';c.fillRect(0,0,vw,H);}c.save();c.translate(-g.cam,0);
  for(let l of g.tempPlatforms)platform(c,l,true,images);if(g.rpg)forestDetails(c,g,vw,images);
  for(let f of g.flowers)flower(c,f,images);
+ const behind=!g.parkour&&g.player.lane<-2;
+ const drawHero=()=>{c.save();c.translate(0,g.parkour?0:g.player.lane||0);V.castAura(c,g,images);c.restore();hero(c,g,rigs,R,images);};
+ if(behind)drawHero();
  for(let t of g.targets)drawTarget(c,t,g.t,images);
  for(let q of g.coins||[])drawCoin(c,q,g.t);
  for(let l of g.clones){c.save();c.globalAlpha=clamp(l.life,0,.63);glow(c,l.x,l.y-60,58,'#f3bc59');V.draw(c,images,'sigil',l.x,l.y-60,120,120,{angle:g.t,alpha:.73});if(rigs&&rigs[2])R.draw(c,rigs[2],{x:l.x,y:l.y,scale:.44,dir:l.dir,phase:g.t,mode:'idle',cast:true});c.restore();}
  for(let z of g.zones)if(z.delay<=0&&!V.zone(c,z,g.t,images))drawZone(c,z,g.t);
- V.castAura(c,g,images);hero(c,g,rigs,R,images);
+ if(!behind)drawHero();
  for(let a of g.projectiles)if(a.delay<=0&&!V.project(c,a,g,images))project(c,a,g);
  for(let h of g.impacts||[])V.impact(c,h,images);
  for(let a of g.particles){c.save();c.globalAlpha=clamp(a.life/.38,0,1);if(a.kind==='leaf')leaf(c,a.x,a.y,a.r*1.5,a.spin,a.color);else if(a.kind==='candy')candy(c,a.x,a.y,a.r,a.spin,a.color);else star(c,a.x,a.y,a.r*1.1,a.spin,a.color);c.restore();}
