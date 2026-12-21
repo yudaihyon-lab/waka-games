@@ -52,3 +52,12 @@ body.village #game:before{background-image:linear-gradient(#243d2777,#243d2788),
 }
 #content .weapon-card:first-of-type{background:linear-gradient(#395443,#263e32);color:#fff4df;font-weight:normal}
 #content .weapon-card:first-of-type.active{background:#5a6448}
+/* Keep jump and dodge separately reachable on mobile. */
+#actions #jump{background:linear-gradient(#bfa36fe8,#967341df);font-size:clamp(24px,3.4vw,38px);color:#fff8df}
+#actions #dodge{font-size:clamp(22px,3vw,33px)}
+@media(max-width:700px) and (orientation:landscape){#actions{gap:5px;right:2%}#actions button{width:45px;height:45px}#actions #attack{width:60px;height:60px}#actions small{font-size:9px}}
+@media(orientation:portrait){#actions{flex-wrap:wrap;max-width:82%;justify-content:flex-end}}
+.xp-meter{height:3px;border-radius:4px;background:#ddd4a030;overflow:hidden;margin-bottom:3px}.xp-meter i{display:block;height:100%;background:#f1cf75}
+.pixel-icon{width:24px;height:24px;image-rendering:pixelated;object-fit:contain;vertical-align:middle}
+.material-chip{display:inline-flex;align-items:center;gap:3px;margin:1px 4px 1px 0}.material-chip .pixel-icon{width:18px;height:18px}
+.pouch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.pouch>div{border:1px solid #b5a47177;border-radius:8px;background:#294639;display:flex;align-items:center;padding:6px 4px;gap:5px;font-size:10px;line-height:1.25}.pouch b{display:block;font-size:13px;color:#fff1be}
