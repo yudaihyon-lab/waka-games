@@ -83,7 +83,7 @@ function drawAshSlash(c,sheet,weapon,p,x,y){
  c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
  c.drawImage(sheet,cx,cy,512,512,0,0,512,512);
  if(weapon){
-  const h=195,w=h*(weapon.naturalWidth||weapon.width)/(weapon.naturalHeight||weapon.height);
+  const h=220,w=h*(weapon.naturalWidth||weapon.width)/(weapon.naturalHeight||weapon.height);
   c.save();c.translate(k.grip[0]-cx,k.grip[1]-cy);c.rotate((k.angle+48)*Math.PI/180);
   c.drawImage(weapon,-w*.235,-h*.79,w,h);c.restore();
   c.save();c.beginPath();k.hand.forEach(([hx,hy],i)=>i?c.lineTo(hx-cx,hy-cy):c.moveTo(hx-cx,hy-cy));c.closePath();c.clip();
@@ -144,4 +144,3 @@ function render(c,g,vw,H,rigs,R,bg,images){
 const api={render};
 if(typeof module!=='undefined')module.exports=api;else root.MagicArt=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
-

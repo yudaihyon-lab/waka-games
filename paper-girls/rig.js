@@ -77,8 +77,8 @@ function arm(ctx,rig,far,s,t,mode,casting=false,weapon=null,attack=null){
   if(c.id==='adventurer'){
    // Match the attack sheet's wooden sword scale and its true handle socket.
    // Keep the blade behind the fist and carry it trailing while sprinting.
-   const hh=195*.44/.46,ww=hh*iw/ih;
-   const blade=attack!=null?48-b*180/Math.PI:casting?-35:mode==='run'?-154:mode==='walk'?-34+b*12:-33;
+   const hh=220*.44/.46,ww=hh*iw/ih;
+   const blade=attack!=null?48-b*180/Math.PI:casting?-25:mode==='run'?-165:mode==='walk'?-18+b*8:-17;
    ctx.save();ctx.translate(h.x-3*Math.sin(b),h.y-3*Math.cos(b));ctx.rotate((blade+48)*Math.PI/180);
    ctx.drawImage(weapon,-ww*.235,-hh*.79,ww,hh);ctx.restore();
   }else{
@@ -123,4 +123,3 @@ async function load(configs,loadImg,makeCanvas,base='assets'){
 const api={draw,gait,knee,makeConfig,load,parts,travelPerSecond};
 if(typeof module!=='undefined')module.exports=api;else root.PaperGirlsRig=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
-
