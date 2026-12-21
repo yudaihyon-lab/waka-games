@@ -95,15 +95,17 @@ function ashHeadDraw(ctx,sheet,k,adjust){
  ctx.save();ctx.translate(head.pivot[0]-cx,head.pivot[1]-cy);ctx.rotate(head.angle*Math.PI/180);ctx.translate(cx-head.pivot[0],cy-head.pivot[1]);ctx.beginPath();path();ctx.clip();draw();ctx.restore();
 }
 
-function drawAshSlash(c,sheet,weapon,p,x,y){
+function drawAshSlash(c,sheet,weapon,p,x,y,rigScale){
  const elapsed=.30-p.melee,idx=elapsed<.025?0:elapsed<.075?1:elapsed<.105?2:elapsed<.145?3:elapsed<.205?4:5;
- const k=ashKeys[idx],cx=k.cell[0],cy=k.cell[1],s=.44;
+ // The illustrated attack frames have a larger native body than the walk rig.
+ // Calibrate to the standing rig's proportions, anchored at the soles.
+ const k=ashKeys[idx],cx=k.cell[0],cy=k.cell[1],s=rigScale*(.40/.46);
  c.save();c.translate(x,y);c.scale(p.meleeDir||p.dir,1);
  c.translate(k.dx*.58-(k.hip-cx)*s,-(k.sole-cy)*s);c.scale(s,s);
  c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
  ashHeadDraw(c,sheet,k,true);
  if(weapon){
-  const h=220,w=h*(weapon.naturalWidth||weapon.width)/(weapon.naturalHeight||weapon.height);
+  const h=220*.44/.46*rigScale/s,w=h*(weapon.naturalWidth||weapon.width)/(weapon.naturalHeight||weapon.height);
   c.save();c.translate(k.grip[0]-cx,k.grip[1]-cy);c.rotate((k.angle+48)*Math.PI/180);
   c.drawImage(weapon,-w*.235,-h*.79,w,h);c.restore();
   c.save();c.beginPath();k.hand.forEach(([hx,hy],i)=>i?c.lineTo(hx-cx,hy-cy):c.moveTo(hx-cx,hy-cy));c.closePath();c.clip();
@@ -121,7 +123,7 @@ function hero(c,g,rigs,R,images){
  const ashSheet=images?.ash_slash;
  const ashAttack=g.selected===0&&p.melee>0&&ashSheet&&ashSheet.width===1536&&ashSheet.height===1024;
  if(ashAttack){
-  drawAshSlash(c,ashSheet,g.rpg?.weapon?images?.['weapon_'+g.rpg.weapon]:null,p,x,y);
+  drawAshSlash(c,ashSheet,g.rpg?.weapon?images?.['weapon_'+g.rpg.weapon]:null,p,x,y,sz);
  }else if(rigs&&rigs[g.selected])R.draw(c,rigs[g.selected],{x,y,scale:sz,idleTime:g.selected===0&&p.grounded?g.t:undefined,dir:p.dir,airborne:!p.grounded,mode:p.grounded?p.mode:'run',phase:p.grounded?p.phase:(p.vy<0?.18:.62),attack:p.melee>0?1-p.melee/(g.selected===0?.30:.42):null,cast:p.pose>0||!!g.pending,weapon:g.rpg?.weapon?images?.['weapon_'+g.rpg.weapon]:null});else{circle(c,x,y-90,31,m.color);rr(c,x-20,y-68,40,68,6);c.fill();}
  c.restore();
  if(!ashAttack&&p.melee>0&&p.melee<.28&&p.melee>.12){c.save();c.translate(x,y-55);c.scale(p.dir,1);c.globalAlpha=Math.sin((p.melee-.12)/.16*Math.PI)*.8;c.strokeStyle=g.rpg?.weapon?'#fff4cd':'#e9dfc7';c.lineWidth=g.rpg?.weapon?7:3;c.beginPath();c.ellipse(20,0,g.rpg?.weapon?78:48,53,-.35,-1.3,1.05);c.stroke();c.restore();}
