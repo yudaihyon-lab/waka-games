@@ -22,8 +22,24 @@ function bootGeometry(rig){let c=rig.config,img=rig.images.boot.img,w=c.bootW,h=
  return {w,h,px,py,left:(c.soleLeft??.055)*w,right:(c.soleRight??.975)*w,base:.977*h};}
 function soleOffset(b,a){return Math.max(...[b.left,b.right].map(x=>Math.sin(a)*(x-b.px)+Math.cos(a)*(b.base-b.py)));}
 function rollCorrection(b,a){let px=(a<0?b.left:b.right)-b.px,py=b.base-b.py;return px-(Math.cos(a)*px-Math.sin(a)*py);}
-function gait(rig,t,hx,ground,mode,far=false){
+// Ash: short contact, fast toe-off, airborne recovery, heel strike.
+function cycleValue(keys,t){
+ let i=1;while(i<keys.length-1&&t>keys[i][0])i++;
+ let l=keys[i-1],r=keys[i],d=r[0]-l[0],u=clamp((t-l[0])/d,0,1),u2=u*u,u3=u2*u;
+ return (2*u3-3*u2+1)*l[1]+(u3-2*u2+u)*d*l[2]+(-2*u3+3*u2)*r[1]+(u3-u2)*d*r[2];
+}
+const runX=[[.31,-61,-390],[.43,-73,0],[.64,-4,430],[.86,68,75],[1,59,-390]];
+const runLift=[[.31,0,0],[.43,20,160],[.64,34,0],[.86,16,-150],[1,0,0]];
+const runAngle=[[.31,.63,0],[.43,1.02,0],[.64,.49,-3],[.86,-.30,0],[1,-.25,0]];
+function ashRunFoot(rig,t,hx,ground){
+ const b=bootGeometry(rig);let x,lift=0,a;
+ if(t<.31){let u=t/.31;x=mix(59,-61,u);a=u<.22?mix(-.25,0,smooth(u/.22)):u>.60?mix(0,.63,smooth((u-.60)/.40)):0;}
+ else{x=cycleValue(runX,t);lift=Math.max(0,cycleValue(runLift,t));a=cycleValue(runAngle,t);}
+ return {x:hx+x+rollCorrection(b,a),y:ground-soleOffset(b,a)-lift,a};
+}
+function gait(rig,t,hx,ground,mode,far=false,newRun=true){
  const c=rig.config,b=bootGeometry(rig);t=((t%1)+1)%1;
+ if(newRun&&mode==='run'&&c.id==='adventurer')return ashRunFoot(rig,t,hx,ground);
  if(mode==='idle')return{x:hx+(far?3:0),y:ground-soleOffset(b,0),a:0};
  const run=mode==='run',stance=run?.39:.58,stride=run?c.runStride:c.walkStride,heel=c.bootAngles[run?2:0],toe=c.bootAngles[run?3:1];let x,y,a;
  if(t<stance){let u=t/stance;
@@ -48,8 +64,8 @@ function knee(hip,ankle,L1,L2){
  let a=(L1*L1-L2*L2+d*d)/(2*d),h=Math.sqrt(Math.max(0,L1*L1-a*a));
  return{x:hip.x+ux*a+uy*h,y:hip.y+uy*a-ux*h};
 }
-function leg(ctx,rig,far,h,t,ground,mode){
- const c=rig.config,ankle=gait(rig,t,h.x,ground,mode,far),b=bootGeometry(rig),A=c.anchors||{};
+function leg(ctx,rig,far,h,t,ground,mode,newRun=true){
+ const c=rig.config,ankle=gait(rig,t,h.x,ground,mode,far,newRun),b=bootGeometry(rig),A=c.anchors||{};
  // Chibi bodies already contain their skirt/shorts. Instead of stacking
  // a second pair of shorts and forcing a long two-joint knee into a tiny
  // space, render one continuous narrow lower leg, concealed by the hem.
@@ -60,12 +76,12 @@ function leg(ctx,rig,far,h,t,ground,mode){
  drawPiece(ctx,getPart(rig,'shin',far),upper,inside,A.shinStart||[.50,.10],A.shinEnd||[.50,.86],(c.legWidths[1]+1)*(far?.92:1));
  ctx.save();ctx.translate(ankle.x,ankle.y);ctx.rotate(ankle.a);ctx.drawImage(getPart(rig,'boot',far),-b.px,-b.py,b.w,b.h);ctx.restore();
 }
-function arm(ctx,rig,far,s,t,mode,casting=false,weapon=null,attack=null){
+function arm(ctx,rig,far,s,t,mode,casting=false,weapon=null,attack=null,newRun=true){
  let c=rig.config,A=c.anchors||{},a,b;
  if(attack!=null){const q=attack<.4?attack/.4:Math.min(1,(attack-.4)/.6);a=far?-.35:attack<.4?-1.25+q*3.1:1.85-q*1.92;b=a+(far?.35:.18);}
  else if(casting){a=far?.95:1.17;b=far?1.15:1.55;}
  else if(c.holdWhisk&&far&&mode!=='run'){a=.32+(mode==='walk'?.12*Math.sin(TAU*t):0);b=2.02+(mode==='walk'?.11*Math.cos(TAU*t):0);}
- else if(mode==='run'){a=(far?-.37:-.70)+.08*Math.cos(TAU*t);b=a; /* straight rear elbow */}
+ else if(mode==='run'){a=newRun&&c.id==='adventurer'?(far?-.45:-.88)+.25*Math.cos(TAU*t-.45):(far?-.37:-.70)+.08*Math.cos(TAU*t);b=a; /* straight rear elbow */}
  else if(mode==='walk'){a=-c.armSwing*Math.cos(TAU*t-.08);b=a+.38+.14*Math.sin(TAU*t);}
  else {a=-.07;b=.12;}
  const e={x:s.x+c.arm[0]*Math.sin(a),y:s.y+c.arm[0]*Math.cos(a)};
@@ -98,17 +114,27 @@ function draw(ctx,rig,opts={}){
  // Keep the standing foot grounded; torso is free to bob and lean.
  legVertical=(c.legs[0]+c.legs[1])*(run?.43:idle?.50:.50),
  breath=idle&&!opts.cast&&Number.isFinite(opts.idleTime)?Math.sin(opts.idleTime*2.1):0,
- bob=idle?breath*2.6:(run?3.5:1.8)*Math.cos(TAU*2*t-(run?2.6:.4)),
+ ashRun=run&&c.id==='adventurer'&&!opts.airborne&&!opts.cast&&opts.attack==null,
+ bob=ashRun?cycleValue([[0,3,20],[.12,6,0],[.31,-4,-75],[.405,-12,0],[.5,3,20]],t% .5):idle?breath*2.6:(run?3.5:1.8)*Math.cos(TAU*2*t-(run?2.6:.4)),
  hip={x:idle?breath*1.8:0,y:-b.h*(1-c.bootPivot[1])-legVertical+bob},
- tilt=(opts.attack!=null?Math.sin(opts.attack*Math.PI)*9:idle?breath*.65:run?c.runTilt:c.walkTilt)+(idle?0:run?1.7:1.2)*Math.cos(TAU*2*t),ang=tilt*Math.PI/180;
+ tilt=(opts.attack!=null?Math.sin(opts.attack*Math.PI)*9:idle?breath*.65:run?(ashRun?26:c.runTilt):c.walkTilt)+(idle?0:run?(ashRun?3:1.7):1.2)*Math.cos(TAU*2*t),ang=tilt*Math.PI/180;
  const get=(uv)=>{let dx=uv[0]*bw-bodyPivot.x,dy=uv[1]*bh-bodyPivot.y;return {x:hip.x+Math.cos(ang)*dx-Math.sin(ang)*dy,y:hip.y+Math.sin(ang)*dx+Math.cos(ang)*dy}};
  ctx.save();ctx.translate(opts.x??0,opts.y??0);ctx.scale(sz*dir,sz);
  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
- const fh={x:hip.x+9,y:hip.y-2};
- leg(ctx,rig,true,fh,t+.5,ground-2,mode);leg(ctx,rig,false,hip,t,ground,mode);
- arm(ctx,rig,true,get(c.farShoulder),t+.5,mode,opts.cast,null,opts.attack);
- ctx.save();ctx.translate(hip.x,hip.y);ctx.rotate(ang);ctx.drawImage(img,-bodyPivot.x,-bodyPivot.y,bw,bh);ctx.restore();
- arm(ctx,rig,false,get(c.shoulder),t,mode,opts.cast,opts.weapon,opts.attack);
+ const fh={x:hip.x+(ashRun?4:9),y:hip.y-2};
+ leg(ctx,rig,true,fh,t+.5,ground-2,mode,ashRun);leg(ctx,rig,false,hip,t,ground,mode,ashRun);
+ arm(ctx,rig,true,get(c.farShoulder),t+.5,mode,opts.cast,null,opts.attack,ashRun);
+ ctx.save();ctx.translate(hip.x,hip.y);ctx.rotate(ang);ctx.translate(-bodyPivot.x,-bodyPivot.y);
+ if(ashRun){
+  // The head already exists in the body texture. Split along the scarf seam
+  // in the renderer, preserving the pixels and turning it around the neck.
+  const hw=bw/514,hh=bh/680,head=[[0,0],[514,0],[514,349],[485,355],[445,358],[401,353],[353,349],[310,355],[257,365],[202,374],[0,374]];
+  const path=()=>{head.forEach(([x,y],i)=>i?ctx.lineTo(x*hw,y*hh):ctx.moveTo(x*hw,y*hh));ctx.closePath();};
+  ctx.save();ctx.beginPath();ctx.rect(0,0,bw,bh);path();ctx.clip('evenodd');ctx.drawImage(img,0,0,bw,bh);ctx.restore();
+  ctx.save();ctx.translate(418*hw,352*hh);ctx.rotate(-11*Math.PI/180);ctx.translate(-418*hw,-352*hh);ctx.beginPath();path();ctx.clip();ctx.drawImage(img,0,0,bw,bh);ctx.restore();
+ }else ctx.drawImage(img,0,0,bw,bh);
+ ctx.restore();
+ arm(ctx,rig,false,get(c.shoulder),t,mode,opts.cast,opts.weapon,opts.attack,ashRun);
  ctx.restore();
 }
 function travelPerSecond(rig,mode){let c=rig.config;return mode==='run'?2*c.runStride/.39*c.runHz:mode==='walk'?2*c.walkStride/.58*c.walkHz:0;}

@@ -95,7 +95,7 @@ function step(g,dt,input={}){
  if(p.vy>=0){let best=groundAt(p.x);for(let l of [...g.platforms,...g.tempPlatforms])if(p.x>l.x-12&&p.x<l.x+l.w+12&&oldY<=l.y+6&&p.y>=l.y&&l.y<best)best=l.y;if(p.y>=best){p.y=best;p.vy=0;p.grounded=true;}}
  if(g.rpg&&p.grounded&&!wasGrounded&&fallSpeed>200){p.landPose=.18;particle(g,p.x,p.y-3,'#dac9a3',8,'leaf',.36);event(g,'land');}
  p.mode=!p.grounded?'idle':Math.abs(p.vx)>205?'run':Math.abs(p.vx)>18?'walk':'idle';
- if(p.mode!=='idle'){p.phase=(p.phase+dt*(p.mode==='run'?2.5:1.45))%1;p.normalTimer+=dt;if(p.normalTimer>(p.mode==='run'?.22:.34)){p.normalTimer=0;event(g,'step');if(g.rpg)particle(g,p.x-p.dir*12,p.y-3,'#d4c49a',3,'leaf',.22);}}else p.normalTimer=0;
+ if(p.mode!=='idle'){const before=p.phase,after=before+dt*(p.mode==='run'?2.5:1.45);p.phase=after%1;if(Math.floor(before*2)!==Math.floor(after*2)&&p.grounded&&!(p.melee>0)&&!(p.pose>0)&&!(p.dash>0)&&!(p.hurt>0)){event(g,'step');if(g.rpg&&!(p.x>=1810&&p.x<=2050&&Math.abs(p.y-497)<8))particle(g,p.x-p.dir*12,p.y-3,'#d4c49a',3,'leaf',.22);}}else p.normalTimer=0;
  if(p.melee>0){p.melee=Math.max(0,p.melee-dt);if(!p.meleeHit&&p.melee<=(g.selected===0?.19:.25)){p.meleeHit=true;if(g.selected===0)event(g,'swing');const reach=(g.rpg?.weapon?150:100)+(p.combo===3?20:0);for(const t of g.targets){const dx=(t.x-p.x)*p.meleeDir;if(dx>=-12&&dx<=reach+(t.boss?35:0)&&Math.abs(t.y-p.y)<85)hit(g,t,(g.rpg?.weapon?2:1)+(p.combo===3?1:0),g.selected,p.meleeDir*(p.combo===3?180:85),0,'physical');}}if(p.melee===0&&p.comboQueued&&p.combo<3){p.combo++;p.comboQueued=false;startMelee(g);}else if(p.melee===0){p.combo=0;p.comboQueued=false;}}
  // training targets and contact-damage slimes
  for(let t of g.targets){
@@ -134,4 +134,5 @@ function step(g,dt,input={}){
 const api={MAGIC,ACTIONS,UNLOCK,MP_COST,G,W,TERRAIN,groundAt,cooldown,createGame,resetTargets,select,cast,normalAttack,dodge,step,heal};
 if(typeof module!=='undefined')module.exports=api;else root.MagicTraining=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
+
 
