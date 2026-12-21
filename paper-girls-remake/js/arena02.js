@@ -141,15 +141,45 @@ function hud(){
  $('tip').textContent=mode!=='battle'?'左側をスライドして移動　入口に近づこう':'左側で移動　右側で攻撃・炎の一閃・回避';
 }
 let sound=true, ac, samples={}, audioLoading=false, lastHitSound=-1,lastStep=-1,lastSwing=-1;
-function unlock(){if(!sound)return;try{ac??=new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume().catch(()=>{});if(!audioLoading){audioLoading=true;for(let [k,file] of Object.entries({step:'waraji-steps',swing:'sword-swings',hit:'physical-impacts',pop1:'se_wareru8',pop2:'se_garagara05',pop3:'se_smallgareki01'}))fetch('audio/'+file+'.mp3').then(r=>{if(!r.ok)throw Error(file);return r.arrayBuffer()}).then(a=>ac.decodeAudioData(a)).then(b=>samples[k]=b).catch(()=>{});}}catch(_){}}
+// Streaming BGM: one media source per area, Web Audio gain for mobile volume control.
+const bgmTracks={map:{file:'bgm-field',level:.25},village:{file:'bgm-village',level:.20},battle:{file:'bgm-battle',level:.30}};
+let bgmActive=null,bgmStarted=false;
+const bgmNodes={};
+function bgmNode(key){
+ if(bgmNodes[key])return bgmNodes[key];
+ const el=new Audio('audio/'+bgmTracks[key].file+'.m4a');el.loop=true;el.preload='auto';el.volume=1;
+ let gain=ac.createGain();gain.gain.value=0;ac.createMediaElementSource(el).connect(gain).connect(ac.destination);
+ return bgmNodes[key]={el,gain,timer:0,playing:false};
+}
+function bgmFade(n,value,seconds=.5){
+ const a=n.gain.gain,t=ac.currentTime;
+ if(a.cancelAndHoldAtTime)a.cancelAndHoldAtTime(t);else{a.cancelScheduledValues(t);a.setValueAtTime(a.value,t)}
+ a.linearRampToValueAtTime(value,t+seconds);
+}
+function syncBgm(){
+ if(!bgmStarted||!ac||!sound||document.hidden)return;
+ const key=mode==='battle'?'battle':mode==='village'?'village':'map';
+ try{
+  if(bgmActive===key&&bgmNodes[key]&&!bgmNodes[key].el.paused)return;
+  for(const [k,n] of Object.entries(bgmNodes))if(k!==key){clearTimeout(n.timer);bgmFade(n,0);n.timer=setTimeout(()=>{if(bgmActive!==k)n.el.pause()},550)}
+  const n=bgmNode(key);clearTimeout(n.timer);bgmActive=key;
+  const begin=n.el.play();bgmFade(n,bgmTracks[key].level);
+  if(begin?.catch)begin.catch(()=>{if(bgmActive===key)bgmActive=null});
+ }catch(e){console.warn('BGM unavailable',e)}
+}
+function silenceBgm(){
+ bgmActive=null;
+ for(const n of Object.values(bgmNodes)){clearTimeout(n.timer);try{bgmFade(n,0,.18)}catch(_){}n.timer=setTimeout(()=>{if(!sound||document.hidden)n.el.pause()},200)}
+}
+function unlock(){if(!sound)return;try{ac??=new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume().catch(()=>{});bgmStarted=true;syncBgm();if(!audioLoading){audioLoading=true;for(let [k,file] of Object.entries({step:'waraji-steps',swing:'sword-swings',hit:'physical-impacts',pop1:'se_wareru8',pop2:'se_garagara05',pop3:'se_smallgareki01'}))fetch('audio/'+file+'.mp3').then(r=>{if(!r.ok)throw Error(file);return r.arrayBuffer()}).then(a=>ac.decodeAudioData(a)).then(b=>samples[k]=b).catch(()=>{});}}catch(_){}}
 function tone(a,b,d=.1,v=.04,type='sine'){if(!sound||ac?.state!=='running')return;const time=ac.currentTime,o=ac.createOscillator(),n=ac.createGain();o.type=type;o.frequency.setValueAtTime(a,time);o.frequency.exponentialRampToValueAtTime(b,time+d);n.gain.setValueAtTime(v,time);n.gain.exponentialRampToValueAtTime(.001,time+d);o.connect(n).connect(ac.destination);o.start();o.stop(time+d+.01)}
 function sample(k,i,start,len,rate,vol){if(!sound||ac?.state!=='running')return;let b=samples[k];if(!b||start>=b.duration){if(k!=='step')tone(k==='swing'?560:180,65,.12,.06,'triangle');return}let n=ac.createBufferSource(),g=ac.createGain(),time=ac.currentTime;n.buffer=b;n.playbackRate.value=rate;g.gain.setValueAtTime(.001,time);g.gain.linearRampToValueAtTime(vol,time+.006);g.gain.exponentialRampToValueAtTime(.001,time+len/rate);n.connect(g).connect(ac.destination);n.start(time,start,Math.min(len,b.duration-start));}
 function play(k){if(k==='step'){let i=(lastStep+1+Math.floor(rand(0,27)))%28;lastStep=i;sample(k,i,i*.29,.23,1.2,mode==='map'?.12:.22)}else if(k==='swing'){let i=(lastSwing+1+Math.floor(rand(0,2)))%3;lastSwing=i;sample(k,i,i*.34,.28,p.combo===3?.95:1.18,.43)}else if(k==='hit'){let i=lastHitSound=lastHitSound===0?1:0;sample(k,i,i*.4,i===0?.35:.28,rand(.96,1.17),.35)}else if(k==='pop'){let key='pop'+(1+Math.floor(Math.random()*3));if(samples[key])sample(key,0,0,Math.min(1.5,samples[key].duration),rand(.98,1.12),.36);else tone(240,90,.075,.08,'triangle')}else if(k==='coin')tone(1100,1700,.09,.045,'triangle');else if(k==='skill'){tone(420,70,.25,.09,'sawtooth');tone(950,330,.22,.035)}else if(k==='win'){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,f,.24,.055,'triangle'),i*100))}}
 function modal(html,im=camp+'forest_stage.webp'){paused=true;resetInput();$('art').style.backgroundImage='url("'+im+'")';$('content').innerHTML=html;$('overlay').hidden=false}
 function close(){paused=false;$('overlay').hidden=true;resetInput()}
 function button(id,fn){$(id).onclick=()=>{unlock();fn()}}
-function openMap(spot='start'){mode='map';document.body.classList.add('overworld');document.body.classList.remove('village');run=null;monsters=[];particles=[];drops=[];floaters=[];p=players[0]=player();let pos=spot==='village'?mapXY(890,430):spot==='forest'?mapXY(398,449):spot==='cave'?mapXY(1372,529):mapXY(823,613);p.x=pos.x;p.z=pos.z;p.maxHp=maxHp();p.hp=p.maxHp;cam=0;modalGate=null;combo=0;comboTime=0;close();hud();notice('冒険の入口を探そう',1.6)}
-function openVillage(){openMap();mode='village';document.body.classList.add('village');let pos=mapXY(800,775);p.x=pos.x;p.z=pos.z;hud();notice('修行の村へようこそ',1.7)}
+function openMap(spot='start'){mode='map';document.body.classList.add('overworld');document.body.classList.remove('village');run=null;monsters=[];particles=[];drops=[];floaters=[];p=players[0]=player();let pos=spot==='village'?mapXY(890,430):spot==='forest'?mapXY(398,449):spot==='cave'?mapXY(1372,529):mapXY(823,613);p.x=pos.x;p.z=pos.z;p.maxHp=maxHp();p.hp=p.maxHp;cam=0;modalGate=null;combo=0;comboTime=0;close();hud();notice('冒険の入口を探そう',1.6);syncBgm()}
+function openVillage(){openMap();mode='village';document.body.classList.add('village');let pos=mapXY(800,775);p.x=pos.x;p.z=pos.z;hud();notice('修行の村へようこそ',1.7);syncBgm()}
 function gate(g){
  modalGate=g.kind;
  if(g.kind==='village'){modal('<p class="eyebrow">修行の村</p><h2>旅人の修行場</h2><p>力・守り・精神・俊敏を鍛え、鍛冶屋で装備を製作しよう。</p><button id="enterVillage">村へ入る</button><button id="cancel">戻る</button>','art/training-village.webp');button('enterVillage',openVillage);button('cancel',close);return}
@@ -209,7 +239,7 @@ function startTraining(kind){
  raf=requestAnimationFrame(loop)
 }
 
-function startBattle(i,d){stage=i;difficulty=d;mode='battle';document.body.classList.remove('overworld');p=players[0]=player();p.x=width()*.42;p.z=235;p.hp=p.maxHp=maxHp();p.heal=2;cam=clamp(p.x-W*.5,0,width()-W);run={wave:1,intermission:false,bag:{},toSpawn:9+(d?4:0),spawnTimer:.2,wait:0,lint:0,material:0,kills:0,elapsed:0,done:false};monsters=[];particles=[];drops=[];floaters=[];combo=0;comboTime=0;hitstop=0;shake=0;close();hud();notice('WAVE 1　魔物の群れ！',2)}
+function startBattle(i,d){stage=i;difficulty=d;mode='battle';document.body.classList.remove('overworld');p=players[0]=player();p.x=width()*.42;p.z=235;p.hp=p.maxHp=maxHp();p.heal=2;cam=clamp(p.x-W*.5,0,width()-W);run={wave:1,intermission:false,bag:{},toSpawn:9+(d?4:0),spawnTimer:.2,wait:0,lint:0,material:0,kills:0,elapsed:0,done:false};monsters=[];particles=[];drops=[];floaters=[];combo=0;comboTime=0;hitstop=0;shake=0;close();hud();notice('WAVE 1　魔物の群れ！',2);syncBgm()}
 function report(won){
  if(!run||run.done)return;run.done=true;const r=run;const lint=won?r.lint+12+difficulty*8:Math.floor(r.lint*.5),material=won?r.material+1:Math.floor(r.material*.5);profile.lint+=lint;profile[stage?'crystal':'forest']+=material;for(let [k,v] of Object.entries(r.bag))profile[k]+=won?v:Math.floor(v*.5);profile.xp+=r.kills*3+(won?20:0);if(won)profile.clears[stage]++;save();play(won?'win':'pop');
  modal('<p class="eyebrow">'+zones[stage].name+'</p><h2>'+(won?'討伐クリア！':'力尽きた…')+'</h2><div class="result"><div>撃破数<b>'+r.kills+' 体</b></div><div>時間<b>'+Math.floor(r.elapsed)+' 秒</b></div><div>リント<b>＋'+lint+'</b></div><div>素材<b>＋'+material+'</b></div></div><p>'+Object.entries(r.bag).map(([k,v])=>mats[k]+' ＋'+(won?v:Math.floor(v*.5))).join('　')+'</p><p>'+(won?'手に入れた素材で剣を強化しよう！':'拾った報酬の一部を持ち帰った。')+'</p><button id="return">フィールドへ戻る</button><button id="retry">もう一度挑戦</button>',zones[stage].bg);button('return',()=>openMap(stage?'cave':'forest'));button('retry',()=>startBattle(stage,difficulty))
@@ -403,9 +433,9 @@ $('pad').onpointermove=e=>{if(stick?.id!==e.pointerId)return;const dx=e.clientX-
 for(let n of ['pointerup','pointercancel','lostpointercapture'])$('pad').addEventListener(n,e=>{if(stick?.id===e.pointerId){stick=null;input.x=input.z=0;$('base').style.display='none'}});
 $('attack').onpointerdown=e=>{e.preventDefault();unlock();input.attack=true;$('attack').setPointerCapture(e.pointerId);beginAttack()};for(let n of ['pointerup','pointercancel','lostpointercapture'])$('attack').addEventListener(n,()=>input.attack=false);$('attack').onclick=e=>{if(e.detail===0){unlock();beginAttack()}};
 $('skill').onclick=()=>{unlock();if(!paused)cast()};$('dodge').onclick=()=>{unlock();if(!paused)input.dodge=true};$('heal').onclick=()=>{unlock();heal()};
-$('sound').onclick=()=>{sound=!sound;$('sound').textContent=sound?'♪':'消音';if(sound)unlock()};
+$('sound').onclick=()=>{sound=!sound;$('sound').textContent=sound?'♪':'消音';if(sound)unlock();else silenceBgm()};
 $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else{await document.documentElement.requestFullscreen();try{await screen.orientation?.lock?.('landscape')}catch(_){}}}catch(_){}};
 function menu(){if(paused)return;modal('<p class="eyebrow">冒険の手帳</p><h2>アッシュ　Lv.'+level()+'</h2><p>◆ '+profile.lint+' リント　森のかけら '+profile.forest+'　青晶 '+profile.crystal+'</p><p>攻撃力 '+atk()+'　守り '+def()+'　精神 '+profile.stats.spirit+'　俊敏 '+profile.stats.agility+'　討伐 '+profile.clears.reduce((a,b)=>a+b,0)+' 回</p><button id="resume">冒険を続ける</button>'+(mode==='battle'?'<button id="abandon">冒険を中断して街へ</button>':'<button id="shop">装備強化</button>')+'<a href="../">ゲーム工房</a><a href="index.html">従来の横スクロール版</a>',camp+'portrait_0.webp');button('resume',close);if($('abandon'))button('abandon',()=>openMap());if($('shop'))button('shop',shop)}
 $('menu').onclick=menu;
-addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','Space','KeyJ','KeyK','KeyH','Escape'].includes(e.code))return;e.preventDefault();if(paused)return;unlock();keys.add(e.code);if(e.code==='KeyJ'&&!e.repeat)beginAttack();if(e.code==='KeyH'&&!e.repeat)heal();if(e.code==='Escape'&&!e.repeat)menu()});addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',resetInput);document.addEventListener('visibilitychange',resetInput);
+addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','Space','KeyJ','KeyK','KeyH','Escape'].includes(e.code))return;e.preventDefault();if(paused)return;unlock();keys.add(e.code);if(e.code==='KeyJ'&&!e.repeat)beginAttack();if(e.code==='KeyH'&&!e.repeat)heal();if(e.code==='Escape'&&!e.repeat)menu()});addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',resetInput);document.addEventListener('visibilitychange',()=>{resetInput();if(document.hidden)silenceBgm();else if(sound&&bgmStarted){if(ac?.state==='suspended')ac.resume().catch(()=>{});syncBgm()}});
 })();
