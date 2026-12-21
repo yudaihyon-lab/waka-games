@@ -1,0 +1,302 @@
+(function(){'use strict';
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const ashKeys=[
+ // source cell, hip anchor, sole baseline, fist socket, glove clipping polygon, sword direction
+ {cell:[0,0],hip:320,sole:465,grip:[311,346],hand:[[281,328],[306,312],[331,327],[344,351],[331,366],[307,367],[282,351]],angle:-55,dx:0},
+ {cell:[512,0],hip:807,sole:465,grip:[701,239],hand:[[678,215],[704,208],[725,222],[730,249],[713,273],[687,268],[675,244]],angle:-143,dx:-10},
+ {cell:[1024,0],hip:1284,sole:464,grip:[1365,165],hand:[[1328,161],[1352,137],[1378,135],[1397,151],[1394,171],[1375,193],[1353,193]],angle:-105,dx:3},
+ {cell:[0,512],hip:320,sole:983,grip:[430,828],hand:[[399,804],[424,801],[449,815],[458,833],[450,850],[433,856],[413,843],[393,828]],angle:14,dx:32},
+ {cell:[512,512],hip:779,sole:984,grip:[848,903],hand:[[811,880],[833,863],[855,868],[875,889],[876,909],[860,927],[834,922],[816,908]],angle:27,dx:24},
+ {cell:[1024,512],hip:1275,sole:986,grip:[1269,868],hand:[[1232,850],[1258,832],[1283,841],[1298,860],[1289,879],[1274,891],[1251,881],[1235,866]],angle:-52,dx:0}
+];
+const ashHeads=[
+ {pivot:[318,227],angle:5,poly:[[155,0],[418,0],[418,219],[402,225],[365,232],[330,225],[305,225],[268,235],[223,235],[185,229],[155,208]]},
+ {pivot:[776,218],angle:9,poly:[[610,0],[875,0],[875,205],[859,211],[827,218],[789,214],[757,220],[727,223],[722,214],[708,208],[688,212],[678,228],[650,228],[620,210],[610,190]]},
+ {pivot:[1237,211],angle:7,poly:[[1088,0],[1334,0],[1334,123],[1327,126],[1327,161],[1317,177],[1298,198],[1274,208],[1237,213],[1200,230],[1164,239],[1130,235],[1106,217],[1090,196]]},
+ {pivot:[333,746],angle:4,poly:[[185,512],[449,512],[449,753],[433,765],[399,765],[367,753],[330,742],[290,739],[242,732],[218,717],[202,702],[185,660]]},
+ {pivot:[807,770],angle:0,poly:[]},
+ {pivot:[1252,751],angle:5,poly:[[1100,512],[1370,512],[1370,747],[1350,753],[1306,752],[1265,746],[1230,754],[1191,755],[1150,747],[1114,723],[1100,688]]}
+];
+function ashHeadDraw(ctx,sheet,k,adjust){
+ const [cx,cy]=k.cell,head=ashHeads[ashKeys.indexOf(k)];
+ const draw=()=>ctx.drawImage(sheet,cx,cy,512,512,0,0,512,512);
+ if(!adjust||!head.angle){draw();return;}
+ function path(){head.poly.forEach(([x,y],i)=>i?ctx.lineTo(x-cx,y-cy):ctx.moveTo(x-cx,y-cy));ctx.closePath();}
+ ctx.save();ctx.beginPath();ctx.rect(0,0,512,512);path();ctx.clip('evenodd');draw();ctx.restore();
+ // Keep a narrow existing hair/scarf overlap under the turning head.
+ ctx.save();ctx.beginPath();path();ctx.clip();const seam=[211,193,211,716,0,733][ashKeys.indexOf(k)]-cy;
+ ctx.beginPath();ctx.rect(0,seam,512,512-seam);ctx.clip();draw();ctx.restore();
+ ctx.save();ctx.translate(head.pivot[0]-cx,head.pivot[1]-cy);ctx.rotate(head.angle*Math.PI/180);ctx.translate(cx-head.pivot[0],cy-head.pivot[1]);ctx.beginPath();path();ctx.clip();draw();ctx.restore();
+}
+
+// Reuse the approved hand-drawn poses, but change their order and timing so
+// the return strike rises and the finisher has a deliberate overhead wind-up.
+const ashCombos=[
+ null,
+ {duration:.30,hit:.11,frames:[[0,0],[.025,1],[.075,2],[.105,3],[.145,4],[.235,5]],trail:[2,3,4]},
+ {duration:.30,hit:.10,frames:[[0,4],[.055,3],[.10,2],[.235,5]],trail:[4,3,2]},
+ {duration:.38,hit:.17,frames:[[0,2],[.163,3],[.208,4],[.305,5]],trail:[2,3,4]}
+];
+function ashComboPose(p){
+ const combo=Math.max(1,Math.min(3,p.combo||1)),seq=ashCombos[combo],elapsed=clamp(seq.duration-p.melee,0,seq.duration);
+ let idx=seq.frames[0][1];for(const f of seq.frames)if(elapsed+1e-8>=f[0])idx=f[1];
+ if(p.comboQueued&&idx===5)idx=combo===1?4:combo===2?2:5;
+ const power=combo===3?Math.max(0,1-Math.abs(elapsed-.20)/.14):0;
+ return {combo,seq,elapsed,idx,power};
+}
+function drawAshTrail(c,pose,weapon,s){
+ const {seq,elapsed,combo}=pose,age=elapsed-seq.hit;
+ if(age<-.018||age>.12)return;
+ const opacity=clamp(1-Math.max(0,age)/.12,0,1)*.65;
+ const n=weapon?105:26,inner=weapon?75:16,angles=seq.trail.map(i=>ashKeys[i]);
+ // Interpolate the actual tip arc between the drawn hand positions.
+ const points=[];for(let j=0;j<angles.length-1;j++){const a=angles[j],b=angles[j+1];for(let k=0;k<=6;k++){
+  const t=k/6,q=a.angle+(b.angle-a.angle)*t,rad=q*Math.PI/180;
+  const x=(a.grip[0]-a.hip)*s+(b.grip[0]-b.hip-a.grip[0]+a.hip)*s*t+(a.dx+(b.dx-a.dx)*t)*.58;
+  const y=(a.grip[1]-a.sole)*s+(b.grip[1]-b.sole-a.grip[1]+a.sole)*s*t;
+  points.push({x,y,rad});
+ }}
+ const count=Math.max(3,Math.ceil(points.length*clamp((age+.04)/.075,.18,1))),part=points.slice(0,count);
+ c.save();c.globalAlpha*=opacity*(weapon?1:.48);c.fillStyle=weapon?'#fff1bd':'#f7e4d2';c.beginPath();
+ for(let i=0;i<part.length;i++){const q=part[i],r=n*(combo===3?1.10:1);const x=q.x+Math.cos(q.rad)*r,y=q.y+Math.sin(q.rad)*r;i?c.lineTo(x,y):c.moveTo(x,y);}
+ for(let i=part.length-1;i>=0;i--){const q=part[i],r=n-(n-inner)*Math.sin(Math.PI*i/Math.max(1,part.length-1));c.lineTo(q.x+Math.cos(q.rad)*r,q.y+Math.sin(q.rad)*r);}
+ c.closePath();c.fill();c.restore();
+}
+function drawAshSlash(c,sheet,weapon,p,x,y,rigScale){
+ const pose=ashComboPose(p),{idx,combo,power}=pose;
+ // The illustrated attack frames have a larger native body than the walk rig.
+ // Calibrate to the standing rig's proportions, anchored at the soles.
+ const k=ashKeys[idx],cx=k.cell[0],cy=k.cell[1],s=rigScale*(.40/.46);
+ c.save();c.translate(x,y);c.scale(p.meleeDir||p.dir,1);
+ drawAshTrail(c,pose,weapon,s);
+ c.translate(k.dx*.58+power*11-(k.hip-cx)*s,-(k.sole-cy)*s);c.scale(s,s);
+ c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+ ashHeadDraw(c,sheet,k,true);
+ if(weapon){
+  const h=220*.44/.46*rigScale/s,w=h*(weapon.naturalWidth||weapon.width)/(weapon.naturalHeight||weapon.height);
+  c.save();c.translate(k.grip[0]-cx,k.grip[1]-cy);c.rotate((k.angle+48)*Math.PI/180);
+  c.drawImage(weapon,-w*.235,-h*.79,w,h);c.restore();
+  c.save();c.beginPath();k.hand.forEach(([hx,hy],i)=>i?c.lineTo(hx-cx,hy-cy):c.moveTo(hx-cx,hy-cy));c.closePath();c.clip();
+  c.drawImage(sheet,cx,cy,512,512,0,0,512,512);c.restore();
+ }
+ c.restore();
+}
+
+const $=id=>document.getElementById(id), R=PaperGirlsRig, base='../paper-girls/assets/', camp=base+'campaign/', W=1280,H=720, back=274, depth=393, worldD=420, TAU=Math.PI*2;
+const load=s=>new Promise((ok,no)=>{let i=new Image;i.onload=()=>ok(i);i.onerror=()=>no(Error(s));i.src=s}), mk=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
+const zones=[
+ {name:'こもれびの森',sub:'木漏れ日の広場',bg:camp+'forest_stage.webp',color:'#f9d687',palette:['#a7ca66','#e8f5ac','#83ac4d'],portal:0,enemies:['slime','mushroom','acorn'],material:'森のかけら'},
+ {name:'青晶の洞窟',sub:'水晶の泉',bg:'art/spring-grotto.webp',color:'#a1ece6',palette:['#70c4bc','#d0f9ff','#699fbb'],portal:4,enemies:['thorn','bat','slime'],material:'青晶のかけら'}
+];
+let A={},rig,game,scene,c,canvasTex,art={}, mode='map', stage=0,difficulty=0,paused=true, t=0,cam=0, noticeTime=0,hitstop=0,shake=0,flash=0,hudClock=0,stepClock=0,combo=0,comboTime=0, modalGate=null;
+const player=()=>({id:'p1',x:0,z:260,dir:1,phase:0,speed:0,hp:100,maxHp:100,melee:0,combo:1,meleeDir:1,comboQueued:false,hitDone:false,inv:0,dodge:0,dx:0,dz:0,skill:0,heal:0});
+let players=[player()],p=players[0],monsters=[],particles=[],drops=[],floaters=[],run=null, input={x:0,z:0,attack:false,skill:false,dodge:false},keys=new Set(),stick=null;
+const saveKey='paper-girls-arena02-v1',fresh=()=>({lint:0,forest:0,crystal:0,rank:1,clears:[0,0],xp:0});
+let profile=fresh();try{let q=JSON.parse(localStorage.getItem(saveKey));if(q&&Number.isFinite(q.lint)&&Array.isArray(q.clears))profile={...profile,...q}}catch(_){}
+const save=()=>{try{localStorage.setItem(saveKey,JSON.stringify(profile))}catch(_){}};
+const level=()=>1+Math.floor(profile.xp/50);
+const maxHp=()=>100+Math.min(60,(level()-1)*4);
+const width=()=> mode==='map'?2350:2110;
+const sx=x=>x-cam, sy=z=>back+z/worldD*depth, sc=z=>.34+.044*z/worldD;
+const rand=(a,b)=>a+Math.random()*(b-a), hypot=(x,z)=>Math.hypot(x,z*1.15);
+const gateDefs=[{x:490,z:99,kind:'forest',name:'こもれびの森',frame:0},{x:1220,z:100,kind:'shop',name:'ミーナの工房',frame:3},{x:1920,z:98,kind:'cave',name:'青晶の洞窟',frame:4}];
+function resetInput(){keys.clear();input.attack=input.skill=input.dodge=false;stick=null;input.x=input.z=0;$('base').style.display='none'}
+function notice(s,sec=2){$('notice').textContent=s;noticeTime=sec}
+function hud(){
+ $('hud').hidden=false;$('mode').textContent=mode==='map'?'リーフ村・冒険の地図':difficulty===0?'初級':'上級';
+ $('name').textContent=mode==='map'?'こもれびの里':zones[stage].name;
+ $('level').textContent='Lv.'+level();$('weapon').textContent=['','木の剣','森の剣','青晶の剣'][profile.rank]||'木の剣';
+ $('hp').style.width=clamp(p.hp/p.maxHp*100,0,100)+'%';$('hpText').textContent=Math.ceil(p.hp)+' / '+p.maxHp;
+ $('money').textContent='◆ '+(profile.lint+(run?.lint||0))+' リント';
+ $('wave').textContent=mode==='map'?'森・洞窟・工房':run?('WAVE '+run.wave+' / 3　残り '+(monsters.length+run.toSpawn)):'';
+ $('actions').hidden=mode==='map';$('heal').disabled=p.heal<=0||p.hp===p.maxHp;$('healText').textContent='回復 ×'+p.heal;
+ $('skill').disabled=p.skill>0;$('skillText').textContent=p.skill>0?Math.ceil(p.skill)+' 秒':'炎の一閃';
+ $('combo').textContent=combo>1&&comboTime>0?combo+' HIT':'';
+ $('tip').textContent=mode==='map'?'左側をスライドして移動　入口に近づこう':'左側で移動　右側で攻撃・炎の一閃・回避';
+}
+let sound=true, ac, samples={}, audioLoading=false, lastHitSound=-1,lastStep=-1,lastSwing=-1;
+function unlock(){if(!sound)return;try{ac??=new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume().catch(()=>{});if(!audioLoading){audioLoading=true;for(let [k,file] of Object.entries({step:'waraji-steps',swing:'sword-swings',hit:'physical-impacts'}))fetch('audio/'+file+'.mp3').then(r=>{if(!r.ok)throw Error(file);return r.arrayBuffer()}).then(a=>ac.decodeAudioData(a)).then(b=>samples[k]=b).catch(()=>{});}}catch(_){}}
+function tone(a,b,d=.1,v=.04,type='sine'){if(!sound||ac?.state!=='running')return;const time=ac.currentTime,o=ac.createOscillator(),n=ac.createGain();o.type=type;o.frequency.setValueAtTime(a,time);o.frequency.exponentialRampToValueAtTime(b,time+d);n.gain.setValueAtTime(v,time);n.gain.exponentialRampToValueAtTime(.001,time+d);o.connect(n).connect(ac.destination);o.start();o.stop(time+d+.01)}
+function sample(k,i,start,len,rate,vol){if(!sound||ac?.state!=='running')return;let b=samples[k];if(!b||start>=b.duration){if(k!=='step')tone(k==='swing'?560:180,65,.12,.06,'triangle');return}let n=ac.createBufferSource(),g=ac.createGain(),time=ac.currentTime;n.buffer=b;n.playbackRate.value=rate;g.gain.setValueAtTime(.001,time);g.gain.linearRampToValueAtTime(vol,time+.006);g.gain.exponentialRampToValueAtTime(.001,time+len/rate);n.connect(g).connect(ac.destination);n.start(time,start,Math.min(len,b.duration-start));}
+function play(k){if(k==='step'){let i=(lastStep+1+Math.floor(rand(0,27)))%28;lastStep=i;sample(k,i,i*.29,.23,mode==='map'?1:1.2,.22)}else if(k==='swing'){let i=(lastSwing+1+Math.floor(rand(0,2)))%3;lastSwing=i;sample(k,i,i*.34,.28,p.combo===3?.95:1.18,.43)}else if(k==='hit'){let i=lastHitSound=lastHitSound===0?1:0;sample(k,i,i*.4,i===0?.35:.28,rand(.96,1.17),.35)}else if(k==='pop'){tone(240,90,.075,.08,'triangle');tone(850,420,.09,.035,'sine')}else if(k==='coin')tone(1100,1700,.09,.045,'triangle');else if(k==='skill'){tone(420,70,.25,.09,'sawtooth');tone(950,330,.22,.035)}else if(k==='win'){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,f,.24,.055,'triangle'),i*100))}}
+function modal(html,im=camp+'forest_stage.webp'){paused=true;resetInput();$('art').style.backgroundImage='url("'+im+'")';$('content').innerHTML=html;$('overlay').hidden=false}
+function close(){paused=false;$('overlay').hidden=true;resetInput()}
+function button(id,fn){$(id).onclick=()=>{unlock();fn()}}
+function openMap(x=250){mode='map';run=null;monsters=[];particles=[];drops=[];floaters=[];p=players[0]=player();p.x=x;p.maxHp=maxHp();p.hp=p.maxHp;cam=clamp(x-W*.5,0,width()-W);modalGate=null;combo=0;comboTime=0;close();hud();notice('冒険の入口を見つけよう',2)}
+function gate(g){
+ modalGate=g.kind;
+ if(g.kind==='shop'){shop();return}
+ const i=g.kind==='forest'?0:1,z=zones[i];let d=0;
+ modal('<p class="eyebrow">ステージ選択</p><h2>'+z.name+'</h2><p>魔物の群れを撃退して、最後にデカスライムを倒そう。</p><div class="choices"><button id="easy" class="selected">初級<br><small>推奨 Lv.1</small></button><button id="hard">上級<br><small>推奨 Lv.3</small></button></div><p id="reward">報酬：リント・'+z.material+'</p><button id="enter">冒険に出発</button><button id="cancel">戻る</button>',z.bg);
+ const choose=n=>{d=n;$('easy').classList.toggle('selected',!n);$('hard').classList.toggle('selected',!!n);$('reward').textContent=(n?'報酬増量：':'報酬：')+'リント・'+z.material};
+ button('easy',()=>choose(0));button('hard',()=>choose(1));button('enter',()=>startBattle(i,d));button('cancel',close)
+}
+function shop(){
+ const rank=profile.rank,cost=rank===1?45:110,mat=rank===1?'forest':'crystal',need=rank===1?5:8;
+ modal('<p class="eyebrow">ミーナの装備店</p><h2>剣を鍛えよう</h2><p>◆ '+profile.lint+' リント　森のかけら '+profile.forest+'　青晶 '+profile.crystal+'</p><div class="shopitem"><img src="'+camp+'sword.webp" alt=""><span><b>'+(['','木の剣','森の剣','青晶の剣'][rank])+'</b><br>攻撃力 '+(20+(rank-1)*10)+'</span><button disabled>装備中</button></div>'+(rank<3?'<div class="shopitem"><img src="'+camp+'sword.webp" alt=""><span><b>'+(['','','森の剣','青晶の剣'][rank+1])+'</b><br>'+cost+' リント / '+need+' 素材</span><button id="forge" '+(profile.lint<cost||profile[mat]<need?'disabled':'')+'>強化</button></div>':'<p>最大まで強化済み</p>')+'<button id="cancel">街に戻る</button>',camp+'shop.webp');
+ if($('forge'))button('forge',()=>{if(profile.lint>=cost&&profile[mat]>=need){profile.lint-=cost;profile[mat]-=need;profile.rank++;save();play('coin');hud();shop()}});button('cancel',close)
+}
+function startBattle(i,d){stage=i;difficulty=d;mode='battle';p=players[0]=player();p.x=width()*.42;p.z=235;p.hp=p.maxHp=maxHp();p.heal=2;cam=clamp(p.x-W*.5,0,width()-W);run={wave:1,toSpawn:9+(d?4:0),spawnTimer:.2,wait:0,lint:0,material:0,kills:0,elapsed:0,done:false};monsters=[];particles=[];drops=[];floaters=[];combo=0;comboTime=0;hitstop=0;shake=0;close();hud();notice('WAVE 1　魔物の群れ！',2)}
+function report(won){
+ if(!run||run.done)return;run.done=true;const r=run;const lint=won?r.lint+30+difficulty*20:Math.floor(r.lint*.5),material=won?r.material+3:Math.floor(r.material*.5);profile.lint+=lint;profile[stage?'crystal':'forest']+=material;profile.xp+=r.kills*3+(won?20:0);if(won)profile.clears[stage]++;save();play(won?'win':'pop');
+ modal('<p class="eyebrow">'+zones[stage].name+'</p><h2>'+(won?'討伐クリア！':'力尽きた…')+'</h2><div class="result"><div>撃破数<b>'+r.kills+' 体</b></div><div>時間<b>'+Math.floor(r.elapsed)+' 秒</b></div><div>リント<b>＋'+lint+'</b></div><div>素材<b>＋'+material+'</b></div></div><p>'+(won?'手に入れた素材で剣を強化しよう！':'拾った報酬の一部を持ち帰った。')+'</p><button id="return">街へ帰る</button><button id="retry">もう一度挑戦</button>',zones[stage].bg);button('return',()=>openMap(stage?1880:450));button('retry',()=>startBattle(stage,difficulty))
+}
+function spawn(boss=false){
+ const kinds=zones[stage].enemies,kind=boss?'boss':kinds[Math.floor(rand(0,kinds.length))],side=Math.random()<.5?-1:1;
+ let x=clamp(p.x+side*rand(470,690),65,width()-65),z=rand(45,worldD-35);
+ const hp=boss?360+120*difficulty:kind==='thorn'?50+20*difficulty:kind==='mushroom'?32+10*difficulty:22+12*difficulty;
+ monsters.push({id:Math.random(),kind,boss,x,z,hp,max:hp,dir:-side,vx:0,vz:0,hit:0,wind:0,cd:rand(.8,2),seed:rand(0,7),born:.3,r:boss?68:kind==='bat'?27:32})
+}
+function addDrop(x,z,kind,value){drops.push({x,z,h:rand(25,55),vy:rand(120,240),vx:rand(-120,120),vz:rand(-70,70),kind,value,age:0})}
+function burst(e,heavy){
+ const pal=e.kind==='slime'?['#e4ee91','#a4d744','#78a83c']:e.kind==='mushroom'?['#ffbeb1','#ed6d86','#ffe3a9']:e.kind==='acorn'?['#f2b56c','#bd8546','#f0dba1']:e.kind==='boss'?['#a5f8e7','#67d3d8','#f6dd85']:['#b7a8ff','#7c92cf','#d9e5ff'];
+ for(let i=0;i<(heavy?34:21);i++)particles.push({x:e.x,z:e.z,h:rand(8,e.boss?85:42),vx:rand(-300,300),vz:rand(-155,155),vy:rand(110,400),a:rand(-3,3),spin:rand(-9,9),size:rand(3,8),color:pal[i%pal.length],life:rand(.55,1.05)});
+}
+function damage(e,n,heavy=false){if(e.hp<=0)return false;e.hp-=n;e.hit=.17;e.wind=0;e.cd=Math.max(.35,e.cd);e.vx=p.dir*(heavy?250:135);e.vz=(e.z-p.z)*1.5;floaters.push({x:e.x,z:e.z,h:e.boss?130:64,s:String(n),life:.63,heavy});combo++;comboTime=2.2;if(e.hp<=0){burst(e,e.boss||heavy);run.kills++;addDrop(e.x,e.z,'coin',e.boss?20:3+difficulty*2);if(e.boss||Math.random()<.38)addDrop(e.x,e.z,'material',e.boss?4:1);p.hp=Math.min(p.maxHp,p.hp+1);return true}return false}
+function beginAttack(){
+ if(mode!=='battle'||p.dodge)return;
+ let next=p.melee>0?Math.min(3,p.combo+1):p.chain>0?p.combo%3+1:1;
+ if(p.melee>0){if(p.melee<.17)p.comboQueued=true;return}
+ p.combo=next;p.melee=ashCombos[next].duration;p.meleeDir=p.dir;p.comboQueued=false;p.hitDone=false;p.chain=.52;play('swing')
+}
+function meleeHit(){
+ let hits=0,kills=0;const heavy=p.combo===3,range=heavy?172:136,zrange=heavy?116:88;
+ for(let e of monsters){let dx=(e.x-p.x)*p.meleeDir,dz=Math.abs(e.z-p.z);
+ if(dx>=-30-e.r&&dx<=range+e.r*.55&&dz<zrange+e.r*.3){hits++;if(damage(e,Math.round((20+(profile.rank-1)*10)*(heavy?1.75:p.combo===2?1.12:1)),heavy))kills++}}
+ if(hits){play('hit');if(kills)play('pop');shake=Math.min(9,3+hits);hitstop=heavy?.071:.037;flash=heavy?.13:.055}
+}
+function cast(){if(p.skill>0||p.dodge||mode!=='battle')return;p.skill=7.5;play('skill');let n=0;for(let e of monsters)if(hypot(e.x-p.x,e.z-p.z)<280){damage(e,48+(profile.rank-1)*15,true);n++}art.ring={x:p.x,z:p.z,life:.4};shake=9;if(n){play('hit');hitstop=.075}flash=.2}
+function heal(){if(!paused&&mode==='battle'&&p.heal>0&&p.hp<p.maxHp){p.heal--;p.hp=Math.min(p.maxHp,p.hp+40);play('coin');notice('HP 回復！',1);hud()}}
+function readInput(){let x=(keys.has('ArrowRight')||keys.has('KeyD')?1:0)-(keys.has('ArrowLeft')||keys.has('KeyA')?1:0),z=(keys.has('ArrowDown')||keys.has('KeyS')?1:0)-(keys.has('ArrowUp')||keys.has('KeyW')?1:0);if(stick){x=input.x;z=input.z}let n=Math.max(1,Math.hypot(x,z));return [x/n,z/n]}
+function update(dt){
+ t+=dt;if(noticeTime>0){noticeTime-=dt;if(noticeTime<=0)$('notice').textContent=''}
+ if(paused)return;shake=Math.max(0,shake-dt*40);flash=Math.max(0,flash-dt);if(hitstop>0){hitstop-=dt;return}
+ const [ix,iz]=readInput(), n=Math.hypot(ix,iz),speed=mode==='map'?190:405;
+ p.inv=Math.max(0,p.inv-dt);p.chain=Math.max(0,(p.chain||0)-dt);p.skill=Math.max(0,p.skill-dt);comboTime=Math.max(0,comboTime-dt);if(!comboTime)combo=0;
+ if(Math.abs(ix)>.1&&!p.melee)p.dir=ix>0?1:-1;
+ if(mode==='battle'){
+ if(input.dodge||keys.has('Space')){if(!p.dodge&&!(p.dodgeCd>0)){p.dodge=.22;p.dodgeCd=.7;p.inv=.42;p.dx=n?ix:p.dir;p.dz=iz;play('swing')}input.dodge=false}
+ p.dodgeCd=Math.max(0,(p.dodgeCd||0)-dt);
+ if(input.skill||keys.has('KeyK')){cast();input.skill=false}
+ if(input.attack||keys.has('KeyJ'))beginAttack();
+ if(p.melee){const s=ashCombos[p.combo],before=p.melee;p.melee=Math.max(0,p.melee-dt);if(!p.hitDone&&s.duration-p.melee>=s.hit){p.hitDone=true;meleeHit()}if(!p.melee&&p.comboQueued){p.comboQueued=false;beginAttack()} }
+ }
+ let moving=p.dodge?1:n,ms=p.dodge?870:p.melee?speed*.20:speed;
+ p.x=clamp(p.x+(p.dodge?p.dx:ix)*ms*dt,50,width()-50);
+ p.z=clamp(p.z+(p.dodge?p.dz:iz)*ms*.68*dt,30,worldD-22);
+ p.dodge=Math.max(0,p.dodge-dt);p.speed+=((moving*ms)-p.speed)*Math.min(1,dt*10);p.phase+=dt*(mode==='map'?1.45:2.55)*Math.min(1,moving);
+ if(moving>.15&&!p.melee){stepClock-=dt;if(stepClock<=0){play('step');stepClock=mode==='map'?.33:.19}}else stepClock=0;
+ cam+=(clamp(p.x-W*.48,0,width()-W)-cam)*Math.min(1,dt*5);
+ if(mode==='map'){
+ let near=gateDefs.find(a=>hypot(a.x-p.x,a.z-p.z)<84);if(!near)modalGate=null;else if(modalGate!==near.kind)gate(near);return
+ }
+ run.elapsed+=dt;
+ if(run.toSpawn>0){run.spawnTimer-=dt;while(run.spawnTimer<=0&&run.toSpawn>0){spawn();run.toSpawn--;run.spawnTimer+=run.wave===1?.33:.20}}
+ for(let e of monsters){if(e.hp<=0)continue;e.born=Math.max(0,e.born-dt);e.hit=Math.max(0,e.hit-dt);e.cd-=dt;
+ let dx=p.x-e.x,dz=p.z-e.z,dist=hypot(dx,dz),body=e.boss?88:42;e.dir=dx>0?1:-1;
+ if(e.hit>0){e.x+=e.vx*dt;e.z+=e.vz*dt;e.vx*=Math.pow(.02,dt);e.vz*=Math.pow(.02,dt)}
+ else if(e.wind>0){e.wind-=dt;if(e.wind<=0){if(dist<body+27&&!p.inv){p.hp=Math.max(0,p.hp-(e.boss?20:7+difficulty*3));p.inv=.7;combo=0;comboTime=0;shake=7;tone(130,60,.14,.06,'triangle')}e.cd=e.boss?1.55:rand(.9,1.6)}}
+ else if(dist>body){let v=(e.boss?112:e.kind==='bat'?190:120)+difficulty*22;e.x+=dx/Math.max(1,dist)*v*dt;e.z+=dz/Math.max(1,dist)*v*.76*dt}
+ else if(e.cd<=0)e.wind=e.boss?.65:.33;
+ for(let o of monsters){if(o===e||o.hp<=0)continue;let a=e.x-o.x,b=e.z-o.z,d=hypot(a,b),space=(e.r+o.r)*.64;if(d>1&&d<space){e.x+=a/d*(space-d)*dt*3;e.z+=b/d*(space-d)*dt*3}}
+ e.x=clamp(e.x,40,width()-40);e.z=clamp(e.z,25,worldD-17)
+ }
+ monsters=monsters.filter(e=>e.hp>0);
+ for(let f of particles){f.life-=dt;f.x+=f.vx*dt;f.z+=f.vz*dt;f.h+=f.vy*dt;f.vy-=1050*dt;f.a+=f.spin*dt;if(f.h<=0){f.h=0;f.vy=Math.abs(f.vy)*.31;f.vx*=.62;f.vz*=.62;f.spin*=.62}}
+ particles=particles.filter(f=>f.life>0).slice(-450);
+ for(let f of floaters){f.life-=dt;f.h+=dt*45}floaters=floaters.filter(f=>f.life>0);
+ for(let d of drops){d.age+=dt;d.h+=d.vy*dt;d.vy-=950*dt;if(d.h<0){d.h=0;d.vy=Math.abs(d.vy)*.28;d.vx*=.64;d.vz*=.64}d.x+=d.vx*dt;d.z+=d.vz*dt;d.x=clamp(d.x,22,width()-22);d.z=clamp(d.z,14,worldD-14);let dx=p.x-d.x,dz=p.z-d.z,dis=hypot(dx,dz);if(d.age>.2&&(dis<160||(!monsters.length&&!run.toSpawn))){d.x+=dx/Math.max(1,dis)*Math.min(dis,540*dt);d.z+=dz/Math.max(1,dis)*Math.min(dis,540*dt)}if(dis<40&&d.age>.18){if(d.kind==='coin')run.lint+=d.value;else run.material+=d.value;d.taken=true;play('coin')}}
+ drops=drops.filter(d=>!d.taken);if(art.ring)art.ring.life-=dt;
+ if(p.hp<=0){report(false);return}
+ if(!monsters.length&&!run.toSpawn){run.wait+=dt;if(run.wait>1.1){run.wait=0;if(run.wave<3){run.wave++;if(run.wave===2){run.toSpawn=17+difficulty*5;run.spawnTimer=.1;notice('WAVE 2　次々と襲ってくる！',2)}else{spawn(true);run.toSpawn=6+difficulty*3;run.spawnTimer=.5;notice('BOSS　デカスライム',2.5)}}else{for(let d of drops){if(d.kind==='coin')run.lint+=d.value;else run.material+=d.value}report(true)}}}else run.wait=0
+}
+function cover(ctx,img,x,y,w,h){let s=Math.max(w/img.width,h/img.height);ctx.drawImage(img,x+(w-img.width*s)/2,y+(h-img.height*s)/2,img.width*s,img.height*s)}
+function ellipse(ctx,x,y,rx,ry,color){ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,TAU);ctx.fill()}
+function sprite(ctx,img,x,y,w,h,flip=false){ctx.save();ctx.translate(x,y);if(flip)ctx.scale(-1,1);ctx.drawImage(img,-w/2,-h,w,h);ctx.restore()}
+function prop(ctx,frame,x,y,size,flip=false){ctx.save();ctx.translate(x,y);if(flip)ctx.scale(-1,1);ctx.drawImage(A.props,frame%3*384,Math.floor(frame/3)*384,384,384,-size/2,-size*.90,size,size);ctx.restore()}
+function text(ctx,s,x,y,size=18,fill='#fff4d6',outline='#334536',font='serif'){ctx.font='bold '+size+'px '+font;ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle=outline;ctx.strokeText(s,x,y);ctx.fillStyle=fill;ctx.fillText(s,x,y)}
+function createArt(){
+ // Pre-render shallow depth of field and ground textures once, no texture blur per frame.
+ let bgImgs=[A.town,A.forest,A.cave];
+ art.bg=bgImgs.map((im,i)=>{let cv=mk(W+230,H),g=cv.getContext('2d');g.filter='blur(1.6px)';cover(g,im,-12,-35,W+254,H+70);g.filter='none';let sky=g.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#192e2929');sky.addColorStop(.4,i===2?'#abd9da17':'#f4deb510');sky.addColorStop(1,'#243f2f44');g.fillStyle=sky;g.fillRect(0,0,cv.width,H);return cv});
+ art.floor=[0,1,2].map(i=>{let cv=mk(600,430),g=cv.getContext('2d');g.drawImage(A.ground,i===2?600:0,0,600,600,0,0,600,430);if(i===2){g.globalCompositeOperation='color';g.fillStyle='#426d77';g.fillRect(0,0,600,430);g.globalCompositeOperation='source-over';g.fillStyle='#28484b55';g.fillRect(0,0,600,430)}return cv});
+ art.road=mk(600,180);let rc=art.road.getContext('2d');rc.drawImage(A.ground,600,0,600,600,0,0,600,180);
+ art.near=[1,2,5,4].map(i=>{const cv=mk(410,410),g=cv.getContext('2d');g.filter='blur(7px)';prop(g,i,205,379,384);return cv});
+ art.vignette=mk(W,H);let g=art.vignette.getContext('2d'),v=g.createRadialGradient(W*.5,H*.48,180,W*.5,H*.48,760);v.addColorStop(0,'#0000');v.addColorStop(.76,'#263e2300');v.addColorStop(1,'#14291f60');g.fillStyle=v;g.fillRect(0,0,W,H);
+ // A broad paper facade, cut from the original painted house atlas.
+ art.shop=mk(440,420);let h=art.shop.getContext('2d');
+ h.drawImage(A.house,0,400,400,400,48,118,344,290);
+ h.save();h.beginPath();h.moveTo(20,138);h.lineTo(103,28);h.lineTo(337,28);h.lineTo(420,138);h.closePath();h.clip();h.drawImage(A.house,800,400,400,400,0,25,440,120);h.restore();
+ h.fillStyle='#715442';h.fillRect(20,134,400,10);
+ // Mirror the texture at every joint so the paper grain is continuous.
+ art.groundLayer=mk(W,H);
+}
+function drawGround(i){
+ const g=art.groundLayer.getContext('2d');g.clearRect(0,0,W,H);g.save();g.beginPath();g.rect(0,back-32,W,H-back+32);g.clip();
+ let tile=600, first=Math.floor(cam/tile);for(let n=first,x=-(cam%tile);x<W;x+=tile,n++){g.save();g.translate(x+(n%2?tile:0),back-35);if(n%2)g.scale(-1,1);g.drawImage(art.floor[i],0,0,tile,depth+100);g.restore()}
+ if(mode==='battle'){let glow=g.createRadialGradient(W*.5,back+depth*.5,30,W*.5,back+depth*.5,600);glow.addColorStop(0,i===2?'#c0e8e136':'#fff0c229');glow.addColorStop(1,'#fff0c200');g.fillStyle=glow;g.fillRect(0,back,W,H-back)}
+ if(mode==='map'){g.save();g.beginPath();g.moveTo(-20,sy(175));for(let x=0;x<=W+60;x+=60)g.lineTo(x,sy(176+Math.sin((x+cam)/310)*26));for(let x=W+60;x>=-20;x-=60)g.lineTo(x,sy(306+Math.sin((x+cam)/310)*26));g.closePath();g.clip();for(let n=first,x=-(cam%tile);x<W;x+=tile,n++){g.save();g.translate(x+(n%2?tile:0),sy(130));if(n%2)g.scale(-1,1);g.drawImage(art.road,0,0,tile,230);g.restore()}g.restore()}
+ let shade=g.createLinearGradient(0,back-35,0,H);shade.addColorStop(0,i===2?'#a4d4d577':'#e2deb263');shade.addColorStop(.33,'#ffffff00');shade.addColorStop(1,'#1f332d42');g.fillStyle=shade;g.fillRect(0,back-35,W,H-back+35);
+ // Blend behind the back row, instead of a hard seam between background and flooring.
+ g.globalCompositeOperation='destination-in';let mask=g.createLinearGradient(0,back-35,0,back+40);mask.addColorStop(0,'#0000');mask.addColorStop(1,'#000');g.fillStyle=mask;g.fillRect(0,back-35,W,H-back+35);g.restore();
+ c.drawImage(art.groundLayer,0,0)
+}
+function lightDust(){for(let i=0;i<35;i++){let x=(i*139+Math.sin(t*.6+i)*24)%W,y=120+(i*73)%540+Math.sin(t*.9+i)*15,a=.17+.18*(.5+.5*Math.sin(t*1.8+i));ellipse(c,x,y,i%3?1.5:2.6,i%3?1.5:2.6,mode==='battle'&&stage===1?'rgba(180,244,255,'+a+')':'rgba(255,240,179,'+a+')')}}
+function paintGate(a){
+ let x=sx(a.x),y=sy(a.z),sz=a.kind==='shop'?240:275;if(x<-200||x>W+200)return;
+ ellipse(c,x,y+6,75,19,'#1b36284a');if(a.kind==='shop'){sz=300;sprite(c,art.shop,x,y,sz,sz*.95)}else prop(c,a.frame,x,y,sz,a.kind==='cave');
+ // Illustrated props are the physical entrance; a small floating label is enough.
+ let yy=y-sz*(a.kind==='shop'?1.00:.81)+Math.sin(t*2.6+a.x)*5;c.fillStyle='#263e32de';c.strokeStyle='#e2c98b';c.lineWidth=1.5;c.beginPath();c.roundRect(x-93,yy-22,186,35,12);c.fill();c.stroke();text(c,a.name,x,yy,18,'#fff3cd','#294133');
+ if(a.kind!=='shop'){text(c,a.kind==='forest'?'初級・上級':'青晶のかけら',x,yy+28,13,'#fbe1a5','#243e34','sans-serif')}
+ ellipse(c,x,y+2,32,7,'#fff0a655');c.strokeStyle='#e6d78a88';c.lineWidth=2;c.beginPath();c.ellipse(x,y+2,35+Math.sin(t*3)*3,10,0,0,TAU);c.stroke()
+}
+function drawEnemy(e){
+ let x=sx(e.x),y=sy(e.z),s=sc(e.z),h=e.boss?200:83+(e.kind==='bat'?8:0),w=h,bob=e.kind==='bat'?19+8*Math.sin(t*8+e.seed):Math.abs(Math.sin(t*7+e.seed))*8;
+ if(x<-200||x>W+200)return;ellipse(c,x,y,e.boss?63:26,e.boss?17:7,'#152d2449');
+ if(e.wind>0){c.strokeStyle='#ffb18f';c.lineWidth=3;c.beginPath();c.ellipse(x,y,e.boss?105:48,e.boss?42:22,0,0,TAU);c.stroke();ellipse(c,x,y,e.boss?105:48,e.boss?42:22,'#d46d4b27')}
+ c.save();c.globalAlpha=clamp(1-e.born/.3,0,1);c.translate(x,y-bob);let hit=e.hit>0?Math.sin(e.hit*62)*.09:0;c.rotate(hit);c.scale(e.hit>0?1.13:1,e.wind>0?.9:1);
+ let im=A[e.kind];let aspect=im.width/im.height;w=h*aspect;let zoom=s/.36;c.drawImage(im,-w*zoom/2,-h*zoom,w*zoom,h*zoom);if(e.hit>0){c.globalCompositeOperation='source-atop';/* no full-canvas fill: use a localized flash outline */}c.restore();
+ if(e.hp<e.max||e.boss){let ww=e.boss?132:44,yy=y-h*s/.36-bob-9;c.fillStyle='#162b25dc';c.fillRect(x-ww/2,yy,ww,6);c.fillStyle=e.boss?'#f4ae7f':'#ead99b';c.fillRect(x-ww/2+1,yy+1,(ww-2)*e.hp/e.max,4);if(e.boss)text(c,'デカスライム',x,yy-6,15)}
+}
+function drawPlayer(){
+ const x=sx(p.x),y=sy(p.z),s=sc(p.z);ellipse(c,x,y,30,9,'#172d2673');ellipse(c,x,y,15,5,'#182b2566');
+ c.save();if(p.inv>0&&Math.floor(p.inv*17)%2)c.globalAlpha=.60;
+ if(p.dodge>0){c.globalAlpha*=.6;for(let i=2;i>0;i--){c.save();c.globalAlpha*=.22;R.draw(c,rig,{x:x-p.dx*i*20,y:y-p.dz*i*10,scale:s,dir:p.dir,phase:p.phase,mode:'run',speed:310,weapon:A.sword});c.restore()}}
+ if(p.melee>0)drawAshSlash(c,A.slash,A.sword,p,x,y,s);else R.draw(c,rig,{x,y,scale:s,dir:p.dir,phase:p.phase,mode:p.speed>220?'run':p.speed>16?'walk':'idle',speed:mode==='map'?p.speed*.5:p.speed,idleTime:t,weapon:A.sword});
+ c.restore()
+}
+function render(){
+ let i=mode==='map'?0:stage+1,sh=shake?rand(-shake,shake):0;
+ c.clearRect(0,0,W,H);c.save();c.translate(sh,sh*.3);c.drawImage(art.bg[i],-clamp(cam*.13,0,230),0);
+ drawGround(i);
+ // Far set dressing, all with feet on the same plane.
+ for(let j=0;j<13;j++){let wx=100+j*186,x=sx(wx);if(x<-180||x>W+180)continue;let f=i===2?4:([1,5,2,3,1][j%5]);prop(c,f,x,back+34+(j%3)*8,120+(j%4)*23,!!(j%2))}
+ // Midplane entities are sorted by their feet, including props and gates.
+ let list=monsters.map(e=>({z:e.z,fn:()=>drawEnemy(e)}));
+ if(mode==='map')for(let gate of gateDefs)list.push({z:gate.z,fn:()=>paintGate(gate)});
+ list.push({z:p.z,fn:drawPlayer});
+ for(let d of drops)list.push({z:d.z,fn:()=>{let x=sx(d.x),y=sy(d.z)-d.h;ellipse(c,x,sy(d.z),8,3,'#203b2550');if(d.kind==='material'){sprite(c,A[stage?'mp':'hp'],x,y+9,20,20)}else{c.save();c.translate(x,y);c.scale(.65+.35*Math.abs(Math.cos(t*9)),1);c.fillStyle='#f9c763';c.strokeStyle='#fff0ad';c.lineWidth=2;c.beginPath();c.moveTo(0,-11);c.lineTo(8,0);c.lineTo(0,11);c.lineTo(-8,0);c.closePath();c.fill();c.stroke();c.restore()}}});
+ for(let f of particles)list.push({z:f.z,fn:()=>{c.save();c.globalAlpha=Math.min(1,f.life*3);let x=sx(f.x),y=sy(f.z);ellipse(c,x,y,3,1.4,'#252c2540');c.translate(x,y-f.h);c.rotate(f.a);c.fillStyle=f.color;c.fillRect(-f.size/2,-f.size/3,f.size,f.size*.7);c.fillStyle='#ffffff85';c.fillRect(-f.size/2,-f.size/3,f.size,1);c.restore()}});
+ list.sort((a,b)=>a.z-b.z);for(let o of list)o.fn();
+ if(art.ring?.life>0){let a=art.ring,k=1-a.life/.4,r=35+245*k;c.save();c.globalAlpha=a.life/.4;c.strokeStyle='#ffe5a3';c.lineWidth=12*(1-k)+2;c.beginPath();c.ellipse(sx(a.x),sy(a.z),r,r*.58,0,0,TAU);c.stroke();c.strokeStyle='#ee8a42';c.lineWidth=4;c.stroke();c.restore()}
+ for(let f of floaters){c.save();c.globalAlpha=Math.min(1,f.life*4);text(c,f.s,sx(f.x),sy(f.z)-f.h,f.heavy?29:21,f.heavy?'#ffdf75':'#fff9da','#9d5639','sans-serif');c.restore()}
+ lightDust();c.restore();
+ // Near-lens objects are actual illustrated leaves and mushrooms, softly defocused.
+ for(let j=0;j<6;j++){let x=((j*420-cam*1.25)%(W+420)+W+420)%(W+420)-210;let sz=180+(j%3)*25;c.globalAlpha=.78;c.drawImage(art.near[i===2?3:j%3],x-sz*.5,H-sz*.42,sz,sz)}c.globalAlpha=1;c.drawImage(art.vignette,0,0);
+ if(flash>0){c.fillStyle='rgba(255,238,191,'+Math.min(.16,flash*.7)+')';c.fillRect(0,0,W,H)}
+}
+async function phaser(){let r=await fetch('vendor/phaser.min.js.gz');if(!r.ok)throw Error('Phaser');let bytes=await r.arrayBuffer(),blob=new Blob([bytes]);if(new Uint8Array(bytes)[0]===31)blob=await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).blob();let url=URL.createObjectURL(new Blob([blob],{type:'text/javascript'}));await new Promise((ok,no)=>{let s=document.createElement('script');s.src=url;s.onload=ok;s.onerror=no;document.head.append(s)});URL.revokeObjectURL(url)}
+function setupGame(){game=new Phaser.Game({type:Phaser.CANVAS,width:W,height:H,parent:'game',backgroundColor:'#20382e',scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},fps:{target:60},scene:{create(){scene=this;canvasTex=this.textures.createCanvas('diorama',W,H);c=canvasTex.getContext();this.add.image(0,0,'diorama').setOrigin(0);openMap();paused=true;modal('<p class="eyebrow">紙の少女たち</p><h1>こもれびの冒険</h1><p>森の奥には、まだ見ぬ宝物。<br>アッシュと小さな世界へ旅立とう。</p><button id="begin">冒険へ</button><a href="index.html?v=woodland01">以前の冒険版</a><a href="../">ゲーム工房</a>');button('begin',async()=>{try{if(!document.fullscreenElement&&innerWidth>innerHeight)await document.documentElement.requestFullscreen()}catch(_){}openMap()})},update(time,delta){update(Math.min(delta/1000,.055));render();canvasTex.refresh();if(time-hudClock>130){hudClock=time;hud()}}}})}
+const assets={house:'../paper-depth/house-textures.webp',forest:zones[0].bg,cave:zones[1].bg,town:camp+'town.webp',ground:'art/ground-materials.webp',props:'art/forest-props.webp',slash:'art/ash-slash.webp',sword:camp+'sword.webp',hp:camp+'hp.webp',mp:camp+'mp.webp',...Object.fromEntries(['slime','mushroom','acorn','thorn','bat','boss'].map(k=>[k,camp+'enemy_'+k+'.webp']))};
+Promise.all([phaser(),R.load([PAPER_GIRLS[0]],load,mk,base.slice(0,-1)),Promise.all(Object.entries(assets).map(async ([k,v])=>[k,await load(v)]))]).then(([,r,a])=>{rig=r[0];A=Object.fromEntries(a);createArt();setupGame()}).catch(e=>{$('start').textContent='読み込み失敗・再読み込み';$('start').disabled=false;$('start').onclick=()=>location.reload();console.error(e)});
+$('pad').onpointerdown=e=>{if(paused||stick)return;e.preventDefault();unlock();stick={id:e.pointerId,x:e.clientX,y:e.clientY};let b=$('base'),r=$('pad').getBoundingClientRect();b.style.display='block';b.style.left=e.clientX-r.left+'px';b.style.top=e.clientY-r.top+'px';b.firstElementChild.style.transform='translate(-50%,-50%)';$('pad').setPointerCapture(e.pointerId)};
+$('pad').onpointermove=e=>{if(stick?.id!==e.pointerId)return;const dx=e.clientX-stick.x,dz=e.clientY-stick.y,m=Math.max(42,Math.hypot(dx,dz));input.x=dx/m;input.z=dz/m;$('base').firstElementChild.style.transform='translate(calc(-50% + '+input.x*36+'px),calc(-50% + '+input.z*36+'px))'};
+for(let n of ['pointerup','pointercancel','lostpointercapture'])$('pad').addEventListener(n,e=>{if(stick?.id===e.pointerId){stick=null;input.x=input.z=0;$('base').style.display='none'}});
+$('attack').onpointerdown=e=>{e.preventDefault();unlock();input.attack=true;$('attack').setPointerCapture(e.pointerId);beginAttack()};for(let n of ['pointerup','pointercancel','lostpointercapture'])$('attack').addEventListener(n,()=>input.attack=false);$('attack').onclick=e=>{if(e.detail===0){unlock();beginAttack()}};
+$('skill').onclick=()=>{unlock();if(!paused)cast()};$('dodge').onclick=()=>{unlock();if(!paused)input.dodge=true};$('heal').onclick=()=>{unlock();heal()};
+$('sound').onclick=()=>{sound=!sound;$('sound').textContent=sound?'♪':'消音';if(sound)unlock()};
+$('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else{await document.documentElement.requestFullscreen();try{await screen.orientation?.lock?.('landscape')}catch(_){}}}catch(_){}};
+function menu(){if(paused)return;modal('<p class="eyebrow">冒険の手帳</p><h2>アッシュ　Lv.'+level()+'</h2><p>◆ '+profile.lint+' リント　森のかけら '+profile.forest+'　青晶 '+profile.crystal+'</p><p>攻撃力 '+(20+(profile.rank-1)*10)+'　討伐 '+profile.clears.reduce((a,b)=>a+b,0)+' 回</p><button id="resume">冒険を続ける</button>'+(mode==='battle'?'<button id="abandon">冒険を中断して街へ</button>':'<button id="shop">装備強化</button>')+'<a href="../">ゲーム工房</a><a href="index.html">従来の横スクロール版</a>',camp+'portrait_0.webp');button('resume',close);if($('abandon'))button('abandon',()=>openMap());if($('shop'))button('shop',shop)}
+$('menu').onclick=menu;
+addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','Space','KeyJ','KeyK','KeyH','Escape'].includes(e.code))return;e.preventDefault();if(paused)return;unlock();keys.add(e.code);if(e.code==='KeyJ'&&!e.repeat)beginAttack();if(e.code==='KeyH'&&!e.repeat)heal();if(e.code==='Escape'&&!e.repeat)menu()});addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',resetInput);document.addEventListener('visibilitychange',resetInput);
+})();
