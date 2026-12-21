@@ -10,14 +10,42 @@ const loadImg=url=>new Promise((res,rej)=>{let im=new Image();im.onload=()=>res(
 const mk=(w,h)=>{let c=document.createElement('canvas');c.width=w;c.height=h;return c};
 function save(){if(g)try{localStorage.setItem(SAVE,JSON.stringify(P.snapshot(g,'stage')))}catch(_){}}
 function stored(){try{return JSON.parse(localStorage.getItem(SAVE)||'null')}catch(_){return null}}
-function unlock(){if(!sound)return;try{if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume().catch(()=>{})}catch(_){}}
+function unlock(){if(!sound)return;try{if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume().catch(()=>{});prepareFootsteps()}catch(_){}}
 function tone(f,to,dur=.12,vol=.04,type='sine',delay=0){if(!sound||ac?.state!=='running')return;let t=ac.currentTime+delay,o=ac.createOscillator(),a=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(Math.max(30,to),t+dur);a.gain.setValueAtTime(.001,t);a.gain.exponentialRampToValueAtTime(vol,t+.014);a.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(a).connect(ac.destination);o.start(t);o.stop(t+dur+.02)}
 const tune=[523,0,659,784,659,0,587,0,494,0,587,698,659,587,523,0,440,0,523,659,587,0,523,0,392,0,494,587,523,494,440,0];
 function musicTick(){if(!sound||paused||ac?.state!=='running')return;let n=ac.currentTime;if(n>nextBeat+.6)nextBeat=n;if(n>=nextBeat){let i=beat++%32,f=tune[i];if(g.player.x>3300)f=f?f*.75:0;if(f){tone(f,f,.33,.012);tone(f*2,f*1.99,.18,.003,'triangle')}if(i%4===0){let b=[130.8,98,110,98][i>>3];tone(b,b,.62,.009);tone(b*1.5,b*1.5,.56,.004)}nextBeat=n+.32}}
+// 28 individually trimmed recordings (one foot contact per slice).
+const footRecording=fetch('audio/waraji-steps.mp3?v=ash07').then(r=>{if(!r.ok)throw Error('footsteps '+r.status);return r.arrayBuffer()}).catch(()=>null);
+let footBuffer=null,footLoading=false,footOrder=[],lastFoot=-1;
+function prepareFootsteps(){
+ if(!ac||footBuffer||footLoading)return;
+ footLoading=true;
+ footRecording.then(bytes=>bytes?ac.decodeAudioData(bytes.slice(0)):null).then(buffer=>{footBuffer=buffer}).catch(()=>{}).finally(()=>{footLoading=false});
+}
+function recordedFootstep(p,landing,wood,stone){
+ if(!footBuffer)return false;
+ if(!footOrder.length){
+  footOrder=Array.from({length:28},(_,i)=>i);
+  for(let i=27;i>0;i--){const j=Math.floor(Math.random()*(i+1));[footOrder[i],footOrder[j]]=[footOrder[j],footOrder[i]]}
+  if(footOrder[27]===lastFoot)[footOrder[27],footOrder[0]]=[footOrder[0],footOrder[27]];
+ }
+ const index=lastFoot=footOrder.pop(),offset=index*.29,run=p.mode==='run'&&!landing;
+ const rate=(run?1.26:landing?.91:1.02)*(.96+Math.random()*.08);
+ const length=Math.min(index===22?.248:.255,run?.225:.255);
+ const t=ac.currentTime,duration=length/rate,n=ac.createBufferSource(),gain=ac.createGain(),eq=ac.createBiquadFilter();
+ n.buffer=footBuffer;n.playbackRate.value=rate;
+ // Use the same recorded samples, with a subtle different tone on hard surfaces.
+ eq.type='highshelf';eq.frequency.value=1800;eq.gain.value=wood?2.5:stone?3.5:0;
+ gain.gain.setValueAtTime(.001,t);gain.gain.linearRampToValueAtTime(landing?.37:run?.29:.24,t+.005);
+ gain.gain.setValueAtTime(landing?.37:run?.29:.24,t+duration-.025);gain.gain.linearRampToValueAtTime(.001,t+duration);
+ n.connect(eq).connect(gain).connect(ac.destination);n.start(t,offset,length);n.stop(t+duration+.005);
+ return true;
+}
 let footNoise=null;
 function footstep(landing=false){
  if(!sound||ac?.state!=='running'||!g)return;
  const p=g.player,wood=p.x>=1810&&p.x<=2050&&Math.abs(p.y-497)<8,stone=p.x>=3850&&!wood;
+ if(recordedFootstep(p,landing,wood,stone))return;
  const dur=landing?.12:wood?.075:.09,t=ac.currentTime;
  if(!footNoise||footNoise.sampleRate!==ac.sampleRate){footNoise=ac.createBuffer(1,Math.ceil(ac.sampleRate*.22),ac.sampleRate);const data=footNoise.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;}
  const n=ac.createBufferSource(),filter=ac.createBiquadFilter(),gain=ac.createGain();
