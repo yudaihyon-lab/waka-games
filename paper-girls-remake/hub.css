@@ -9,3 +9,9 @@
 @media(max-width:620px){.town-actions{grid-template-columns:repeat(2,1fr)}.hub-cards{grid-template-columns:1fr}.home-layout{grid-template-columns:1fr}.room{min-height:270px}.home-panel{overflow:visible}}
 
 #overlay{z-index:100}
+
+#course-zone[hidden]{display:none}
+#course-zone{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:8;background:#213c32db;border:1px solid #e8d49a88;border-radius:30px;color:#fff3cd;padding:7px 18px;font-weight:700;font-size:clamp(11px,1.5vw,20px);pointer-events:none;white-space:nowrap}
+.course-result{text-align:center;display:grid;gap:12px;justify-items:center}.result-rank{display:grid;place-items:center;width:88px;height:88px;font:bold 64px Georgia;color:#fff5ce;border:3px solid #e6bc64;border-radius:50%;background:radial-gradient(#a77c34,#5b4926);box-shadow:0 0 32px #e2ba6655}.result-stats{display:flex;gap:12px;justify-content:center;width:100%}.result-stats div{display:grid;gap:5px;padding:10px 15px;border:1px solid #dac69166;border-radius:10px;background:#162f2b}.result-stats b{font-size:22px;color:#ffedaf}.course-card:first-child .course-art{background-image:linear-gradient(0deg,#17432e77,transparent),url('../paper-girls/assets/campaign/forest_stage.webp');background-size:cover;background-position:center}.course-card:first-child .course-art i{background:#8dbe69;border-color:#b8d88c;box-shadow:0 7px 0 #88613c}
+.course-result .modal-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}.course-result .modal-actions button{min-width:130px}.course-result h3{margin:0}
+@media(max-height:480px){.course-result{gap:6px}.result-rank{width:64px;height:64px;font-size:47px}.result-stats div{padding:6px 12px}.course-result p{margin:4px 0}.course-result .modal-actions button{padding:8px 14px}}

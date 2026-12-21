@@ -1,9 +1,9 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#172c29"><title>紙の少女たち ― こもれびの森</title><link rel="stylesheet" href="style.css?v=shop2"><link rel="stylesheet" href="hub.css?v=town01"></head>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#172c29"><title>紙の少女たち ― こもれびの森</title><link rel="stylesheet" href="style.css?v=shop2"><link rel="stylesheet" href="hub.css?v=parkour02"></head>
 <body>
-<div id="entry-gate" role="dialog" aria-modal="true" aria-label="ゲーム起動"><section><p>紙の少女たち</p><h1>こもれびの森</h1><small>ver. TOWN-01</small><p id="entry-note">横画面・全画面で冒険しよう</p><button id="entry-start" class="primary">タップして冒険を始める</button><a href="../?v=town01">ゲーム工房へ戻る</a></section></div>
+<div id="entry-gate" role="dialog" aria-modal="true" aria-label="ゲーム起動"><section><p>紙の少女たち</p><h1>こもれびの森</h1><small>ver. PARKOUR-02</small><p id="entry-note">横画面・全画面で冒険しよう</p><button id="entry-start" class="primary">タップして冒険を始める</button><a href="../?v=parkour02">ゲーム工房へ戻る</a></section></div>
 <style>#entry-gate{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;text-align:center;background:linear-gradient(#18352c55,#122b26e8),url('../paper-girls/assets/campaign/forest_stage.webp') center/cover;color:#fff4cd;padding:20px}#entry-gate[hidden]{display:none!important}#entry-gate section{display:grid;gap:16px;justify-items:center}#entry-gate h1{font-size:clamp(32px,7vw,76px)}#entry-gate a{font-size:13px}#entry-gate button{padding:14px 25px}body:has(#entry-gate:not([hidden])){overflow:hidden}</style>
 <main id="title" class="title-screen">
- <div class="title-top"><a href="../?v=town01">ゲーム工房</a><a href="../paper-girls/">旧版で遊ぶ</a></div>
+ <div class="title-top"><a href="../?v=parkour02">ゲーム工房</a><a href="../paper-girls/">旧版で遊ぶ</a></div>
  <div class="title-inner"><div class="heading"><p class="subtitle">紙の少女たち</p><h1>こもれびの森</h1><p>泉に眠る魔物を退治し、村に光を取り戻そう。</p></div>
  <div class="chooser"><h2>冒険する少女を選ぶ</h2><div id="hero-choices" class="choices"></div><div id="choice-detail"></div><div class="start-row"><button id="new" class="primary">街へ出発</button><button id="continue" hidden>続きから</button></div><p id="loading-status" role="status">ゲームを準備中…</p></div></div>
 </main>
@@ -12,16 +12,17 @@
  <header class="stage-head"><button id="back" aria-label="タイトルへ戻る">‹</button><div><div class="chapter">第1章</div><h1 id="area-name">こもれびの森</h1></div><button id="fullscreen" aria-label="全画面">全画面</button><button id="audio" aria-label="音を切り替える">音 ON</button><button id="menu">メニュー</button></header>
  <div class="play-window"><div id="game"></div>
  <div class="hud"><div class="hero-hud"><img id="hero-face" alt=""><div><div class="hero-line"><strong id="hero-name"></strong><span id="level"></span></div><div class="bar hp"><i id="hp-bar"></i><span id="hp-text"></span></div><div class="bar mp"><i id="mp-bar"></i><span id="mp-text"></span></div><div class="xp"><i id="xp-bar"></i></div></div></div><div class="right-hud"><strong id="coins">◆ 0</strong><small id="remain"></small></div></div>
- <div id="boss" hidden><div>デカスライム</div><div class="boss-bar"><i id="boss-bar"></i></div></div><div id="message" role="status"></div>
+ <div id="course-zone" hidden></div><div id="boss" hidden><div>デカスライム</div><div class="boss-bar"><i id="boss-bar"></i></div></div><div id="message" role="status"></div>
  <div class="progress"><i id="progress"></i></div>
  </div>
  <div class="rotate-hint">スマホを横向きにすると、広い画面で冒険できます。</div><div class="controls"><div class="move"><div id="slide-pad" aria-label="左右にスライドして移動"><span id="slide-base"><span id="slide-knob"></span></span></div><button id="jump" aria-label="ジャンプ">⤒<small>跳ぶ</small></button><button id="attack" aria-label="通常攻撃">⚔<small>攻撃</small></button></div><div id="spells" class="spells"></div></div>
  <div class="footer-controls"><button id="hp-use"><img src="../paper-girls/assets/campaign/hp.webp" alt="">HP <span></span></button><button id="mp-use"><img src="../paper-girls/assets/campaign/mp.webp" alt="">MP <span></span></button><span>← → 移動・Space ジャンプ・J 攻撃・Z X C V 魔法</span></div>
 </main>
 <div id="overlay" hidden><section class="modal"><div id="modal-head"><h2 id="modal-title">メニュー</h2><button id="close">閉じる</button></div><div id="modal-content"></div></section></div>
-<script src="../paper-girls/skins.js"></script><script src="../paper-girls/rig.js?v=town01"></script><script src="js/magic-engine.js?v=town01"></script><script src="../paper-girls/magic-vfx.js"></script><script src="js/magic-render.js?v=town01"></script><script src="js/rpg-engine.js"></script><script src="js/hub.js?v=town01"></script><script src="js/game.js?v=town01"></script>
+<script src="../paper-girls/skins.js"></script><script src="../paper-girls/rig.js?v=parkour02"></script><script src="js/magic-engine.js?v=parkour02"></script><script src="../paper-girls/magic-vfx.js"></script><script src="js/magic-render.js?v=parkour02"></script><script src="js/rpg-engine.js"></script><script src="js/hub.js?v=parkour02"></script><script src="js/course.js?v=parkour02"></script><script src="js/course-art.js?v=parkour02"></script><script src="js/game.js?v=parkour02"></script>
 <script>
 (()=>{const gate=document.getElementById('entry-gate'),btn=document.getElementById('entry-start'),note=document.getElementById('entry-note');let started=false,busy=false,unsupported=false;const landscape=()=>matchMedia('(orientation:landscape)').matches;function check(){if(busy)return;const full=!!document.fullscreenElement;gate.hidden=started&&landscape()&&(full||unsupported);if(!gate.hidden){note.textContent=!landscape()?'スマホを横向きにしてください':unsupported?'全画面非対応のため横画面で遊びます':'横画面・全画面で冒険しよう';btn.textContent=started?'冒険に戻る':'タップして冒険を始める';if(started)document.activeElement?.blur();}}btn.addEventListener('click',async()=>{busy=true;started=true;try{if(!document.fullscreenElement){if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else unsupported=true;}try{await screen.orientation?.lock?.('landscape')}catch(_){} }catch(_){unsupported=true;}finally{busy=false;check();}});document.addEventListener('fullscreenchange',check);addEventListener('resize',check);screen.orientation?.addEventListener?.('change',check);check();})();
 </script></body></html>
+
 
 
