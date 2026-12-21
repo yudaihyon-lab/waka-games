@@ -88,10 +88,40 @@ function airborneKeys(vy){
  const l=jumpKeys[i-1],r=jumpKeys[i],u=smooth(clamp((v-l[0])/(r[0]-l[0]),0,1));
  return l[1].map((x,k)=>mix(x,r[1][k],u));
 }
+// Ash-specific jump: real thigh and shin articulation rather than a straight
+// leg stretched to an ankle target. Angles are measured from vertical down.
+const ashJumpKeys=[
+ [-1,[3,-5,1.45,-.33,-.17,-.83,-1.86,.84,1.43,1.83,-1.46,-1.33]],
+ [-.45,[1,-3,1.37,-.39,-.09,-.66,-1.78,.79,1.43,1.95,-1.45,-1.43]],
+ [0,[0,0,.98,-.45,.03,-.27,-1.27,.55,1.62,2.12,-1.65,-1.91]],
+ [.45,[2,0,.45,-.22,.03,-.12,-.52,.19,1.93,2.35,-1.98,-2.32]],
+ [1,[1,0,.05,.02,0,-.05,-.04,0,2.17,2.52,-2.12,-2.46]]
+];
+function ashAir(vy){
+ const v=clamp(vy/595,-1,1);let i=1;while(i<ashJumpKeys.length-1&&v>ashJumpKeys[i][0])i++;
+ const l=ashJumpKeys[i-1],r=ashJumpKeys[i],u=smooth(clamp((v-l[0])/(r[0]-l[0]),0,1));
+ return l[1].map((x,k)=>mix(x,r[1][k],u));
+}
+function ashJumpPose(j){
+ let a,weight=1,air=j.airborne,fall=clamp((air?j.vy:j.landSpeed??595)/595,0,1),compress=0;
+ if(air)a=ashAir(j.vy);
+ else if(j.land>0){
+  const u=clamp(1-j.land/.18,0,1),impact=ashAir(j.landSpeed??595);
+  // Fast compression in ~35ms, slower spring-back. Scale by impact speed.
+  compress=(u<.20?smooth(u/.20):1-smooth((u-.20)/.80))*(.58+.42*fall);
+  weight=1-smooth(u);const release=smooth(clamp(u/.55,0,1));
+  a=[mix(impact[0],6,release)+34*compress,30*compress,0,0,0,0,0,0,
+   mix(impact[8],.46,release),mix(impact[9],.8,release),
+   mix(impact[10],-.72,release),mix(impact[11],-.54,release)];
+ }else return null;
+ return {weight,fall:air?fall:fall*weight,tilt:a[0],hip:a[1],articulated:true,airborne:air,compress,
+ near:{thigh:a[2],shin:a[3],angle:a[4],arm:[a[8],a[9]]},
+ far:{thigh:a[5],shin:a[6],angle:a[7],arm:[a[10],a[11]]}};
+}
 function jumpPose(c,opts){
  const profile=jumpProfiles[c.id]||jumpProfiles.adventurer;
  if(opts.cast||opts.attack!=null||!opts.jump)return null;
- const j=opts.jump;let a,weight=1;
+ const j=opts.jump;if(c.id==='adventurer')return ashJumpPose(j);let a,weight=1;
  if(j.airborne){
   a=airborneKeys(j.vy);
  }else if(j.land>0){
@@ -113,6 +143,36 @@ function leg(ctx,rig,far,h,t,ground,mode,newRun=true,jump=null){
  // a second pair of shorts and forcing a long two-joint knee into a tiny
  // space, render one continuous narrow lower leg, concealed by the hem.
  // Its ankle is tucked INTO the boot collar, never hovering over it.
+ if(jump?.articulated){
+  const q=far?jump.far:jump.near,w=jump.weight;
+  const upper={x:h.x+(far?-5:6)*w,y:h.y-(jump.airborne?mix(6,31,jump.fall):mix(7,24,w))},L1=c.legs[0]+8,L2=c.legs[1]+5;
+  let mid,inside;
+  if(jump.airborne){
+   mid={x:upper.x+Math.sin(q.thigh)*L1,y:upper.y+Math.cos(q.thigh)*L1};
+   inside={x:mid.x+Math.sin(q.shin)*L2,y:mid.y+Math.cos(q.shin)*L2};
+   ankle.a=q.angle;
+   const depth=Math.min(8,b.h*.15);
+   ankle.x=inside.x+Math.sin(ankle.a)*depth;ankle.y=inside.y-Math.cos(ankle.a)*depth;
+   // Match the physical sole position as legs extend near the ground.
+   ankle.y=Math.min(ankle.y,ground-soleOffset(b,ankle.a));
+   inside={x:ankle.x-Math.sin(ankle.a)*depth,y:ankle.y+Math.cos(ankle.a)*depth};
+  }else{
+   const angle=mix(ankle.a,0,w);
+   const soleY=mix(ankle.y+soleOffset(b,ankle.a),ground,w);
+   ankle.x=mix(ankle.x,h.x+(far?-10:12),w);ankle.y=soleY-soleOffset(b,angle);ankle.a=angle;
+   const depth=Math.min(8,b.h*.15);
+   inside={x:ankle.x-Math.sin(ankle.a)*depth,y:ankle.y+Math.cos(ankle.a)*depth};
+   const k=knee(upper,inside,L1,L2);
+   mid={x:mix(upper.x,k.x,w),y:mix(upper.y,k.y,w)};
+  }
+  // Short trouser section follows the knee; the hem remains above this layer.
+  ctx.save();ctx.globalAlpha*=jump.airborne?1:w;
+  drawPiece(ctx,getPart(rig,'thigh',far),upper,mid,[.50,.13],[.50,.82],c.legWidths[0]*(far?.92:1));
+  ctx.restore();
+  drawPiece(ctx,getPart(rig,'shin',far),mid,inside,A.shinStart||[.50,.10],A.shinEnd||[.50,.86],(c.legWidths[1]+1)*(far?.92:1));
+  ctx.save();ctx.translate(ankle.x,ankle.y);ctx.rotate(ankle.a);ctx.drawImage(getPart(rig,'boot',far),-b.px,-b.py,b.w,b.h);ctx.restore();
+  return;
+ }
  if(jump){
   const q=far?jump.far:jump.near,w=jump.weight;
   const angle=mix(ankle.a,q.angle,w);
@@ -145,7 +205,7 @@ function arm(ctx,rig,far,s,t,mode,casting=false,weapon=null,attack=null,newRun=t
    // Match the attack sheet's wooden sword scale and its true handle socket.
    // Keep the blade behind the fist and carry it trailing while sprinting.
    const hh=220*.44/.46,ww=hh*iw/ih;
-   const blade=attack!=null?48-b*180/Math.PI:casting?-25:jump?mix(mode==='run'?12:-17,mix(-18-14*b,-8,jump.fall),jump.weight):mode==='run'?12:mode==='walk'?-18+b*8:-17;
+   const blade=attack!=null?48-b*180/Math.PI:casting?-25:jump?mix(mode==='run'?12:-17,mix(-12-7*b,-4,jump.fall),jump.weight):mode==='run'?12:mode==='walk'?-18+b*8:-17;
    ctx.save();ctx.translate(h.x-3*Math.sin(b),h.y-3*Math.cos(b));ctx.rotate((blade+48)*Math.PI/180);
    ctx.drawImage(weapon,-ww*.235,-hh*.79,ww,hh);ctx.restore();
   }else{
@@ -173,7 +233,7 @@ function draw(ctx,rig,opts={}){
  ctx.save();ctx.translate(opts.x??0,opts.y??0);ctx.scale(sz*dir,sz);
  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
  const fh={x:hip.x+(ashRun?4:9),y:hip.y-2};
- leg(ctx,rig,true,fh,t+.5,ground-2,mode,ashRun,jump);leg(ctx,rig,false,hip,t,ground,mode,ashRun,jump);
+ leg(ctx,rig,true,fh,t+.5,ground-2,mode,ashRun,jump);if(!jump?.articulated||!jump.airborne)leg(ctx,rig,false,hip,t,ground,mode,ashRun,jump);
  arm(ctx,rig,true,get(c.farShoulder),t+.5,mode,opts.cast,null,opts.attack,ashRun,jump);
  ctx.save();ctx.translate(hip.x,hip.y);ctx.rotate(ang);ctx.translate(-bodyPivot.x,-bodyPivot.y);
  if(ashRun){
@@ -185,6 +245,7 @@ function draw(ctx,rig,opts={}){
   ctx.save();ctx.translate(418*hw,352*hh);ctx.rotate(-11*Math.PI/180);ctx.translate(-418*hw,-352*hh);ctx.beginPath();path();ctx.clip();ctx.drawImage(img,0,0,bw,bh);ctx.restore();
  }else ctx.drawImage(img,0,0,bw,bh);
  ctx.restore();
+ if(jump?.articulated&&jump.airborne)leg(ctx,rig,false,hip,t,ground,mode,ashRun,jump);
  arm(ctx,rig,false,get(c.shoulder),t,mode,opts.cast,opts.weapon,opts.attack,ashRun,jump);
  ctx.restore();
 }
