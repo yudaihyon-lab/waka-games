@@ -112,10 +112,10 @@ function step(g,dt,input={}){
  let target=p.hurt>0?p.vx:ix*(Number.isFinite(input.moveStrength)?(115+250*clamp(input.moveStrength,0,1)):365)*(p.melee>0?.28:1);if(p.dash>0)target=p.dir*640;
  if(p.grounded&&!ix&&Math.abs(p.vx)>200&&!(p.dash>0)&&!(p.hurt>0))p.stopPose=.13;p.vx=lerp(p.vx,target,Math.min(1,dt*(ix?7.2:12)));
  if(p.motion?.kind==='turn'&&ix&&p.vx*ix>=0)p.motion={kind:'launch',left:.17,duration:.17,dir:ix,strength:1};
- let prevGround=groundAt(p.x);p.x=clamp(p.x+p.vx*dt,55,W-45);if(p.grounded&&Math.abs(p.y-prevGround)<5)p.y=groundAt(p.x);
+ let prevGround=g.parkour?Infinity:groundAt(p.x);p.x=clamp(p.x+p.vx*dt,55,(g.parkour?.width||W)-45);if(p.grounded&&Math.abs(p.y-prevGround)<5)p.y=groundAt(p.x);
  if(input.jump){if(p.flight>0){p.vy=-250;p.grounded=false;event(g,'jump');}else if(p.grounded){p.vy=-595;p.grounded=false;p.landPose=0;event(g,'jump');}}
  let oldY=p.y,wasGrounded=p.grounded,fallSpeed=p.vy;p.vy+=dt*(p.flight>0?(p.flightKind==='bubble'?85:100):1470);if(p.flight>0)p.vy=Math.min(p.vy,95);p.y+=p.vy*dt;p.y=Math.max(115,p.y);p.grounded=false;
- if(p.vy>=0){let best=groundAt(p.x);for(let l of [...g.platforms,...g.tempPlatforms])if(p.x>l.x-12&&p.x<l.x+l.w+12&&oldY<=l.y+6&&p.y>=l.y&&l.y<best)best=l.y;if(p.y>=best){p.y=best;p.vy=0;p.grounded=true;}}
+ if(p.vy>=0){let best=g.parkour?Infinity:groundAt(p.x);for(let l of [...g.platforms,...g.tempPlatforms])if(!l.broken&&p.x>l.x-12&&p.x<l.x+l.w+12&&oldY<=l.y+6&&p.y>=l.y&&l.y<best)best=l.y;if(p.y>=best){p.y=best;p.vy=0;p.grounded=true;}}
  if(g.rpg&&p.grounded&&!wasGrounded&&fallSpeed>200){p.landPose=.18;p.landSpeed=fallSpeed;particle(g,p.x,p.y-3,'#dac9a3',8,'leaf',.36);event(g,'land');}
  p.mode=!p.grounded?'idle':Math.abs(p.vx)>205?'run':Math.abs(p.vx)>18?'walk':'idle';
  if(p.mode!=='idle'){const before=p.phase,after=before+dt*(g.selected===0?1.45+1.05*clamp((Math.abs(p.vx)-135)/150,0,1):p.mode==='run'?2.5:1.45);p.phase=after%1;if(Math.floor(before*2)!==Math.floor(after*2)&&p.grounded&&wasGrounded&&!(p.motion&&p.motion.kind!=='launch'&&p.motion.left>.055)&&!(p.melee>0)&&!(p.pose>0)&&!(p.dash>0)&&!(p.hurt>0)){event(g,'step');if(g.rpg&&!(p.x>=1810&&p.x<=2050&&Math.abs(p.y-497)<8))particle(g,p.x-p.dir*12,p.y-3,'#d4c49a',3,'leaf',.22);}}else p.normalTimer=0;
@@ -157,5 +157,6 @@ function step(g,dt,input={}){
 const api={MAGIC,ACTIONS,UNLOCK,MP_COST,G,W,TERRAIN,groundAt,cooldown,meleeTiming,createGame,resetTargets,select,cast,normalAttack,dodge,step,heal};
 if(typeof module!=='undefined')module.exports=api;else root.MagicTraining=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
+
 
 
