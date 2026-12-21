@@ -99,7 +99,15 @@ const maxHp=()=>100+Math.min(60,(level()-1)*4);
 const width=()=> mode==='map'?2350:2110;
 const sx=x=>x-cam, sy=z=>back+z/worldD*depth, sc=z=>.34+.044*z/worldD;
 const rand=(a,b)=>a+Math.random()*(b-a), hypot=(x,z)=>Math.hypot(x,z*1.15);
-const gateDefs=[{x:490,z:99,kind:'forest',name:'こもれびの森',frame:0},{x:1220,z:100,kind:'shop',name:'ミーナの工房',frame:3},{x:1920,z:98,kind:'cave',name:'青晶の洞窟',frame:4}];
+// An orthographic illustrated overworld, separate from combat projection.
+const mapXY=(x,y)=>({x:x/1672*W,z:y/941*H});
+const gateDefs=[
+ {...mapXY(354,365),kind:'forest',name:'こもれびの森',sub:'初級・上級'},
+ {...mapXY(890,325),kind:'shop',name:'ミーナの工房',sub:'装備強化'},
+ {...mapXY(1410,448),kind:'cave',name:'青晶の洞窟',sub:'初級・上級'}];
+const mapBounds=[[66,477],[130,440],[285,432],[307,375],[318,327],[390,333],[430,380],[540,387],[563,310],[670,308],[780,325],[819,303],[836,278],[937,278],[970,315],[1110,325],[1210,395],[1265,463],[1328,443],[1370,400],[1455,400],[1505,480],[1580,500],[1618,553],[1590,628],[1490,649],[1360,648],[1270,698],[1205,738],[1170,800],[1110,850],[1000,853],[900,871],[800,850],[705,825],[604,836],[510,852],[465,870],[425,834],[392,778],[350,740],[260,710],[180,668],[78,650]].map(([x,y])=>mapXY(x,y));
+function mapCanWalk(x,z){let yes=false;for(let i=0,j=mapBounds.length-1;i<mapBounds.length;j=i++){let a=mapBounds[i],b=mapBounds[j];if((a.z>z)!=(b.z>z)&&x<(b.x-a.x)*(z-a.z)/(b.z-a.z)+a.x)yes=!yes;}return yes;}
+
 function resetInput(){keys.clear();input.attack=input.skill=input.dodge=false;stick=null;input.x=input.z=0;$('base').style.display='none'}
 function notice(s,sec=2){$('notice').textContent=s;noticeTime=sec}
 function hud(){
@@ -118,11 +126,11 @@ let sound=true, ac, samples={}, audioLoading=false, lastHitSound=-1,lastStep=-1,
 function unlock(){if(!sound)return;try{ac??=new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume().catch(()=>{});if(!audioLoading){audioLoading=true;for(let [k,file] of Object.entries({step:'waraji-steps',swing:'sword-swings',hit:'physical-impacts'}))fetch('audio/'+file+'.mp3').then(r=>{if(!r.ok)throw Error(file);return r.arrayBuffer()}).then(a=>ac.decodeAudioData(a)).then(b=>samples[k]=b).catch(()=>{});}}catch(_){}}
 function tone(a,b,d=.1,v=.04,type='sine'){if(!sound||ac?.state!=='running')return;const time=ac.currentTime,o=ac.createOscillator(),n=ac.createGain();o.type=type;o.frequency.setValueAtTime(a,time);o.frequency.exponentialRampToValueAtTime(b,time+d);n.gain.setValueAtTime(v,time);n.gain.exponentialRampToValueAtTime(.001,time+d);o.connect(n).connect(ac.destination);o.start();o.stop(time+d+.01)}
 function sample(k,i,start,len,rate,vol){if(!sound||ac?.state!=='running')return;let b=samples[k];if(!b||start>=b.duration){if(k!=='step')tone(k==='swing'?560:180,65,.12,.06,'triangle');return}let n=ac.createBufferSource(),g=ac.createGain(),time=ac.currentTime;n.buffer=b;n.playbackRate.value=rate;g.gain.setValueAtTime(.001,time);g.gain.linearRampToValueAtTime(vol,time+.006);g.gain.exponentialRampToValueAtTime(.001,time+len/rate);n.connect(g).connect(ac.destination);n.start(time,start,Math.min(len,b.duration-start));}
-function play(k){if(k==='step'){let i=(lastStep+1+Math.floor(rand(0,27)))%28;lastStep=i;sample(k,i,i*.29,.23,mode==='map'?1:1.2,.22)}else if(k==='swing'){let i=(lastSwing+1+Math.floor(rand(0,2)))%3;lastSwing=i;sample(k,i,i*.34,.28,p.combo===3?.95:1.18,.43)}else if(k==='hit'){let i=lastHitSound=lastHitSound===0?1:0;sample(k,i,i*.4,i===0?.35:.28,rand(.96,1.17),.35)}else if(k==='pop'){tone(240,90,.075,.08,'triangle');tone(850,420,.09,.035,'sine')}else if(k==='coin')tone(1100,1700,.09,.045,'triangle');else if(k==='skill'){tone(420,70,.25,.09,'sawtooth');tone(950,330,.22,.035)}else if(k==='win'){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,f,.24,.055,'triangle'),i*100))}}
+function play(k){if(k==='step'){let i=(lastStep+1+Math.floor(rand(0,27)))%28;lastStep=i;sample(k,i,i*.29,.23,1.2,mode==='map'?.12:.22)}else if(k==='swing'){let i=(lastSwing+1+Math.floor(rand(0,2)))%3;lastSwing=i;sample(k,i,i*.34,.28,p.combo===3?.95:1.18,.43)}else if(k==='hit'){let i=lastHitSound=lastHitSound===0?1:0;sample(k,i,i*.4,i===0?.35:.28,rand(.96,1.17),.35)}else if(k==='pop'){tone(240,90,.075,.08,'triangle');tone(850,420,.09,.035,'sine')}else if(k==='coin')tone(1100,1700,.09,.045,'triangle');else if(k==='skill'){tone(420,70,.25,.09,'sawtooth');tone(950,330,.22,.035)}else if(k==='win'){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,f,.24,.055,'triangle'),i*100))}}
 function modal(html,im=camp+'forest_stage.webp'){paused=true;resetInput();$('art').style.backgroundImage='url("'+im+'")';$('content').innerHTML=html;$('overlay').hidden=false}
 function close(){paused=false;$('overlay').hidden=true;resetInput()}
 function button(id,fn){$(id).onclick=()=>{unlock();fn()}}
-function openMap(x=250){mode='map';run=null;monsters=[];particles=[];drops=[];floaters=[];p=players[0]=player();p.x=x;p.maxHp=maxHp();p.hp=p.maxHp;cam=clamp(x-W*.5,0,width()-W);modalGate=null;combo=0;comboTime=0;close();hud();notice('冒険の入口を見つけよう',2)}
+function openMap(spot='start'){mode='map';document.body.classList.add('overworld');run=null;monsters=[];particles=[];drops=[];floaters=[];p=players[0]=player();let pos=spot==='forest'?mapXY(398,449):spot==='cave'?mapXY(1372,529):mapXY(823,613);p.x=pos.x;p.z=pos.z;p.maxHp=maxHp();p.hp=p.maxHp;cam=0;modalGate=null;combo=0;comboTime=0;close();hud();notice('冒険の入口を探そう',1.6)}
 function gate(g){
  modalGate=g.kind;
  if(g.kind==='shop'){shop();return}
@@ -136,10 +144,10 @@ function shop(){
  modal('<p class="eyebrow">ミーナの装備店</p><h2>剣を鍛えよう</h2><p>◆ '+profile.lint+' リント　森のかけら '+profile.forest+'　青晶 '+profile.crystal+'</p><div class="shopitem"><img src="'+camp+'sword.webp" alt=""><span><b>'+(['','木の剣','森の剣','青晶の剣'][rank])+'</b><br>攻撃力 '+(20+(rank-1)*10)+'</span><button disabled>装備中</button></div>'+(rank<3?'<div class="shopitem"><img src="'+camp+'sword.webp" alt=""><span><b>'+(['','','森の剣','青晶の剣'][rank+1])+'</b><br>'+cost+' リント / '+need+' 素材</span><button id="forge" '+(profile.lint<cost||profile[mat]<need?'disabled':'')+'>強化</button></div>':'<p>最大まで強化済み</p>')+'<button id="cancel">街に戻る</button>',camp+'shop.webp');
  if($('forge'))button('forge',()=>{if(profile.lint>=cost&&profile[mat]>=need){profile.lint-=cost;profile[mat]-=need;profile.rank++;save();play('coin');hud();shop()}});button('cancel',close)
 }
-function startBattle(i,d){stage=i;difficulty=d;mode='battle';p=players[0]=player();p.x=width()*.42;p.z=235;p.hp=p.maxHp=maxHp();p.heal=2;cam=clamp(p.x-W*.5,0,width()-W);run={wave:1,toSpawn:9+(d?4:0),spawnTimer:.2,wait:0,lint:0,material:0,kills:0,elapsed:0,done:false};monsters=[];particles=[];drops=[];floaters=[];combo=0;comboTime=0;hitstop=0;shake=0;close();hud();notice('WAVE 1　魔物の群れ！',2)}
+function startBattle(i,d){stage=i;difficulty=d;mode='battle';document.body.classList.remove('overworld');p=players[0]=player();p.x=width()*.42;p.z=235;p.hp=p.maxHp=maxHp();p.heal=2;cam=clamp(p.x-W*.5,0,width()-W);run={wave:1,toSpawn:9+(d?4:0),spawnTimer:.2,wait:0,lint:0,material:0,kills:0,elapsed:0,done:false};monsters=[];particles=[];drops=[];floaters=[];combo=0;comboTime=0;hitstop=0;shake=0;close();hud();notice('WAVE 1　魔物の群れ！',2)}
 function report(won){
  if(!run||run.done)return;run.done=true;const r=run;const lint=won?r.lint+30+difficulty*20:Math.floor(r.lint*.5),material=won?r.material+3:Math.floor(r.material*.5);profile.lint+=lint;profile[stage?'crystal':'forest']+=material;profile.xp+=r.kills*3+(won?20:0);if(won)profile.clears[stage]++;save();play(won?'win':'pop');
- modal('<p class="eyebrow">'+zones[stage].name+'</p><h2>'+(won?'討伐クリア！':'力尽きた…')+'</h2><div class="result"><div>撃破数<b>'+r.kills+' 体</b></div><div>時間<b>'+Math.floor(r.elapsed)+' 秒</b></div><div>リント<b>＋'+lint+'</b></div><div>素材<b>＋'+material+'</b></div></div><p>'+(won?'手に入れた素材で剣を強化しよう！':'拾った報酬の一部を持ち帰った。')+'</p><button id="return">街へ帰る</button><button id="retry">もう一度挑戦</button>',zones[stage].bg);button('return',()=>openMap(stage?1880:450));button('retry',()=>startBattle(stage,difficulty))
+ modal('<p class="eyebrow">'+zones[stage].name+'</p><h2>'+(won?'討伐クリア！':'力尽きた…')+'</h2><div class="result"><div>撃破数<b>'+r.kills+' 体</b></div><div>時間<b>'+Math.floor(r.elapsed)+' 秒</b></div><div>リント<b>＋'+lint+'</b></div><div>素材<b>＋'+material+'</b></div></div><p>'+(won?'手に入れた素材で剣を強化しよう！':'拾った報酬の一部を持ち帰った。')+'</p><button id="return">街へ帰る</button><button id="retry">もう一度挑戦</button>',zones[stage].bg);button('return',()=>openMap(stage?'cave':'forest'));button('retry',()=>startBattle(stage,difficulty))
 }
 function spawn(boss=false){
  const kinds=zones[stage].enemies,kind=boss?'boss':kinds[Math.floor(rand(0,kinds.length))],side=Math.random()<.5?-1:1;
@@ -170,7 +178,20 @@ function heal(){if(!paused&&mode==='battle'&&p.heal>0&&p.hp<p.maxHp){p.heal--;p.
 function readInput(){let x=(keys.has('ArrowRight')||keys.has('KeyD')?1:0)-(keys.has('ArrowLeft')||keys.has('KeyA')?1:0),z=(keys.has('ArrowDown')||keys.has('KeyS')?1:0)-(keys.has('ArrowUp')||keys.has('KeyW')?1:0);if(stick){x=input.x;z=input.z}let n=Math.max(1,Math.hypot(x,z));return [x/n,z/n]}
 function update(dt){
  t+=dt;if(noticeTime>0){noticeTime-=dt;if(noticeTime<=0)$('notice').textContent=''}
- if(paused)return;shake=Math.max(0,shake-dt*40);flash=Math.max(0,flash-dt);if(hitstop>0){hitstop-=dt;return}
+ if(paused)return;
+ if(mode==='map'){
+  const [ix,iz]=readInput(),n=Math.hypot(ix,iz),speed=126;
+  if(Math.abs(ix)>.08)p.dir=ix>0?1:-1;
+  // Run cadence stays identical to combat; only the world/sprite scale differs.
+  let nx=p.x+ix*speed*dt,nz=p.z+iz*speed*dt;
+  if(mapCanWalk(nx,p.z))p.x=nx;if(mapCanWalk(p.x,nz))p.z=nz;
+  p.speed+=(n*405-p.speed)*Math.min(1,dt*12);p.phase+=dt*2.55*n;
+  if(n>.15){stepClock-=dt;if(stepClock<=0){play('step');stepClock=.19}}else stepClock=0;
+  let near=gateDefs.find(a=>Math.hypot(a.x-p.x,a.z-p.z)<33);
+  if(!near)modalGate=null;else if(modalGate!==near.kind)gate(near);
+  return;
+ }
+ shake=Math.max(0,shake-dt*40);flash=Math.max(0,flash-dt);if(hitstop>0){hitstop-=dt;return}
  const [ix,iz]=readInput(), n=Math.hypot(ix,iz),speed=mode==='map'?190:405;
  p.inv=Math.max(0,p.inv-dt);p.chain=Math.max(0,(p.chain||0)-dt);p.skill=Math.max(0,p.skill-dt);comboTime=Math.max(0,comboTime-dt);if(!comboTime)combo=0;
  if(Math.abs(ix)>.1&&!p.melee)p.dir=ix>0?1:-1;
@@ -265,7 +286,22 @@ function drawPlayer(){
  if(p.melee>0)drawAshSlash(c,A.slash,A.sword,p,x,y,s);else R.draw(c,rig,{x,y,scale:s,dir:p.dir,phase:p.phase,mode:p.speed>220?'run':p.speed>16?'walk':'idle',speed:mode==='map'?p.speed*.5:p.speed,idleTime:t,weapon:A.sword});
  c.restore()
 }
+function renderMap(){
+ c.clearRect(0,0,W,H);c.drawImage(A.overworld,0,0,W,H);
+ // The buildings are painted into the map, so they need no billboard sprites.
+ for(const a of gateDefs){let near=Math.hypot(a.x-p.x,a.z-p.z)<85, pulse=.5+.5*Math.sin(t*3+a.x),y=a.z-57+Math.sin(t*2.2+a.x)*3;
+  ellipse(c,a.x,a.z,20,7,'rgba(69,54,26,.24)');
+  c.strokeStyle=near?'#fff3be':'rgba(255,238,178,.8)';c.lineWidth=near?2.5:1.5;c.beginPath();c.ellipse(a.x,a.z,17+2*pulse,6+pulse,0,0,TAU);c.stroke();
+  c.save();c.shadowColor='#241c1470';c.shadowBlur=6;c.shadowOffsetY=2;c.fillStyle=near?'#38513a':'#223c31e5';c.strokeStyle='#f0d59a';c.lineWidth=1.2;c.beginPath();c.roundRect(a.x-72,y-16,144,32,10);c.fill();c.stroke();c.shadowBlur=0;c.shadowOffsetY=0;c.font='bold 14px sans-serif';c.fillStyle='#fff6dc';c.textAlign='center';c.fillText(a.name,a.x,y+5);c.restore();
+  if(near){c.font='bold 11px sans-serif';c.fillStyle='#fff7dd';c.textAlign='center';c.fillText(a.sub,a.x,y+30)}
+ }
+ const scale=.128;ellipse(c,p.x,p.z,12,4,'#443a245a');
+ R.draw(c,rig,{x:p.x,y:p.z,scale,dir:p.dir,phase:p.phase,mode:p.speed>35?'run':'idle',speed:p.speed,idleTime:t,weapon:A.sword});
+ // Fine airborne motes, kept out of the way of the beautifully painted map.
+ for(let j=0;j<18;j++){let x=(j*139+Math.sin(t*.55+j)*13)%W,y=(j*73+Math.sin(t*.8+j)*8+H)%H;ellipse(c,x,y,1.2,1.2,'rgba(255,244,183,'+(.2+.18*Math.sin(t+j))+')')}
+}
 function render(){
+ if(mode==='map'){renderMap();return}
  let i=mode==='map'?0:stage+1,sh=shake?rand(-shake,shake):0;
  c.clearRect(0,0,W,H);c.save();c.translate(sh,sh*.3);c.drawImage(art.bg[i],-clamp(cam*.13,0,230),0);
  drawGround(i);
@@ -286,8 +322,8 @@ function render(){
  if(flash>0){c.fillStyle='rgba(255,238,191,'+Math.min(.16,flash*.7)+')';c.fillRect(0,0,W,H)}
 }
 async function phaser(){let r=await fetch('vendor/phaser.min.js.gz');if(!r.ok)throw Error('Phaser');let bytes=await r.arrayBuffer(),blob=new Blob([bytes]);if(new Uint8Array(bytes)[0]===31)blob=await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).blob();let url=URL.createObjectURL(new Blob([blob],{type:'text/javascript'}));await new Promise((ok,no)=>{let s=document.createElement('script');s.src=url;s.onload=ok;s.onerror=no;document.head.append(s)});URL.revokeObjectURL(url)}
-function setupGame(){game=new Phaser.Game({type:Phaser.CANVAS,width:W,height:H,parent:'game',backgroundColor:'#20382e',scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},fps:{target:60},scene:{create(){scene=this;canvasTex=this.textures.createCanvas('diorama',W,H);c=canvasTex.getContext();this.add.image(0,0,'diorama').setOrigin(0);openMap();paused=true;modal('<p class="eyebrow">紙の少女たち</p><h1>こもれびの冒険</h1><p>森の奥には、まだ見ぬ宝物。<br>アッシュと小さな世界へ旅立とう。</p><button id="begin">冒険へ</button><a href="index.html?v=woodland01">以前の冒険版</a><a href="../">ゲーム工房</a>');button('begin',async()=>{try{if(!document.fullscreenElement&&innerWidth>innerHeight)await document.documentElement.requestFullscreen()}catch(_){}openMap()})},update(time,delta){update(Math.min(delta/1000,.055));render();canvasTex.refresh();if(time-hudClock>130){hudClock=time;hud()}}}})}
-const assets={house:'../paper-depth/house-textures.webp',forest:zones[0].bg,cave:zones[1].bg,town:camp+'town.webp',ground:'art/ground-materials.webp',props:'art/forest-props.webp',slash:'art/ash-slash.webp',sword:camp+'sword.webp',hp:camp+'hp.webp',mp:camp+'mp.webp',...Object.fromEntries(['slime','mushroom','acorn','thorn','bat','boss'].map(k=>[k,camp+'enemy_'+k+'.webp']))};
+function setupGame(){game=new Phaser.Game({type:Phaser.CANVAS,width:W,height:H,parent:'game',backgroundColor:'#20382e',scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},fps:{target:60},scene:{create(){scene=this;canvasTex=this.textures.createCanvas('diorama',W,H);c=canvasTex.getContext();this.add.image(0,0,'diorama').setOrigin(0);openMap();paused=true;modal('<p class="eyebrow">紙の少女たち</p><h1>こもれびの冒険</h1><p>森の奥には、まだ見ぬ宝物。<br>アッシュと小さな世界へ旅立とう。</p><button id="begin">冒険へ</button><a href="index.html?v=woodland01">以前の冒険版</a><a href="../">ゲーム工房</a>','art/leaf-village-map.webp');button('begin',async()=>{try{if(!document.fullscreenElement&&innerWidth>innerHeight)await document.documentElement.requestFullscreen()}catch(_){}openMap()})},update(time,delta){update(Math.min(delta/1000,.055));render();canvasTex.refresh();if(time-hudClock>130){hudClock=time;hud()}}}})}
+const assets={overworld:'art/leaf-village-map.webp',house:'../paper-depth/house-textures.webp',forest:zones[0].bg,cave:zones[1].bg,town:camp+'town.webp',ground:'art/ground-materials.webp',props:'art/forest-props.webp',slash:'art/ash-slash.webp',sword:camp+'sword.webp',hp:camp+'hp.webp',mp:camp+'mp.webp',...Object.fromEntries(['slime','mushroom','acorn','thorn','bat','boss'].map(k=>[k,camp+'enemy_'+k+'.webp']))};
 Promise.all([phaser(),R.load([PAPER_GIRLS[0]],load,mk,base.slice(0,-1)),Promise.all(Object.entries(assets).map(async ([k,v])=>[k,await load(v)]))]).then(([,r,a])=>{rig=r[0];A=Object.fromEntries(a);createArt();setupGame()}).catch(e=>{$('start').textContent='読み込み失敗・再読み込み';$('start').disabled=false;$('start').onclick=()=>location.reload();console.error(e)});
 $('pad').onpointerdown=e=>{if(paused||stick)return;e.preventDefault();unlock();stick={id:e.pointerId,x:e.clientX,y:e.clientY};let b=$('base'),r=$('pad').getBoundingClientRect();b.style.display='block';b.style.left=e.clientX-r.left+'px';b.style.top=e.clientY-r.top+'px';b.firstElementChild.style.transform='translate(-50%,-50%)';$('pad').setPointerCapture(e.pointerId)};
 $('pad').onpointermove=e=>{if(stick?.id!==e.pointerId)return;const dx=e.clientX-stick.x,dz=e.clientY-stick.y,m=Math.max(42,Math.hypot(dx,dz));input.x=dx/m;input.z=dz/m;$('base').firstElementChild.style.transform='translate(calc(-50% + '+input.x*36+'px),calc(-50% + '+input.z*36+'px))'};
