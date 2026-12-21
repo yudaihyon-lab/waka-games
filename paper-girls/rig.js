@@ -72,7 +72,20 @@ function arm(ctx,rig,far,s,t,mode,casting=false,weapon=null,attack=null){
  const h={x:e.x+c.arm[1]*Math.sin(b),y:e.y+c.arm[1]*Math.cos(b)};
  // Far arm is behind the torso; near arm covers the near shoulder.
  // Forearm first, so cuff hides the joint at the elbow.
- if(weapon&&!far){const iw=imageWidth(weapon),ih=imageHeight(weapon),sz=96/Math.max(iw,ih),ww=iw*sz,hh=ih*sz;ctx.save();ctx.translate(h.x,h.y);ctx.rotate(attack!=null?-b: -b*.22);ctx.drawImage(weapon,-ww*.20,-hh*.81,ww,hh);ctx.restore();}
+ if(weapon&&!far){
+  const iw=imageWidth(weapon),ih=imageHeight(weapon);
+  if(c.id==='adventurer'){
+   // Match the attack sheet's wooden sword scale and its true handle socket.
+   // Keep the blade behind the fist and carry it trailing while sprinting.
+   const hh=195*.44/.46,ww=hh*iw/ih;
+   const blade=attack!=null?48-b*180/Math.PI:casting?-35:mode==='run'?-154:mode==='walk'?-34+b*12:-33;
+   ctx.save();ctx.translate(h.x-3*Math.sin(b),h.y-3*Math.cos(b));ctx.rotate((blade+48)*Math.PI/180);
+   ctx.drawImage(weapon,-ww*.235,-hh*.79,ww,hh);ctx.restore();
+  }else{
+   const sz=96/Math.max(iw,ih),ww=iw*sz,hh=ih*sz;
+   ctx.save();ctx.translate(h.x,h.y);ctx.rotate(attack!=null?-b:-b*.22);ctx.drawImage(weapon,-ww*.20,-hh*.81,ww,hh);ctx.restore();
+  }
+ }
  const plain=rig.images.plainForeArm && (!far||c.unarmedChef);
  drawPiece(ctx,getPart(rig,plain?'plainForeArm':'foreArm',far),e,h,plain?[.48,.12]:(A.foreStart||[.48,.12]),plain?[.52,.82]:(A.foreEnd||[.50,.80]),(plain?31:c.armWidths[1])*(far?.92:1));
  drawPiece(ctx,getPart(rig,'upperArm',far),s,e,A.upperStart||[.50,.12],A.upperEnd||[.50,.85],c.armWidths[0]*(far?.92:1));
@@ -110,3 +123,4 @@ async function load(configs,loadImg,makeCanvas,base='assets'){
 const api={draw,gait,knee,makeConfig,load,parts,travelPerSecond};
 if(typeof module!=='undefined')module.exports=api;else root.PaperGirlsRig=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
+
