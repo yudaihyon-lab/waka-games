@@ -514,7 +514,7 @@ function makeBeadArt(){
  art.beads={};art.beadSprites=sprites;
  // Preserve enemy-specific palettes, mixing in special flower and star beads.
  const indices={slime:[4,3,4,2,10],mushroom:[0,8,1,9,10],acorn:[1,1,9,2,10],thorn:[5,6,5,3,10],bat:[7,11,7,6,10],frog:[4,3,2,9,10],crane:[10,9,0,6,10],lantern:[1,9,3,0,10],snail:[7,11,8,5,10],boss:[5,6,3,9,10]};
- for(const [kind,colors] of Object.entries(beadPalettes))colors.forEach((color,i)=>art.beads[color]=sprites[indices[kind][i]]);
+ for(const [kind,colors] of Object.entries(beadPalettes))colors.forEach((color,i)=>art.beads[color]=sprites[(indices[kind]||[4,3,2,9,10])[i%5]]);
 }
 function drawParticle(f){
  c.save();let x=sx(f.x),y=sy(f.z);c.globalAlpha=Math.min(1,f.life*(f.bead?3.5:3));
@@ -523,7 +523,7 @@ function drawParticle(f){
   c.translate(x,y-f.h-r);
   // Rotate the actual bead illustration so the threading hole rolls with it.
   c.rotate(f.a+f.roll);
-  const im=art.beads[f.color];c.drawImage(im,-r,-r,size,size);
+  const im=art.beads[f.color]||art.beadSprites[0];c.drawImage(im,-r,-r,size,size);
  }else{ellipse(c,x,y,3,1.4,'#252c2540');c.translate(x,y-f.h);c.rotate(f.a);c.fillStyle=f.color;c.fillRect(-f.size/2,-f.size/3,f.size,f.size*.7);c.fillStyle='#ffffff85';c.fillRect(-f.size/2,-f.size/3,f.size,1)}
  c.restore()
 }
