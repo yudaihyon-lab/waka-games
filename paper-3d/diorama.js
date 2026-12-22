@@ -1,3 +1,107 @@
+// Height field and folded edge decorations. Projection keeps the original x/z controls.
+function makeArenaFloor(gl,restore){
+ const prog=gl.createProgram(),vao=gl.createVertexArray(),buf=gl.createBuffer(),tex=gl.createTexture();
+ function shader(type,s){
+  const sh=gl.createShader(type);gl.shaderSource(sh,'#version 300 es\n'+s);gl.compileShader(sh);
+  if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));gl.attachShader(prog,sh)
+ }
+ shader(gl.VERTEX_SHADER,`
+ precision highp float;
+ layout(location=0) in vec3 point;
+ layout(location=1) in vec4 tint;
+ uniform vec4 gust;
+ uniform float texWidth,time,offset,zone;
+ out vec2 uv;
+ out vec4 paint;
+ out vec3 world;
+ void main(){
+  vec3 p=point;
+  float dx=p.x-gust.x,dz=p.z-gust.y;
+  float wave=clamp(1.-length(vec2(dx,dz*1.4))/175.,0.,1.)*gust.z;
+  if(tint.a>1.5&&zone!=1.){
+   float bend=.12*sin(time*2.4+p.z*.04+p.x*.02)+wave*1.08*gust.w;
+   p.x+=bend*tint.a;
+   p.y-=abs(bend)*tint.a*.42;
+  }
+  uv=vec2((point.x+180.)/texWidth,point.z/720.);
+  paint=tint;world=p;
+  gl_Position=vec4((p.x-offset-640.)/640.,(360.-p.z+p.y)/360.,.75-p.z*.0017-p.y*.0005,1.);
+ }`);
+ shader(gl.FRAGMENT_SHADER,`
+ precision highp float;
+ in vec2 uv;
+ in vec4 paint;
+ in vec3 world;
+ uniform sampler2D paper;
+ uniform float zone,time;
+ out vec4 color;
+ void main(){
+  if(paint.a>0.){color=vec4(paint.rgb,1.);return;}
+  vec4 albedo=texture(paper,uv);
+  if(albedo.a<.004)discard;
+  vec3 normal=normalize(cross(dFdx(world),dFdy(world)));
+  float sun=clamp(.95+.32*normal.x+.27*normal.z,.71,1.18);
+  float pool=.5+.5*sin(world.x*.016+sin(world.z*.033+time*.32)+time*.37);
+  vec3 hue=zone==0.?vec3(1.,.89,.44):zone==1.?vec3(.35,.84,1.):vec3(1.,.34,.1);
+  float m=pow(pool,4.)*(.5+.5*cos(world.z*.05+world.x*.03+time*.44));
+  color=vec4((albedo.rgb*sun+hue*.119*m)*albedo.a,albedo.a);
+ }`);
+ gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));
+ const loc=Object.fromEntries(['time','offset','zone','gust','texWidth','paper'].map(n=>[n,gl.getUniformLocation(prog,n)]));
+ const capacity=gl.getParameter(gl.MAX_TEXTURE_SIZE);
+ let last=null,count=0;
+ function build(img,zone){
+  let data=[],seed=783+zone;
+  const r=()=>((seed=seed*16807%2147483647)/2147483647);
+  const tri=(a,b,d,clr=[0,0,0],h=0)=>data.push(...a,...clr,h,...b,...clr,h,...d,...clr,h);
+  let prev;
+  for(let j=0;j<=22;j++){
+   const z=170+j*26,edge=Math.min(1,Math.max(0,Math.abs(z-490)-146)/88),row=[];
+   for(let i=0;i<=80;i++){
+    const x=i*28-50;
+    let y=zone===2?0:(r()-.5)*(4+edge*14)+edge*edge*9+1.6*Math.sin(i*.6+j*.48);
+    row.push([x,y,z]);
+    if(i&&j){tri(prev[i-1],prev[i],row[i]);tri(prev[i-1],row[i],row[i-1])}
+   }
+   prev=row
+  }
+  const palette=[[[.28,.45,.18],[.66,.76,.24],[.81,.85,.37]],[[.25,.46,.72],[.46,.85,.96],[.8,.94,1]],[[.67,.2,.13],[.94,.4,.14],[1,.72,.24]]][zone];
+  for(let i=0;i<328;i++){
+   let x=r()*2170,z=i<110?321+r()*45:i<215?655+r()*62:365+r()*285;
+   const border=i<215,s=(border?.66+r():.31+r()*.37)*(zone===2?.33:1);
+   if(!border&&zone===1&&i%3)continue;
+   const base=zone===2?0:border?6:2;
+   for(let j=-1;j<=1;j++){
+    const h=(12+r()*18)*s,w=(zone===1?6:4)*s,lean=(j*11-3+r()*6)*s;
+    const a=[x-w,base-6,z],b=[x+w,base-6,z],tip=[x+lean,h+base,z],fold=[x+lean*.32,h*.47+base,z+3];
+    const left=palette[j===0?1:0],right=palette[j===0?2:1];
+    for(const [l,v,col] of [[a,fold,left],[fold,b,right]]){
+     for(const pt of [l,v,tip])data.push(...pt,...col,pt===tip?h:pt===fold?h*.46:1)
+    }
+   }
+  }
+  count=data.length/7;gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);gl.enableVertexAttribArray(1);
+  gl.vertexAttribPointer(0,3,gl.FLOAT,false,28,0);gl.vertexAttribPointer(1,4,gl.FLOAT,false,28,12);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);last=img
+ }
+ return (c,img,zone,x,time,wind)=>{
+  if(gl.isContextLost()||capacity<img.width)return false;
+  gl.useProgram(prog);gl.bindVertexArray(vao);
+  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,tex);
+  try{
+   if(last!==img)build(img,zone);
+   gl.uniform1i(loc.paper,1);gl.uniform1f(loc.texWidth,img.width);gl.uniform1f(loc.zone,zone);gl.uniform1f(loc.offset,x);
+   gl.uniform1f(loc.time,time);gl.uniform4fv(loc.gust,wind);
+   gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+   gl.drawArrays(gl.TRIANGLES,0,count);c.drawImage(gl.canvas,0,0);return true
+  }finally{gl.activeTexture(gl.TEXTURE0);gl.bindVertexArray(null);gl.useProgram(restore)}
+ }
+}
+
+
 /* Real-time diorama layer. The game still owns movement, collision and combat. */
 const diorama=(()=>{
  const canvas=document.createElement('canvas');
@@ -163,5 +267,7 @@ const diorama=(()=>{
   gl.disable(gl.SCISSOR_TEST);
   c.drawImage(canvas,left,top,104,98,left,top,104,98)
  }
- return {draw,foreground}
+ let floor=null;
+ try{floor=makeArenaFloor(gl,prog)}catch(err){console.warn('Ground fallback',err)}
+ return {draw,foreground,floor}
 })();
