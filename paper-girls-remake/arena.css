@@ -95,3 +95,8 @@ body.village #game:before{background-image:linear-gradient(#243d2777,#243d2788),
 #content #bagShake{pointer-events:auto;touch-action:manipulation;min-width:76px;min-height:36px;padding:6px 11px;border:1px solid #d8b678;border-radius:8px;background:linear-gradient(#f0d49c,#bd9156);color:#46301d;box-shadow:0 3px 0 #62432a;font-weight:700;font-size:13px}
 #content #bagShake:active{transform:translateY(2px);box-shadow:0 1px 0 #62432a}
 .bag-tools .bagHint{position:static;white-space:nowrap;font-size:10px}
+
+/* Side-on guild village: interact with the actual doors, not a map marker. */
+body.village #game:before{background-image:linear-gradient(#513c2877,#53433155),url('art/guild-street.webp')}
+#villageEnter{position:absolute;right:5%;bottom:9%;z-index:4;min-width:140px;max-width:44vw;background:linear-gradient(#f4dfac,#cd9e60);color:#433323;border:1px solid #fff0cc;box-shadow:0 4px 0 #71502e;font-weight:700;font-size:clamp(13px,1.8vw,20px);padding:13px 20px;touch-action:manipulation}
+@media(orientation:portrait){#villageEnter{bottom:18%;max-width:60vw;font-size:12px;padding:9px 11px}}
