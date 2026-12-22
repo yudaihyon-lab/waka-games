@@ -935,7 +935,7 @@ function drawEnemy(e){
  if(x<-200||x>W+200)return;ellipse(c,x,y,e.boss?63:26,e.boss?17:7,'#152d2449');
  if(e.wind>0&&e.action==='beam'){drawBeam(e.x,e.z,e.tx,e.tz,36,'#ffb071',true)}if(e.wind>0){c.strokeStyle='#ffb18f';c.lineWidth=3;c.beginPath();c.ellipse(x,y,e.boss?105:48,e.boss?42:22,0,0,TAU);c.stroke();ellipse(c,x,y,e.boss?105:48,e.boss?42:22,'#d46d4b27')}
  c.save();c.globalAlpha=clamp(1-e.born/.3,0,1);c.translate(x,y-(e.kind==='frog'&&A.frogJump?0:bob));let hit=e.hit>0?Math.sin(e.hit*62)*.09:0;c.rotate(hit);c.scale(e.hit>0?1.13:1,e.wind>0?.9:1);
- let im=A[e.kind],zoom=s/.36;if(e.kind==='frog'&&A.frogJump){const sheet=A.frogJump,fw=sheet.width/6,fh=sheet.height,cycle=((t*6+e.seed)%(Math.PI*2)+Math.PI*2)%(Math.PI*2),frame=e.wind>0?1:[2,3,3,4,5,0,0,1][Math.min(7,Math.floor(cycle/(Math.PI*2)*8))];let dw=h*zoom*1.42,dh=dw*fh/fw;c.drawImage(sheet,frame*fw,0,fw,fh,-dw/2,-dh+6,dw,dh)}else if(im){
+ let im=A[e.kind],zoom=s/.36;if(e.kind==='frog'&&A.frogJump){const sheet=A.frogJump,fw=sheet.width/6,fh=sheet.height,cycle=((t*6+e.seed)%(Math.PI*2)+Math.PI*2)%(Math.PI*2),frame=e.wind>0?1:[2,3,3,4,5,0,0,1][Math.min(7,Math.floor(cycle/(Math.PI*2)*8))];let dw=h*zoom*1.42,dh=dw*fh/fw;c.save();c.scale(e.dir===-1?-1:1,1);c.drawImage(sheet,frame*fw,0,fw,fh,-dw/2,-dh+6,dw,dh);c.restore()}else if(im){
  const phase=t*7+e.seed,wind=e.wind>0,move=Math.hypot(e.vx,e.vz),rolling=e.kind==='hedgehog'&&move>200;
  const flying=['bat','crane','wisp','lantern'].includes(e.kind),step=Math.sin(phase);
  let squash=wind?.86:1+step*(flying?.035:.065),stretch=wind?1.12:1/squash;
