@@ -646,16 +646,92 @@ function createArt(){
  h.fillStyle='#715442';h.fillRect(20,134,400,10);
  // Mirror the texture at every joint so the paper grain is continuous.
  art.groundLayer=mk(W,H);
+ // All compositing and defocus are baked once; battle frames only draw canvases.
+ art.stageGround=Array.from({length:4},(_,j)=>buildStageGround(j>>1,j%2));
+ art.depthProps=Array.from({length:6},(_,frame)=>[0,1,2].map(layer=>{
+   const size=512,cv=mk(size,size),g=cv.getContext('2d');
+   g.filter=layer===0?'blur(2px) saturate(.72) contrast(.83)':layer===1?'blur(1px)':'blur(9px) saturate(.88)';
+   prop(g,frame,256,466,456);g.filter='none';return cv;
+ }));
+
 }
-function drawGround(i){
- const g=art.groundLayer.getContext('2d');g.clearRect(0,0,W,H);g.save();g.beginPath();g.rect(0,back-32,W,H-back+32);g.clip();
- let tile=600, first=Math.floor(cam/tile);for(let n=first,x=-(cam%tile);x<W;x+=tile,n++){g.save();g.translate(x+(n%2?tile:0),back-35);if(n%2)g.scale(-1,1);g.drawImage(art.floor[i],0,0,tile,depth+100);g.restore()}
- if(mode==='battle'){let glow=g.createRadialGradient(W*.5,back+depth*.5,30,W*.5,back+depth*.5,600);glow.addColorStop(0,i===2?'#c0e8e136':'#fff0c229');glow.addColorStop(1,'#fff0c200');g.fillStyle=glow;g.fillRect(0,back,W,H-back)}
- if(mode==='map'){g.save();g.beginPath();g.moveTo(-20,sy(175));for(let x=0;x<=W+60;x+=60)g.lineTo(x,sy(176+Math.sin((x+cam)/310)*26));for(let x=W+60;x>=-20;x-=60)g.lineTo(x,sy(306+Math.sin((x+cam)/310)*26));g.closePath();g.clip();for(let n=first,x=-(cam%tile);x<W;x+=tile,n++){g.save();g.translate(x+(n%2?tile:0),sy(130));if(n%2)g.scale(-1,1);g.drawImage(art.road,0,0,tile,230);g.restore()}g.restore()}
- let shade=g.createLinearGradient(0,back-35,0,H);shade.addColorStop(0,i===2?'#a4d4d577':'#e2deb263');shade.addColorStop(.33,'#ffffff00');shade.addColorStop(1,'#1f332d42');g.fillStyle=shade;g.fillRect(0,back-35,W,H-back+35);
- // Blend behind the back row, instead of a hard seam between background and flooring.
- g.globalCompositeOperation='destination-in';let mask=g.createLinearGradient(0,back-35,0,back+40);mask.addColorStop(0,'#0000');mask.addColorStop(1,'#000');g.fillStyle=mask;g.fillRect(0,back-35,W,H-back+35);g.restore();
- c.drawImage(art.groundLayer,0,0)
+// A continuous, world-space terrain canvas with a soft, irregular horizon and an
+// organic clearing. The collision rectangle is unchanged and never drawn.
+function buildStageGround(zone,variant){
+ const pad=180,L=2110+pad*2,cv=mk(L,H),g=cv.getContext('2d'),texture=mk(720,520),tg=texture.getContext('2d');
+ const rough=(x,k)=>Math.sin(x*.009+k)*13+Math.sin(x*.021+k*.8)*7+Math.sin(x*.047+2*k)*3;
+ function tile(ctx,im,y,h,w){
+  for(let n=0,x=0;x<L;x+=w,n++){ctx.save();ctx.translate(x+(n%2?w:0),y);if(n%2)ctx.scale(-1,1);ctx.drawImage(im,0,0,w,h);ctx.restore()}
+ }
+ if(zone===0){
+  tg.drawImage(A.ground,0,0,600,600,0,0,720,520);tile(g,texture,back-90,H-back+90,710);
+  // Winding exposed earth, wide enough for combat, dissolving into the grass.
+  const soil=mk(L,H),sg=soil.getContext('2d'),dirt=mk(600,520),dg=dirt.getContext('2d');
+  dg.drawImage(A.ground,600,0,600,600,0,0,600,520);dg.globalCompositeOperation='color';dg.fillStyle=variant?'#827049':'#a78c5b';dg.fillRect(0,0,600,520);
+  tile(sg,dirt,back-90,H-back+90,670);
+  // The mask is drawn into a separate canvas: outside the organic band is transparent.
+  const mask=mk(L,H),mg=mask.getContext('2d');
+  for(let x=0;x<L;x+=3){const top=back+52+rough(x,variant+1)*1.7,bottom=H-28+rough(x,5+variant)*1.8,m=mg.createLinearGradient(0,top,0,bottom);m.addColorStop(0,'#0000');m.addColorStop(.17,'#000b');m.addColorStop(.4,'#000e');m.addColorStop(.7,'#000d');m.addColorStop(1,'#0000');mg.fillStyle=m;mg.fillRect(x,top,3,bottom-top)}
+  sg.globalCompositeOperation='destination-in';sg.drawImage(mask,0,0);g.drawImage(soil,0,0);
+ }else{
+  // Real illustrated stone from the existing crystal cavern; not a flat blue board.
+  tg.drawImage(A.crystalAlt,230,535,1130,243,0,0,720,520);
+  tg.globalCompositeOperation='color';tg.fillStyle=variant?'#6b6e9a':'#54848a';tg.fillRect(0,0,720,520);
+  tg.globalCompositeOperation='source-over';tile(g,texture,back-90,H-back+90,995);
+  g.globalAlpha=.19;tile(g,art.floor[2],back-90,H-back+90,610);g.globalAlpha=1;
+ }
+ const shade=g.createLinearGradient(0,back-60,0,H);shade.addColorStop(0,zone?'#9bd0d85e':'#d2dc9b52');shade.addColorStop(.43,'#ffffff00');shade.addColorStop(1,zone?'#111c4251':'#17382065');g.fillStyle=shade;g.fillRect(0,back-80,L,H-back+80);
+ // Light patches are anchored to the terrain and stretch along its perspective.
+ for(let j=0;j<12;j++){const x=95+j*199+Math.sin(j*4.2)*46,y=back+85+(j%4)*79;g.save();g.translate(x,y);g.scale(1,.38);const light=g.createRadialGradient(0,0,8,0,0,165);light.addColorStop(0,zone?'#bcefff24':'#fff1ad38');light.addColorStop(1,'#ffffff00');g.fillStyle=light;g.fillRect(-165,-165,330,330);g.restore()}
+ // Fade the uneven rear edge into the scenery, and extend flooring to the screen bottom.
+ const mask=mk(L,H),mg=mask.getContext('2d');
+ for(let x=0;x<L;x+=3){const edge=back-61+rough(x,variant+zone*2),m=mg.createLinearGradient(0,edge,0,edge+120);m.addColorStop(0,'#0000');m.addColorStop(.42,'#0005');m.addColorStop(1,'#000');mg.fillStyle=m;mg.fillRect(x,0,3,H)}
+ g.globalCompositeOperation='destination-in';g.drawImage(mask,0,0);g.globalCompositeOperation='source-over';return cv;
+}
+function drawGround(i){c.drawImage(art.stageGround[(i-1)*2+mission],180+cam,0,W,H,0,0,W,H)}
+const sceneryRand=n=>{let a=Math.sin(n*127.1+311.7)*43758.5453;return a-Math.floor(a)};
+function drawLayerProp(frame,layer,x,foot,size,flip,alpha=1){
+ if(x+size*.58<0||x-size*.58>W)return;
+ const im=art.depthProps[frame][layer];
+ c.save();c.globalAlpha=alpha;c.translate(x,foot);if(flip)c.scale(-1,1);
+ c.drawImage(im,-size*.5,-size*466/512,size,size);c.restore()
+}
+// Distant illustration, intermediate silhouettes, near edge foliage and foreground
+// each follow their own camera speed. All props are purely visual.
+function drawDepthScenery(zone,variant,layer){
+ const far=layer===0,rate=far?.36:.72,baseFoot=far?back-12:back+34,seed=zone*90+variant*40+layer*15;
+ for(let j=-2;j<15;j++){
+  const n=j+seed,wx=j*(far?275:208)+(sceneryRand(n)-.5)*155,x=wx-cam*rate;
+  const frame=zone?(far?4:(j%4===0?5:4)):(far?(j%3===0?0:1):[1,3,5,2,1,0][((j+variant*2)%6+6)%6]);
+  const size=(far?240:125)+sceneryRand(n+44)*(far?200:110),foot=baseFoot+(sceneryRand(n+12)-.5)*(far?65:54);
+  if(!far&&x>-size&&x<W+size){c.save();c.globalAlpha=.52;ellipse(c,x,foot+size*.055,size*.25,size*.043,zone?'#22364e66':'#293f2566');c.restore()}
+  drawLayerProp(frame,layer,x,foot,size,j%2!==0,far?(zone?.36:.49):.97)
+ }
+}
+function drawForeground(zone,variant){
+ // Large cut-out props enter from the lens edges; avoid blocking the active player.
+ const seed=zone*99+variant*21,subjects=[p,...monsters,...drops];
+ function visibleAlpha(x,foot,size,base){
+  let a=base;
+  for(const e of subjects){
+   const y=sy(e.z)-(e.h||0),dist=Math.abs(x-sx(e.x));
+   const overlap=clamp((size*.58-dist)/(size*.36),0,1)*clamp((y-(foot-size*.94))/(size*.35),0,1);
+   a=Math.min(a,base*(1-.82*overlap));
+  }
+  return a
+ }
+ for(let j=-2;j<14;j++){
+  const n=j+seed,x=j*440+(sceneryRand(n)-.5)*180-cam*1.48;
+  const size=245+sceneryRand(n+5)*165,foot=H+size*(.23+sceneryRand(n+33)*.13);
+  const frame=zone?4:[1,5,0,2,1][((j+variant)%5+5)%5];
+  const alpha=visibleAlpha(x,foot,size,.83);
+  drawLayerProp(frame,2,x,foot,size,j%2!==0,alpha)
+ }
+ // Sparse near-lens trunks and rock shapes at a second, faster speed.
+ for(let j=-1;j<8;j++){
+  const n=j+seed+91,x=j*910+sceneryRand(n)*250-cam*1.72,size=zone?410:560,foot=H+size*.31;
+  drawLayerProp(zone?4:0,2,x,foot,size,j%2!==0,visibleAlpha(x,foot,size,.69))
+ }
 }
 function lightDust(){for(let i=0;i<35;i++){let x=(i*139+Math.sin(t*.6+i)*24)%W,y=120+(i*73)%540+Math.sin(t*.9+i)*15,a=.17+.18*(.5+.5*Math.sin(t*1.8+i));ellipse(c,x,y,i%3?1.5:2.6,i%3?1.5:2.6,mode==='battle'&&stage===1?'rgba(180,244,255,'+a+')':'rgba(255,240,179,'+a+')')}}
 function paintGate(a){
@@ -739,13 +815,13 @@ function renderMap(){
 function render(){
  if(mode!=='battle'){renderMap();return}
  let i=stage+1,sh=shake?rand(-shake,shake):0;
- c.clearRect(0,0,W,H);c.save();c.translate(sh,sh*.3);c.drawImage(mission===1?art.altBg[stage]:art.bg[i],-clamp(cam*.13,0,230),0);
+ c.fillStyle=stage?'#415d71':'#66834b';c.fillRect(0,0,W,H);c.save();c.translate(sh,sh*.3);c.drawImage(mission===1?art.altBg[stage]:art.bg[i],-clamp(cam*.12,0,205)-13,-10,W+256,H+20);
+ drawDepthScenery(stage,mission,0);
  drawGround(i);
+ drawDepthScenery(stage,mission,1);
  if(mission===1){c.fillStyle=stage?'#536eba22':'#496b3124';c.fillRect(0,0,W,H)}
  if(run?.intermission){const ex=sx(width()-100),ey=sy(220);if(ex<W+70){ellipse(c,ex,ey,48,16,'rgba(255,225,125,.32)');text(c,run.wave===3?'帰還 →':'次のWAVE →',ex,ey-36,24,'#fff2b0','#4b5335')}else{text(c,'次へ →',W-130,H*.53,26,'#fff2b0','#4b5335')}}
 
- // Far set dressing, all with feet on the same plane.
- for(let j=0;j<13;j++){let wx=100+j*186,x=sx(wx);if(x<-180||x>W+180)continue;let f=i===2?4:([1,5,2,3,1][(j+mission*2)%5]);prop(c,f,x,back+34+(j%3)*8,120+(j%4)*23+mission*22,!!(j%2))}
  // Midplane entities are sorted by their feet, including props and gates.
  let list=monsters.map(e=>({z:e.z,fn:()=>drawEnemy(e)}));
  if(mode==='map')for(let gate of gateDefs)list.push({z:gate.z,fn:()=>paintGate(gate)});
@@ -760,7 +836,7 @@ function render(){
  for(let f of floaters){c.save();c.globalAlpha=Math.min(1,f.life*4);text(c,f.s,sx(f.x),sy(f.z)-f.h,f.heavy?29:21,f.color||(f.heavy?'#ffdf75':'#fff9da'),'#9d5639','sans-serif');c.restore()}
  lightDust();c.restore();
  // Near-lens objects are actual illustrated leaves and mushrooms, softly defocused.
- for(let j=0;j<6;j++){let x=((j*420-cam*1.25)%(W+420)+W+420)%(W+420)-210;let sz=180+(j%3)*25;c.globalAlpha=.78;c.drawImage(art.near[i===2?3:j%3],x-sz*.5,H-sz*.42,sz,sz)}c.globalAlpha=1;c.drawImage(art.vignette,0,0);
+ drawForeground(stage,mission);c.drawImage(art.vignette,0,0);
  if(flash>0){c.fillStyle='rgba(255,238,191,'+Math.min(.16,flash*.7)+')';c.fillRect(0,0,W,H)}
 }
 async function phaser(){let r=await fetch('vendor/phaser.min.js.gz');if(!r.ok)throw Error('Phaser');let bytes=await r.arrayBuffer(),blob=new Blob([bytes]);if(new Uint8Array(bytes)[0]===31)blob=await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).blob();let url=URL.createObjectURL(new Blob([blob],{type:'text/javascript'}));await new Promise((ok,no)=>{let s=document.createElement('script');s.src=url;s.onload=ok;s.onerror=no;document.head.append(s)});URL.revokeObjectURL(url)}
@@ -931,4 +1007,5 @@ function menu(force=false){if(paused&&!force)return;modal('<p class="eyebrow">�
 $('menu').onclick=()=>menu();
 addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','Space','KeyJ','KeyK','KeyH','KeyL','KeyI','Escape'].includes(e.code))return;e.preventDefault();if(paused)return;unlock();keys.add(e.code);if(e.code==='KeyJ'&&!e.repeat)beginAttack();if(e.code==='KeyH'&&!e.repeat)heal();if(!e.repeat){if(e.code==='KeyL')actionRequest('jump');if(e.code==='Space')actionRequest('dodge');if(e.code==='KeyK')actionRequest('skill');if(e.code==='KeyI')actionRequest('slash')}if(e.code==='Escape'&&!e.repeat)menu()});addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',resetInput);document.addEventListener('visibilitychange',()=>{resetInput();if(document.hidden)silenceBgm();else if(sound&&bgmStarted){if(ac?.state==='suspended')ac.resume().catch(()=>{});syncBgm()}});
 })();
+
 
