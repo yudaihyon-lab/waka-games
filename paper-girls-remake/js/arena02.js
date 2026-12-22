@@ -86,8 +86,8 @@ const ISSEN_SPRITE={scale:.74,anchorX:400,soleY:490,gripX:603,gripY:218,weaponAn
 const $=id=>document.getElementById(id), R=PaperGirlsRig, base='../paper-girls/assets/', camp=base+'campaign/', W=1280,H=720, back=274, depth=393, worldD=420, TAU=Math.PI*2;
 const load=s=>new Promise((ok,no)=>{let i=new Image;i.onload=()=>ok(i);i.onerror=()=>no(Error(s));i.src=s}), mk=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
 const zones=[
- {name:'こもれびの森',sub:'木漏れ日の広場',bg:camp+'forest_stage.webp',color:'#f9d687',palette:['#a7ca66','#e8f5ac','#83ac4d'],portal:0,enemies:['slime','mushroom','acorn'],material:'森のかけら'},
- {name:'青晶の洞窟',sub:'水晶の泉',bg:'art/spring-grotto.webp',color:'#a1ece6',palette:['#70c4bc','#d0f9ff','#699fbb'],portal:4,enemies:['thorn','bat','slime'],material:'青晶のかけら'}
+ {name:'こもれびの森',sub:'木漏れ日の広場',bg:camp+'forest_stage.webp',color:'#f9d687',palette:['#a7ca66','#e8f5ac','#83ac4d'],portal:0,enemies:['slime','mushroom','acorn','frog','crane'],material:'森のかけら'},
+ {name:'青晶の洞窟',sub:'水晶の泉',bg:'art/spring-grotto.webp',color:'#a1ece6',palette:['#70c4bc','#d0f9ff','#699fbb'],portal:4,enemies:['thorn','bat','slime','lantern','snail'],material:'青晶のかけら'}
 ];
 let A={},rig,game,scene,c,canvasTex,art={}, mode='map', field=0, mission=0, stage=0,difficulty=0,paused=true, t=0,cam=0, noticeTime=0,hitstop=0,shake=0,flash=0,hudClock=0,stepClock=0,combo=0,comboTime=0, modalGate=null;
 const player=()=>({id:'p1',x:0,z:260,dir:1,phase:0,speed:0,hp:100,maxHp:100,melee:0,combo:1,meleeDir:1,comboQueued:false,hitDone:false,inv:0,dodge:0,dx:0,dz:0,skill:0,slashCd:0,charge:null,dash:null,slashPose:0,slashFacing:1,airX:0,airZ:0,heal:0,h:0,vy:0,land:0,jumpCd:0,kx:0,kz:0});
@@ -457,8 +457,8 @@ function report(won){
 function spawn(boss=false){
  const kinds=mission===1?[...zones[stage].enemies,zones[stage].enemies[2],zones[stage].enemies[1]]:zones[stage].enemies,kind=boss?'boss':kinds[Math.floor(rand(0,kinds.length))],side=Math.random()<.5?-1:1;
  let x=clamp(p.x+side*rand(470,690),65,width()-65),z=rand(45,worldD-35);
- const hp=boss?620+mission*80+240*difficulty:({thorn:190,mushroom:168,slime:145,acorn:176,bat:145}[kind]||160)+difficulty*55;
- monsters.push({id:Math.random(),kind,boss,x,z,hp,max:hp,dir:-side,vx:0,vz:0,hit:0,wind:0,cd:rand(1.0,2.4),slow:0,burn:0,stun:0,seed:rand(0,7),born:.3,r:boss?68:kind==='bat'?27:32})
+ const hp=boss?620+mission*80+240*difficulty:({thorn:190,mushroom:168,slime:145,acorn:176,bat:145,frog:132,crane:118,lantern:158,snail:285}[kind]||160)+difficulty*55;
+ monsters.push({id:Math.random(),kind,boss,x,z,hp,max:hp,dir:-side,vx:0,vz:0,hit:0,wind:0,cd:rand(1.0,2.4),slow:0,burn:0,stun:0,seed:rand(0,7),born:.3,r:boss?68:kind==='bat'||kind==='crane'?27:kind==='snail'?38:32})
 }
 function addDrop(x,z,kind,value){drops.push({x,z,h:rand(25,55),vy:rand(170,285),vx:rand(-155,155),vz:rand(-90,90),kind,value,age:0})}
 // Beads are cosmetic only; collectible material drops remain their own pixel sprites.
@@ -468,6 +468,10 @@ const beadPalettes={
  acorn:['#d99848','#a76138','#f1bd68','#f5dfae','#e3b078'],
  thorn:['#9bdedb','#4cb5cd','#6bc9ed','#c3f2ea','#d6e8ff'],
  bat:['#926ebc','#c999ea','#7570ba','#c4b8f7','#e4e2ff'],
+ frog:['#7fc95e','#b7e39a','#4e9a4a','#ffe9a8','#f7f5bd'],
+ crane:['#f6f1e3','#e8dcc3','#e86a6a','#bcd8e8','#fff8ea'],
+ lantern:['#ffb35c','#ff8a4c','#ffd98a','#e85d4c','#fff0c2'],
+ snail:['#c9a2e0','#9b7bc4','#f2c6d8','#a8d8c8','#f7e8ff'],
  boss:['#3fb8d0','#88e8e0','#bdf4ea','#f8d36f','#fff0af']
 };
 function burst(e,heavy){
@@ -508,7 +512,7 @@ function makeBeadArt(){
  }
  art.beads={};art.beadSprites=sprites;
  // Preserve enemy-specific palettes, mixing in special flower and star beads.
- const indices={slime:[4,3,4,2,10],mushroom:[0,8,1,9,10],acorn:[1,1,9,2,10],thorn:[5,6,5,3,10],bat:[7,11,7,6,10],boss:[5,6,3,9,10]};
+ const indices={slime:[4,3,4,2,10],mushroom:[0,8,1,9,10],acorn:[1,1,9,2,10],thorn:[5,6,5,3,10],bat:[7,11,7,6,10],frog:[4,3,2,9,10],crane:[10,9,0,6,10],lantern:[1,9,3,0,10],snail:[7,11,8,5,10],boss:[5,6,3,9,10]};
  for(const [kind,colors] of Object.entries(beadPalettes))colors.forEach((color,i)=>art.beads[color]=sprites[indices[kind][i]]);
 }
 function drawParticle(f){
@@ -530,13 +534,13 @@ function damage(e,n,heavy=false,opts={}){
  if(e.hp<=0)return false;
  if(mpGuest()&&!opts.remote){mpSend({kind:'hit',enemy:e.id,n,heavy,dir:opts.dir||p.meleeDir||p.dir,x:p.x,z:p.z});e.hit=.12;floaters.push({x:e.x,z:e.z,h:64,s:String(n),life:.4,heavy,color:style().light});return false}
  const st=opts.remote?(styles[mp.remote?.rank]||style()):style(),dir=opts.dir||p.meleeDir||p.dir;e.hp-=n;
- if(!opts.dot){e.hit=.12;e.stun=Math.max(e.stun||0,st.stun||0);if(heavy||st.stun)e.wind=0;e.cd=Math.max(.25,e.cd);e.vx=dir*(heavy?340:205)*st.knock*(e.boss?.24:1);e.vz=clamp((e.z-(opts.originZ??p.z))*2,-135,135)*st.knock;if(st.slow)e.slow=st.slow;if(st.burn&&!opts.dot){e.burn=st.burn;e.burnTick=.65}}
+ if(!opts.dot){e.hit=.12;e.stun=Math.max(e.stun||0,st.stun||0);if(heavy||st.stun)e.wind=0;e.cd=Math.max(.25,e.cd);e.vx=dir*(heavy?340:205)*st.knock*(e.boss?.24:e.kind==='snail'?.25:1);e.vz=clamp((e.z-(opts.originZ??p.z))*2,-135,135)*st.knock*(e.kind==='snail'?.25:1);if(st.slow)e.slow=st.slow;if(st.burn&&!opts.dot){e.burn=st.burn;e.burnTick=.65}}
  floaters.push({x:e.x,z:e.z,h:e.boss?130:64,s:String(n),life:.63,heavy,color:opts.dot?'#ffab68':st.light});combo++;comboTime=2.2;
  if(!opts.dot){for(let i=0;i<(heavy?12:6);i++)particles.push({x:e.x,z:e.z,h:rand(20,70),vx:rand(-140,140),vz:rand(-75,75),vy:rand(70,160),a:rand(-3,3),spin:rand(-8,8),size:rand(3,7),color:i%2?st.color:st.light,life:rand(.22,.52)})}
  if(e.hp>0)return false;
  burst(e,e.boss||heavy);if(t-(run.lastPop||-1)>.045){play('pop');run.lastPop=t}run.kills++;
  if(e.boss||Math.random()<.20)addDrop(e.x,e.z,'coin',e.boss?4:1);
- if(!e.boss&&Math.random()<.15){const type=e.kind==='acorn'?'forest':e.kind==='mushroom'?'forest':e.kind==='thorn'?'crystal':e.kind==='bat'?'fang':'ore';addDrop(e.x,e.z,type,1)}
+ if(!e.boss&&Math.random()<.15){const type=e.kind==='acorn'||e.kind==='mushroom'||e.kind==='frog'?'forest':e.kind==='thorn'||e.kind==='lantern'?'crystal':e.kind==='bat'||e.kind==='crane'?'fang':'ore';addDrop(e.x,e.z,type,1)}
  if(!e.boss&&Math.random()<.03)addDrop(e.x,e.z,stage?'flame':'fang',1);
  if(!e.boss&&Math.random()<.005)addDrop(e.x,e.z,'core',1);
  if(e.boss){addDrop(e.x,e.z,'core',1);if(stage===1&&difficulty)addDrop(e.x,e.z,'flame',1)}
@@ -553,9 +557,11 @@ function weaponShot(heavy,excluded=[],direction=null){
 function fireEnemy(e){
  const type=e.action||'bite',a=angleTo(e.x,e.z,e.tx,e.tz),plus=difficulty*3;
  if(type==='bite'){if(hypot(p.x-e.x,p.z-e.z)<(e.boss?120:72)&&p.h<48)hurt((e.boss?24:10)+plus,e.x,e.z);if(mpHost()&&mpSame()&&hypot(mp.remote.x-e.x,mp.remote.z-e.z)<(e.boss?120:72)&&mp.remote.h<48)mpHurtRemote((e.boss?24:10)+plus,e.x,e.z);return}
+ if(type==='tongue'){effects.push({type:'beam',x:e.x,z:e.z,tx:e.tx,tz:e.tz,h:30,life:.22,max:.22,color:'#ff9fb5'});if(hypot(p.x-e.x,p.z-e.z)<175&&p.h<52)hurt(11+plus,e.x,e.z);if(mpHost()&&mpSame()&&hypot(mp.remote.x-e.x,mp.remote.z-e.z)<175&&mp.remote.h<52)mpHurtRemote(11+plus,e.x,e.z);tone(520,240,.12,.05,'triangle');return}
+ if(type==='swoop'){e.vx=Math.cos(a)*580;e.vz=Math.sin(a)*430;if(hypot(p.x-e.x,p.z-e.z)<285&&p.h<70)hurt(13+plus,e.x,e.z);if(mpHost()&&mpSame()&&hypot(mp.remote.x-e.x,mp.remote.z-e.z)<285&&mp.remote.h<70)mpHurtRemote(13+plus,e.x,e.z);tone(700,320,.16,.05,'triangle');return}
  if(type==='beam'){effects.push({type:'beam',x:e.x,z:e.z,tx:e.tx,tz:e.tz,h:37,life:.28,max:.28,color:'#aff4ff'});const vx=e.tx-e.x,vz=e.tz-e.z,len=Math.max(1,vx*vx+vz*vz),q=clamp(((p.x-e.x)*vx+(p.z-e.z)*vz)/len,0,1);if(hypot(p.x-e.x-vx*q,p.z-e.z-vz*q)<31&&p.h<63)hurt(23+plus,e.x,e.z);if(mpHost()&&mpSame()){const r=mp.remote,u=clamp(((r.x-e.x)*vx+(r.z-e.z)*vz)/len,0,1);if(hypot(r.x-e.x-vx*u,r.z-e.z-vz*u)<31&&r.h<63)mpHurtRemote(23+plus,e.x,e.z)}return}
- const angles=type==='spore'?[-.32,0,.32]:type==='ring'?Array.from({length:10},(_,i)=>i*TAU/10):[0];
- for(let d of angles)addShot('enemy',type,e.x,e.z,a+d,(type==='ring'?21:type==='spore'?13:15)+plus,{speed:type==='ring'?285:type==='spore'?310:400,h:type==='ring'?18:36,life:2.6,r:type==='ring'?21:16,color:type==='spore'?'#e391ff':type==='ring'?'#ff9874':'#ffa96a',light:'#fff5d2'});
+ const angles=type==='spore'?[-.32,0,.32]:type==='fan'?[-.48,-.24,0,.24,.48]:type==='ring'?Array.from({length:e.kind==='snail'?8:10},(_,i)=>i*TAU/(e.kind==='snail'?8:10)):[0];
+ for(let d of angles)addShot('enemy',type,e.x,e.z,a+d,(type==='ring'?(e.kind==='snail'?12:21):type==='spore'?13:type==='fan'?11:15)+plus,{speed:type==='ring'?(e.kind==='snail'?240:285):type==='spore'?310:type==='fan'?330:400,h:type==='ring'?18:36,life:2.6,r:type==='ring'?21:16,color:type==='spore'?'#e391ff':type==='ring'?'#ff9874':type==='fan'?'#ffb35c':'#ffa96a',light:'#fff5d2'});
  tone(390,160,.14,.06,'triangle')
 }
 function tickShots(dt){
@@ -685,9 +691,9 @@ function update(dt){
  e.x+=e.vx*dt;e.z+=e.vz*dt;e.vx*=Math.pow(.012,dt);e.vz*=Math.pow(.012,dt);
  if(e.wind>0){e.wind-=dt;if(e.wind<=0){fireEnemy(e);e.cd=e.boss?2.1:rand(1.7,2.8)}}
  else if(e.hit>0||e.stun>0){}
- else {const ranged=['mushroom','thorn','bat'].includes(e.kind),reach=e.boss?440:ranged?320:body+12;
- if(dist>reach){let v=(e.boss?105:e.kind==='bat'?150:113)+difficulty*15;v*=e.slow>0?.48:1;e.x+=dx/Math.max(1,dist)*v*dt;e.z+=dz/Math.max(1,dist)*v*.76*dt}
- else if(e.cd<=0&&e.born<=0){e.action=e.boss?(dist<115?'bite':Math.random()<.5?'ring':'beam'):e.kind==='mushroom'?'spore':e.kind==='thorn'?'beam':e.kind==='bat'?'dart':'bite';e.wind=e.action==='beam'?.85:e.action==='ring'?.9:e.action==='bite'?.46:.60;let a=angleTo(e.x,e.z,target.x,target.z);e.tx=e.x+Math.cos(a)*(e.action==='beam'?850:dist);e.tz=e.z+Math.sin(a)*(e.action==='beam'?850:dist)}
+ else {const ranged=['mushroom','thorn','bat','lantern'].includes(e.kind),reach=e.boss?440:ranged?320:e.kind==='crane'?265:e.kind==='frog'?150:e.kind==='snail'?105:body+12;
+ if(dist>reach){let v=(e.boss?105:e.kind==='bat'?150:e.kind==='crane'?185:e.kind==='frog'?(Math.sin(t*6+e.seed)>0?215:25):e.kind==='snail'?58:e.kind==='lantern'?82:113)+difficulty*15;v*=e.slow>0?.48:1;e.x+=dx/Math.max(1,dist)*v*dt;e.z+=dz/Math.max(1,dist)*v*.76*dt}
+ else if(e.cd<=0&&e.born<=0){e.action=e.boss?(dist<115?'bite':Math.random()<.5?'ring':'beam'):e.kind==='mushroom'?'spore':e.kind==='thorn'?'beam':e.kind==='bat'?'dart':e.kind==='frog'?'tongue':e.kind==='crane'?'swoop':e.kind==='lantern'?'fan':e.kind==='snail'?'ring':'bite';e.wind=e.action==='beam'?.85:e.action==='ring'?.9:e.action==='bite'||e.action==='tongue'?.46:.60;let a=angleTo(e.x,e.z,target.x,target.z);e.tx=e.x+Math.cos(a)*(e.action==='beam'?850:dist);e.tz=e.z+Math.sin(a)*(e.action==='beam'?850:dist)}
  }
  for(let o of monsters){if(o===e||o.hp<=0)continue;let a=e.x-o.x,b=e.z-o.z,d=hypot(a,b),space=(e.r+o.r)*.64;if(d>1&&d<space){e.x+=a/d*(space-d)*dt*3;e.z+=b/d*(space-d)*dt*3}}
  e.x=clamp(e.x,40,width()-40);e.z=clamp(e.z,25,worldD-17)
@@ -862,13 +868,53 @@ function paintGate(a){
  if(a.kind!=='shop'){text(c,a.kind==='forest'?'初級・上級':'青晶のかけら',x,yy+28,13,'#fbe1a5','#243e34','sans-serif')}
  ellipse(c,x,y+2,32,7,'#fff0a655');c.strokeStyle='#e6d78a88';c.lineWidth=2;c.beginPath();c.ellipse(x,y+2,35+Math.sin(t*3)*3,10,0,0,TAU);c.stroke()
 }
+// New paper enemies are drawn as layered cut-paper shapes, so no image asset is needed.
+function paperPoly(pts,fill,stroke='#5a4632'){c.beginPath();c.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)c.lineTo(pts[i][0],pts[i][1]);c.closePath();c.fillStyle=fill;c.fill();c.strokeStyle=stroke;c.lineWidth=2;c.stroke()}
+function drawPaperEnemy(e,u){
+ c.scale(e.dir*u,u);c.lineJoin='round';
+ if(e.kind==='frog'){
+  paperPoly([[-34,-6],[-48,-26],[-24,-30],[-16,-8]],'#4e9a4a');paperPoly([[34,-6],[48,-26],[24,-30],[16,-8]],'#4e9a4a');
+  paperPoly([[-36,-8],[-30,-48],[0,-60],[30,-48],[36,-8],[18,0],[-18,0]],'#7fc95e');
+  paperPoly([[-18,-10],[-12,-38],[12,-38],[18,-10],[0,-2]],'#eaf3c8');
+  for(let sxn of[-1,1]){c.beginPath();c.arc(sxn*17,-58,11,0,TAU);c.fillStyle='#b7e39a';c.fill();c.strokeStyle='#5a4632';c.stroke();c.beginPath();c.arc(sxn*17+3,-58,4.5,0,TAU);c.fillStyle='#26332a';c.fill()}
+  c.beginPath();c.arc(0,-34,13,.15*Math.PI,.85*Math.PI);c.strokeStyle='#3f6b3a';c.lineWidth=3;c.stroke();
+  c.fillStyle='#f2a7b8';ellipse(c,-26,-30,7,4,'#f2a7b8');ellipse(c,26,-30,7,4,'#f2a7b8');
+ }else if(e.kind==='crane'){
+  let flap=Math.sin(t*10+e.seed)*16;
+  paperPoly([[-6,-34],[-58,-58-flap],[-44,-24],[-12,-18]],'#e8dcc3');
+  paperPoly([[2,-36],[52,-66-flap],[46,-26],[10,-18]],'#f6f1e3');
+  paperPoly([[-38,-16],[28,-30],[42,-14],[8,-2],[-24,-4]],'#fff8ea');
+  paperPoly([[24,-28],[44,-52],[52,-50],[36,-24]],'#f6f1e3');
+  paperPoly([[44,-52],[66,-46],[48,-40]],'#e8a13c');
+  c.beginPath();c.arc(46,-52,5,0,TAU);c.fillStyle='#e86a6a';c.fill();
+  c.beginPath();c.arc(42,-46,3,0,TAU);c.fillStyle='#26332a';c.fill();
+  paperPoly([[-34,-16],[-62,-8],[-36,-2]],'#bcd8e8');
+ }else if(e.kind==='lantern'){
+  c.save();c.globalAlpha=.35+.12*Math.sin(t*7+e.seed);ellipse(c,0,-38,42,46,'#ffb35c');c.restore();
+  c.beginPath();c.ellipse(0,-38,30,38,0,0,TAU);c.fillStyle='#ffcf7d';c.fill();c.strokeStyle='#8a4b2a';c.lineWidth=2.5;c.stroke();
+  c.strokeStyle='#e88a4c';c.lineWidth=2;for(let i=-2;i<=2;i++){c.beginPath();c.ellipse(0,-38,Math.abs(i)*11+4,38,0,0,TAU);c.stroke()}
+  c.fillStyle='#5a4632';c.fillRect(-13,-80,26,8);c.fillRect(-13,-4,26,8);
+  c.beginPath();c.arc(-10,-46,4,0,TAU);c.arc(12,-46,4,0,TAU);c.fillStyle='#26332a';c.fill();
+  paperPoly([[-8,-30],[10,-30],[6,-12],[-2,-18]],'#e85d7c');
+  paperPoly([[-30,-34],[-46,-24],[-30,-18]],'#ffd98a');paperPoly([[30,-34],[46,-24],[30,-18]],'#ffd98a');
+ }else if(e.kind==='snail'){
+  paperPoly([[-44,-4],[-30,-20],[28,-20],[48,-10],[52,-2],[30,2],[-34,2]],'#a8d8c8');
+  c.beginPath();c.arc(-8,-38,34,0,TAU);c.fillStyle='#c9a2e0';c.fill();c.strokeStyle='#5a4632';c.lineWidth=2.5;c.stroke();
+  c.strokeStyle='#7c5aa8';c.lineWidth=4;c.beginPath();for(let a=0;a<TAU*2.2;a+=.25){let r=3+a*4.2,px=-8+Math.cos(a)*r,py=-38+Math.sin(a)*r;a===0?c.moveTo(px,py):c.lineTo(px,py)}c.stroke();
+  c.strokeStyle='#5a8a7a';c.lineWidth=4;c.beginPath();c.moveTo(38,-18);c.quadraticCurveTo(48,-38,44,-50);c.moveTo(28,-18);c.quadraticCurveTo(34,-36,28,-48);c.stroke();
+  c.beginPath();c.arc(44,-52,6,0,TAU);c.arc(28,-50,6,0,TAU);c.fillStyle='#dff2e4';c.fill();c.strokeStyle='#5a4632';c.lineWidth=2;c.stroke();
+  c.beginPath();c.arc(46,-52,2.5,0,TAU);c.arc(30,-50,2.5,0,TAU);c.fillStyle='#26332a';c.fill();
+  c.fillStyle='#f2a7b8';ellipse(c,42,-24,6,3.5,'#f2a7b8');
+ }
+}
+const enemyNames={frog:'折り紙カエル',crane:'折り鶴',lantern:'提灯おばけ',snail:'紙かたつむり'};
 function drawEnemy(e){
- let x=sx(e.x),y=sy(e.z),s=sc(e.z),h=e.boss?200:83+(e.kind==='bat'?8:0),w=h,bob=e.kind==='bat'?19+8*Math.sin(t*8+e.seed):Math.abs(Math.sin(t*7+e.seed))*8;
+ let x=sx(e.x),y=sy(e.z),s=sc(e.z),h=e.boss?200:83+(e.kind==='bat'?8:0),w=h,bob=e.kind==='bat'||e.kind==='crane'||e.kind==='lantern'?19+8*Math.sin(t*8+e.seed):e.kind==='frog'?Math.abs(Math.sin(t*6+e.seed))*14:Math.abs(Math.sin(t*7+e.seed))*8;
  if(x<-200||x>W+200)return;ellipse(c,x,y,e.boss?63:26,e.boss?17:7,'#152d2449');
  if(e.wind>0&&e.action==='beam'){drawBeam(e.x,e.z,e.tx,e.tz,36,'#ffb071',true)}if(e.wind>0){c.strokeStyle='#ffb18f';c.lineWidth=3;c.beginPath();c.ellipse(x,y,e.boss?105:48,e.boss?42:22,0,0,TAU);c.stroke();ellipse(c,x,y,e.boss?105:48,e.boss?42:22,'#d46d4b27')}
  c.save();c.globalAlpha=clamp(1-e.born/.3,0,1);c.translate(x,y-bob);let hit=e.hit>0?Math.sin(e.hit*62)*.09:0;c.rotate(hit);c.scale(e.hit>0?1.13:1,e.wind>0?.9:1);
- let im=A[e.kind];let aspect=im.width/im.height;w=h*aspect;let zoom=s/.36;c.drawImage(im,-w*zoom/2,-h*zoom,w*zoom,h*zoom);if(e.hit>0){c.globalCompositeOperation='source-atop';/* no full-canvas fill: use a localized flash outline */}c.restore();
- if(e.slow>0||e.burn>0){ellipse(c,x,y-6,26,5,e.slow>0?'#88e4ff88':'#ff933688')}if(e.hp<e.max||e.boss){let ww=e.boss?132:44,yy=y-h*s/.36-bob-9;c.fillStyle='#162b25dc';c.fillRect(x-ww/2,yy,ww,6);c.fillStyle=e.boss?'#f4ae7f':'#ead99b';c.fillRect(x-ww/2+1,yy+1,(ww-2)*e.hp/e.max,4);if(e.boss)text(c,'デカスライム',x,yy-6,15)}
+ let im=A[e.kind],zoom=s/.36;if(im){let aspect=im.width/im.height;w=h*aspect;c.drawImage(im,-w*zoom/2,-h*zoom,w*zoom,h*zoom)}else drawPaperEnemy(e,zoom);c.restore();
+ if(e.slow>0||e.burn>0){ellipse(c,x,y-6,26,5,e.slow>0?'#88e4ff88':'#ff933688')}let yy=y-h*s/.36-bob-9;if(enemyNames[e.kind])text(c,enemyNames[e.kind],x,yy-4,13);if(e.hp<e.max||e.boss){let ww=e.boss?132:44;c.fillStyle='#162b25dc';c.fillRect(x-ww/2,yy,ww,6);c.fillStyle=e.boss?'#f4ae7f':'#ead99b';c.fillRect(x-ww/2+1,yy+1,(ww-2)*e.hp/e.max,4);if(e.boss)text(c,'デカスライム',x,yy-6,15)}
 }
 function drawCharge(x,y){
  const q=p.charge;if(!q)return;const k=clamp(1-q.time/q.max,0,1),blue=q.kind==='slash';
