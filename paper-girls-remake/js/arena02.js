@@ -590,9 +590,9 @@ function update(dt){
  if(p.hp<=0){report(false);return}
  if(!monsters.length&&!run.toSpawn){
   run.wait+=dt;if(run.wait>1.0){
-   if(!run.intermission){run.intermission=true;shots=[];effects=[];notice(run.wave===3?'討伐成功！ 素材を拾って右へ →':'WAVE CLEAR！ 素材を拾って右へ →',3);play('win')}
-   else if(run.wave===3&&p.x>width()-175){if(drops.length){notice('素材を拾ってから右へ進もう（残り '+drops.length+'）',1)}else report(true)}
-   else if(run.wave<3&&p.x>width()-175&&drops.length){notice('素材を拾ってから右へ進もう（残り '+drops.length+'）',1)}else if(run.wave<3&&p.x>width()-175){run.intermission=false;run.wait=0;run.wave++;p.x=220;p.z=235;cam=0;p.inv=.6;drops=[];shots=[];effects=[];particles=[];if(run.wave===2){run.toSpawn=17+difficulty*5;run.spawnTimer=.1;notice('WAVE 2　魔物の群れ！',2)}else{spawn(true);run.toSpawn=6+difficulty*3;run.spawnTimer=.5;notice('BOSS　デカスライム',2.5)}}
+   if(!run.intermission){run.intermission=true;shots=[];effects=[];notice(run.wave===3?'討伐成功！ 右へ進んで帰還 →':'WAVE CLEAR！ 右へ進もう →',3);play('win')}
+   else if(run.wave===3&&p.x>width()-175){drops=[];report(true)}
+   else if(run.wave<3&&p.x>width()-175){run.intermission=false;run.wait=0;run.wave++;p.x=220;p.z=235;cam=0;p.inv=.6;drops=[];shots=[];effects=[];particles=[];if(run.wave===2){run.toSpawn=17+difficulty*5;run.spawnTimer=.1;notice('WAVE 2　魔物の群れ！',2)}else{spawn(true);run.toSpawn=6+difficulty*3;run.spawnTimer=.5;notice('BOSS　デカスライム',2.5)}}
   }
  }else run.wait=0
 }
@@ -742,7 +742,7 @@ function render(){
  c.clearRect(0,0,W,H);c.save();c.translate(sh,sh*.3);c.drawImage(mission===1?art.altBg[stage]:art.bg[i],-clamp(cam*.13,0,230),0);
  drawGround(i);
  if(mission===1){c.fillStyle=stage?'#536eba22':'#496b3124';c.fillRect(0,0,W,H)}
- if(run?.intermission){const ex=sx(width()-100),ey=sy(220);if(ex<W+70){ellipse(c,ex,ey,48,16,'rgba(255,225,125,.32)');text(c,'次のWAVE →',ex,ey-36,24,'#fff2b0','#4b5335')}else{text(c,'次へ →',W-130,H*.53,26,'#fff2b0','#4b5335')}}
+ if(run?.intermission){const ex=sx(width()-100),ey=sy(220);if(ex<W+70){ellipse(c,ex,ey,48,16,'rgba(255,225,125,.32)');text(c,run.wave===3?'帰還 →':'次のWAVE →',ex,ey-36,24,'#fff2b0','#4b5335')}else{text(c,'次へ →',W-130,H*.53,26,'#fff2b0','#4b5335')}}
 
  // Far set dressing, all with feet on the same plane.
  for(let j=0;j<13;j++){let wx=100+j*186,x=sx(wx);if(x<-180||x>W+180)continue;let f=i===2?4:([1,5,2,3,1][(j+mission*2)%5]);prop(c,f,x,back+34+(j%3)*8,120+(j%4)*23+mission*22,!!(j%2))}
