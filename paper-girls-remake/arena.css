@@ -88,3 +88,10 @@ body.village #game:before{background-image:linear-gradient(#243d2777,#243d2788),
 @media(orientation:portrait){.bag-body{grid-template-columns:40% 60%}.bag-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}#content .bag-row{gap:2px;padding:4px}.bag-row span{font-size:9px}.bag-row img{width:24px;height:24px}}
 
 .bag-right canvas{width:100%;height:100%;aspect-ratio:auto;min-height:0;max-height:none}.bag-detail[hidden]{display:none}
+
+
+/* The case can be rattled without disturbing the inventory or changing the selected item. */
+.bag-tools{position:absolute;bottom:10px;left:10px;display:flex;flex-direction:column;align-items:flex-start;gap:5px;pointer-events:none}
+#content #bagShake{pointer-events:auto;touch-action:manipulation;min-width:76px;min-height:36px;padding:6px 11px;border:1px solid #d8b678;border-radius:8px;background:linear-gradient(#f0d49c,#bd9156);color:#46301d;box-shadow:0 3px 0 #62432a;font-weight:700;font-size:13px}
+#content #bagShake:active{transform:translateY(2px);box-shadow:0 1px 0 #62432a}
+.bag-tools .bagHint{position:static;white-space:nowrap;font-size:10px}

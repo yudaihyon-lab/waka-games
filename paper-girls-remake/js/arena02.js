@@ -791,18 +791,18 @@ function bagSound(k,force=1){
 function bagLatch(){tone(740,320,.045,.062,'triangle');tone(230,140,.07,.042,'sine')}
 function openBag(initial=0){
  const count=k=>carried(k);
- modal('<div class="bag-head"><div><h2>冒険者のバッグ</h2><small>素材ごとに99個まで</small></div><button id="bagClose">閉じる ×</button></div><div class="bag-body"><div class="bag-left"><div class="bag-list">'+bagKeys.map((k,i)=>'<button class="bag-row" data-bag="'+i+'">'+lootIcon(k)+'<span>'+mats[k]+'</span><small>'+count(k)+'</small></button>').join('')+'</div><div class="bag-detail" id="bagDetail" hidden><button id="bagReserve" hidden>預かり素材を取り出す</button></div><button id="bagBack">手帳へ戻る</button></div><div class="bag-right"><canvas id="bagCanvas" width="540" height="540" aria-label="回転式素材ケース。指で素材をかき混ぜる"></canvas><span class="bagHint">なぞって、かしゃかしゃ。</span></div></div>');
+ modal('<div class="bag-head"><div><h2>冒険者のバッグ</h2><small>素材ごとに99個まで</small></div><button id="bagClose">閉じる ×</button></div><div class="bag-body"><div class="bag-left"><div class="bag-list">'+bagKeys.map((k,i)=>'<button class="bag-row" data-bag="'+i+'">'+lootIcon(k)+'<span>'+mats[k]+'</span><small>'+count(k)+'</small></button>').join('')+'</div><div class="bag-detail" id="bagDetail" hidden><button id="bagReserve" hidden>預かり素材を取り出す</button></div><button id="bagBack">手帳へ戻る</button></div><div class="bag-right"><canvas id="bagCanvas" width="540" height="540" aria-label="回転式素材ケース。指で素材をかき混ぜる"></canvas><div class="bag-tools"><button id="bagShake" aria-label="バッグを振る">↔ 振る</button><span class="bagHint">なぞって、ころころ。</span></div></div></div>');
  $('panel').classList.add('bag-panel');bagLatch();
  const cv=$('bagCanvas'),g=cv.getContext('2d'),C=540,cx=536,R=438,sector=TAU/6,limit=Math.tan(sector/2),hub=57;let H=540,cy=270,scale=1;
- let selected=clamp(initial,0,5),angle=Math.PI-selected*sector,target=angle,angular=0,raf=0,last=0,stopped=false,pointer=null,lastSound=0,lastTurnSound=0,activeUntil=0,activeIndex=-1;
+ let selected=clamp(initial,0,5),angle=Math.PI-selected*sector,target=angle,angular=0,raf=0,last=0,stopped=false,pointer=null,lastSound=0,lastTurnSound=0,shakeAt=-10000,shakeSecond=false,shakeDir=1;const activeUntil=Array(6).fill(0),massByKind=[.85,1,1.25,.9,1.12,.96];
  const rows=[...document.querySelectorAll('[data-bag]')],worlds=bagKeys.map(k=>[]);
  function confine(p){
   // In the compartment's local coordinates x is outward, y across the wedge.
   let hit=false;const r=Math.hypot(p.x,p.y),max=R-54-p.r;
-  if(r>max){const nx=p.x/r,ny=p.y/r;p.x=nx*max;p.y=ny*max;let n=p.vx*nx+p.vy*ny;if(n>0){p.vx-=1.10*n*nx;p.vy-=1.10*n*ny;hit=true}}
-  if(p.x<hub+p.r){p.x=hub+p.r;if(p.vx<0){p.vx*=-.10;hit=true}}
+  if(r>max){const nx=p.x/r,ny=p.y/r;p.x=nx*max;p.y=ny*max;let n=p.vx*nx+p.vy*ny;if(n>0){p.vx-=1.38*n*nx;p.vy-=1.38*n*ny;hit=true}}
+  if(p.x<hub+p.r){p.x=hub+p.r;if(p.vx<0){p.vx*=-.32;hit=true}}
   const yMax=Math.max(0,p.x*limit-p.r*1.18-5);
-  if(Math.abs(p.y)>yMax){const side=Math.sign(p.y)||1;p.y=side*yMax;if(p.vy*side>0){p.vy*=-.10;hit=true}}
+  if(Math.abs(p.y)>yMax){const side=Math.sign(p.y)||1;p.y=side*yMax;if(p.vy*side>0){p.vy*=-.36;hit=true}}
   return hit
  }
  function populate(i){let n=count(bagKeys[i]),arr=worlds[i];arr.length=0;const radius=n>90?10:n>70?11:n>60?12:n>50?13:n>30?14:n>20?17:21;
@@ -817,7 +817,7 @@ function openBag(initial=0){
   let energy=0;
   for(let i=0;i<arr.length;i++)for(let j=i+1;j<arr.length;j++){let a=arr[i],b=arr[j],dx=b.x-a.x,dy=b.y-a.y,min=a.r+b.r,dd=dx*dx+dy*dy;if(dd>=min*min)continue;let d=Math.sqrt(dd);
    let nx=d>.001?dx/d:1,ny=d>.001?dy/d:0,shift=(min-d)*.5;a.x-=nx*shift;a.y-=ny*shift;b.x+=nx*shift;b.y+=ny*shift;
-   if(bounce){let q=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;if(q<0){let impulse=-q*.53;a.vx-=impulse*nx;a.vy-=impulse*ny;b.vx+=impulse*nx;b.vy+=impulse*ny;a.w-=impulse*.003;b.w+=impulse*.003;energy=Math.max(energy,-q)}}
+   if(bounce){let q=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;if(q<0){let impulse=-q*.69;a.vx-=impulse*nx;a.vy-=impulse*ny;b.vx+=impulse*nx;b.vy+=impulse*ny;a.w-=impulse*.012;b.w+=impulse*.012;energy=Math.max(energy,-q)}}
   }
   for(const p of arr)confine(p);return energy
  }
@@ -827,31 +827,54 @@ function openBag(initial=0){
   let k=bagKeys[selected];
   const reserve=profile.reserve[k]||0;$('bagReserve').hidden=!reserve||mode==='battle';$('bagDetail').hidden=$('bagReserve').hidden;$('bagReserve').textContent='預かり '+reserve+'個を取り出す';$('bagReserve').disabled=count(k)>=MAT_CAP;
  }
- function select(i){if(i===selected)return;selected=i;let next=Math.PI-i*sector;while(next-target>Math.PI)next-=TAU;while(next-target<-Math.PI)next+=TAU;target=next;for(const arr of worlds)for(const p of arr){p.vx=p.vy=p.w=0}activeIndex=-1;activeUntil=0;sync();bagLatch()}
+ function select(i){if(i===selected)return;selected=i;let next=Math.PI-i*sector;while(next-target>Math.PI)next-=TAU;while(next-target<-Math.PI)next+=TAU;target=next;for(const arr of worlds)for(const p of arr){p.vx=p.vy=p.w=0}activeUntil.fill(0);shakeAt=-10000;shakeSecond=false;sync();bagLatch()}
  rows.forEach((r,i)=>r.onclick=()=>{unlock();select(i)});
  $('bagReserve').onclick=()=>{let k=bagKeys[selected],n=grantMaterial(k,profile.reserve[k]||0);profile.reserve[k]-=n;save();populate(selected);rows[selected].querySelector('small').textContent=count(k);sync();bagLatch()};
  button('bagClose',()=>{bagLatch();close()});button('bagBack',()=>{bagLatch();stopBag();menu(true)});
+ function shakeImpulse(dir,power,now){
+  for(let i=0;i<6;i++){
+   const a=angle+i*sector,ux=dir*Math.cos(a),uy=-dir*Math.sin(a),mass=massByKind[i];
+   for(const p of worlds[i]){
+    const force=power*rand(.65,1.25)/mass;
+    p.vx=clamp(p.vx*.42+ux*force+rand(-75,75),-440,440);
+    p.vy=clamp(p.vy*.42+uy*force+rand(-85,85),-440,440);
+    p.w=clamp(p.w*.4+rand(-7,7),-8,8)
+   }
+   if(worlds[i].length)activeUntil[i]=now+1350
+  }
+ }
+ function shake(){
+  const now=performance.now();shakeAt=now;shakeSecond=true;shakeDir=-shakeDir;
+  shakeImpulse(shakeDir,285,now);
+  if(worlds.some(a=>a.length)){
+   if(samples.pop3)sample('pop3',0,0,.34,1.55,.29);
+   else {tone(1800,210,.11,.052,'triangle');tone(980,190,.12,.056,'triangle')}
+   bagSound(bagKeys[selected],1)
+  }else bagLatch();
+ }
+ button('bagShake',shake);
  function pointerXY(e){const box=cv.getBoundingClientRect();return {x:(e.clientX-box.left)*C/box.width,y:(e.clientY-box.top)*H/box.height}}
  function trayPoint(i,x,y){let a=angle+i*sector,dx=(x-cx)/scale,dy=(y-cy)/scale;return {x:dx*Math.cos(a)+dy*Math.sin(a),y:-dx*Math.sin(a)+dy*Math.cos(a)}}
  function stir(e,initial=false){
   let q=pointerXY(e),prev=initial?q:pointer,dx=q.x-prev.x,dy=q.y-prev.y;pointer={id:e.pointerId,...q};
-  if(Math.abs(target-angle)>.05)return;
+  if(Math.abs(target-angle)>.05||performance.now()-shakeAt<240)return;
   if(initial||Math.hypot(dx,dy)<.8)return;
   let lp=trayPoint(selected,q.x,q.y),old=trayPoint(selected,prev.x,prev.y),vx=lp.x-old.x,vy=lp.y-old.y,len=vx*vx+vy*vy,hit=false;
-  const mass=[.85,1.4,2.3,1.05,1.8,1.25][selected];
+  const mass=massByKind[selected];
   // Sweep the finger through the material, not a large invisible radial blast.
   for(const p of worlds[selected]){let f=clamp(((p.x-old.x)*vx+(p.y-old.y)*vy)/Math.max(1,len),0,1),x=p.x-old.x-vx*f,y=p.y-old.y-vy*f,d=Math.hypot(x,y),reach=p.r+21;if(d>reach)continue;
-   const strength=.35+.65*(1-d/reach),push=Math.min(260,Math.sqrt(len)*12/mass)*strength,mag=Math.max(1,Math.sqrt(len));
-   p.vx=clamp(p.vx*.25+vx/mag*push,-260,260);p.vy=clamp(p.vy*.25+vy/mag*push,-260,260);p.w=clamp((vx*y-vy*x)*.002/mass,-2,2);hit=true
+   const strength=.35+.65*(1-d/reach),push=Math.min(330,Math.sqrt(len)*17/mass)*strength,mag=Math.max(1,Math.sqrt(len));
+   p.vx=clamp(p.vx*.42+vx/mag*push,-390,390);p.vy=clamp(p.vy*.42+vy/mag*push,-390,390);p.w=clamp(p.w*.45+(vx*y-vy*x)*.008/mass,-7,7);hit=true
   }
-  if(hit){activeIndex=selected;activeUntil=performance.now()+260;if(performance.now()-lastSound>44){lastSound=performance.now();bagSound(bagKeys[selected],Math.min(1,.25+Math.hypot(dx,dy)/28))}}
+  if(hit){activeUntil[selected]=performance.now()+1150;if(performance.now()-lastSound>44){lastSound=performance.now();bagSound(bagKeys[selected],Math.min(1,.25+Math.hypot(dx,dy)/28))}}
  }
  cv.onpointerdown=e=>{if(pointer)return;e.preventDefault();unlock();cv.setPointerCapture(e.pointerId);stir(e,true)};
  cv.onpointermove=e=>{if(pointer?.id===e.pointerId){e.preventDefault();stir(e)}};
  for(const name of ['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(name,e=>{if(pointer?.id===e.pointerId)pointer=null});
  function draw(){
   const box=cv.getBoundingClientRect(),next=Math.max(1,Math.round(C*box.height/Math.max(1,box.width)));if(cv.height!==next)cv.height=next;H=next;cy=H/2;scale=Math.min(1,H/460);g.clearRect(0,0,C,H);let bg=g.createLinearGradient(0,0,C,H);bg.addColorStop(0,'#30251e');bg.addColorStop(1,'#241b18');g.fillStyle=bg;g.fillRect(0,0,C,H);
-  g.save();g.translate(cx,cy);g.scale(scale,scale);g.rotate(angle);
+  const elapsed=performance.now()-shakeAt,shake=elapsed<320?Math.sin(elapsed/1000*TAU*8)*Math.pow(1-elapsed/320,2):0;
+  g.save();g.translate(cx+shake*12,cy+shake*3);g.scale(scale,scale);g.rotate(angle+shake*.025);
   const tray=A.bagTray,cal=BAG_TRAY_ART;
   g.save();g.rotate(cal.angle);g.shadowColor='#130b09';g.shadowBlur=18;
   g.drawImage(tray,cal.x,cal.y,cal.w,cal.h,-R-12,-R-12,2*(R+12),2*(R+12));g.restore();
@@ -871,17 +894,31 @@ function openBag(initial=0){
   if(stopped||!cv.isConnected)return;const dt=Math.min(.032,Math.max(.001,(now-(last||now-16))/1000));last=now;
   let before=angle,delta=target-angle;angle+=delta*Math.min(1,dt*13);if(Math.abs(delta)<.002)angle=target;angular=(angle-before)/dt;
   if(Math.abs(angular)>.12&&now-lastTurnSound>75){lastTurnSound=now;if(worlds.some(a=>a.length)){bagSound(bagKeys[selected],.38)}else tone(280,170,.035,.018,'triangle')}
-  // No gravity, centrifugal force, or background settling. Only a finger impulse moves pieces.
-  if(activeIndex>=0){const i=activeIndex,arr=worlds[i],mass=[.85,1.4,2.3,1.05,1.8,1.25][i];let energy=0;
-   if(now>=activeUntil){for(const p of arr)p.vx=p.vy=p.w=0;activeIndex=-1}
-   else{for(const p of arr){let speed=Math.hypot(p.vx,p.vy),next=Math.max(0,speed-(340+mass*75)*dt),factor=speed>0?next/speed*Math.exp(-dt*13):0;p.vx*=factor;p.vy*=factor;if(next<9)p.vx=p.vy=0;p.x+=p.vx*dt;p.y+=p.vy*dt;p.w*=Math.exp(-dt*22);if(Math.abs(p.w)<.05)p.w=0;p.a+=p.w*dt;if(confine(p))energy=Math.max(energy,speed)}
-    energy=Math.max(energy,collide(arr,true));if(energy>30&&now-lastSound>65){lastSound=now;bagSound(bagKeys[i],Math.min(1,energy/170))}
-    if(arr.every(p=>Math.abs(p.vx)+Math.abs(p.vy)+Math.abs(p.w)<.1))activeIndex=-1;
+  // Rolling resistance, not gravity. Only contact or an explicit shake supplies energy.
+  if(shakeSecond&&now-shakeAt>105){shakeSecond=false;shakeImpulse(-shakeDir,185,now);if(worlds.some(a=>a.length))bagSound(bagKeys[selected],.85)}
+  let peak=0,peakKind=selected;
+  for(let i=0;i<6;i++){
+   if(!activeUntil[i])continue;const arr=worlds[i],mass=massByKind[i];let energy=0;
+   if(now>=activeUntil[i]){for(const p of arr)p.vx=p.vy=p.w=0;activeUntil[i]=0;continue}
+   const steps=Math.max(1,Math.ceil(dt/.012)),h=dt/steps;
+   for(let step=0;step<steps;step++){
+    for(const p of arr){
+     let speed=Math.hypot(p.vx,p.vy),next=Math.max(0,speed-(92+mass*23)*h),factor=speed>0?next/speed*Math.exp(-h*3.8):0;
+     p.vx*=factor;p.vy*=factor;if(next<5)p.vx=p.vy=0;
+     p.x+=p.vx*h;p.y+=p.vy*h;
+     // Translating beads visibly roll, with some extra spin after collisions.
+     p.a+=(p.vx*.88+p.vy*.32)/p.r*h+p.w*h;p.w*=Math.exp(-h*7);
+     if(Math.abs(p.w)<.07)p.w=0;if(confine(p))energy=Math.max(energy,speed)
+    }
+    energy=Math.max(energy,collide(arr,true));
    }
+   if(energy>peak){peak=energy;peakKind=i}
+   if(arr.every(p=>Math.abs(p.vx)+Math.abs(p.vy)+Math.abs(p.w)<.1))activeUntil[i]=0;
   }
+  if(peak>35&&now-lastSound>55){lastSound=now;bagSound(bagKeys[peakKind],Math.min(1,peak/205))}
   draw();raf=requestAnimationFrame(tick)
  }
- bagSession={stop(){stopped=true;cancelAnimationFrame(raf)},get selected(){return selected},worlds,select};sync();draw();raf=requestAnimationFrame(tick)
+ bagSession={stop(){stopped=true;cancelAnimationFrame(raf)},get selected(){return selected},worlds,select,shake};sync();draw();raf=requestAnimationFrame(tick)
 }
 function resetOptions(){
  modal('<p class="eyebrow">開発用設定</p><h2>リセット</h2><p>レベルだけ初期化する場合は、装備・素材・攻略状況はそのままです。</p><button id="resetLevel">レベルをリセット</button><button id="resetAll">すべてのセーブを初期化</button><button id="resetBack">戻る</button>',camp+'portrait_0.webp');
@@ -894,3 +931,4 @@ function menu(force=false){if(paused&&!force)return;modal('<p class="eyebrow">�
 $('menu').onclick=()=>menu();
 addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','Space','KeyJ','KeyK','KeyH','KeyL','KeyI','Escape'].includes(e.code))return;e.preventDefault();if(paused)return;unlock();keys.add(e.code);if(e.code==='KeyJ'&&!e.repeat)beginAttack();if(e.code==='KeyH'&&!e.repeat)heal();if(!e.repeat){if(e.code==='KeyL')actionRequest('jump');if(e.code==='Space')actionRequest('dodge');if(e.code==='KeyK')actionRequest('skill');if(e.code==='KeyI')actionRequest('slash')}if(e.code==='Escape'&&!e.repeat)menu()});addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',resetInput);document.addEventListener('visibilitychange',()=>{resetInput();if(document.hidden)silenceBgm();else if(sound&&bgmStarted){if(ac?.state==='suspended')ac.resume().catch(()=>{});syncBgm()}});
 })();
+
