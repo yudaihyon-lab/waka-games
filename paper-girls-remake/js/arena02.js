@@ -86,7 +86,7 @@ const ISSEN_SPRITE={scale:.74,anchorX:400,soleY:490,gripX:603,gripY:218,weaponAn
 const $=id=>document.getElementById(id), R=PaperGirlsRig, base='../paper-girls/assets/', camp=base+'campaign/', W=1280,H=720, back=274, depth=393, worldD=420, TAU=Math.PI*2;
 const load=s=>new Promise((ok,no)=>{let i=new Image;i.onload=()=>ok(i);i.onerror=()=>no(Error(s));i.src=s}), mk=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
 const zones=[
- {name:'こもれびの森',sub:'木漏れ日の広場',bg:camp+'forest_stage.webp',color:'#f9d687',palette:['#a7ca66','#e8f5ac','#83ac4d'],portal:0,enemies:['slime','mushroom','acorn','frog','crane'],material:'森のかけら'},
+ {name:'こもれびの森',sub:'木漏れ日の広場',bg:camp+'forest_stage.webp',color:'#f9d687',palette:['#a7ca66','#e8f5ac','#83ac4d'],portal:0,enemies:['slime','mushroom','acorn','frog','crane','hedgehog','golem','wisp'],material:'森のかけら'},
  {name:'青晶の洞窟',sub:'水晶の泉',bg:'art/spring-grotto.webp',color:'#a1ece6',palette:['#70c4bc','#d0f9ff','#699fbb'],portal:4,enemies:['thorn','bat','slime','lantern','snail'],material:'青晶のかけら'}
 ];
 let A={},rig,game,scene,c,canvasTex,art={}, mode='map', field=0, mission=0, stage=0,difficulty=0,paused=true, t=0,cam=0, noticeTime=0,hitstop=0,shake=0,flash=0,hudClock=0,stepClock=0,combo=0,comboTime=0, modalGate=null;
@@ -457,8 +457,8 @@ function report(won){
 function spawn(boss=false){
  const kinds=mission===1?[...zones[stage].enemies,zones[stage].enemies[2],zones[stage].enemies[1]]:zones[stage].enemies,queued=!boss&&run?.spawnQueue?.length?run.spawnQueue.shift():null,kind=boss?'boss':queued||kinds[Math.floor(rand(0,kinds.length))],side=Math.random()<.5?-1:1;
  let x=clamp(p.x+side*(queued?rand(340,500):rand(470,690)),65,width()-65),z=rand(45,worldD-35);
- const hp=boss?620+mission*80+240*difficulty:({thorn:190,mushroom:168,slime:145,acorn:176,bat:145,frog:132,crane:118,lantern:158,snail:285}[kind]||160)+difficulty*55;
- monsters.push({id:Math.random(),kind,boss,x,z,hp,max:hp,dir:-side,vx:0,vz:0,hit:0,wind:0,cd:rand(1.0,2.4),slow:0,burn:0,stun:0,seed:rand(0,7),born:.3,r:boss?68:kind==='bat'||kind==='crane'?27:kind==='snail'?38:32})
+ const hp=boss?620+mission*80+240*difficulty:({thorn:190,mushroom:168,slime:145,acorn:176,bat:145,frog:132,crane:118,lantern:158,snail:285,hedgehog:180,golem:255,wisp:155}[kind]||160)+difficulty*55;
+ monsters.push({id:Math.random(),kind,boss,x,z,hp,max:hp,dir:-side,vx:0,vz:0,hit:0,wind:0,cd:rand(1.0,2.4),slow:0,burn:0,stun:0,seed:rand(0,7),born:.3,r:boss?68:kind==='bat'||kind==='crane'?27:kind==='golem'?46:kind==='snail'?38:32})
 }
 function addDrop(x,z,kind,value){drops.push({x,z,h:rand(25,55),vy:rand(170,285),vx:rand(-155,155),vz:rand(-90,90),kind,value,age:0})}
 // Beads are cosmetic only; collectible material drops remain their own pixel sprites.
@@ -472,6 +472,7 @@ const beadPalettes={
  crane:['#f6f1e3','#e8dcc3','#e86a6a','#bcd8e8','#fff8ea'],
  lantern:['#ffb35c','#ff8a4c','#ffd98a','#e85d4c','#fff0c2'],
  snail:['#c9a2e0','#9b7bc4','#f2c6d8','#a8d8c8','#f7e8ff'],
+ hedgehog:['#b98259','#e9c69a','#f8e3bd'],golem:['#82936d','#a8b68a','#777d79'],wisp:['#9bdedb','#c6b7ef','#fff4c5'],
  boss:['#3fb8d0','#88e8e0','#bdf4ea','#f8d36f','#fff0af']
 };
 function burst(e,heavy){
@@ -534,7 +535,7 @@ function damage(e,n,heavy=false,opts={}){
  if(e.hp<=0)return false;
  if(mpGuest()&&!opts.remote){mpSend({kind:'hit',enemy:e.id,n,heavy,dir:opts.dir||p.meleeDir||p.dir,x:p.x,z:p.z});e.hit=.12;floaters.push({x:e.x,z:e.z,h:64,s:String(n),life:.4,heavy,color:style().light});return false}
  const st=opts.remote?(styles[mp.remote?.rank]||style()):style(),dir=opts.dir||p.meleeDir||p.dir;e.hp-=n;
- if(!opts.dot){e.hit=.12;e.stun=Math.max(e.stun||0,st.stun||0);if(heavy||st.stun)e.wind=0;e.cd=Math.max(.25,e.cd);e.vx=dir*(heavy?340:205)*st.knock*(e.boss?.24:e.kind==='snail'?.25:1);e.vz=clamp((e.z-(opts.originZ??p.z))*2,-135,135)*st.knock*(e.kind==='snail'?.25:1);if(st.slow)e.slow=st.slow;if(st.burn&&!opts.dot){e.burn=st.burn;e.burnTick=.65}}
+ if(!opts.dot){e.hit=.12;e.stun=Math.max(e.stun||0,st.stun||0);if(heavy||st.stun)e.wind=0;e.cd=Math.max(.25,e.cd);e.vx=dir*(heavy?340:205)*st.knock*(e.boss?.24:(e.kind==='snail'||e.kind==='golem')?.25:1);e.vz=clamp((e.z-(opts.originZ??p.z))*2,-135,135)*st.knock*((e.kind==='snail'||e.kind==='golem')?.25:1);if(st.slow)e.slow=st.slow;if(st.burn&&!opts.dot){e.burn=st.burn;e.burnTick=.65}}
  floaters.push({x:e.x,z:e.z,h:e.boss?130:64,s:String(n),life:.63,heavy,color:opts.dot?'#ffab68':st.light});combo++;comboTime=2.2;
  if(!opts.dot){for(let i=0;i<(heavy?12:6);i++)particles.push({x:e.x,z:e.z,h:rand(20,70),vx:rand(-140,140),vz:rand(-75,75),vy:rand(70,160),a:rand(-3,3),spin:rand(-8,8),size:rand(3,7),color:i%2?st.color:st.light,life:rand(.22,.52)})}
  if(e.hp>0)return false;
@@ -556,6 +557,7 @@ function weaponShot(heavy,excluded=[],direction=null){
 }
 function fireEnemy(e){
  const type=e.action||'bite',a=angleTo(e.x,e.z,e.tx,e.tz),plus=difficulty*3;
+ if(type==='roll'||type==='stomp'){const roll=type==='roll',reach=roll?190:125; if(roll){e.vx=Math.cos(a)*620;e.vz=Math.sin(a)*480} const hits=q=>{const dx=q.x-e.x,dz=q.z-e.z;return q.h<45&&(roll?dx*Math.cos(a)+dz*Math.sin(a)>0&&dx*Math.cos(a)+dz*Math.sin(a)<reach&&Math.abs(-dx*Math.sin(a)+dz*Math.cos(a))<42:hypot(dx,dz)<reach)};if(hits(p))hurt((roll?14:19)+plus,e.x,e.z);if(mpHost()&&mpSame()&&hits(mp.remote))mpHurtRemote((roll?14:19)+plus,e.x,e.z);if(!roll)for(let i=0;i<8;i++)addShot('enemy','ring',e.x,e.z,i*TAU/8,10+plus,{speed:190,h:12,life:.65,r:13,color:'#c5b78c'});return}
  if(type==='bite'){if(hypot(p.x-e.x,p.z-e.z)<(e.boss?120:72)&&p.h<48)hurt((e.boss?24:10)+plus,e.x,e.z);if(mpHost()&&mpSame()&&hypot(mp.remote.x-e.x,mp.remote.z-e.z)<(e.boss?120:72)&&mp.remote.h<48)mpHurtRemote((e.boss?24:10)+plus,e.x,e.z);return}
  if(type==='tongue'){effects.push({type:'beam',x:e.x,z:e.z,tx:e.tx,tz:e.tz,h:30,life:.22,max:.22,color:'#ff9fb5'});if(hypot(p.x-e.x,p.z-e.z)<175&&p.h<52)hurt(11+plus,e.x,e.z);if(mpHost()&&mpSame()&&hypot(mp.remote.x-e.x,mp.remote.z-e.z)<175&&mp.remote.h<52)mpHurtRemote(11+plus,e.x,e.z);tone(520,240,.12,.05,'triangle');return}
  if(type==='swoop'){e.vx=Math.cos(a)*580;e.vz=Math.sin(a)*430;if(hypot(p.x-e.x,p.z-e.z)<285&&p.h<70)hurt(13+plus,e.x,e.z);if(mpHost()&&mpSame()&&hypot(mp.remote.x-e.x,mp.remote.z-e.z)<285&&mp.remote.h<70)mpHurtRemote(13+plus,e.x,e.z);tone(700,320,.16,.05,'triangle');return}
@@ -691,9 +693,9 @@ function update(dt){
  e.x+=e.vx*dt;e.z+=e.vz*dt;e.vx*=Math.pow(.012,dt);e.vz*=Math.pow(.012,dt);
  if(e.wind>0){e.wind-=dt;if(e.wind<=0){fireEnemy(e);e.cd=e.boss?2.1:rand(1.7,2.8)}}
  else if(e.hit>0||e.stun>0){}
- else {const ranged=['mushroom','thorn','bat','lantern'].includes(e.kind),reach=e.boss?440:ranged?320:e.kind==='crane'?265:e.kind==='frog'?150:e.kind==='snail'?105:body+12;
- if(dist>reach){let v=(e.boss?105:e.kind==='bat'?150:e.kind==='crane'?185:e.kind==='frog'?(Math.sin(t*6+e.seed)>0?215:25):e.kind==='snail'?58:e.kind==='lantern'?82:113)+difficulty*15;v*=e.slow>0?.48:1;e.x+=dx/Math.max(1,dist)*v*dt;e.z+=dz/Math.max(1,dist)*v*.76*dt}
- else if(e.cd<=0&&e.born<=0){e.action=e.boss?(dist<115?'bite':Math.random()<.5?'ring':'beam'):e.kind==='mushroom'?'spore':e.kind==='thorn'?'beam':e.kind==='bat'?'dart':e.kind==='frog'?'tongue':e.kind==='crane'?'swoop':e.kind==='lantern'?'fan':e.kind==='snail'?'ring':'bite';e.wind=e.action==='beam'?.85:e.action==='ring'?.9:e.action==='bite'||e.action==='tongue'?.46:.60;let a=angleTo(e.x,e.z,target.x,target.z);e.tx=e.x+Math.cos(a)*(e.action==='beam'?850:dist);e.tz=e.z+Math.sin(a)*(e.action==='beam'?850:dist)}
+ else {const ranged=['mushroom','thorn','bat','lantern','wisp'].includes(e.kind),reach=e.boss?440:ranged?320:e.kind==='hedgehog'?190:e.kind==='golem'?115:e.kind==='crane'?265:e.kind==='frog'?150:e.kind==='snail'?105:body+12;
+ if(dist>reach){let v=(e.boss?105:e.kind==='bat'?150:e.kind==='crane'?185:e.kind==='frog'?(Math.sin(t*6+e.seed)>0?215:25):e.kind==='golem'?55:e.kind==='hedgehog'?145:e.kind==='snail'?58:e.kind==='lantern'?82:113)+difficulty*15;v*=e.slow>0?.48:1;e.x+=dx/Math.max(1,dist)*v*dt;e.z+=dz/Math.max(1,dist)*v*.76*dt}
+ else if(e.cd<=0&&e.born<=0){e.action=e.boss?(dist<115?'bite':Math.random()<.5?'ring':'beam'):e.kind==='mushroom'?'spore':e.kind==='thorn'?'beam':e.kind==='bat'?'dart':e.kind==='frog'?'tongue':e.kind==='crane'?'swoop':e.kind==='lantern'?'fan':e.kind==='hedgehog'?'roll':e.kind==='golem'?'stomp':e.kind==='wisp'?'fan':e.kind==='snail'?'ring':'bite';e.wind=e.action==='beam'?.85:e.action==='ring'?.9:e.action==='bite'||e.action==='tongue'?.46:.60;let a=angleTo(e.x,e.z,target.x,target.z);e.tx=e.x+Math.cos(a)*(e.action==='beam'?850:dist);e.tz=e.z+Math.sin(a)*(e.action==='beam'?850:dist)}
  }
  for(let o of monsters){if(o===e||o.hp<=0)continue;let a=e.x-o.x,b=e.z-o.z,d=hypot(a,b),space=(e.r+o.r)*.64;if(d>1&&d<space){e.x+=a/d*(space-d)*dt*3;e.z+=b/d*(space-d)*dt*3}}
  e.x=clamp(e.x,40,width()-40);e.z=clamp(e.z,25,worldD-17)
@@ -873,7 +875,13 @@ function paperPoly(pts,fill,stroke='#5a4632'){c.beginPath();c.moveTo(pts[0][0],p
 function paperBlob(cx,cy,rx,ry,n=28){const pts=[];for(let i=0;i<n;i++){const a=i/n*TAU;pts.push([cx+Math.cos(a)*rx,cy+Math.sin(a)*ry])}return pts}
 function drawPaperEnemy(e,u){
  c.scale(e.dir*u,u);c.lineJoin='round';c.lineCap='round';
- if(e.kind==='frog'){
+ if(e.kind==='hedgehog'){
+  const rolling=Math.hypot(e.vx,e.vz)>200;c.save();if(rolling){c.translate(0,-30);c.rotate(t*15);c.translate(0,30)}const spikes=[];for(let i=0;i<24;i++){let a=i*TAU/24,r=i%2?34:46;spikes.push([Math.cos(a)*r, -36+Math.sin(a)*r*.83])}paperPoly(spikes,'#a76b49');paperPoly(paperBlob(13,-28,27,23),'#f4d7aa');ellipse(c,25,-35,4,5,'#302b29');ellipse(c,39,-25,5,4,'#49332b');ellipse(c,23,-22,5,3,'#e9a1a0');c.restore();
+ }else if(e.kind==='golem'){
+  paperPoly([[-32,-4],[-40,-24],[-30,-43],[30,-43],[40,-24],[32,-4]],'#777e75');paperPoly([[-36,-36],[-45,-64],[-28,-88],[22,-88],[40,-64],[32,-35]],'#a2a99a');for(const d of [-1,1]){paperPoly([[d*30,-65],[d*53,-57],[d*56,-27],[d*36,-20]],'#858e7c');ellipse(c,d*12,-61,5,7,'#37463a')}paperPoly([[-35,-75],[-26,-92],[-10,-84],[5,-94],[23,-85],[34,-75],[12,-72],[-8,-77]],'#8db75f');ellipse(c,0,-46,7,3,'#53634c');
+ }else if(e.kind==='wisp'){
+  c.save();c.globalAlpha=.25;ellipse(c,0,-45,42,42,'#b7e8ef');c.restore();paperPoly([[0,-94],[18,-72],[31,-52],[26,-29],[10,-16],[0,-3],[-10,-16],[-26,-29],[-31,-52],[-18,-72]],'#b9e4ed');paperPoly(paperBlob(0,-47,21,25),'#f7f4df');for(const d of [-1,1]){ellipse(c,d*8,-49,3.5,5,'#57617e');ellipse(c,d*13,-39,4,3,'#e9b6dc')}ellipse(c,0,-36,4,3,'#57617e');
+ }else if(e.kind==='frog'){
   const breathe=Math.sin(t*5+e.seed)*1.6;
   paperPoly([[-28,-8],[-54,-14],[-58,2],[-42,5],[-22,2]],'#4e9a4a');
   paperPoly([[28,-8],[54,-14],[58,2],[42,5],[22,2]],'#4e9a4a');
@@ -921,9 +929,9 @@ function drawPaperEnemy(e,u){
   c.beginPath();c.arc(42,-8,4,.1*Math.PI,.7*Math.PI);c.strokeStyle='#3f6b3a';c.lineWidth=2;c.stroke();
  }
 }
-const enemyNames={frog:'折り紙カエル',crane:'折り鶴',lantern:'提灯おばけ',snail:'紙かたつむり'};
+const enemyNames={hedgehog:'コロリン',golem:'モスゴーレム',wisp:'ウィスプ',frog:'折り紙カエル',crane:'折り鶴',lantern:'提灯おばけ',snail:'紙かたつむり'};
 function drawEnemy(e){
- let x=sx(e.x),y=sy(e.z),s=sc(e.z),h=e.boss?200:83+(e.kind==='bat'?8:0),w=h,bob=e.kind==='bat'||e.kind==='crane'||e.kind==='lantern'?19+8*Math.sin(t*8+e.seed):e.kind==='frog'?Math.abs(Math.sin(t*6+e.seed))*14:Math.abs(Math.sin(t*7+e.seed))*8;
+ let x=sx(e.x),y=sy(e.z),s=sc(e.z),h=e.boss?200:e.kind==='golem'?105:83+(e.kind==='bat'?8:0),w=h,bob=e.kind==='wisp'||e.kind==='bat'||e.kind==='crane'||e.kind==='lantern'?19+8*Math.sin(t*8+e.seed):e.kind==='frog'?Math.abs(Math.sin(t*6+e.seed))*14:Math.abs(Math.sin(t*7+e.seed))*8;
  if(x<-200||x>W+200)return;ellipse(c,x,y,e.boss?63:26,e.boss?17:7,'#152d2449');
  if(e.wind>0&&e.action==='beam'){drawBeam(e.x,e.z,e.tx,e.tz,36,'#ffb071',true)}if(e.wind>0){c.strokeStyle='#ffb18f';c.lineWidth=3;c.beginPath();c.ellipse(x,y,e.boss?105:48,e.boss?42:22,0,0,TAU);c.stroke();ellipse(c,x,y,e.boss?105:48,e.boss?42:22,'#d46d4b27')}
  c.save();c.globalAlpha=clamp(1-e.born/.3,0,1);c.translate(x,y-bob);let hit=e.hit>0?Math.sin(e.hit*62)*.09:0;c.rotate(hit);c.scale(e.hit>0?1.13:1,e.wind>0?.9:1);
