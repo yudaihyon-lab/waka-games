@@ -935,7 +935,18 @@ function drawEnemy(e){
  if(x<-200||x>W+200)return;ellipse(c,x,y,e.boss?63:26,e.boss?17:7,'#152d2449');
  if(e.wind>0&&e.action==='beam'){drawBeam(e.x,e.z,e.tx,e.tz,36,'#ffb071',true)}if(e.wind>0){c.strokeStyle='#ffb18f';c.lineWidth=3;c.beginPath();c.ellipse(x,y,e.boss?105:48,e.boss?42:22,0,0,TAU);c.stroke();ellipse(c,x,y,e.boss?105:48,e.boss?42:22,'#d46d4b27')}
  c.save();c.globalAlpha=clamp(1-e.born/.3,0,1);c.translate(x,y-bob);let hit=e.hit>0?Math.sin(e.hit*62)*.09:0;c.rotate(hit);c.scale(e.hit>0?1.13:1,e.wind>0?.9:1);
- let im=A[e.kind],zoom=s/.36;if(im){let aspect=im.width/im.height;w=h*aspect;c.drawImage(im,-w*zoom/2,-h*zoom,w*zoom,h*zoom)}else drawPaperEnemy(e,zoom);c.restore();
+ let im=A[e.kind],zoom=s/.36;if(im){
+ const phase=t*7+e.seed,wind=e.wind>0,move=Math.hypot(e.vx,e.vz),rolling=e.kind==='hedgehog'&&move>200;
+ const flying=['bat','crane','wisp','lantern'].includes(e.kind),step=Math.sin(phase);
+ let squash=wind?.86:1+step*(flying?.035:.065),stretch=wind?1.12:1/squash;
+ if(e.kind==='frog') {squash=wind?.72:1+Math.sin(phase)*.12;stretch=1/squash}
+ if(e.kind==='snail') {stretch=1+step*.08;squash=1/stretch}
+ if(e.kind==='golem') {squash=wind?1.12:1+step*.025;stretch=1/squash}
+ c.save();c.scale(stretch,squash);
+ if(rolling){c.translate(0,-h*zoom*.48);c.rotate(t*16*e.dir);c.translate(0,h*zoom*.48)}
+ else c.rotate((wind?-e.dir*.12:step*(flying?.065:.035)));
+ let aspect=im.width/im.height;w=h*aspect;c.drawImage(im,-w*zoom/2,-h*zoom,w*zoom,h*zoom);c.restore();
+ }else drawPaperEnemy(e,zoom);c.restore();
  if(e.slow>0||e.burn>0){ellipse(c,x,y-6,26,5,e.slow>0?'#88e4ff88':'#ff933688')}let yy=y-h*s/.36-bob-9;if(enemyNames[e.kind])text(c,enemyNames[e.kind],x,yy-4,13);if(e.hp<e.max||e.boss){let ww=e.boss?132:44;c.fillStyle='#162b25dc';c.fillRect(x-ww/2,yy,ww,6);c.fillStyle=e.boss?'#f4ae7f':'#ead99b';c.fillRect(x-ww/2+1,yy+1,(ww-2)*e.hp/e.max,4);if(e.boss)text(c,'デカスライム',x,yy-6,15)}
 }
 function drawCharge(x,y){
