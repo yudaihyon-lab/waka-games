@@ -144,6 +144,9 @@ const styles=[null,
 const style=()=>styles[profile.rank];
 const armors=[{name:'旅人の服',def:0,cost:0,mat:{}},{name:'森の革鎧',def:2,cost:120,mat:{forest:5,fang:2}},{name:'鉄の胸当て',def:4,cost:350,mat:{ore:10,fang:4}},{name:'青晶の鎧',def:7,cost:700,mat:{crystal:10,core:1}}];
 const mats={forest:'古木',crystal:'青水晶',ore:'鉄鉱石',fang:'魔物の牙',core:'ボスの核',flame:'炎の結晶'};
+const MAT_CAP=99;profile.reserve=profile.reserve||{};for(const k of Object.keys(mats)){const n=Math.max(0,Math.floor(Number(profile[k])||0));if(n>MAT_CAP)profile.reserve[k]=(profile.reserve[k]||0)+n-MAT_CAP;profile[k]=Math.min(n,MAT_CAP)};
+const carried=k=>Math.min(MAT_CAP,profile[k]+(run&&!run.done?((run.bag[k]||0)+(k===(stage?'crystal':'forest')?run.material:0)):0));
+function grantMaterial(k,n){const accepted=Math.min(Math.max(0,n),MAT_CAP-profile[k]);profile[k]+=accepted;return accepted}
 const atk=()=>weapons[profile.rank].atk+profile.stats.power;
 const def=()=>armors[profile.armor].def+Math.floor(profile.stats.guard/3);
 const trainingNames={power:'道場',guard:'防御修練場',spirit:'滝行',agility:'俊敏修練場'},statNames={power:'力',guard:'守り',spirit:'精神',agility:'俊敏'};
@@ -245,8 +248,10 @@ function unlock(){if(!sound)return;try{ac??=new (window.AudioContext||window.web
 function tone(a,b,d=.1,v=.04,type='sine'){if(!sound||ac?.state!=='running')return;const time=ac.currentTime,o=ac.createOscillator(),n=ac.createGain();o.type=type;o.frequency.setValueAtTime(a,time);o.frequency.exponentialRampToValueAtTime(b,time+d);n.gain.setValueAtTime(v,time);n.gain.exponentialRampToValueAtTime(.001,time+d);o.connect(n).connect(ac.destination);o.start();o.stop(time+d+.01)}
 function sample(k,i,start,len,rate,vol){if(!sound||ac?.state!=='running')return;let b=samples[k];if(!b||start>=b.duration){if(k!=='step')tone(k==='swing'?560:180,65,.12,.06,'triangle');return}let n=ac.createBufferSource(),g=ac.createGain(),time=ac.currentTime;n.buffer=b;n.playbackRate.value=rate;g.gain.setValueAtTime(.001,time);g.gain.linearRampToValueAtTime(vol,time+.006);g.gain.exponentialRampToValueAtTime(.001,time+len/rate);n.connect(g).connect(ac.destination);n.start(time,start,Math.min(len,b.duration-start));}
 function play(k){if(k==='step'){let i=(lastStep+1+Math.floor(rand(0,27)))%28;lastStep=i;sample(k,i,i*.29,.23,1.2,mode==='map'?.16:.29)}else if(k==='swing'){let i=(lastSwing+1+Math.floor(rand(0,2)))%3;lastSwing=i;sample(k,i,i*.34,.28,p.combo===3?.95:1.18,.55)}else if(k==='hit'){let i=lastHitSound=lastHitSound===0?1:0;sample(k,i,i*.4,i===0?.35:.28,rand(.96,1.17),.47)}else if(k==='pop'){let key='pop'+(1+Math.floor(Math.random()*3));if(samples[key])sample(key,0,0,Math.min(1.5,samples[key].duration),rand(.98,1.12),.36);else tone(240,90,.075,.08,'triangle')}else if(k==='coin')tone(1100,1700,.09,.06,'triangle');else if(k==='skill'){tone(420,70,.25,.115,'sawtooth');tone(950,330,.22,.05)}else if(k==='charge'){tone(350,950,.145,.038,'sine');tone(680,1350,.13,.022,'triangle')}else if(k==='slash'){tone(1850,130,.19,.095,'triangle');tone(870,70,.13,.064,'sine');sample('swing',0,0,.22,1.65,.52)}else if(k==='win'){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,f,.24,.055,'triangle'),i*100))}}
-function modal(html,im=camp+'forest_stage.webp'){ $('panel').classList.remove('shop-panel');paused=true;resetInput();$('art').style.backgroundImage='url("'+im+'")';$('content').innerHTML=html;$('overlay').hidden=false}
-function close(){$('panel').classList.remove('shop-panel');paused=false;$('overlay').hidden=true;resetInput()}
+let bagSession=null;
+function stopBag(){if(bagSession){bagSession.stop();bagSession=null}$('panel').classList.remove('bag-panel')}
+function modal(html,im=camp+'forest_stage.webp'){ stopBag();$('panel').classList.remove('shop-panel');paused=true;resetInput();$('art').style.backgroundImage='url("'+im+'")';$('content').innerHTML=html;$('overlay').hidden=false}
+function close(){stopBag();$('panel').classList.remove('shop-panel');paused=false;$('overlay').hidden=true;resetInput()}
 function button(id,fn){$(id).onclick=()=>{unlock();fn()}}
 function openMap(which=0,spot='start'){
  // Legacy call sites default to the forest; explicit field travel stays in the selected map.
@@ -341,8 +346,8 @@ function startTraining(kind){
 
 function startBattle(i,d,j=0){if(!missionOpen(i,j))return;stage=i;field=i;mission=j;difficulty=d;mode='battle';document.body.classList.remove('overworld','village');p=players[0]=player();p.x=width()*.42;p.z=235;p.hp=p.maxHp=maxHp();p.heal=2;cam=clamp(p.x-W*.5,0,width()-W);run={wave:1,intermission:false,bag:{},toSpawn:9+(d?4:0),spawnTimer:.2,wait:0,lint:0,material:0,kills:0,elapsed:0,done:false};monsters=[];particles=[];drops=[];floaters=[];shots=[];effects=[];combo=0;comboTime=0;hitstop=0;shake=0;close();hud();notice('WAVE 1　魔物の群れ！',2);syncBgm()}
 function report(won){
- if(!run||run.done)return;run.done=true;const r=run;const lint=won?r.lint+8+difficulty*5:Math.floor(r.lint*.5),material=won?r.material:Math.floor(r.material*.5);profile.lint+=lint;profile[stage?'crystal':'forest']+=material;for(let [k,v] of Object.entries(r.bag))profile[k]+=won?v:Math.floor(v*.5);profile.xp+=r.kills+(won?17:0);const first=won&&!profile.fieldClears[stage][mission];if(won){profile.clears[stage]++;profile.fieldClears[stage][mission]=true}save();play(won?'win':'pop');
- modal('<p class="eyebrow">'+zones[stage].name+'</p><h2>'+(won?'討伐クリア！':'力尽きた…')+'</h2><div class="result"><div>撃破数<b>'+r.kills+' 体</b></div><div>時間<b>'+Math.floor(r.elapsed)+' 秒</b></div><div>リント<b>＋'+lint+'</b></div><div>素材<b>＋'+(material+Object.values(r.bag).reduce((a,v)=>a+(won?v:Math.floor(v*.5)),0))+'</b></div></div><p>'+Object.entries(r.bag).map(([k,v])=>mats[k]+' ＋'+(won?v:Math.floor(v*.5))).join('　')+'</p><p>'+(first?(mission===0?'次のステージ「'+missions[stage][1].name+'」が解放！':stage===0?'青晶の洞窟への道が開いた！':'青晶の洞窟踏破！ 2つのフィールドを攻略しました。'):won?'手に入れた素材で剣を強化しよう！':'拾った報酬の一部を持ち帰った。')+'</p><button id="return">フィールドへ戻る</button><button id="retry">もう一度挑戦</button>',zones[stage].bg);button('return',()=>openMap(stage,'mission'+mission));button('retry',()=>startBattle(stage,difficulty,mission))
+ if(!run||run.done)return;run.done=true;const r=run;const lint=won?r.lint+8+difficulty*5:Math.floor(r.lint*.5),material=grantMaterial(stage?'crystal':'forest',won?r.material:Math.floor(r.material*.5));profile.lint+=lint;const earned={};for(let [k,v] of Object.entries(r.bag))if(mats[k])earned[k]=grantMaterial(k,won?v:Math.floor(v*.5));profile.xp+=r.kills+(won?17:0);const first=won&&!profile.fieldClears[stage][mission];if(won){profile.clears[stage]++;profile.fieldClears[stage][mission]=true}save();play(won?'win':'pop');
+ modal('<p class="eyebrow">'+zones[stage].name+'</p><h2>'+(won?'討伐クリア！':'力尽きた…')+'</h2><div class="result"><div>撃破数<b>'+r.kills+' 体</b></div><div>時間<b>'+Math.floor(r.elapsed)+' 秒</b></div><div>リント<b>＋'+lint+'</b></div><div>素材<b>＋'+(material+Object.values(earned).reduce((a,v)=>a+v,0))+'</b></div></div><p>'+Object.entries(earned).filter(([k,v])=>v>0).map(([k,v])=>mats[k]+' ＋'+v).join('　')+'</p><p>'+(first?(mission===0?'次のステージ「'+missions[stage][1].name+'」が解放！':stage===0?'青晶の洞窟への道が開いた！':'青晶の洞窟踏破！ 2つのフィールドを攻略しました。'):won?'手に入れた素材で剣を強化しよう！':'拾った報酬の一部を持ち帰った。')+'</p><button id="return">フィールドへ戻る</button><button id="retry">もう一度挑戦</button>',zones[stage].bg);button('return',()=>openMap(stage,'mission'+mission));button('retry',()=>startBattle(stage,difficulty,mission))
 }
 function spawn(boss=false){
  const kinds=mission===1?[...zones[stage].enemies,zones[stage].enemies[2],zones[stage].enemies[1]]:zones[stage].enemies,kind=boss?'boss':kinds[Math.floor(rand(0,kinds.length))],side=Math.random()<.5?-1:1;
@@ -580,7 +585,7 @@ function update(dt){
  for(let f of particles)updateParticle(f,dt);
  particles=particles.filter(f=>f.life>0).slice(-580);
  for(let f of floaters){f.life-=dt;f.h+=dt*45}floaters=floaters.filter(f=>f.life>0);
- for(let d of drops){d.age+=dt;d.h+=d.vy*dt;d.vy-=950*dt;if(d.h<0){d.h=0;d.vy=Math.abs(d.vy)*.28;d.vx*=.64;d.vz*=.64}d.x+=d.vx*dt;d.z+=d.vz*dt;d.x=clamp(d.x,22,width()-22);d.z=clamp(d.z,14,worldD-14);let dx=p.x-d.x,dz=p.z-d.z,dis=hypot(dx,dz);if(d.age>.2&&(dis<85)){d.x+=dx/Math.max(1,dis)*Math.min(dis,540*dt);d.z+=dz/Math.max(1,dis)*Math.min(dis,540*dt)}if(dis<40&&d.age>.18){if(d.kind==='coin')run.lint+=d.value;else if(d.kind==='material')run.material+=d.value;else run.bag[d.kind]=(run.bag[d.kind]||0)+d.value;d.taken=true;floaters.push({x:p.x,z:p.z,h:70,s:d.kind==='coin'?'◆ リント +'+d.value:(mats[d.kind]||zones[stage].material)+' +'+d.value,life:1.15,heavy:false,color:'#fff1a6'});play('coin')}}
+ for(let d of drops){d.age+=dt;d.h+=d.vy*dt;d.vy-=950*dt;if(d.h<0){d.h=0;d.vy=Math.abs(d.vy)*.28;d.vx*=.64;d.vz*=.64}d.x+=d.vx*dt;d.z+=d.vz*dt;d.x=clamp(d.x,22,width()-22);d.z=clamp(d.z,14,worldD-14);let dx=p.x-d.x,dz=p.z-d.z,dis=hypot(dx,dz);if(d.age>.2&&(dis<85)){d.x+=dx/Math.max(1,dis)*Math.min(dis,540*dt);d.z+=dz/Math.max(1,dis)*Math.min(dis,540*dt)}if(dis<40&&d.age>.18){let accepted=d.value,k=d.kind==='material'?(stage?'crystal':'forest'):d.kind;if(d.kind==='coin')run.lint+=d.value;else{accepted=Math.max(0,Math.min(d.value,MAT_CAP-carried(k)));if(d.kind==='material')run.material+=accepted;else run.bag[k]=(run.bag[k]||0)+accepted}d.taken=true;floaters.push({x:p.x,z:p.z,h:70,s:d.kind==='coin'?'◆ リント +'+accepted:accepted?mats[k]+' +'+accepted:mats[k]+' 満杯',life:1.15,heavy:false,color:accepted?'#fff1a6':'#e1c6a1'});if(accepted)play('coin')}}
  drops=drops.filter(d=>!d.taken);if(art.ring)art.ring.life-=dt;
  if(p.hp<=0){report(false);return}
  if(!monsters.length&&!run.toSpawn){
@@ -776,8 +781,103 @@ bindAction('heal',heal);
 $('sound').onclick=()=>{sound=!sound;$('sound').textContent=sound?'♪':'消音';if(sound)unlock();else silenceBgm()};
 $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else{await document.documentElement.requestFullscreen();try{await screen.orientation?.lock?.('landscape')}catch(_){}}}catch(_){}};
 function lootIcon(k){return art.loot?.[k]?'<img class="pixel-icon" src="'+art.loot[k].toDataURL()+'" alt="">':''}
-function pouch(){return '<div class="pouch">'+Object.entries(mats).map(([k,n])=>'<div>'+lootIcon(k)+'<span>'+n+'<b>×'+profile[k]+'</b></span></div>').join('')+'</div>'}
-function menu(){if(paused)return;modal('<p class="eyebrow">冒険の手帳</p><h2>アッシュ　Lv.'+level()+'</h2><p>◆ '+profile.lint+' リント　森のかけら '+profile.forest+'　青晶 '+profile.crystal+'</p><p>攻撃力 '+atk()+'　守り '+def()+'　精神 '+profile.stats.spirit+'　俊敏 '+profile.stats.agility+'　討伐 '+profile.clears.reduce((a,b)=>a+b,0)+' 回　EXP '+profile.xp%50+'/50</p>'+pouch()+'<button id="resume">冒険を続ける</button>'+(mode==='battle'?'<button id="abandon">冒険を中断して街へ</button>':'<button id="shop">所持武器を装備</button>'+ (mode==='village'?'<button id="forgeShop">鍛冶屋</button>':''))+'<a href="../">ゲーム工房</a><a href="index.html">従来の横スクロール版</a>',camp+'portrait_0.webp');button('resume',close);if($('abandon'))button('abandon',()=>openMap(stage,'mission'+mission));if($('shop'))button('shop',()=>shop('weapon',profile.rank,true));if($('forgeShop'))button('forgeShop',()=>shop())}
-$('menu').onclick=menu;
+// The case has a real rotor: every compartment carries individual material pieces.
+const bagKeys=Object.keys(mats), bagColors=['#9c754b','#67c6df','#adaba3','#e5d4b7','#b492cf','#ed9b58'];
+function bagSound(k,force=1){
+ const freqs={forest:330,crystal:2300,ore:640,fang:1020,core:1550,flame:1280},f=(freqs[k]||800)*rand(.84,1.16),v=clamp(force,.16,1)*.032;
+ tone(f,f*.62,k==='crystal'||k==='core'?.105:.055,v,'triangle');if(k==='crystal'||k==='core')tone(f*1.64,f*1.25,.08,v*.36,'sine');
+}
+function bagLatch(){tone(740,320,.045,.062,'triangle');tone(230,140,.07,.042,'sine')}
+function openBag(initial=0){
+ const count=k=>carried(k);
+ modal('<div class="bag-head"><div><h2>冒険者のバッグ</h2><small>素材ごとに99個まで</small></div><button id="bagClose">閉じる ×</button></div><div class="bag-body"><div class="bag-left"><div class="bag-list">'+bagKeys.map((k,i)=>'<button class="bag-row" data-bag="'+i+'">'+lootIcon(k)+'<span>'+mats[k]+'</span><small>'+(count(k)===99?'満杯':count(k)===0?'未所持':'')+'</small></button>').join('')+'</div><div class="bag-detail"><strong id="bagName"></strong><button id="bagCount" aria-label="個数を確認">個数を確認</button><span id="bagNumber" aria-live="polite"></span><button id="bagReserve" hidden>預かり素材を取り出す</button></div><button id="bagBack">手帳へ戻る</button></div><div class="bag-right"><canvas id="bagCanvas" width="540" height="540" aria-label="回転式素材ケース。指で素材をかき混ぜる"></canvas><span class="bagHint">なぞって、かしゃかしゃ。</span></div></div>');
+ $('panel').classList.add('bag-panel');bagLatch();
+ const cv=$('bagCanvas'),g=cv.getContext('2d'),C=540,cx=536,cy=270,R=438,sector=TAU/6,limit=Math.tan(sector/2),hub=57;
+ let selected=clamp(initial,0,5),angle=Math.PI-selected*sector,target=angle,angular=0,raf=0,last=0,stopped=false,pointer=null,lastSound=0,lastTurnSound=0;
+ const rows=[...document.querySelectorAll('[data-bag]')],worlds=bagKeys.map(k=>[]);
+ function confine(p){
+  // In the compartment's local coordinates x is outward, y across the wedge.
+  let hit=false;const r=Math.hypot(p.x,p.y),max=R-13-p.r;
+  if(r>max){const nx=p.x/r,ny=p.y/r;p.x=nx*max;p.y=ny*max;let n=p.vx*nx+p.vy*ny;if(n>0){p.vx-=1.45*n*nx;p.vy-=1.45*n*ny;hit=true}}
+  if(p.x<hub+p.r){p.x=hub+p.r;if(p.vx<0){p.vx*=-.48;hit=true}}
+  const yMax=Math.max(0,p.x*limit-p.r*1.18-5);
+  if(Math.abs(p.y)>yMax){const side=Math.sign(p.y)||1;p.y=side*yMax;if(p.vy*side>0){p.vy*=-.52;p.vx+=Math.abs(p.vy)*.14;hit=true}}
+  return hit
+ }
+ function populate(i){let n=count(bagKeys[i]),arr=worlds[i];arr.length=0;const radius=n>70?13.0:n>35?15.2:n>16?18.6:22;
+  for(let j=0;j<n;j++){let rad=rand(hub+30,R-32),v=rand(-.86,.86)*rad*limit;let p={x:rad,y:v,r:radius*rand(.86,1.06),vx:rand(-18,18),vy:rand(-18,18),a:rand(-Math.PI,Math.PI),w:rand(-1,1)};confine(p);arr.push(p)}
+  // Separate the pieces before the first visible frame, including a full 99-piece tray.
+  for(let j=0;j<17;j++)collide(arr,false);
+ }
+ function collide(arr,bounce){
+  let energy=0;
+  for(let i=0;i<arr.length;i++)for(let j=i+1;j<arr.length;j++){let a=arr[i],b=arr[j],dx=b.x-a.x,dy=b.y-a.y,min=a.r+b.r,dd=dx*dx+dy*dy;if(dd>=min*min)continue;let d=Math.sqrt(dd);
+   let nx=d>.001?dx/d:1,ny=d>.001?dy/d:0,shift=(min-d)*.5;a.x-=nx*shift;a.y-=ny*shift;b.x+=nx*shift;b.y+=ny*shift;
+   if(bounce){let q=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;if(q<0){let impulse=-q*.62;a.vx-=impulse*nx;a.vy-=impulse*ny;b.vx+=impulse*nx;b.vy+=impulse*ny;a.w-=impulse*.012;b.w+=impulse*.012;energy=Math.max(energy,-q)}}
+  }
+  for(const p of arr)confine(p);return energy
+ }
+ bagKeys.forEach((_,i)=>populate(i));
+ function sync(){
+  rows.forEach((r,i)=>{r.classList.toggle('active',i===selected);r.setAttribute('aria-pressed',String(i===selected))});
+  let k=bagKeys[selected];$('bagName').textContent=mats[k];$('bagNumber').textContent='';$('bagCount').hidden=false;
+  const reserve=profile.reserve[k]||0;$('bagReserve').hidden=!reserve||mode==='battle';$('bagReserve').textContent='預かり '+reserve+'個を取り出す';$('bagReserve').disabled=count(k)>=MAT_CAP;
+ }
+ function select(i){if(i===selected)return;selected=i;let next=Math.PI-i*sector;while(next-target>Math.PI)next-=TAU;while(next-target<-Math.PI)next+=TAU;target=next;for(const arr of worlds)for(const p of arr){p.vy+=rand(-80,80);p.w+=rand(-2,2)}sync();bagLatch()}
+ rows.forEach((r,i)=>r.onclick=()=>{unlock();select(i)});
+ $('bagCount').onclick=()=>{$('bagNumber').textContent=count(bagKeys[selected])+' / 99';$('bagCount').hidden=true};
+ $('bagReserve').onclick=()=>{let k=bagKeys[selected],n=grantMaterial(k,profile.reserve[k]||0);profile.reserve[k]-=n;save();populate(selected);rows[selected].querySelector('small').textContent=count(k)===99?'満杯':'';sync();bagLatch()};
+ button('bagClose',()=>{bagLatch();close()});button('bagBack',()=>{bagLatch();stopBag();menu(true)});
+ function pointerXY(e){const box=cv.getBoundingClientRect();return {x:(e.clientX-box.left)*C/box.width,y:(e.clientY-box.top)*C/box.height}}
+ function trayPoint(i,x,y){let a=angle+i*sector,dx=x-cx,dy=y-cy;return {x:dx*Math.cos(a)+dy*Math.sin(a),y:-dx*Math.sin(a)+dy*Math.cos(a)}}
+ function stir(e,initial=false){let q=pointerXY(e),dx=initial?0:q.x-pointer.x,dy=initial?0:q.y-pointer.y;pointer={id:e.pointerId,...q};let a=angle+selected*sector,lp=trayPoint(selected,q.x,q.y),vx=dx*Math.cos(a)+dy*Math.sin(a),vy=-dx*Math.sin(a)+dy*Math.cos(a),hit=false;
+  for(const p of worlds[selected]){let x=p.x-lp.x,y=p.y-lp.y,d=Math.hypot(x,y);if(d>p.r+44)continue;let f=(1-d/(p.r+44)),n=Math.max(3,d);p.vx+=vx*9*f+x/n*55*f;p.vy+=vy*9*f+y/n*55*f;p.w+=(vx+vy)*.04*f;hit=true}
+  if(hit&&performance.now()-lastSound>42){lastSound=performance.now();bagSound(bagKeys[selected],Math.min(1,.3+Math.hypot(dx,dy)/22))}
+ }
+ cv.onpointerdown=e=>{if(pointer)return;e.preventDefault();unlock();cv.setPointerCapture(e.pointerId);stir(e,true)};
+ cv.onpointermove=e=>{if(pointer?.id===e.pointerId){e.preventDefault();stir(e)}};
+ for(const name of ['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(name,e=>{if(pointer?.id===e.pointerId)pointer=null});
+ function draw(){
+  g.clearRect(0,0,C,C);let bg=g.createLinearGradient(0,0,C,C);bg.addColorStop(0,'#30251e');bg.addColorStop(1,'#241b18');g.fillStyle=bg;g.fillRect(0,0,C,C);
+  g.save();g.translate(cx,cy);g.rotate(angle);
+  g.shadowColor='#130b09';g.shadowBlur=25;g.fillStyle='#493020';g.beginPath();g.arc(0,0,R+12,0,TAU);g.fill();g.shadowBlur=0;
+  g.lineWidth=7;g.strokeStyle='#b8814e';g.stroke();g.lineWidth=2;g.strokeStyle='#eed4a2';g.stroke();
+  for(let i=0;i<6;i++){
+   g.save();g.rotate(i*sector);
+   g.beginPath();g.moveTo(hub,0);g.arc(0,0,R-5,-sector/2,sector/2);g.closePath();
+   let cloth=g.createRadialGradient(hub,0,10,R-80,0,R);cloth.addColorStop(0,i===selected?'#b69565':'#8d7254');cloth.addColorStop(.65,i===selected?'#d2b889':'#a89170');cloth.addColorStop(1,'#7f5b42');g.fillStyle=cloth;g.fill();g.clip();
+   // Subtle woven fibers, stationary relative to the rotor.
+   g.strokeStyle='#f6e2af16';g.lineWidth=.7;for(let j=-R;j<R;j+=5){g.beginPath();g.moveTo(hub,j);g.lineTo(R,j+16);g.stroke()}
+   for(const p of worlds[i]){g.save();g.translate(p.x,p.y);g.rotate(p.a-angle-i*sector);let sz=p.r*2.13;ellipse(g,1,3,p.r*.87,p.r*.55,'#301e1890');g.imageSmoothingEnabled=false;g.drawImage(art.loot[bagKeys[i]],-sz/2,-sz/2,sz,sz);g.restore()}
+   g.restore();
+   g.save();g.rotate(i*sector-sector/2);g.strokeStyle='#60422c';g.lineWidth=12;g.lineCap='round';g.beginPath();g.moveTo(hub,0);g.lineTo(R-5,0);g.stroke();g.strokeStyle='#bc9666';g.lineWidth=5;g.stroke();g.restore()
+  }
+  g.fillStyle='#835b39';g.beginPath();g.arc(0,0,hub,0,TAU);g.fill();g.lineWidth=5;g.strokeStyle='#d9b77c';g.stroke();g.fillStyle='#d9b77c';g.beginPath();g.arc(0,0,19,0,TAU);g.fill();g.fillStyle='#5b3d29';g.beginPath();g.arc(0,0,7,0,TAU);g.fill();
+  g.restore();
+  // Brass selector aligned with the selected compartment.
+  g.fillStyle='#e1ba75';g.beginPath();g.moveTo(cx-R-24,cy-12);g.lineTo(cx-R-3,cy);g.lineTo(cx-R-24,cy+12);g.closePath();g.fill();
+  if(!worlds[selected].length&&Math.abs(target-angle)<.04){g.fillStyle='#65462e';g.font='bold 16px sans-serif';g.textAlign='center';g.fillText('まだ入っていない',cx-R*.58,cy)}
+ }
+ function tick(now){
+  if(stopped||!cv.isConnected)return;const dt=Math.min(.032,Math.max(.001,(now-(last||now-16))/1000));last=now;
+  let before=angle,delta=target-angle;angle+=delta*Math.min(1,dt*13);if(Math.abs(delta)<.002)angle=target;angular=(angle-before)/dt;
+  if(Math.abs(angular)>.12&&now-lastTurnSound>75){lastTurnSound=now;if(worlds.some(a=>a.length)){bagSound(bagKeys[selected],.38)}else tone(280,170,.035,.018,'triangle')}
+  for(let i=0;i<6;i++){let arr=worlds[i],a=angle+i*sector,sin=Math.sin(a),cos=Math.cos(a),energy=0;
+   for(const p of arr){p.vx+=(sin*115+angular*angular*p.x*.14)*dt;p.vy+=(cos*115-angular*p.x*1.6)*dt;p.vx*=Math.pow(.09,dt);p.vy*=Math.pow(.09,dt);p.x+=p.vx*dt;p.y+=p.vy*dt;p.a+=p.w*dt;p.w*=Math.pow(.12,dt);if(confine(p))energy=Math.max(energy,Math.hypot(p.vx,p.vy))}
+   energy=Math.max(energy,collide(arr,true));if(i===selected&&energy>37&&now-lastSound>65){lastSound=now;bagSound(bagKeys[i],Math.min(1,energy/200))}
+  }
+  draw();raf=requestAnimationFrame(tick)
+ }
+ bagSession={stop(){stopped=true;cancelAnimationFrame(raf)},get selected(){return selected},worlds,select};sync();draw();raf=requestAnimationFrame(tick)
+}
+function resetOptions(){
+ modal('<p class="eyebrow">開発用設定</p><h2>リセット</h2><p>レベルだけ初期化する場合は、装備・素材・攻略状況はそのままです。</p><button id="resetLevel">レベルをリセット</button><button id="resetAll">すべてのセーブを初期化</button><button id="resetBack">戻る</button>',camp+'portrait_0.webp');
+ button('resetBack',()=>menu(true));
+ const ask=all=>{modal('<h2>'+(all?'すべて初期化しますか？':'Lv.1 に戻しますか？')+'</h2><p>'+(all?'このゲームの素材・装備・育成・攻略状況が消えます。元に戻せません。':'経験値のみ0にします。')+'</p><button id="confirmReset">初期化する</button><button id="cancelReset">キャンセル</button>');
+ button('cancelReset',resetOptions);button('confirmReset',()=>{if(all){localStorage.removeItem(saveKey);location.reload();return}profile.xp=0;p.maxHp=maxHp();p.hp=Math.min(p.hp,p.maxHp);save();hud();menu(true)})};
+ button('resetLevel',()=>ask(false));button('resetAll',()=>ask(true))
+}
+function menu(force=false){if(paused&&!force)return;modal('<p class="eyebrow">冒険の手帳</p><h2>アッシュ　Lv.'+level()+'</h2><p>◆ '+profile.lint+' リント</p><p>攻撃力 '+atk()+'　守り '+def()+'　精神 '+profile.stats.spirit+'　俊敏 '+profile.stats.agility+'　討伐 '+profile.clears.reduce((a,b)=>a+b,0)+' 回　EXP '+profile.xp%50+'/50</p><button id="bagOpen">▣ バッグを開く</button><button id="resume">冒険を続ける</button>'+(mode==='battle'?'<button id="abandon">冒険を中断して街へ</button>':'<button id="shop">所持武器を装備</button><button id="resetOptions">設定・リセット</button>'+ (mode==='village'?'<button id="forgeShop">鍛冶屋</button>':''))+'<a href="../">ゲーム工房</a><a href="index.html">従来の横スクロール版</a>',camp+'portrait_0.webp');button('bagOpen',()=>openBag());button('resume',close);if($('abandon'))button('abandon',()=>openMap(stage,'mission'+mission));if($('shop'))button('shop',()=>shop('weapon',profile.rank,true));if($('forgeShop'))button('forgeShop',()=>shop());if($('resetOptions'))button('resetOptions',resetOptions)}
+$('menu').onclick=()=>menu();
 addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','Space','KeyJ','KeyK','KeyH','KeyL','KeyI','Escape'].includes(e.code))return;e.preventDefault();if(paused)return;unlock();keys.add(e.code);if(e.code==='KeyJ'&&!e.repeat)beginAttack();if(e.code==='KeyH'&&!e.repeat)heal();if(!e.repeat){if(e.code==='KeyL')actionRequest('jump');if(e.code==='Space')actionRequest('dodge');if(e.code==='KeyK')actionRequest('skill');if(e.code==='KeyI')actionRequest('slash')}if(e.code==='Escape'&&!e.repeat)menu()});addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',resetInput);document.addEventListener('visibilitychange',()=>{resetInput();if(document.hidden)silenceBgm();else if(sound&&bgmStarted){if(ac?.state==='suspended')ac.resume().catch(()=>{});syncBgm()}});
 })();
