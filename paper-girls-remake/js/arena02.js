@@ -92,6 +92,83 @@ const zones=[
 let A={},rig,game,scene,c,canvasTex,art={}, mode='map', field=0, mission=0, stage=0,difficulty=0,paused=true, t=0,cam=0, noticeTime=0,hitstop=0,shake=0,flash=0,hudClock=0,stepClock=0,combo=0,comboTime=0, modalGate=null;
 const player=()=>({id:'p1',x:0,z:260,dir:1,phase:0,speed:0,hp:100,maxHp:100,melee:0,combo:1,meleeDir:1,comboQueued:false,hitDone:false,inv:0,dodge:0,dx:0,dz:0,skill:0,slashCd:0,charge:null,dash:null,slashPose:0,slashFacing:1,airX:0,airZ:0,heal:0,h:0,vy:0,land:0,jumpCd:0,kx:0,kz:0});
 let players=[player()],p=players[0],monsters=[],particles=[],drops=[],floaters=[],shots=[],effects=[],run=null, input={x:0,z:0,attack:false,skill:false,dodge:false,jump:false,slash:false},keys=new Set(),stick=null;
+// Private invite-only two-player session. The host owns enemies and wave progression.
+const mp={relay:null,role:null,remote:null,peer:null,paired:false,last:0,next:0,scene:'',sync:false,worldShots:[],worldEffects:[],runId:0,seq:0,events:new Set(),connecting:false};
+const mpGuest=()=>mp.paired&&mp.role==='guest',mpHost=()=>mp.paired&&mp.role==='host';
+const mpSame=()=>mp.paired&&mp.remote&&mp.remote.mode===mode&&(mode==='village'||mp.remote.field===field)&&(mode!=='battle'||mp.remote.stage===stage&&mp.remote.mission===mission&&mp.remote.wave===run?.wave);
+const mpSend=m=>mp.relay?.send(m);
+function mpPlayer(){return {mode,field,stage,mission,wave:run?.wave||0,x:p.x,z:p.z,h:p.h,dir:p.dir,phase:p.phase,speed:p.speed,hp:p.hp,maxHp:p.maxHp,rank:profile.rank,melee:p.melee,combo:p.combo,meleeDir:p.meleeDir,slashPose:p.slashPose,slashFacing:p.slashFacing,dodge:p.dodge,inv:p.inv,charge:p.charge?.kind||'',shots:mode==='battle'&&mpGuest()?shots.filter(b=>b.owner==='player').slice(0,24).map(mpShot):[]}}
+function mpShot(b){return {owner:b.owner,type:b.type,x:b.x,z:b.z,h:b.h,vx:b.vx,vz:b.vz,r:b.r,color:b.color,light:b.light}}
+function mpRun(){return {wave:run.wave,intermission:run.intermission,toSpawn:run.toSpawn,kills:run.kills,elapsed:run.elapsed,lint:run.lint,material:run.material,bag:{...run.bag},done:run.done,won:run.won}}
+function mpWorld(){return {kind:'state',player:mpPlayer(),host:true,runId:mp.runId,difficulty,world:mode==='battle'&&run?{run:mpRun(),monsters:monsters.map(e=>({...e})),drops:drops.map(d=>({...d})),shots:shots.slice(-85).map(mpShot),beams:effects.filter(e=>e.type==='beam').map(e=>({...e}))}:null}}
+function mpStatus(){const b=$('online');if(b)b.textContent=mp.paired?'2人':mp.relay?.ready?'招待中':mp.connecting?'接続中':'協力';const badge=$('partyStatus');if(badge){badge.hidden=!mp.paired;badge.textContent=mp.paired?(mp.role==='host'?'1P':'2P')+' · '+(performance.now()-mp.last>4500?'通信待ち':'協力中'):''}}
+function mpStop(quiet=false){
+ const guest=mpGuest();mp.relay?.close();Object.assign(mp,{relay:null,role:null,peer:null,paired:false,remote:null,connecting:false,last:0,scene:'',sync:false,worldShots:[],worldEffects:[],seq:0,events:new Set()});mpStatus();
+ if(guest&&mode==='battle'&&!run?.done){openMap(0);if(!quiet)notice('接続終了。フィールドに戻りました',2.5)}
+}
+function mpSceneState(m){
+ const v=m.player;if(!v||!['map','village','battle'].includes(v.mode))return;
+ const key=v.mode+':'+v.field+':'+v.stage+':'+v.mission+':'+m.runId;
+ if(mp.scene!==key){
+  mp.scene=key;mp.sync=true;
+  if(v.mode==='village')openVillage();else if(v.mode==='map')openMap(v.field);else startBattle(v.stage,m.difficulty||0,v.mission);
+  mp.sync=false;p.x=clamp(v.x+(v.mode==='map'?12:48),45,v.mode==='map'?W-20:width()-45);p.z=v.z;
+  if(v.mode==='battle')cam=clamp(p.x-W*.48,0,width()-W);
+  if(v.mode==='village')cam=clamp(p.x-W*.5,0,width()-W);
+  mp.worldShots=[];mp.worldEffects=[];
+ }
+ if(v.mode!=='battle'||!m.world||!run)return;
+ const w=m.world,oldWave=run.wave,previous=monsters;
+ if(run.done)return;
+ if(oldWave!==w.run.wave){p.x=clamp(v.x+48,50,width()-50);p.z=v.z;cam=clamp(p.x-W*.48,0,width()-W);p.inv=.85;if(p.hp<=0)p.hp=Math.ceil(p.maxHp*.55);shots=[];effects=[];particles=[];if(w.run.wave>1)notice('WAVE '+w.run.wave+'　協力討伐！',2)}
+ monsters=w.monsters||[];drops=w.drops||[];mp.worldShots=w.shots||[];mp.worldEffects=w.beams||[];
+ if(oldWave===w.run.wave){for(const e of previous)if(e.hp>0&&!monsters.some(n=>n.id===e.id)&&!w.run.intermission){burst(e,e.boss);play('pop')}}
+ Object.assign(run,w.run,{done:false});
+ if(w.run.done){mp.sync=true;report(!!w.run.won);mp.sync=false}
+}
+function mpReceive(m){
+ if(!mp.relay||!m||typeof m.kind!=='string')return;
+ if(mp.peer&&m.id!==mp.peer)return;
+ if(!mp.peer){if(!['hello','state'].includes(m.kind))return;mp.peer=m.id;mp.paired=true;mp.last=performance.now();mpStatus();if($('partyReady')){$('partyReady').textContent='2人がつながりました！';$('partyGo').hidden=false}if(mp.role==='host')mpSend(mpWorld())}
+ mp.last=performance.now();
+ if(m.kind==='hello'){if(mp.role==='host')mpSend(mpWorld());else mpSend({kind:'state',player:mpPlayer()});return}
+ if(m.kind==='state'){
+  if(m.seq<=mp.seq)return;mp.seq=m.seq;const q=m.player;if(!q||!Number.isFinite(q.x)||!Number.isFinite(q.z)||!['map','village','battle'].includes(q.mode))return;
+  mp.remote=q;if(mp.role==='guest'&&m.host)mpSceneState(m);return
+ }
+ // De-duplicate damage events (only one invited peer is accepted).
+ if(mp.events.has(m.seq))return;mp.events.add(m.seq);if(mp.events.size>256)mp.events.delete(mp.events.values().next().value);
+ if(m.kind==='hit'&&mpHost()&&mode==='battle'&&!run?.done&&mpSame()){
+  const e=monsters.find(e=>e.id===m.enemy);if(!e||!Number.isFinite(m.n)||!Number.isFinite(m.x)||!Number.isFinite(m.z)||hypot(e.x-m.x,e.z-m.z)>670)return;
+  damage(e,clamp(Math.round(m.n),1,320),!!m.heavy,{dir:m.dir===-1?-1:1,remote:true,originZ:m.z});
+ }else if(m.kind==='hurt'&&mpGuest()&&mode==='battle'&&!run?.done&&Number.isFinite(m.n))hurt(clamp(m.n,1,50),Number(m.x)||p.x,Number(m.z)||p.z)
+ else if(m.kind==='bye'){mpStop();notice('相手が退出しました',2)}
+}
+function mpTick(){
+ const now=performance.now();if(!mp.relay?.ready||now<mp.next)return;mp.next=now+(mp.paired?110:850);
+ if(!mp.paired){mpSend({kind:'hello'});return}
+ if(now-mp.last>14000){mpStop();notice('通信が切れました。協力ボタンから再接続してください',3);return}
+ if(mp.role==='host')mpSend(mpWorld());else mpSend({kind:'state',player:mpPlayer()});
+}
+function mpHurtRemote(n,x,z){if(mpHost()&&mpSame()&&mp.remote.hp>0)mpSend({kind:'hurt',n,x,z})}
+function mpExitReached(){return p.x>width()-175||mpHost()&&mpSame()&&mp.remote.hp>0&&mp.remote.x>width()-175}
+function partyMenu(){
+ if(mode==='battle'&&!mp.relay){notice('協力ルームは村かフィールドで作成できます',2.5);return}
+ // Menu intentionally does not expose chat, public discovery, or account data.
+ const current=mp.relay,active=mp.paired;
+ modal('<p class="eyebrow">ふたりで冒険</p><h2>プライベート協力ルーム</h2><p id="partyReady">'+(active?'2人がつながりました！':current?.ready?'相手の参加を待っています。':'別のWi-Fi・モバイル回線でも遊べます。')+'</p><p>招待した相手だけと接続します。ホストが行き先を選びます。</p>'+
+ (current?'<label>招待コード<textarea id="partyCode" readonly rows="2">'+(current.code||'')+'</textarea></label><button id="partyCopy">コードをコピー</button><button id="partyGo" '+(active?'':'hidden')+'>冒険へ戻る</button><button id="partyLeave">ルームを閉じる</button>':'<label>招待コード<textarea id="partyJoinCode" rows="2" placeholder="ここに貼り付け"></textarea></label><button id="partyJoin">コードで参加</button><button id="partyCreate">ルームを作る</button><button id="partyAlt">別の無料中継で作る</button><p class="partyNote">無料中継の試験版です。接続できない場合は別の中継をお試しください。コードは相手だけに共有してください。</p>')+'<button id="partyBack">戻る</button>','art/guild-street.webp');
+ button('partyBack',close);
+ if(current){button('partyCopy',async()=>{const input=$('partyCode');input.select();try{await navigator.clipboard.writeText(input.value);$('partyReady').textContent='コピーしました。相手に送ってね！'}catch(_){try{document.execCommand('copy');$('partyReady').textContent='コードを選択しました。コピーして送ってね！'}catch(_){}}});button('partyGo',close);button('partyLeave',async()=>{await mpSend({kind:'bye'});mpStop();close()})}
+ else{button('partyCreate',()=>partyConnect('host','','E'));button('partyAlt',()=>partyConnect('host','','H'));button('partyJoin',()=>partyConnect('guest',$('partyJoinCode').value))}
+}
+async function partyConnect(role,code,provider){
+ if(mp.connecting)return;mpStop(true);mp.role=role;mp.connecting=true;mpStatus();
+ const relay=new PartyRelay(mpReceive,status=>{if(status==='lost'&&mp.relay===relay){mpStop();notice('中継への接続が切れました',3);if($('partyReady'))partyMenu()}});mp.relay=relay;
+ const status=$('partyReady');if(status)status.textContent='中継サーバーに接続中…';
+ try{await relay.start(role,code,provider);if(mp.relay!==relay){relay.close();return}mp.connecting=false;mp.next=0;mpStatus();partyMenu();mpSend({kind:'hello'})}
+ catch(e){if(mp.relay!==relay)return;mpStop(true);partyMenu();$('partyReady').textContent=e.message||'接続に失敗しました'}
+}
 const saveKey='paper-girls-arena02-v1',fresh=()=>({lint:0,forest:0,crystal:0,rank:1,armor:0,clears:[0,0],xp:0,ore:0,fang:0,core:0,flame:0,stats:{power:0,guard:0,spirit:0,agility:0},daily:{date:'',used:{}},economy:2});
 let profile=fresh();try{let q=JSON.parse(localStorage.getItem(saveKey));if(q&&Number.isFinite(q.lint)&&Array.isArray(q.clears))profile={...profile,...q,stats:{...profile.stats,...q.stats},economy:2};if(q&&!q.economy){if(q.rank===2)profile.rank=3;if(q.rank===3)profile.rank=4}}catch(_){}
 // Keep existing characters, inventory and legacy clear records.
@@ -219,7 +296,7 @@ function enterVillageGate(){if(paused||mode!=='village')return;const near=neares
 function resetInput(){keys.clear();input.attack=input.skill=input.dodge=input.jump=input.slash=false;stick=null;input.x=input.z=0;$('base').style.display='none'}
 function notice(s,sec=2){$('notice').textContent=s;noticeTime=sec}
 function hud(){
- $('hud').hidden=false;$('mode').textContent=mode==='village'?'育成・装備':mode==='map'?'フィールド '+(field+1)+' / 2':(difficulty===0?'初級':'上級')+' ・ ステージ '+(mission+1);
+ $('hud').hidden=false;mpStatus();$('mode').textContent=mode==='village'?'育成・装備':mode==='map'?'フィールド '+(field+1)+' / 2':(difficulty===0?'初級':'上級')+' ・ ステージ '+(mission+1);
  $('name').textContent=mode==='village'?'リーフ村':mode==='map'?zones[field].name:missions[stage][mission].name;
  $('level').textContent='Lv.'+level();$('xp').style.width=(profile.xp%50*2)+'%';$('weapon').textContent=weapons[profile.rank].name;
  $('hp').style.width=clamp(p.hp/p.maxHp*100,0,100)+'%';$('hpText').textContent=Math.ceil(p.hp)+' / '+p.maxHp;
@@ -272,7 +349,7 @@ function close(){stopBag();$('panel').classList.remove('shop-panel');paused=fals
 function button(id,fn){$(id).onclick=()=>{unlock();fn()}}
 function openMap(which=0,spot='start'){
  // Legacy call sites default to the forest; explicit field travel stays in the selected map.
- field=which===1&&fieldOpen(1)?1:0;
+ field=which===1&&(fieldOpen(1)||mp.sync)?1:0;
  mode='map';document.body.classList.add('overworld');document.body.classList.remove('village');
  run=null;monsters=[];particles=[];drops=[];floaters=[];shots=[];effects=[];p=players[0]=player();
  const points=field===0?{start:[.23,.74],village:[.15,.74],mission0:[.35,.57],mission1:[.46,.25],next:[.86,.50],prev:[.23,.74]}:{start:[.13,.59],prev:[.13,.59],mission0:[.25,.78],mission1:[.61,.32],next:[.86,.52],village:[.13,.59]};
@@ -284,6 +361,7 @@ function openVillage(){openMap(0);mode='village';document.body.classList.add('vi
  hud();notice('リーフ村へようこそ',1.7);syncBgm()}
 function gate(g){
  modalGate=g.kind;
+ if(mpGuest()&&!['shop','dojo','spirit','power','guard','agility'].includes(g.kind)){notice('ホストが行き先を選びます',1.5);return}
  if(g.kind==='village'){modal('<p class="eyebrow">リーフ村</p><h2>ギルドのある村</h2><p>冒険者ギルドや鍛冶屋、修練道場を訪ねよう。</p><button id="enterVillage">村へ入る</button><button id="cancel">戻る</button>','art/training-village.webp');button('enterVillage',openVillage);button('cancel',close);return}
  if(g.kind==='exit'){openMap(0,'village');return}
  if(g.kind==='guild'){
@@ -371,10 +449,10 @@ function startTraining(kind){
  raf=requestAnimationFrame(loop)
 }
 
-function startBattle(i,d,j=0){if(!missionOpen(i,j))return;stage=i;field=i;mission=j;difficulty=d;mode='battle';document.body.classList.remove('overworld','village');p=players[0]=player();p.x=width()*.42;p.z=235;p.hp=p.maxHp=maxHp();p.heal=2;cam=clamp(p.x-W*.5,0,width()-W);run={wave:1,intermission:false,bag:{},toSpawn:9+(d?4:0),spawnTimer:.2,wait:0,lint:0,material:0,kills:0,elapsed:0,done:false};monsters=[];particles=[];drops=[];floaters=[];shots=[];effects=[];combo=0;comboTime=0;hitstop=0;shake=0;close();hud();notice('WAVE 1　魔物の群れ！',2);syncBgm()}
+function startBattle(i,d,j=0){if(!mp.sync&&!missionOpen(i,j))return;if(mpGuest()&&!mp.sync){notice('ホストが冒険先を選びます',2);return}if(!mpGuest())mp.runId++;stage=i;field=i;mission=j;difficulty=d;mode='battle';document.body.classList.remove('overworld','village');p=players[0]=player();p.x=width()*.42;p.z=235;p.hp=p.maxHp=maxHp();p.heal=2;cam=clamp(p.x-W*.5,0,width()-W);run={wave:1,intermission:false,bag:{},toSpawn:9+(d?4:0),spawnTimer:.2,wait:0,lint:0,material:0,kills:0,elapsed:0,done:false};monsters=[];particles=[];drops=[];floaters=[];shots=[];effects=[];combo=0;comboTime=0;hitstop=0;shake=0;close();hud();notice('WAVE 1　魔物の群れ！',2);syncBgm()}
 function report(won){
- if(!run||run.done)return;run.done=true;const r=run;const lint=won?r.lint+8+difficulty*5:Math.floor(r.lint*.5),material=grantMaterial(stage?'crystal':'forest',won?r.material:Math.floor(r.material*.5));profile.lint+=lint;const earned={};for(let [k,v] of Object.entries(r.bag))if(mats[k])earned[k]=grantMaterial(k,won?v:Math.floor(v*.5));profile.xp+=r.kills+(won?17:0);const first=won&&!profile.fieldClears[stage][mission];if(won){profile.clears[stage]++;profile.fieldClears[stage][mission]=true}save();play(won?'win':'pop');
- modal('<p class="eyebrow">'+zones[stage].name+'</p><h2>'+(won?'討伐クリア！':'力尽きた…')+'</h2><div class="result"><div>撃破数<b>'+r.kills+' 体</b></div><div>時間<b>'+Math.floor(r.elapsed)+' 秒</b></div><div>リント<b>＋'+lint+'</b></div><div>素材<b>＋'+(material+Object.values(earned).reduce((a,v)=>a+v,0))+'</b></div></div><p>'+Object.entries(earned).filter(([k,v])=>v>0).map(([k,v])=>mats[k]+' ＋'+v).join('　')+'</p><p>'+(first?(mission===0?'次のステージ「'+missions[stage][1].name+'」が解放！':stage===0?'青晶の洞窟への道が開いた！':'青晶の洞窟踏破！ 2つのフィールドを攻略しました。'):won?'手に入れた素材で剣を強化しよう！':'拾った報酬の一部を持ち帰った。')+'</p><button id="return">フィールドへ戻る</button><button id="retry">もう一度挑戦</button>',zones[stage].bg);button('return',()=>openMap(stage,'mission'+mission));button('retry',()=>startBattle(stage,difficulty,mission))
+ if(!run||run.done)return;if(mpGuest()&&!mp.sync)return;run.done=true;run.won=won;const r=run;const lint=won?r.lint+8+difficulty*5:Math.floor(r.lint*.5),material=grantMaterial(stage?'crystal':'forest',won?r.material:Math.floor(r.material*.5));profile.lint+=lint;const earned={};for(let [k,v] of Object.entries(r.bag))if(mats[k])earned[k]=grantMaterial(k,won?v:Math.floor(v*.5));profile.xp+=r.kills+(won?17:0);const first=won&&!profile.fieldClears[stage][mission];if(won){profile.clears[stage]++;profile.fieldClears[stage][mission]=true}save();play(won?'win':'pop');
+ modal('<p class="eyebrow">'+zones[stage].name+'</p><h2>'+(won?'討伐クリア！':'力尽きた…')+'</h2><div class="result"><div>撃破数<b>'+r.kills+' 体</b></div><div>時間<b>'+Math.floor(r.elapsed)+' 秒</b></div><div>リント<b>＋'+lint+'</b></div><div>素材<b>＋'+(material+Object.values(earned).reduce((a,v)=>a+v,0))+'</b></div></div><p>'+Object.entries(earned).filter(([k,v])=>v>0).map(([k,v])=>mats[k]+' ＋'+v).join('　')+'</p><p>'+(first?(mission===0?'次のステージ「'+missions[stage][1].name+'」が解放！':stage===0?'青晶の洞窟への道が開いた！':'青晶の洞窟踏破！ 2つのフィールドを攻略しました。'):won?'手に入れた素材で剣を強化しよう！':'拾った報酬の一部を持ち帰った。')+'</p><button id="return">フィールドへ戻る</button><button id="retry">もう一度挑戦</button>',zones[stage].bg);button('return',()=>{if(mpGuest()){close();notice('ホストの帰還を待っています',2)}else openMap(stage,'mission'+mission)});button('retry',()=>{if(mpGuest()){close();notice('ホストの再挑戦を待っています',2)}else startBattle(stage,difficulty,mission)})
 }
 function spawn(boss=false){
  const kinds=mission===1?[...zones[stage].enemies,zones[stage].enemies[2],zones[stage].enemies[1]]:zones[stage].enemies,kind=boss?'boss':kinds[Math.floor(rand(0,kinds.length))],side=Math.random()<.5?-1:1;
@@ -450,8 +528,9 @@ function drawBeadPop(e){const k=1-e.life/e.max,r=(e.boss?48:25)+(e.boss?125:77)*
 }
 function damage(e,n,heavy=false,opts={}){
  if(e.hp<=0)return false;
- const st=style(),dir=opts.dir||p.meleeDir||p.dir;e.hp-=n;
- if(!opts.dot){e.hit=.12;e.stun=Math.max(e.stun||0,st.stun||0);if(heavy||st.stun)e.wind=0;e.cd=Math.max(.25,e.cd);e.vx=dir*(heavy?340:205)*st.knock*(e.boss?.24:1);e.vz=clamp((e.z-p.z)*2,-135,135)*st.knock;if(st.slow)e.slow=st.slow;if(st.burn&&!opts.dot){e.burn=st.burn;e.burnTick=.65}}
+ if(mpGuest()&&!opts.remote){mpSend({kind:'hit',enemy:e.id,n,heavy,dir:opts.dir||p.meleeDir||p.dir,x:p.x,z:p.z});e.hit=.12;floaters.push({x:e.x,z:e.z,h:64,s:String(n),life:.4,heavy,color:style().light});return false}
+ const st=opts.remote?(styles[mp.remote?.rank]||style()):style(),dir=opts.dir||p.meleeDir||p.dir;e.hp-=n;
+ if(!opts.dot){e.hit=.12;e.stun=Math.max(e.stun||0,st.stun||0);if(heavy||st.stun)e.wind=0;e.cd=Math.max(.25,e.cd);e.vx=dir*(heavy?340:205)*st.knock*(e.boss?.24:1);e.vz=clamp((e.z-(opts.originZ??p.z))*2,-135,135)*st.knock;if(st.slow)e.slow=st.slow;if(st.burn&&!opts.dot){e.burn=st.burn;e.burnTick=.65}}
  floaters.push({x:e.x,z:e.z,h:e.boss?130:64,s:String(n),life:.63,heavy,color:opts.dot?'#ffab68':st.light});combo++;comboTime=2.2;
  if(!opts.dot){for(let i=0;i<(heavy?12:6);i++)particles.push({x:e.x,z:e.z,h:rand(20,70),vx:rand(-140,140),vz:rand(-75,75),vy:rand(70,160),a:rand(-3,3),spin:rand(-8,8),size:rand(3,7),color:i%2?st.color:st.light,life:rand(.22,.52)})}
  if(e.hp>0)return false;
@@ -473,8 +552,8 @@ function weaponShot(heavy,excluded=[],direction=null){
 }
 function fireEnemy(e){
  const type=e.action||'bite',a=angleTo(e.x,e.z,e.tx,e.tz),plus=difficulty*3;
- if(type==='bite'){if(hypot(p.x-e.x,p.z-e.z)<(e.boss?120:72)&&p.h<48)hurt((e.boss?24:10)+plus,e.x,e.z);return}
- if(type==='beam'){effects.push({type:'beam',x:e.x,z:e.z,tx:e.tx,tz:e.tz,h:37,life:.28,max:.28,color:'#aff4ff'});const vx=e.tx-e.x,vz=e.tz-e.z,len=Math.max(1,vx*vx+vz*vz),q=clamp(((p.x-e.x)*vx+(p.z-e.z)*vz)/len,0,1);if(hypot(p.x-e.x-vx*q,p.z-e.z-vz*q)<31&&p.h<63)hurt(23+plus,e.x,e.z);return}
+ if(type==='bite'){if(hypot(p.x-e.x,p.z-e.z)<(e.boss?120:72)&&p.h<48)hurt((e.boss?24:10)+plus,e.x,e.z);if(mpHost()&&mpSame()&&hypot(mp.remote.x-e.x,mp.remote.z-e.z)<(e.boss?120:72)&&mp.remote.h<48)mpHurtRemote((e.boss?24:10)+plus,e.x,e.z);return}
+ if(type==='beam'){effects.push({type:'beam',x:e.x,z:e.z,tx:e.tx,tz:e.tz,h:37,life:.28,max:.28,color:'#aff4ff'});const vx=e.tx-e.x,vz=e.tz-e.z,len=Math.max(1,vx*vx+vz*vz),q=clamp(((p.x-e.x)*vx+(p.z-e.z)*vz)/len,0,1);if(hypot(p.x-e.x-vx*q,p.z-e.z-vz*q)<31&&p.h<63)hurt(23+plus,e.x,e.z);if(mpHost()&&mpSame()){const r=mp.remote,u=clamp(((r.x-e.x)*vx+(r.z-e.z)*vz)/len,0,1);if(hypot(r.x-e.x-vx*u,r.z-e.z-vz*u)<31&&r.h<63)mpHurtRemote(23+plus,e.x,e.z)}return}
  const angles=type==='spore'?[-.32,0,.32]:type==='ring'?Array.from({length:10},(_,i)=>i*TAU/10):[0];
  for(let d of angles)addShot('enemy',type,e.x,e.z,a+d,(type==='ring'?21:type==='spore'?13:15)+plus,{speed:type==='ring'?285:type==='spore'?310:400,h:type==='ring'?18:36,life:2.6,r:type==='ring'?21:16,color:type==='spore'?'#e391ff':type==='ring'?'#ff9874':'#ffa96a',light:'#fff5d2'});
  tone(390,160,.14,.06,'triangle')
@@ -484,13 +563,13 @@ function tickShots(dt){
  if(b.type==='star'){let target=monsters.filter(e=>e.hp>0&&!b.hit.has(e.id)).sort((a,z)=>hypot(a.x-b.x,a.z-b.z)-hypot(z.x-b.x,z.z-b.z))[0];if(target){let a=angleTo(b.x,b.z,target.x,target.z);b.vx+=(Math.cos(a)*420-b.vx)*Math.min(1,dt*7);b.vz+=(Math.sin(a)*420-b.vz)*Math.min(1,dt*7)}}
  b.px=b.x;b.pz=b.z;b.x+=b.vx*dt;b.z+=b.vz*dt;
  if(b.x<-80||b.x>width()+80||b.z<-90||b.z>worldD+90){b.life=0;continue}
- if(b.owner==='enemy'){if(b.age>.09&&hypot(p.x-b.x,p.z-b.z)<b.r+21&&p.h<b.h+24){if(hurt(b.damage,b.px,b.pz)||p.inv||p.dodge||p.dash)b.life=0}}
+ if(b.owner==='enemy'){if(b.age>.09&&hypot(p.x-b.x,p.z-b.z)<b.r+21&&p.h<b.h+24){if(hurt(b.damage,b.px,b.pz)||p.inv||p.dodge||p.dash)b.life=0}if(b.life>0&&b.age>.09&&mpHost()&&mpSame()&&mp.remote.hp>0&&hypot(mp.remote.x-b.x,mp.remote.z-b.z)<b.r+21&&mp.remote.h<b.h+24){mpHurtRemote(b.damage,b.px,b.pz);b.life=0}}
  else for(let e of monsters){if(e.hp<=0||b.hit.has(e.id)||hypot(e.x-b.x,e.z-b.z)>e.r+b.r)continue;b.hit.add(e.id);damage(e,b.damage,false,{dir:Math.sign(b.vx)||p.dir});play('hit');shake=Math.max(shake,2);if(!b.pierce){b.life=0;break}}
  }
  shots=shots.filter(b=>b.life>0).slice(-180);for(let e of effects)e.life-=dt;effects=effects.filter(e=>e.life>0)
 }
 function beginAttack(){
- if(paused||mode!=='battle'||p.dodge||p.dash||p.charge||p.slashPose>0)return;
+ if(paused||mode!=='battle'||p.hp<=0||p.dodge||p.dash||p.charge||p.slashPose>0)return;
  let next=p.melee>0?Math.min(3,p.combo+1):p.chain>0?p.combo%3+1:1;
  if(p.melee>0){if(p.melee<.17)p.comboQueued=true;return}
  p.combo=next;p.melee=ashCombos[next].duration;p.meleeDir=p.dir;p.comboQueued=false;p.hitDone=false;p.chain=.52;play('swing')
@@ -506,7 +585,7 @@ function meleeHit(){
 function aimDirection(){
  const [x,z]=readInput(),n=Math.hypot(x,z);return n>.08?{x:x/n,z:z/n}:{x:p.dir,z:0};
 }
-function actionRequest(name){if(paused||mode!=='battle')return;const [x,z]=readInput();const dir=name==='jump'&&Math.hypot(x,z)<=.08?{x:0,z:0}:aimDirection();if(name==='slash'){startCharge('slash',dir);return}input[name]=dir}
+function actionRequest(name){if(paused||mode!=='battle'||p.hp<=0)return;const [x,z]=readInput();const dir=name==='jump'&&Math.hypot(x,z)<=.08?{x:0,z:0}:aimDirection();if(name==='slash'){startCharge('slash',dir);return}input[name]=dir}
 function startCharge(kind,dir){
  if(paused||mode!=='battle'||p.hp<=0||p.charge||p.dash||(kind==='slash'?p.slashCd:p.skill)>0)return;
  const duration=kind==='slash'?.09:.20;
@@ -550,10 +629,10 @@ function tickSlash(x0,z0,dt){
  d.time-=dt;if(d.time<=0){p.dash=null;p.speed=405}
 }
 function heal(){if(!paused&&mode==='battle'&&p.heal>0&&p.hp<p.maxHp){p.heal--;p.hp=Math.min(p.maxHp,p.hp+40);play('coin');notice('HP 回復！',1);hud()}}
-function readInput(){let x=(keys.has('ArrowRight')||keys.has('KeyD')?1:0)-(keys.has('ArrowLeft')||keys.has('KeyA')?1:0),z=(keys.has('ArrowDown')||keys.has('KeyS')?1:0)-(keys.has('ArrowUp')||keys.has('KeyW')?1:0);if(stick){x=input.x;z=input.z}if(mode==='village')z=0;let n=Math.max(1,Math.hypot(x,z));return [x/n,z/n]}
+function readInput(){if(mode==='battle'&&p.hp<=0)return [0,0];let x=(keys.has('ArrowRight')||keys.has('KeyD')?1:0)-(keys.has('ArrowLeft')||keys.has('KeyA')?1:0),z=(keys.has('ArrowDown')||keys.has('KeyS')?1:0)-(keys.has('ArrowUp')||keys.has('KeyW')?1:0);if(stick){x=input.x;z=input.z}if(mode==='village')z=0;let n=Math.max(1,Math.hypot(x,z));return [x/n,z/n]}
 function update(dt){
- t+=dt;if(noticeTime>0){noticeTime-=dt;if(noticeTime<=0)$('notice').textContent=''}
- if(paused)return;
+ mpTick();t+=dt;if(noticeTime>0){noticeTime-=dt;if(noticeTime<=0)$('notice').textContent=''}
+ if(paused||mode==='battle'&&run?.done)return;
  if(mode==='village'){updateVillage(dt);return}
  if(mode!=='battle'){
   const [ix,iz]=readInput(),n=Math.hypot(ix,iz),speed=148;
@@ -564,7 +643,7 @@ function update(dt){
   p.speed+=(n*405-p.speed)*Math.min(1,dt*12);p.phase+=dt*2.55*n;
   if(n>.15){stepClock-=dt;if(stepClock<=0){play('step');stepClock=.19}}else stepClock=0;
   let near=activeGates().find(a=>Math.hypot(a.x-p.x,a.z-p.z)<33);
-  if(!near)modalGate=null;else if(modalGate!==near.kind)gate(near);
+  if(!near)modalGate=null;else if(!mpGuest()&&modalGate!==near.kind)gate(near);
   return;
  }
  shake=Math.max(0,shake-dt*40);flash=Math.max(0,flash-dt);if(hitstop>0){if(p.charge?.kind==='slash'||p.dash||p.slashPose>0)hitstop=0;else{hitstop-=dt;return}}
@@ -594,17 +673,21 @@ function update(dt){
  if(mode==='map'){
  let near=gateDefs.find(a=>hypot(a.x-p.x,a.z-p.z)<84);if(!near)modalGate=null;else if(modalGate!==near.kind)gate(near);return
  }
+ if(mpGuest()){
+  tickShots(dt);for(let f of particles)updateParticle(f,dt);particles=particles.filter(f=>f.life>0).slice(-580);
+  for(let f of floaters){f.life-=dt;f.h+=dt*45}floaters=floaters.filter(f=>f.life>0);if(art.ring)art.ring.life-=dt;return
+ }
  run.elapsed+=dt;
  if(run.toSpawn>0){run.spawnTimer-=dt;while(run.spawnTimer<=0&&run.toSpawn>0&&monsters.length<(run.wave===3?5:6)){spawn();run.toSpawn--;run.spawnTimer=Math.max(.6,run.spawnTimer+1.2)}}
  for(let e of monsters){if(e.hp<=0)continue;e.born=Math.max(0,e.born-dt);e.hit=Math.max(0,e.hit-dt);e.cd-=dt;e.slow=Math.max(0,(e.slow||0)-dt);e.stun=Math.max(0,(e.stun||0)-dt);
  if(e.burn>0){e.burn-=dt;e.burnTick-=dt;if(e.burnTick<=0){e.burnTick=.65;damage(e,Math.max(2,Math.round(atk()*.12)),false,{dot:true});if(e.hp<=0)continue}}
- let dx=p.x-e.x,dz=p.z-e.z,dist=hypot(dx,dz),body=e.boss?88:42;e.dir=dx>0?1:-1;
+ let target=mpHost()&&mpSame()&&mp.remote.hp>0&&(p.hp<=0||hypot(mp.remote.x-e.x,mp.remote.z-e.z)<hypot(p.x-e.x,p.z-e.z))?mp.remote:p;let dx=target.x-e.x,dz=target.z-e.z,dist=hypot(dx,dz),body=e.boss?88:42;e.dir=dx>0?1:-1;
  e.x+=e.vx*dt;e.z+=e.vz*dt;e.vx*=Math.pow(.012,dt);e.vz*=Math.pow(.012,dt);
  if(e.wind>0){e.wind-=dt;if(e.wind<=0){fireEnemy(e);e.cd=e.boss?2.1:rand(1.7,2.8)}}
  else if(e.hit>0||e.stun>0){}
  else {const ranged=['mushroom','thorn','bat'].includes(e.kind),reach=e.boss?440:ranged?320:body+12;
  if(dist>reach){let v=(e.boss?105:e.kind==='bat'?150:113)+difficulty*15;v*=e.slow>0?.48:1;e.x+=dx/Math.max(1,dist)*v*dt;e.z+=dz/Math.max(1,dist)*v*.76*dt}
- else if(e.cd<=0&&e.born<=0){e.action=e.boss?(dist<115?'bite':Math.random()<.5?'ring':'beam'):e.kind==='mushroom'?'spore':e.kind==='thorn'?'beam':e.kind==='bat'?'dart':'bite';e.wind=e.action==='beam'?.85:e.action==='ring'?.9:e.action==='bite'?.46:.60;let a=angleTo(e.x,e.z,p.x,p.z);e.tx=e.x+Math.cos(a)*(e.action==='beam'?850:dist);e.tz=e.z+Math.sin(a)*(e.action==='beam'?850:dist)}
+ else if(e.cd<=0&&e.born<=0){e.action=e.boss?(dist<115?'bite':Math.random()<.5?'ring':'beam'):e.kind==='mushroom'?'spore':e.kind==='thorn'?'beam':e.kind==='bat'?'dart':'bite';e.wind=e.action==='beam'?.85:e.action==='ring'?.9:e.action==='bite'?.46:.60;let a=angleTo(e.x,e.z,target.x,target.z);e.tx=e.x+Math.cos(a)*(e.action==='beam'?850:dist);e.tz=e.z+Math.sin(a)*(e.action==='beam'?850:dist)}
  }
  for(let o of monsters){if(o===e||o.hp<=0)continue;let a=e.x-o.x,b=e.z-o.z,d=hypot(a,b),space=(e.r+o.r)*.64;if(d>1&&d<space){e.x+=a/d*(space-d)*dt*3;e.z+=b/d*(space-d)*dt*3}}
  e.x=clamp(e.x,40,width()-40);e.z=clamp(e.z,25,worldD-17)
@@ -613,14 +696,14 @@ function update(dt){
  for(let f of particles)updateParticle(f,dt);
  particles=particles.filter(f=>f.life>0).slice(-580);
  for(let f of floaters){f.life-=dt;f.h+=dt*45}floaters=floaters.filter(f=>f.life>0);
- for(let d of drops){d.age+=dt;d.h+=d.vy*dt;d.vy-=950*dt;if(d.h<0){d.h=0;d.vy=Math.abs(d.vy)*.28;d.vx*=.64;d.vz*=.64}d.x+=d.vx*dt;d.z+=d.vz*dt;d.x=clamp(d.x,22,width()-22);d.z=clamp(d.z,14,worldD-14);let dx=p.x-d.x,dz=p.z-d.z,dis=hypot(dx,dz);if(d.age>.2&&(dis<85)){d.x+=dx/Math.max(1,dis)*Math.min(dis,540*dt);d.z+=dz/Math.max(1,dis)*Math.min(dis,540*dt)}if(dis<40&&d.age>.18){let accepted=d.value,k=d.kind==='material'?(stage?'crystal':'forest'):d.kind;if(d.kind==='coin')run.lint+=d.value;else{accepted=Math.max(0,Math.min(d.value,MAT_CAP-carried(k)));if(d.kind==='material')run.material+=accepted;else run.bag[k]=(run.bag[k]||0)+accepted}d.taken=true;floaters.push({x:p.x,z:p.z,h:70,s:d.kind==='coin'?'◆ リント +'+accepted:accepted?mats[k]+' +'+accepted:mats[k]+' 満杯',life:1.15,heavy:false,color:accepted?'#fff1a6':'#e1c6a1'});if(accepted)play('coin')}}
+ for(let d of drops){d.age+=dt;d.h+=d.vy*dt;d.vy-=950*dt;if(d.h<0){d.h=0;d.vy=Math.abs(d.vy)*.28;d.vx*=.64;d.vz*=.64}d.x+=d.vx*dt;d.z+=d.vz*dt;d.x=clamp(d.x,22,width()-22);d.z=clamp(d.z,14,worldD-14);let collector=mpHost()&&mpSame()&&mp.remote.hp>0&&hypot(mp.remote.x-d.x,mp.remote.z-d.z)<hypot(p.x-d.x,p.z-d.z)?mp.remote:p;let dx=collector.x-d.x,dz=collector.z-d.z,dis=hypot(dx,dz);if(d.age>.2&&(dis<85)){d.x+=dx/Math.max(1,dis)*Math.min(dis,540*dt);d.z+=dz/Math.max(1,dis)*Math.min(dis,540*dt)}if(dis<40&&d.age>.18){let accepted=d.value,k=d.kind==='material'?(stage?'crystal':'forest'):d.kind;if(d.kind==='coin')run.lint+=d.value;else{accepted=Math.max(0,Math.min(d.value,MAT_CAP-carried(k)));if(d.kind==='material')run.material+=accepted;else run.bag[k]=(run.bag[k]||0)+accepted}d.taken=true;floaters.push({x:p.x,z:p.z,h:70,s:d.kind==='coin'?'◆ リント +'+accepted:accepted?mats[k]+' +'+accepted:mats[k]+' 満杯',life:1.15,heavy:false,color:accepted?'#fff1a6':'#e1c6a1'});if(accepted)play('coin')}}
  drops=drops.filter(d=>!d.taken);if(art.ring)art.ring.life-=dt;
- if(p.hp<=0){report(false);return}
+ if(p.hp<=0&&(!mpHost()||!mpSame()||mp.remote.hp<=0)){report(false);return}
  if(!monsters.length&&!run.toSpawn){
   run.wait+=dt;if(run.wait>1.0){
    if(!run.intermission){run.intermission=true;shots=[];effects=[];notice(run.wave===3?'討伐成功！ 右へ進んで帰還 →':'WAVE CLEAR！ 右へ進もう →',3);play('win')}
-   else if(run.wave===3&&p.x>width()-175){drops=[];report(true)}
-   else if(run.wave<3&&p.x>width()-175){run.intermission=false;run.wait=0;run.wave++;p.x=220;p.z=235;cam=0;p.inv=.6;drops=[];shots=[];effects=[];particles=[];if(run.wave===2){run.toSpawn=17+difficulty*5;run.spawnTimer=.1;notice('WAVE 2　魔物の群れ！',2)}else{spawn(true);run.toSpawn=6+difficulty*3;run.spawnTimer=.5;notice('BOSS　デカスライム',2.5)}}
+   else if(run.wave===3&&mpExitReached()){drops=[];report(true)}
+   else if(run.wave<3&&mpExitReached()){run.intermission=false;run.wait=0;run.wave++;p.x=220;p.z=235;cam=0;p.inv=.6;if(mpHost()&&p.hp<=0)p.hp=Math.ceil(p.maxHp*.55);drops=[];shots=[];effects=[];particles=[];if(run.wave===2){run.toSpawn=17+difficulty*5;run.spawnTimer=.1;notice('WAVE 2　魔物の群れ！',2)}else{spawn(true);run.toSpawn=6+difficulty*3;run.spawnTimer=.5;notice('BOSS　デカスライム',2.5)}}
   }
  }else run.wait=0
 }
@@ -835,6 +918,17 @@ function drawPlayer(){
  if(p.dash||p.slashPose>0)drawIssenPose(c,x,y,s,p.slashFacing);else if(p.melee>0)drawAshSlash(c,A.slash,heldWeapon(),p,x,y,s);else R.draw(c,rig,{x,y,scale:s,dir:p.dir,phase:p.phase,mode:p.speed>220?'run':p.speed>16?'walk':'idle',speed:mode==='map'?p.speed*.5:p.speed,idleTime:t,weapon:heldWeapon(),jump:{airborne:p.h>0,vy:-p.vy,land:p.land,landSpeed:p.landSpeed}});
  c.restore()
 }
+function drawPartyTag(x,y,label){
+ c.save();c.font='bold 15px sans-serif';c.textAlign='center';c.fillStyle='#22495ce8';c.beginPath();c.roundRect(x-20,y-19,40,23,8);c.fill();c.fillStyle='#effcff';c.fillText(label,x,y-3);c.restore()
+}
+function drawPartyRemote(){
+ if(!mpSame())return;const a=mp.remote,place=mode==='village',map=mode==='map',x=map?a.x:sx(a.x),y=map?a.z:place?TOWN_FOOT:sy(a.z)-(a.h||0),sz=map?.15:place?.41:sc(a.z),weapon=place?null:A['weapon'+a.rank]||A.sword;
+ if(x<-160||x>W+160)return;ellipse(c,x,y+4,map?12:28,map?4:8,'#26372b63');c.save();if(a.hp<=0&&mode==='battle')c.globalAlpha=.48;
+ if(!map&&!place&&a.slashPose>0)drawIssenPose(c,x,y,sz,a.slashFacing||a.dir);
+ else if(!place&&!map&&a.melee>0&&ashCombos[a.combo])drawAshSlash(c,A.slash,weapon,a,x,y,sz);
+ else R.draw(c,rig,{x,y,scale:sz,dir:a.dir,phase:a.phase,mode:a.speed>220?'run':a.speed>16?'walk':'idle',speed:a.speed,idleTime:t,weapon});
+ c.restore();drawPartyTag(x,y-(map?76:sz*410),mp.role==='host'?'2P':'1P');
+}
 function renderVillage(){
  c.clearRect(0,0,W,H);
  c.drawImage(art.villageStreet,cam,0,W,H,0,0,W,H);
@@ -847,6 +941,7 @@ function renderVillage(){
   ellipse(c,x,a.y+3,a.player?31:23,a.player?8:6,'#5b432d54');
   c.save();if(!a.player&&a.y>=TOWN_FOOT)c.globalAlpha=1-.38*clamp((65-Math.abs(a.x-p.x))/45,0,1);R.draw(c,a.costume,{x,y:a.y,scale:sz,dir:a.dir,phase:a.phase,mode:a.player?(a.speed>18?'walk':'idle'):(a.wait>0?'idle':'walk'),speed:a.player?a.speed*.65:(a.wait>0?0:a.speed),idleTime:t,weapon:a.player?null:undefined});c.restore();
  }
+ if(mpSame()){drawPartyRemote();drawPartyTag(p.x-cam,TOWN_FOOT-170,mp.role==='host'?'1P':'2P')}
  // Foreground stalls travel faster than the buildings behind them. Soft focus
  // and distance-sensitive alpha keep the player and the doors readable.
  const props=[{f:0,x:-155,s:470,y:865,r:1.42},{f:3,x:410,s:255,y:830,r:1.48},{f:5,x:690,s:305,y:845,r:1.36},{f:1,x:1170,s:510,y:932,r:1.55},{f:0,x:1660,s:460,y:870,r:1.42},{f:4,x:2130,s:310,y:845,r:1.4},{f:2,x:2630,s:510,y:900,r:1.66}];
@@ -871,6 +966,7 @@ function renderMap(){
  }
  const scale=mode==='village'?.128:.15;ellipse(c,p.x,p.z,12,4,'#443a245a');
  R.draw(c,rig,{x:p.x,y:p.z,scale,dir:p.dir,phase:p.phase,mode:p.speed>35?'run':'idle',speed:p.speed,idleTime:t,weapon:heldWeapon()});
+ if(mpSame()){drawPartyRemote();drawPartyTag(p.x,p.z-76,mp.role==='host'?'1P':'2P')}
  // Fine airborne motes, kept out of the way of the beautifully painted map.
  for(let j=0;j<18;j++){let x=(j*139+Math.sin(t*.55+j)*13)%W,y=(j*73+Math.sin(t*.8+j)*8+H)%H;ellipse(c,x,y,1.2,1.2,'rgba(255,244,183,'+(.2+.18*Math.sin(t+j))+')')}
 }
@@ -889,12 +985,13 @@ function render(){
  let list=monsters.map(e=>({z:e.z,fn:()=>drawEnemy(e)}));
  if(mode==='map')for(let gate of gateDefs)list.push({z:gate.z,fn:()=>paintGate(gate)});
  for(let e of effects)if(e.type==='slashGhost')list.push({z:e.z,fn:()=>drawSlashEffect(e)});
- list.push({z:p.z,fn:drawPlayer});
+ list.push({z:p.z,fn:()=>{drawPlayer();if(mp.paired)drawPartyTag(sx(p.x),sy(p.z)-p.h-sc(p.z)*410,mp.role==='host'?'1P':'2P')}});if(mpSame())list.push({z:mp.remote.z,fn:drawPartyRemote});
  for(let d of drops)list.push({z:d.z,fn:()=>drawLoot(d)});
- for(let b of shots)list.push({z:b.z,fn:()=>drawShot(b)});
+ for(let b of shots)list.push({z:b.z,fn:()=>drawShot(b)});for(let b of (mpGuest()?mp.worldShots:mpHost()&&mpSame()?mp.remote.shots||[]:[]))list.push({z:b.z,fn:()=>drawShot(b)});
  for(let f of particles)list.push({z:f.z,fn:()=>drawParticle(f)});
  for(let e of effects)if(e.type==='slashTrail'||e.type==='slashArc')drawSlashEffect(e);
  list.sort((a,b)=>a.z-b.z);for(let o of list)o.fn();for(let e of effects)if(e.type==='beam'){c.save();c.globalAlpha=Math.min(1,e.life*8);drawBeam(e.x,e.z,e.tx,e.tz,e.h,e.color,false);c.restore()}else if(e.type==='beadPop')drawBeadPop(e);
+ if(mpGuest())for(const e of mp.worldEffects)drawBeam(e.x,e.z,e.tx,e.tz,e.h,e.color,false);
  if(art.ring?.life>0){let a=art.ring,k=1-a.life/.4,r=35+245*k;c.save();c.globalAlpha=a.life/.4;c.strokeStyle='#ffe5a3';c.lineWidth=12*(1-k)+2;c.beginPath();c.ellipse(sx(a.x),sy(a.z),r,r*.58,0,0,TAU);c.stroke();c.strokeStyle=a.color||'#ee8a42';c.lineWidth=4;c.stroke();c.restore()}
  for(let f of floaters){c.save();c.globalAlpha=Math.min(1,f.life*4);text(c,f.s,sx(f.x),sy(f.z)-f.h,f.heavy?29:21,f.color||(f.heavy?'#ffdf75':'#fff9da'),'#9d5639','sans-serif');c.restore()}
  lightDust();c.restore();
@@ -1066,8 +1163,8 @@ function resetOptions(){
  button('cancelReset',resetOptions);button('confirmReset',()=>{if(all){localStorage.removeItem(saveKey);location.reload();return}profile.xp=0;p.maxHp=maxHp();p.hp=Math.min(p.hp,p.maxHp);save();hud();menu(true)})};
  button('resetLevel',()=>ask(false));button('resetAll',()=>ask(true))
 }
-function menu(force=false){if(paused&&!force)return;modal('<p class="eyebrow">冒険の手帳</p><h2>アッシュ　Lv.'+level()+'</h2><p>◆ '+profile.lint+' リント</p><p>攻撃力 '+atk()+'　守り '+def()+'　精神 '+profile.stats.spirit+'　俊敏 '+profile.stats.agility+'　討伐 '+profile.clears.reduce((a,b)=>a+b,0)+' 回　EXP '+profile.xp%50+'/50</p><button id="bagOpen">▣ バッグを開く</button><button id="resume">冒険を続ける</button>'+(mode==='battle'?'<button id="abandon">冒険を中断して街へ</button>':'<button id="shop">所持武器を装備</button><button id="resetOptions">設定・リセット</button>'+ (mode==='village'?'<button id="forgeShop">鍛冶屋</button>':''))+'<a href="../">ゲーム工房</a><a href="index.html">従来の横スクロール版</a>',camp+'portrait_0.webp');button('bagOpen',()=>openBag());button('resume',close);if($('abandon'))button('abandon',()=>openMap(stage,'mission'+mission));if($('shop'))button('shop',()=>shop('weapon',profile.rank,true));if($('forgeShop'))button('forgeShop',()=>shop());if($('resetOptions'))button('resetOptions',resetOptions)}
-$('menu').onclick=()=>menu();$('villageEnter').onclick=enterVillageGate;
+function menu(force=false){if(paused&&!force)return;modal('<p class="eyebrow">冒険の手帳</p><h2>アッシュ　Lv.'+level()+'</h2><p>◆ '+profile.lint+' リント</p><p>攻撃力 '+atk()+'　守り '+def()+'　精神 '+profile.stats.spirit+'　俊敏 '+profile.stats.agility+'　討伐 '+profile.clears.reduce((a,b)=>a+b,0)+' 回　EXP '+profile.xp%50+'/50</p><button id="bagOpen">▣ バッグを開く</button><button id="resume">冒険を続ける</button>'+(mode==='battle'?'<button id="abandon">冒険を中断して街へ</button>':'<button id="shop">所持武器を装備</button><button id="resetOptions">設定・リセット</button>'+ (mode==='village'?'<button id="forgeShop">鍛冶屋</button>':''))+'<a href="../">ゲーム工房</a><a href="index.html">従来の横スクロール版</a>',camp+'portrait_0.webp');button('bagOpen',()=>openBag());button('resume',close);if($('abandon'))button('abandon',()=>{if(mpGuest()){close();notice('ホストが帰還を選びます',2)}else openMap(stage,'mission'+mission)});if($('shop'))button('shop',()=>shop('weapon',profile.rank,true));if($('forgeShop'))button('forgeShop',()=>shop());if($('resetOptions'))button('resetOptions',()=>{if(mp.paired){close();notice('協力中はリセットできません',2)}else resetOptions()})}
+$('online').onclick=partyMenu;$('menu').onclick=()=>menu();$('villageEnter').onclick=enterVillageGate;
 addEventListener('keydown',e=>{if(mode==='village'&&['KeyE','Enter'].includes(e.code)){if(!e.repeat){e.preventDefault();enterVillageGate()}return}if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','Space','KeyJ','KeyK','KeyH','KeyL','KeyI','Escape'].includes(e.code))return;e.preventDefault();if(paused)return;unlock();keys.add(e.code);if(e.code==='KeyJ'&&!e.repeat)beginAttack();if(e.code==='KeyH'&&!e.repeat)heal();if(!e.repeat){if(e.code==='KeyL')actionRequest('jump');if(e.code==='Space')actionRequest('dodge');if(e.code==='KeyK')actionRequest('skill');if(e.code==='KeyI')actionRequest('slash')}if(e.code==='Escape'&&!e.repeat)menu()});addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',resetInput);document.addEventListener('visibilitychange',()=>{resetInput();if(document.hidden)silenceBgm();else if(sound&&bgmStarted){if(ac?.state==='suspended')ac.resume().catch(()=>{});syncBgm()}});
 })();
 
