@@ -765,7 +765,7 @@ function render(){
 }
 async function phaser(){let r=await fetch('vendor/phaser.min.js.gz');if(!r.ok)throw Error('Phaser');let bytes=await r.arrayBuffer(),blob=new Blob([bytes]);if(new Uint8Array(bytes)[0]===31)blob=await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).blob();let url=URL.createObjectURL(new Blob([blob],{type:'text/javascript'}));await new Promise((ok,no)=>{let s=document.createElement('script');s.src=url;s.onload=ok;s.onerror=no;document.head.append(s)});URL.revokeObjectURL(url)}
 function setupGame(){game=new Phaser.Game({type:Phaser.CANVAS,width:W,height:H,parent:'game',backgroundColor:'#20382e',scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},fps:{target:60},scene:{create(){scene=this;canvasTex=this.textures.createCanvas('diorama',W,H);c=canvasTex.getContext();this.add.image(0,0,'diorama').setOrigin(0);openMap();paused=true;modal('<p class="eyebrow">紙の少女たち</p><h1>こもれびの冒険</h1><p>森の奥には、まだ見ぬ宝物。<br>アッシュと小さな世界へ旅立とう。</p><button id="begin">冒険へ</button><a href="index.html?v=woodland01">以前の冒険版</a><a href="../">ゲーム工房</a>','art/field-forest.webp');button('begin',async()=>{try{if(!document.fullscreenElement&&innerWidth>innerHeight)await document.documentElement.requestFullscreen()}catch(_){}openMap()})},update(time,delta){update(Math.min(delta/1000,.055));render();canvasTex.refresh();if(time-hudClock>130){hudClock=time;hud()}}}})}
-const assets={issen:'art/ash-issen.webp',beadAtlas:'art/beads09.webp',fieldForest:'art/field-forest.webp',fieldCrystal:'art/field-crystal.webp',forestAlt:'art/forest-deep.webp',crystalAlt:'art/crystal-deep.webp',overworld:'art/leaf-village-map.webp',village:'art/training-village.webp',house:'../paper-depth/house-textures.webp',forest:zones[0].bg,cave:zones[1].bg,town:camp+'town.webp',ground:'art/ground-materials.webp',props:'art/forest-props.webp',slash:'art/ash-slash.webp',sword:camp+'sword.webp',hp:camp+'hp.webp',mp:camp+'mp.webp',...Object.fromEntries(weapons.slice(2).map((w,i)=>['weapon'+(i+2),weaponArt(i+2)])),...Object.fromEntries(['slime','mushroom','acorn','thorn','bat','boss'].map(k=>[k,camp+'enemy_'+k+'.webp']))};
+const assets={bagTray:'art/bag-tray.webp',issen:'art/ash-issen.webp',beadAtlas:'art/beads09.webp',fieldForest:'art/field-forest.webp',fieldCrystal:'art/field-crystal.webp',forestAlt:'art/forest-deep.webp',crystalAlt:'art/crystal-deep.webp',overworld:'art/leaf-village-map.webp',village:'art/training-village.webp',house:'../paper-depth/house-textures.webp',forest:zones[0].bg,cave:zones[1].bg,town:camp+'town.webp',ground:'art/ground-materials.webp',props:'art/forest-props.webp',slash:'art/ash-slash.webp',sword:camp+'sword.webp',hp:camp+'hp.webp',mp:camp+'mp.webp',...Object.fromEntries(weapons.slice(2).map((w,i)=>['weapon'+(i+2),weaponArt(i+2)])),...Object.fromEntries(['slime','mushroom','acorn','thorn','bat','boss'].map(k=>[k,camp+'enemy_'+k+'.webp']))};
 Promise.all([phaser(),R.load([PAPER_GIRLS[0]],load,mk,base.slice(0,-1)),Promise.all(Object.entries(assets).map(async ([k,v])=>[k,await load(v)]))]).then(([,r,a])=>{rig=r[0];A=Object.fromEntries(a);createArt();setupGame()}).catch(e=>{$('start').textContent='読み込み失敗・再読み込み';$('start').disabled=false;$('start').onclick=()=>location.reload();console.error(e)});
 $('pad').onpointerdown=e=>{if(paused||stick)return;e.preventDefault();unlock();stick={id:e.pointerId,x:e.clientX,y:e.clientY};let b=$('base'),r=$('pad').getBoundingClientRect();b.style.display='block';b.style.left=e.clientX-r.left+'px';b.style.top=e.clientY-r.top+'px';b.firstElementChild.style.transform='translate(-50%,-50%)';$('pad').setPointerCapture(e.pointerId)};
 $('pad').onpointermove=e=>{if(stick?.id!==e.pointerId)return;const dx=e.clientX-stick.x,dz=e.clientY-stick.y,m=Math.max(42,Math.hypot(dx,dz));input.x=dx/m;input.z=dz/m;$('base').firstElementChild.style.transform='translate(calc(-50% + '+input.x*36+'px),calc(-50% + '+input.z*36+'px))'};
@@ -782,6 +782,7 @@ $('sound').onclick=()=>{sound=!sound;$('sound').textContent=sound?'♪':'消音'
 $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else{await document.documentElement.requestFullscreen();try{await screen.orientation?.lock?.('landscape')}catch(_){}}}catch(_){}};
 function lootIcon(k){return art.loot?.[k]?'<img class="pixel-icon" src="'+art.loot[k].toDataURL()+'" alt="">':''}
 // The case has a real rotor: every compartment carries individual material pieces.
+const BAG_TRAY_ART={x:0,y:0,w:1024,h:1024,angle:0};
 const bagKeys=Object.keys(mats), bagColors=['#9c754b','#67c6df','#adaba3','#e5d4b7','#b492cf','#ed9b58'];
 function bagSound(k,force=1){
  const freqs={forest:330,crystal:2300,ore:640,fang:1020,core:1550,flame:1280},f=(freqs[k]||800)*rand(.84,1.16),v=clamp(force,.16,1)*.032;
@@ -790,81 +791,93 @@ function bagSound(k,force=1){
 function bagLatch(){tone(740,320,.045,.062,'triangle');tone(230,140,.07,.042,'sine')}
 function openBag(initial=0){
  const count=k=>carried(k);
- modal('<div class="bag-head"><div><h2>冒険者のバッグ</h2><small>素材ごとに99個まで</small></div><button id="bagClose">閉じる ×</button></div><div class="bag-body"><div class="bag-left"><div class="bag-list">'+bagKeys.map((k,i)=>'<button class="bag-row" data-bag="'+i+'">'+lootIcon(k)+'<span>'+mats[k]+'</span><small>'+(count(k)===99?'満杯':count(k)===0?'未所持':'')+'</small></button>').join('')+'</div><div class="bag-detail"><strong id="bagName"></strong><button id="bagCount" aria-label="個数を確認">個数を確認</button><span id="bagNumber" aria-live="polite"></span><button id="bagReserve" hidden>預かり素材を取り出す</button></div><button id="bagBack">手帳へ戻る</button></div><div class="bag-right"><canvas id="bagCanvas" width="540" height="540" aria-label="回転式素材ケース。指で素材をかき混ぜる"></canvas><span class="bagHint">なぞって、かしゃかしゃ。</span></div></div>');
+ modal('<div class="bag-head"><div><h2>冒険者のバッグ</h2><small>素材ごとに99個まで</small></div><button id="bagClose">閉じる ×</button></div><div class="bag-body"><div class="bag-left"><div class="bag-list">'+bagKeys.map((k,i)=>'<button class="bag-row" data-bag="'+i+'">'+lootIcon(k)+'<span>'+mats[k]+'</span><small>'+count(k)+'</small></button>').join('')+'</div><div class="bag-detail" id="bagDetail" hidden><button id="bagReserve" hidden>預かり素材を取り出す</button></div><button id="bagBack">手帳へ戻る</button></div><div class="bag-right"><canvas id="bagCanvas" width="540" height="540" aria-label="回転式素材ケース。指で素材をかき混ぜる"></canvas><span class="bagHint">なぞって、かしゃかしゃ。</span></div></div>');
  $('panel').classList.add('bag-panel');bagLatch();
- const cv=$('bagCanvas'),g=cv.getContext('2d'),C=540,cx=536,cy=270,R=438,sector=TAU/6,limit=Math.tan(sector/2),hub=57;
- let selected=clamp(initial,0,5),angle=Math.PI-selected*sector,target=angle,angular=0,raf=0,last=0,stopped=false,pointer=null,lastSound=0,lastTurnSound=0;
+ const cv=$('bagCanvas'),g=cv.getContext('2d'),C=540,cx=536,R=438,sector=TAU/6,limit=Math.tan(sector/2),hub=57;let H=540,cy=270,scale=1;
+ let selected=clamp(initial,0,5),angle=Math.PI-selected*sector,target=angle,angular=0,raf=0,last=0,stopped=false,pointer=null,lastSound=0,lastTurnSound=0,activeUntil=0,activeIndex=-1;
  const rows=[...document.querySelectorAll('[data-bag]')],worlds=bagKeys.map(k=>[]);
  function confine(p){
   // In the compartment's local coordinates x is outward, y across the wedge.
-  let hit=false;const r=Math.hypot(p.x,p.y),max=R-13-p.r;
-  if(r>max){const nx=p.x/r,ny=p.y/r;p.x=nx*max;p.y=ny*max;let n=p.vx*nx+p.vy*ny;if(n>0){p.vx-=1.45*n*nx;p.vy-=1.45*n*ny;hit=true}}
-  if(p.x<hub+p.r){p.x=hub+p.r;if(p.vx<0){p.vx*=-.48;hit=true}}
+  let hit=false;const r=Math.hypot(p.x,p.y),max=R-54-p.r;
+  if(r>max){const nx=p.x/r,ny=p.y/r;p.x=nx*max;p.y=ny*max;let n=p.vx*nx+p.vy*ny;if(n>0){p.vx-=1.10*n*nx;p.vy-=1.10*n*ny;hit=true}}
+  if(p.x<hub+p.r){p.x=hub+p.r;if(p.vx<0){p.vx*=-.10;hit=true}}
   const yMax=Math.max(0,p.x*limit-p.r*1.18-5);
-  if(Math.abs(p.y)>yMax){const side=Math.sign(p.y)||1;p.y=side*yMax;if(p.vy*side>0){p.vy*=-.52;p.vx+=Math.abs(p.vy)*.14;hit=true}}
+  if(Math.abs(p.y)>yMax){const side=Math.sign(p.y)||1;p.y=side*yMax;if(p.vy*side>0){p.vy*=-.10;hit=true}}
   return hit
  }
- function populate(i){let n=count(bagKeys[i]),arr=worlds[i];arr.length=0;const radius=n>70?13.0:n>35?15.2:n>16?18.6:22;
-  for(let j=0;j<n;j++){let rad=rand(hub+30,R-32),v=rand(-.86,.86)*rad*limit;let p={x:rad,y:v,r:radius*rand(.86,1.06),vx:rand(-18,18),vy:rand(-18,18),a:rand(-Math.PI,Math.PI),w:rand(-1,1)};confine(p);arr.push(p)}
-  // Separate the pieces before the first visible frame, including a full 99-piece tray.
-  for(let j=0;j<17;j++)collide(arr,false);
+ function populate(i){let n=count(bagKeys[i]),arr=worlds[i];arr.length=0;const radius=n>90?10:n>70?11:n>60?12:n>50?13:n>30?14:n>20?17:21;
+  // Scatter on shuffled non-overlapping seats. Nothing is moving when the case opens.
+  const step=radius*2.3,sites=[];
+  for(let x=hub+radius+12;x<R-54;x+=step)for(let y=-x*limit+radius*1.6+12;y<=x*limit-radius*1.6-12;y+=step){if(Math.hypot(x,y)<R-54-radius)sites.push({x,y})}
+  for(let j=sites.length-1;j>0;j--){let k=Math.floor(rand(0,j+1));[sites[j],sites[k]]=[sites[k],sites[j]]}
+  for(let j=0;j<n;j++){let q=sites[j]||{x:rand(hub+35,R-70),y:0},p={x:q.x+rand(-1.2,1.2),y:q.y+rand(-1.2,1.2),r:radius*rand(.87,1.03),vx:0,vy:0,a:rand(-Math.PI,Math.PI),w:0};confine(p);arr.push(p)}
+  for(let j=0;j<10;j++)collide(arr,false);
  }
  function collide(arr,bounce){
   let energy=0;
   for(let i=0;i<arr.length;i++)for(let j=i+1;j<arr.length;j++){let a=arr[i],b=arr[j],dx=b.x-a.x,dy=b.y-a.y,min=a.r+b.r,dd=dx*dx+dy*dy;if(dd>=min*min)continue;let d=Math.sqrt(dd);
    let nx=d>.001?dx/d:1,ny=d>.001?dy/d:0,shift=(min-d)*.5;a.x-=nx*shift;a.y-=ny*shift;b.x+=nx*shift;b.y+=ny*shift;
-   if(bounce){let q=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;if(q<0){let impulse=-q*.62;a.vx-=impulse*nx;a.vy-=impulse*ny;b.vx+=impulse*nx;b.vy+=impulse*ny;a.w-=impulse*.012;b.w+=impulse*.012;energy=Math.max(energy,-q)}}
+   if(bounce){let q=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;if(q<0){let impulse=-q*.53;a.vx-=impulse*nx;a.vy-=impulse*ny;b.vx+=impulse*nx;b.vy+=impulse*ny;a.w-=impulse*.003;b.w+=impulse*.003;energy=Math.max(energy,-q)}}
   }
   for(const p of arr)confine(p);return energy
  }
  bagKeys.forEach((_,i)=>populate(i));
  function sync(){
   rows.forEach((r,i)=>{r.classList.toggle('active',i===selected);r.setAttribute('aria-pressed',String(i===selected))});
-  let k=bagKeys[selected];$('bagName').textContent=mats[k];$('bagNumber').textContent='';$('bagCount').hidden=false;
-  const reserve=profile.reserve[k]||0;$('bagReserve').hidden=!reserve||mode==='battle';$('bagReserve').textContent='預かり '+reserve+'個を取り出す';$('bagReserve').disabled=count(k)>=MAT_CAP;
+  let k=bagKeys[selected];
+  const reserve=profile.reserve[k]||0;$('bagReserve').hidden=!reserve||mode==='battle';$('bagDetail').hidden=$('bagReserve').hidden;$('bagReserve').textContent='預かり '+reserve+'個を取り出す';$('bagReserve').disabled=count(k)>=MAT_CAP;
  }
- function select(i){if(i===selected)return;selected=i;let next=Math.PI-i*sector;while(next-target>Math.PI)next-=TAU;while(next-target<-Math.PI)next+=TAU;target=next;for(const arr of worlds)for(const p of arr){p.vy+=rand(-80,80);p.w+=rand(-2,2)}sync();bagLatch()}
+ function select(i){if(i===selected)return;selected=i;let next=Math.PI-i*sector;while(next-target>Math.PI)next-=TAU;while(next-target<-Math.PI)next+=TAU;target=next;for(const arr of worlds)for(const p of arr){p.vx=p.vy=p.w=0}activeIndex=-1;activeUntil=0;sync();bagLatch()}
  rows.forEach((r,i)=>r.onclick=()=>{unlock();select(i)});
- $('bagCount').onclick=()=>{$('bagNumber').textContent=count(bagKeys[selected])+' / 99';$('bagCount').hidden=true};
- $('bagReserve').onclick=()=>{let k=bagKeys[selected],n=grantMaterial(k,profile.reserve[k]||0);profile.reserve[k]-=n;save();populate(selected);rows[selected].querySelector('small').textContent=count(k)===99?'満杯':'';sync();bagLatch()};
+ $('bagReserve').onclick=()=>{let k=bagKeys[selected],n=grantMaterial(k,profile.reserve[k]||0);profile.reserve[k]-=n;save();populate(selected);rows[selected].querySelector('small').textContent=count(k);sync();bagLatch()};
  button('bagClose',()=>{bagLatch();close()});button('bagBack',()=>{bagLatch();stopBag();menu(true)});
- function pointerXY(e){const box=cv.getBoundingClientRect();return {x:(e.clientX-box.left)*C/box.width,y:(e.clientY-box.top)*C/box.height}}
- function trayPoint(i,x,y){let a=angle+i*sector,dx=x-cx,dy=y-cy;return {x:dx*Math.cos(a)+dy*Math.sin(a),y:-dx*Math.sin(a)+dy*Math.cos(a)}}
- function stir(e,initial=false){let q=pointerXY(e),dx=initial?0:q.x-pointer.x,dy=initial?0:q.y-pointer.y;pointer={id:e.pointerId,...q};let a=angle+selected*sector,lp=trayPoint(selected,q.x,q.y),vx=dx*Math.cos(a)+dy*Math.sin(a),vy=-dx*Math.sin(a)+dy*Math.cos(a),hit=false;
-  for(const p of worlds[selected]){let x=p.x-lp.x,y=p.y-lp.y,d=Math.hypot(x,y);if(d>p.r+44)continue;let f=(1-d/(p.r+44)),n=Math.max(3,d);p.vx+=vx*9*f+x/n*55*f;p.vy+=vy*9*f+y/n*55*f;p.w+=(vx+vy)*.04*f;hit=true}
-  if(hit&&performance.now()-lastSound>42){lastSound=performance.now();bagSound(bagKeys[selected],Math.min(1,.3+Math.hypot(dx,dy)/22))}
+ function pointerXY(e){const box=cv.getBoundingClientRect();return {x:(e.clientX-box.left)*C/box.width,y:(e.clientY-box.top)*H/box.height}}
+ function trayPoint(i,x,y){let a=angle+i*sector,dx=(x-cx)/scale,dy=(y-cy)/scale;return {x:dx*Math.cos(a)+dy*Math.sin(a),y:-dx*Math.sin(a)+dy*Math.cos(a)}}
+ function stir(e,initial=false){
+  let q=pointerXY(e),prev=initial?q:pointer,dx=q.x-prev.x,dy=q.y-prev.y;pointer={id:e.pointerId,...q};
+  if(Math.abs(target-angle)>.05)return;
+  if(initial||Math.hypot(dx,dy)<.8)return;
+  let lp=trayPoint(selected,q.x,q.y),old=trayPoint(selected,prev.x,prev.y),vx=lp.x-old.x,vy=lp.y-old.y,len=vx*vx+vy*vy,hit=false;
+  const mass=[.85,1.4,2.3,1.05,1.8,1.25][selected];
+  // Sweep the finger through the material, not a large invisible radial blast.
+  for(const p of worlds[selected]){let f=clamp(((p.x-old.x)*vx+(p.y-old.y)*vy)/Math.max(1,len),0,1),x=p.x-old.x-vx*f,y=p.y-old.y-vy*f,d=Math.hypot(x,y),reach=p.r+21;if(d>reach)continue;
+   const strength=.35+.65*(1-d/reach),push=Math.min(260,Math.sqrt(len)*12/mass)*strength,mag=Math.max(1,Math.sqrt(len));
+   p.vx=clamp(p.vx*.25+vx/mag*push,-260,260);p.vy=clamp(p.vy*.25+vy/mag*push,-260,260);p.w=clamp((vx*y-vy*x)*.002/mass,-2,2);hit=true
+  }
+  if(hit){activeIndex=selected;activeUntil=performance.now()+260;if(performance.now()-lastSound>44){lastSound=performance.now();bagSound(bagKeys[selected],Math.min(1,.25+Math.hypot(dx,dy)/28))}}
  }
  cv.onpointerdown=e=>{if(pointer)return;e.preventDefault();unlock();cv.setPointerCapture(e.pointerId);stir(e,true)};
  cv.onpointermove=e=>{if(pointer?.id===e.pointerId){e.preventDefault();stir(e)}};
  for(const name of ['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(name,e=>{if(pointer?.id===e.pointerId)pointer=null});
  function draw(){
-  g.clearRect(0,0,C,C);let bg=g.createLinearGradient(0,0,C,C);bg.addColorStop(0,'#30251e');bg.addColorStop(1,'#241b18');g.fillStyle=bg;g.fillRect(0,0,C,C);
-  g.save();g.translate(cx,cy);g.rotate(angle);
-  g.shadowColor='#130b09';g.shadowBlur=25;g.fillStyle='#493020';g.beginPath();g.arc(0,0,R+12,0,TAU);g.fill();g.shadowBlur=0;
-  g.lineWidth=7;g.strokeStyle='#b8814e';g.stroke();g.lineWidth=2;g.strokeStyle='#eed4a2';g.stroke();
+  const box=cv.getBoundingClientRect(),next=Math.max(1,Math.round(C*box.height/Math.max(1,box.width)));if(cv.height!==next)cv.height=next;H=next;cy=H/2;scale=Math.min(1,H/460);g.clearRect(0,0,C,H);let bg=g.createLinearGradient(0,0,C,H);bg.addColorStop(0,'#30251e');bg.addColorStop(1,'#241b18');g.fillStyle=bg;g.fillRect(0,0,C,H);
+  g.save();g.translate(cx,cy);g.scale(scale,scale);g.rotate(angle);
+  const tray=A.bagTray,cal=BAG_TRAY_ART;
+  g.save();g.rotate(cal.angle);g.shadowColor='#130b09';g.shadowBlur=18;
+  g.drawImage(tray,cal.x,cal.y,cal.w,cal.h,-R-12,-R-12,2*(R+12),2*(R+12));g.restore();
   for(let i=0;i<6;i++){
    g.save();g.rotate(i*sector);
-   g.beginPath();g.moveTo(hub,0);g.arc(0,0,R-5,-sector/2,sector/2);g.closePath();
-   let cloth=g.createRadialGradient(hub,0,10,R-80,0,R);cloth.addColorStop(0,i===selected?'#b69565':'#8d7254');cloth.addColorStop(.65,i===selected?'#d2b889':'#a89170');cloth.addColorStop(1,'#7f5b42');g.fillStyle=cloth;g.fill();g.clip();
-   // Subtle woven fibers, stationary relative to the rotor.
-   g.strokeStyle='#f6e2af16';g.lineWidth=.7;for(let j=-R;j<R;j+=5){g.beginPath();g.moveTo(hub,j);g.lineTo(R,j+16);g.stroke()}
-   for(const p of worlds[i]){g.save();g.translate(p.x,p.y);g.rotate(p.a-angle-i*sector);let sz=p.r*2.13;ellipse(g,1,3,p.r*.87,p.r*.55,'#301e1890');g.imageSmoothingEnabled=false;g.drawImage(art.loot[bagKeys[i]],-sz/2,-sz/2,sz,sz);g.restore()}
+   // Clip each piece to the real empty compartment, whose walls rotate with the illustration.
+   g.beginPath();g.moveTo(hub,0);g.arc(0,0,R-48,-sector/2,sector/2);g.closePath();g.clip();
+   for(const p of worlds[i]){g.save();g.translate(p.x,p.y);g.rotate(p.a);let sz=p.r*2.13;ellipse(g,1,3,p.r*.87,p.r*.55,'#301e1870');g.imageSmoothingEnabled=false;g.drawImage(art.loot[bagKeys[i]],-sz/2,-sz/2,sz,sz);g.restore()}
    g.restore();
-   g.save();g.rotate(i*sector-sector/2);g.strokeStyle='#60422c';g.lineWidth=12;g.lineCap='round';g.beginPath();g.moveTo(hub,0);g.lineTo(R-5,0);g.stroke();g.strokeStyle='#bc9666';g.lineWidth=5;g.stroke();g.restore()
   }
-  g.fillStyle='#835b39';g.beginPath();g.arc(0,0,hub,0,TAU);g.fill();g.lineWidth=5;g.strokeStyle='#d9b77c';g.stroke();g.fillStyle='#d9b77c';g.beginPath();g.arc(0,0,19,0,TAU);g.fill();g.fillStyle='#5b3d29';g.beginPath();g.arc(0,0,7,0,TAU);g.fill();
   g.restore();
   // Brass selector aligned with the selected compartment.
-  g.fillStyle='#e1ba75';g.beginPath();g.moveTo(cx-R-24,cy-12);g.lineTo(cx-R-3,cy);g.lineTo(cx-R-24,cy+12);g.closePath();g.fill();
-  if(!worlds[selected].length&&Math.abs(target-angle)<.04){g.fillStyle='#65462e';g.font='bold 16px sans-serif';g.textAlign='center';g.fillText('まだ入っていない',cx-R*.58,cy)}
+  g.fillStyle='#e1ba75';g.beginPath();g.moveTo(cx-(R+24)*scale,cy-12);g.lineTo(cx-(R+3)*scale,cy);g.lineTo(cx-(R+24)*scale,cy+12);g.closePath();g.fill();
+  if(!worlds[selected].length&&Math.abs(target-angle)<.04){g.fillStyle='#65462e';g.font='bold 16px sans-serif';g.textAlign='center';g.fillText('まだ入っていない',cx-R*.58*scale,cy)}
  }
  function tick(now){
   if(stopped||!cv.isConnected)return;const dt=Math.min(.032,Math.max(.001,(now-(last||now-16))/1000));last=now;
   let before=angle,delta=target-angle;angle+=delta*Math.min(1,dt*13);if(Math.abs(delta)<.002)angle=target;angular=(angle-before)/dt;
   if(Math.abs(angular)>.12&&now-lastTurnSound>75){lastTurnSound=now;if(worlds.some(a=>a.length)){bagSound(bagKeys[selected],.38)}else tone(280,170,.035,.018,'triangle')}
-  for(let i=0;i<6;i++){let arr=worlds[i],a=angle+i*sector,sin=Math.sin(a),cos=Math.cos(a),energy=0;
-   for(const p of arr){p.vx+=(sin*115+angular*angular*p.x*.14)*dt;p.vy+=(cos*115-angular*p.x*1.6)*dt;p.vx*=Math.pow(.09,dt);p.vy*=Math.pow(.09,dt);p.x+=p.vx*dt;p.y+=p.vy*dt;p.a+=p.w*dt;p.w*=Math.pow(.12,dt);if(confine(p))energy=Math.max(energy,Math.hypot(p.vx,p.vy))}
-   energy=Math.max(energy,collide(arr,true));if(i===selected&&energy>37&&now-lastSound>65){lastSound=now;bagSound(bagKeys[i],Math.min(1,energy/200))}
+  // No gravity, centrifugal force, or background settling. Only a finger impulse moves pieces.
+  if(activeIndex>=0){const i=activeIndex,arr=worlds[i],mass=[.85,1.4,2.3,1.05,1.8,1.25][i];let energy=0;
+   if(now>=activeUntil){for(const p of arr)p.vx=p.vy=p.w=0;activeIndex=-1}
+   else{for(const p of arr){let speed=Math.hypot(p.vx,p.vy),next=Math.max(0,speed-(340+mass*75)*dt),factor=speed>0?next/speed*Math.exp(-dt*13):0;p.vx*=factor;p.vy*=factor;if(next<9)p.vx=p.vy=0;p.x+=p.vx*dt;p.y+=p.vy*dt;p.w*=Math.exp(-dt*22);if(Math.abs(p.w)<.05)p.w=0;p.a+=p.w*dt;if(confine(p))energy=Math.max(energy,speed)}
+    energy=Math.max(energy,collide(arr,true));if(energy>30&&now-lastSound>65){lastSound=now;bagSound(bagKeys[i],Math.min(1,energy/170))}
+    if(arr.every(p=>Math.abs(p.vx)+Math.abs(p.vy)+Math.abs(p.w)<.1))activeIndex=-1;
+   }
   }
   draw();raf=requestAnimationFrame(tick)
  }
