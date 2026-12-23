@@ -1,0 +1,106 @@
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#20382e;color:#fff6dc;font-family:system-ui,-apple-system,"Hiragino Sans",sans-serif;touch-action:none}button,a{-webkit-tap-highlight-color:transparent}button{font:inherit;cursor:pointer;color:#fff7e0;background:linear-gradient(#46614d,#263e32);border:1px solid #d3bc8299;border-radius:12px;padding:9px 17px;box-shadow:0 3px 0 #152c25}button:active{transform:translateY(2px);box-shadow:none}button:disabled{opacity:.5;cursor:default}[hidden]{display:none!important}#game{position:absolute;inset:0;display:grid;place-items:center}#game canvas{display:block}#hud{position:absolute;inset:0 0 auto;display:flex;justify-content:space-between;align-items:flex-start;padding:clamp(7px,1.6vw,18px);pointer-events:none;gap:8px}.player,.tools,.location{background:#223c31dc;border:1px solid #e2cc8999;border-radius:14px;box-shadow:0 4px 14px #15291f55;padding:8px 12px}.player{display:flex;align-items:center;gap:9px;min-width:190px}.player img{width:48px;height:48px;border-radius:8px;object-fit:cover}.player>div{min-width:105px}.player small{font-size:10px;color:#e6d199}.meter{height:14px;border:1px solid #c3db94;border-radius:9px;position:relative;overflow:hidden;background:#212e28;margin:3px 0}.meter i{position:absolute;height:100%;background:linear-gradient(#cce799,#689d55)}.meter span{position:absolute;inset:0;text-align:center;font-size:10px;font-weight:bold;line-height:12px}.location{text-align:center;min-width:130px;padding:6px 16px}.location small{font-size:10px;color:#e6d199;display:block}.location strong{font-family:serif;font-size:clamp(14px,2.6vw,24px);letter-spacing:.02em}#wave{font-size:11px;min-height:14px}.tools{pointer-events:auto;display:flex;gap:5px;align-items:center;padding:6px}.tools button{padding:7px 10px;font-size:12px}#money{color:#ffe09a;font-size:13px;font-weight:bold;padding:0 5px}#notice{position:absolute;top:21%;left:50%;transform:translateX(-50%);white-space:nowrap;text-align:center;font:bold clamp(18px,3.1vw,34px) serif;letter-spacing:.08em;text-shadow:0 2px 5px #182b22,0 0 15px #20362d;pointer-events:none}#combo{position:absolute;right:4%;top:25%;color:#fff0a6;font:bold italic clamp(21px,4vw,48px) Georgia,serif;text-shadow:2px 3px 0 #9f4e33,0 0 12px #261c11;pointer-events:none}#pad{position:absolute;left:0;bottom:0;width:55%;height:78%;touch-action:none}#base{display:none;position:absolute;width:90px;height:90px;border:2px solid #fff6db88;background:#233d3050;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}#base i{position:absolute;left:50%;top:50%;width:34px;height:34px;background:#ead6a2;border:2px solid #fff7dc;border-radius:50%;transform:translate(-50%,-50%)}#actions{position:absolute;right:3%;bottom:5%;display:flex;align-items:flex-end;gap:9px;touch-action:none}#actions button{width:clamp(49px,8vw,83px);height:clamp(49px,8vw,83px);border-radius:50%;display:grid;place-content:center;justify-items:center;font-size:clamp(12px,1.7vw,20px);padding:0;background:#294639d9;border:2px solid #e0c98b99;box-shadow:0 4px 0 #192e29aa}#actions #attack{width:clamp(66px,11vw,115px);height:clamp(66px,11vw,115px);font-size:clamp(28px,4vw,48px);background:linear-gradient(#ba8350e8,#79462fdf)}#actions small{font-size:11px}#actions img{width:32px;height:32px;object-fit:contain}#tip{position:absolute;bottom:8px;left:12px;font-size:10px;color:#fff8d6b5;pointer-events:none;text-shadow:0 1px 6px #000}#overlay{position:absolute;inset:0;background:#152b25a8;display:grid;place-items:center;padding:14px;backdrop-filter:blur(7px);z-index:5;touch-action:pan-y}#panel{display:grid;grid-template-columns:45% 1fr;width:min(720px,95vw);max-height:94vh;overflow:auto;border:1px solid #e1c78b;border-radius:20px;background:#263d32;box-shadow:0 24px 80px #13231ebd}#art{min-height:200px;background:url('../paper-girls/assets/campaign/forest_stage.webp') center/cover}#content{padding:clamp(17px,3vw,32px);display:flex;flex-direction:column;gap:11px}#content h1,#content h2{font:700 clamp(23px,4vw,38px) serif;margin:0;color:#fff4d2}#content p{margin:0;color:#d8ddc7;font-size:14px;line-height:1.5}.eyebrow{font-size:11px!important;letter-spacing:.18em;color:#e1ca85!important}#content button:first-of-type{background:linear-gradient(#efd8a0,#c7a16b);color:#23392e;font-weight:bold}#content a{color:#d2d9bf;font-size:12px;text-align:center}.choices{display:flex;gap:6px}.choices button{flex:1;padding:8px}.choices button.selected{border:2px solid #ffdd88;background:#6d7852!important;color:white!important}.result{display:grid;grid-template-columns:1fr 1fr;gap:8px;color:#eedaa9;font-size:13px}.result b{display:block;font-size:19px;color:#fff}.shopitem{display:flex;align-items:center;gap:10px;font-size:13px}.shopitem img{width:48px;height:48px;object-fit:contain}.shopitem span{flex:1}.shopitem button{font-size:12px;padding:7px}.shopitem button:disabled{opacity:.65}@media(max-height:420px){#hud{padding:5px}.player{min-width:135px;padding:5px}.player img{width:36px;height:36px}.location{padding:3px 7px}.tools{padding:3px}.tools button{padding:5px}#panel{max-height:92vh}#content{gap:7px;padding:12px}#content p{font-size:12px}}@media(orientation:portrait){#panel{grid-template-columns:1fr}#art{min-height:130px}.player{min-width:115px}.location{min-width:90px}.tools{flex-wrap:wrap;max-width:120px;justify-content:flex-end}#money{width:100%;text-align:right}.player img{width:35px;height:35px}.player>div{min-width:70px}#actions{bottom:17%;gap:5px}#tip{bottom:15%}}
+
+/* Overworld uses a zoomed-out illustration; side bars carry the same softly defocused palette. */
+body.overworld #game:before{content:"";position:absolute;inset:0;background:linear-gradient(#243d2777,#243d2788),url('art/leaf-village-map.webp') center/cover;filter:blur(16px);transform:scale(1.06);pointer-events:none;z-index:0}
+body.overworld #game canvas{position:relative;z-index:1}
+body.overworld .location{background:#223c31df;min-width:0;padding:5px 12px}body.overworld .location strong{font-size:clamp(15px,2vw,21px)}body.overworld #wave{display:none}body.overworld #notice{top:15%;font-size:clamp(15px,2vw,23px)}
+body.overworld #game{isolation:isolate;z-index:0}
+body.overworld #hud{z-index:3}
+body.overworld #pad,body.overworld #notice,body.overworld #combo,body.overworld #tip{z-index:2}
+body.overworld #game canvas{position:absolute!important;left:50%;top:50%;transform:translate(-50%,-50%);margin:0!important}
+
+body.village #game:before{background-image:linear-gradient(#243d2777,#243d2788),url('art/training-village.webp')}
+#trainCanvas{width:100%;height:auto;max-height:31vh;background:#263e32;border:1px solid #d8c492;border-radius:9px;object-fit:contain}
+#trainAction{touch-action:none;user-select:none}
+.training-result{font:bold 40px serif;color:#ffe197;text-align:center}
+.enough{color:#b7e38c}.lack{color:#f3a78e}.material-list{font-size:11px!important;line-height:1.7!important}
+
+/* Equipment: a large illustrated card, plus a scrollable catalogue. */
+#panel.shop-panel{width:min(1000px,96vw);grid-template-columns:31% 1fr;overflow:hidden;max-height:94dvh}
+#panel.shop-panel #art{background-position:center;min-height:0}
+#panel.shop-panel #content{min-height:0;max-height:92dvh;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:clamp(12px,2vw,22px);gap:8px}
+.shop-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.shop-head>b{color:#ffdea0;white-space:nowrap;font-size:13px}
+#content .shop-head h2{font-size:clamp(20px,3vw,30px)}
+.weapon-detail{display:grid;grid-template-columns:minmax(82px,32%) 1fr;gap:12px;align-items:center;background:linear-gradient(120deg,#3c5844,#223b31);border:1px solid #c0a870;border-radius:13px;padding:10px}
+.weapon-detail>img{width:100%;max-height:140px;object-fit:contain;filter:drop-shadow(0 5px 4px #10231b99)}
+.weapon-detail h3{font:700 19px serif;color:#ffe8af;margin:0 0 3px}.weapon-detail p{font-size:12px!important;line-height:1.4!important}.weapon-detail button{margin-top:7px;padding:6px 12px;font-size:12px}
+.weapon-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;max-height:34dvh;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-color:#bb9c68 #24392e;padding:2px 3px 4px 1px}
+#content .weapon-card{display:flex;align-items:center;gap:7px;text-align:left;min-width:0;padding:7px;background:linear-gradient(#395443,#263e32);border:1px solid #947c52;color:#fff4df;font-weight:normal;box-shadow:none}
+#content .weapon-card.active{border:2px solid #ffe39e;background:#5a6448;padding:6px}
+.weapon-card img{width:44px;height:44px;object-fit:contain;flex:0 0 44px;filter:drop-shadow(0 3px 2px #13251a88)}.weapon-card span{min-width:0}.weapon-card b{display:block;font-size:12px}.weapon-card small{display:block;color:#ded1a5;font-size:10px;margin-top:3px}
+@media(max-height:500px) and (orientation:landscape){#panel.shop-panel #content{padding:9px;gap:5px}.weapon-detail{padding:5px;gap:7px;grid-template-columns:85px 1fr}.weapon-detail>img{max-height:100px}.weapon-detail h3{font-size:15px}.weapon-detail button{margin-top:3px}.weapon-grid{max-height:33dvh}.weapon-card img{width:34px;height:34px;flex-basis:34px}}
+@media(orientation:portrait){#panel.shop-panel{grid-template-columns:1fr;grid-template-rows:100px minmax(0,1fr)}#panel.shop-panel #content{max-height:calc(92dvh - 100px)}.weapon-grid{max-height:37dvh}.weapon-card b{font-size:11px}.weapon-card img{width:34px;height:34px;flex-basis:34px}}
+#panel.shop-panel #art{background-position:30% center}
+#panel.shop-panel #content{height:min(600px,92dvh)}
+.shop-head,.shop-panel .choices,.weapon-detail,.shop-panel #cancel{flex-shrink:0}
+.weapon-grid{flex:1 1 auto;min-height:110px;max-height:none}
+@media(min-width:750px){.weapon-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-height:500px) and (orientation:landscape){
+ #panel.shop-panel #content{padding:7px 10px;gap:4px}
+ .shop-head .eyebrow{font-size:9px!important;line-height:1!important}
+ #content .shop-head h2{font-size:19px;line-height:1.15}
+ .shop-panel .choices button,.shop-panel #cancel{padding:4px 10px;font-size:12px;line-height:1.2}
+ .weapon-detail{padding:5px 9px;grid-template-columns:80px 1fr;gap:8px}
+ .weapon-detail h3{font-size:14px;line-height:1.1;margin:0 0 1px}
+ .weapon-detail p{font-size:10px!important;line-height:1.22!important}
+ .weapon-detail .material-list{font-size:10px!important;line-height:1.22!important}
+ .weapon-detail button{padding:3px 8px;line-height:1.15;margin-top:3px;font-size:11px}
+ .weapon-grid{min-height:100px;gap:4px}
+ #content .weapon-card{padding:4px;gap:4px}
+ #content .weapon-card.active{padding:3px}
+ .weapon-card b{font-size:10px}.weapon-card small{font-size:9px;margin-top:1px}
+}
+#content .weapon-card:first-of-type{background:linear-gradient(#395443,#263e32);color:#fff4df;font-weight:normal}
+#content .weapon-card:first-of-type.active{background:#5a6448}
+/* Keep jump and dodge separately reachable on mobile. */
+#actions #jump{background:linear-gradient(#bfa36fe8,#967341df);font-size:clamp(24px,3.4vw,38px);color:#fff8df}
+#actions #dodge{font-size:clamp(22px,3vw,33px)}
+@media(max-width:700px) and (orientation:landscape){#actions{gap:5px;right:2%}#actions button{width:45px;height:45px}#actions #attack{width:60px;height:60px}#actions small{font-size:9px}}
+@media(orientation:portrait){#actions{flex-wrap:wrap;max-width:82%;justify-content:flex-end}}
+.xp-meter{height:3px;border-radius:4px;background:#ddd4a030;overflow:hidden;margin-bottom:3px}.xp-meter i{display:block;height:100%;background:#f1cf75}
+.pixel-icon{width:24px;height:24px;image-rendering:pixelated;object-fit:contain;vertical-align:middle}
+.material-chip{display:inline-flex;align-items:center;gap:3px;margin:1px 4px 1px 0}.material-chip .pixel-icon{width:18px;height:18px}
+.pouch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.pouch>div{border:1px solid #b5a47177;border-radius:8px;background:#294639;display:flex;align-items:center;padding:6px 4px;gap:5px;font-size:10px;line-height:1.25}.pouch b{display:block;font-size:13px;color:#fff1be}
+
+/* Extra dash attack: raised above the thumb cluster, never steals movement touches. */
+#actions{pointer-events:none;max-width:48%;gap:clamp(4px,.65vw,9px)}#actions button{pointer-events:auto;touch-action:none;user-select:none}#actions #slash{position:absolute;right:0;bottom:calc(100% + 9px);background:linear-gradient(155deg,#65bcd7eb,#215787e8);border-color:#c3efff;color:#effdff;box-shadow:0 3px 0 #153b5a,0 0 12px #72d9ff55}#slash .slash-icon{font:bold clamp(22px,3vw,35px) serif;line-height:1;text-shadow:0 0 7px #b8efff}#actions #slash:disabled{opacity:.65}@media(orientation:portrait){#actions{max-width:82%}}
+/* A tactile rotating inventory case, with the left half of the rotor visible. */
+#panel.bag-panel{display:block;width:min(920px,96vw);max-height:94dvh;overflow:hidden;background:#382b22;border:2px solid #b88a55;border-radius:18px}
+#panel.bag-panel #art{display:none}#panel.bag-panel #content{padding:0;gap:0;display:block}
+.bag-head{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:linear-gradient(#674b32,#493122);border-bottom:1px solid #bc935f}
+#content .bag-head h2{font-size:clamp(18px,3vw,28px);line-height:1.1}.bag-head small{color:#e2c7a0;font-size:10px}.bag-head button{padding:6px 10px}
+.bag-body{height:min(520px,75dvh);display:grid;grid-template-columns:45% 55%;overflow:hidden}.bag-left{padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0;background:linear-gradient(125deg,#ebd5a8,#bfa276);border-right:3px solid #8b6445;color:#493726}
+.bag-list{display:flex;flex-direction:column;gap:5px;flex:1;min-height:0;overflow-y:auto;touch-action:pan-y}
+#content .bag-row{display:flex;align-items:center;gap:9px;width:100%;min-height:34px;padding:6px 9px;flex:1;background:#d6bb8e;border:1px solid #9f7c50;color:#4d3827;border-radius:7px;box-shadow:0 2px 0 #b69b75;font-size:13px;text-align:left;font-weight:600}
+#content .bag-row.active{background:linear-gradient(#f7e7b7,#e1bd7c);border:2px solid #8a6438;padding:5px 8px;box-shadow:inset 0 0 0 1px #fce9c6,0 2px 0 #8a6438} .bag-row img{width:27px;height:27px;image-rendering:pixelated}.bag-row span{flex:1}.bag-row small{font-size:10px;color:#765c3c;white-space:nowrap}
+.bag-detail{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:12px;min-height:32px}.bag-detail strong{margin-right:auto}.bag-detail button,#content #bagBack{padding:5px 7px;font-size:10px;background:#6e5138;color:#fff5dd;border-color:#9b7750}.bag-detail #bagNumber{font-weight:bold;color:#65442b}
+.bag-right{position:relative;overflow:hidden;background:#30251e;display:grid;place-items:center;min-width:0}.bag-right canvas{width:100%;height:100%;object-fit:fill;touch-action:none;user-select:none;cursor:grab;display:block}.bag-right canvas:active{cursor:grabbing}.bagHint{position:absolute;bottom:6px;left:9px;font-size:10px;color:#edd3a6;pointer-events:none;text-shadow:0 1px 3px #000}
+@media(max-height:500px) and (orientation:landscape){.bag-head{padding:5px 10px}.bag-body{height:min(360px,78dvh)}.bag-left{padding:6px;gap:4px}.bag-list{gap:3px}#content .bag-row{min-height:27px;padding:3px 6px;font-size:11px}#content .bag-row.active{padding:2px 5px}.bag-row img{width:20px;height:20px}.bag-detail{min-height:24px;gap:4px}.bag-detail button,#content #bagBack{font-size:10px;padding:3px 6px}}
+@media(orientation:portrait){.bag-body{height:min(540px,72dvh);grid-template-columns:43% 57%}.bag-left{padding:6px}.bag-row img{width:21px;height:21px}#content .bag-row{gap:4px;padding:5px;font-size:11px}#content .bag-row.active{padding:4px}.bag-right canvas{height:auto;aspect-ratio:1;max-height:100%}.bag-detail{align-items:flex-start}.bag-row small{font-size:8px}}
+
+/* Square material tiles: artwork, name, and actual count. */
+.bag-body{grid-template-columns:39% 61%}.bag-left{justify-content:center;padding:clamp(8px,1.5vw,16px);gap:9px}.bag-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;flex:none;overflow:visible;align-content:center}
+#content .bag-row{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;min-height:0;aspect-ratio:1;padding:5px;background:linear-gradient(145deg,#e8d5b0,#c6a575);box-shadow:inset 0 0 0 1px #f6e8cf80,0 2px 2px #76573b44;border:1px solid #94714b;text-align:center;border-radius:8px}
+#content .bag-row.active{background:linear-gradient(145deg,#fff1ce,#e7c486);border:2px solid #98713e;padding:4px;box-shadow:inset 0 0 0 1px #fff8dc,0 0 0 2px #f0d3a0,0 3px 5px #71503255}
+.bag-row img{width:clamp(22px,4vw,45px);height:clamp(22px,4vw,45px);object-fit:contain;filter:drop-shadow(0 2px 1px #8c68466b)}.bag-row span{flex:none;font-size:clamp(9px,1.2vw,13px);white-space:nowrap}.bag-row small{font-size:clamp(10px,1.4vw,15px);font-weight:700;color:#705132;font-variant-numeric:tabular-nums;line-height:1}
+.bag-right{background:#30251e}.bagHint{color:#edd3a6}.bag-detail{min-height:0}
+@media(max-height:500px) and (orientation:landscape){.bag-left{padding:7px;gap:7px}.bag-list{gap:6px}#content .bag-row{gap:2px;padding:3px}#content .bag-row.active{padding:2px}.bag-row img{width:clamp(20px,3.6vw,35px);height:clamp(20px,3.6vw,35px)}.bag-row span{font-size:10px}}
+@media(orientation:portrait){.bag-body{grid-template-columns:40% 60%}.bag-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}#content .bag-row{gap:2px;padding:4px}.bag-row span{font-size:9px}.bag-row img{width:24px;height:24px}}
+
+.bag-right canvas{width:100%;height:100%;aspect-ratio:auto;min-height:0;max-height:none}.bag-detail[hidden]{display:none}
+
+
+/* The case can be rattled without disturbing the inventory or changing the selected item. */
+.bag-tools{position:absolute;bottom:10px;left:10px;display:flex;flex-direction:column;align-items:flex-start;gap:5px;pointer-events:none}
+#content #bagShake{pointer-events:auto;touch-action:manipulation;min-width:76px;min-height:36px;padding:6px 11px;border:1px solid #d8b678;border-radius:8px;background:linear-gradient(#f0d49c,#bd9156);color:#46301d;box-shadow:0 3px 0 #62432a;font-weight:700;font-size:13px}
+#content #bagShake:active{transform:translateY(2px);box-shadow:0 1px 0 #62432a}
+.bag-tools .bagHint{position:static;white-space:nowrap;font-size:10px}
+
+/* Side-on guild village: interact with the actual doors, not a map marker. */
+body.village #game:before{background-image:linear-gradient(#513c2877,#53433155),url('art/guild-street.webp')}
+#villageEnter{position:absolute;right:5%;bottom:9%;z-index:4;min-width:140px;max-width:44vw;background:linear-gradient(#f4dfac,#cd9e60);color:#433323;border:1px solid #fff0cc;box-shadow:0 4px 0 #71502e;font-weight:700;font-size:clamp(13px,1.8vw,20px);padding:13px 20px;touch-action:manipulation}
+@media(orientation:portrait){#villageEnter{bottom:18%;max-width:60vw;font-size:12px;padding:9px 11px}}
+
+#online{color:#f8e5bc}#partyStatus{position:absolute;right:2%;top:13%;z-index:3;pointer-events:none;background:#244b5ddc;padding:4px 10px;border-radius:10px;color:#e0f9ff;font-size:11px}
+#content textarea{width:100%;resize:none;border:1px solid #c4b17e;background:#203d32;color:#fff5dc;border-radius:7px;padding:8px;font:14px monospace;touch-action:pan-y;user-select:text}
+#content .partyNote{font-size:11px;color:#d6ccae}#content label{font-size:12px;color:#f3dfb2}

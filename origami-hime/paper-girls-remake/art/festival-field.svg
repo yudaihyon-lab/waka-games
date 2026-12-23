@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+<defs>
+ <linearGradient id="night" x2="0" y2="1"><stop stop-color="#191a47"/><stop offset="1" stop-color="#985072"/></linearGradient>
+ <g id="lamp"><rect x="-7" y="-15" width="14" height="30" fill="#421933"/><ellipse rx="11" ry="13" fill="#ee5448"/><ellipse rx="6" ry="12" fill="#ffcf78"/></g>
+ <pattern id="row" width="150" height="110" patternUnits="userSpaceOnUse">
+ <path fill="#251f43" d="M16 42h120v60H16z"/><path fill="#b73c50" d="M5 48L36 8h79l30 40z"/><path fill="#f69d69" d="M5 48h140v6H5zM33 62h84v19H33z"/>
+ <use href="#lamp" x="22" y="58"/><use href="#lamp" x="128" y="58"/>
+ </pattern>
+ <path id="road" d="M77 576L166 569 282 547 397 518 384 504 307 446 346 382 448 338 563 310 666 295 768 274 845 238 909 216 922 202 998 230 1062 288 1114 346 1152 374M922 202L973 158 1024 122 1088 94 1139 79 1178 173"/>
+</defs>
+<rect width="1280" height="720" fill="url(#night)"/>
+<circle cx="285" cy="100" r="62" fill="#ffedbc"/>
+<path fill="#40335a" d="M0 170L190 91 342 178 510 62 696 155 865 50 1280 210V720H0Z"/>
+<path fill="url(#row)" d="M0 220H450V110H900V220H1280V720H0Z"/>
+<g fill="none" stroke-linejoin="round" stroke-linecap="round">
+<use href="#road" stroke="#291f40" stroke-width="89"/>
+<use href="#road" stroke="#ffbd72" stroke-width="61"/>
+<use href="#road" stroke="#976056" stroke-width="53"/>
+<use href="#road" stroke="#f2ac7c" stroke-width="36" stroke-dasharray="3 11"/>
+</g></svg>
