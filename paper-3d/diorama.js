@@ -128,7 +128,7 @@ const diorama=(()=>{
   float x=p.x,y=p.y,z=p.z,t=clock;
   float air=sin(t*1.64+x*.83+z*.42)+.42*sin(3.44*t-x*1.08);
   kind=material;col=rgb;
-  if(kind==1.){
+  if(kind==1.||(scene==1.&&kind==0.&&p.y>.3)){
    float sway=smoothstep(.1,3.8,y);
    p.x+=sway*.069*air;p.z+=sway*.04*sin(x+t*2.);
    col*=1.+.021*air;
@@ -258,13 +258,13 @@ const diorama=(()=>{
    gl.uniform1f(u.shadowPass,0);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
    gl.bindTexture(gl.TEXTURE_2D,depth);gl.viewport(0,0,1280,720)
   }
-  if(key==='stall')gl.clearColor(0,0,0,0);else gl.clearColor(.78,.89,.84,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  if(key==='stall'||key.startsWith('map'))gl.clearColor(0,0,0,0);else gl.clearColor(.78,.89,.84,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   gl.drawArrays(gl.TRIANGLES,0,model.count);
   if(key==='stall'){
    brush.clearRect(0,0,320,180);brush.drawImage(canvas,0,0,320,180);
    c.drawImage(soft,0,160,320,20,0,640,1280,80);return true
   }
-  c.drawImage(canvas,0,0);focus(c,key.startsWith("fight")?"fight":key);
+  c.drawImage(canvas,0,0);if(key.startsWith("map"))return true;focus(c,key.startsWith("fight")?"fight":key);
   return true
  }
  function foreground(c,p){
