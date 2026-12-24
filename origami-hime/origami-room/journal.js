@@ -40,8 +40,19 @@ const Journal=(()=>{
   const p=read('origami-hime-arena-v1')||{},xp=p.xp||0,s=p.stats||{};
   let rank=p.rank||1;if(!p.economy&&[2,3].includes(rank))rank++;
   const [weapon,atk]=townGear.weapons[rank-1]||townGear.weapons[0];
-  $('#levelInfo').textContent='Lv. '+(1+Math.floor(xp/50))+'　アッシュ';
-  $('#expBar').value=xp%50;$('#expInfo').textContent='経験値　'+xp%50+' / 50';
+  const toggle=$('#showSail'),face=$('#journal .cameo img'),sail=sailStats(p);
+  toggle.hidden=!p.sail;
+  function showHero(other){
+   const exp=other?sail.exp:xp%50;
+   face.alt=other?'セイル':'アッシュ';
+   face.src=other?'../paper-girls-remake/art/sail-portrait.webp':'../paper-girls/assets/campaign/portrait_0.webp';
+   toggle.textContent=other?'アッシュ':'セイル';
+   $('#levelInfo').textContent='Lv. '+(other?sail.level:1+Math.floor(xp/50))+'　'+face.alt;
+   $('#heroRole').textContent=other?'HP '+sail.maxHp+'　攻撃 '+sail.attack+'　防御 '+sail.defense:'月見城の姫';
+   $('#expBar').value=exp;$('#expInfo').textContent='経験値　'+exp+' / 50';
+   toggle.onclick=()=>showHero(!other)
+  }
+  showHero(false);
   $('#swordName').textContent=weapon;
   const view=$('#sideAsh').getContext('2d'),blade=new Image();
   view.clearRect(0,0,420,360);

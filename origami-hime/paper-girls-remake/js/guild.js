@@ -372,58 +372,31 @@ function guildInterior({profile,road,story,leave,board,seat}){
   {x:758,kind:'seat',name:profile.sail?'出会いを回想':'隣に座る',use:()=>seat(profile.sawMoon?road.guild:road.rest)}
  ];
  const oval=(g,x,y,w,h,color)=>{g.fillStyle=color;g.beginPath();g.ellipse(x,y,w,h,0,0,Math.PI*2);g.fill()};
- function stool(g,x,y,s){
-  g.save();g.translate(x,y);g.scale(s,s);
-  oval(g,0,0,54,10,'#24111288');
-  for(const i of [-1,1]){
-   g.fillStyle='#482020';g.fillRect(i*24-6,-92,12,92);
-   g.fillStyle='#c18141';g.fillRect(i*24-5,-14,10,7)
-  }
-  g.fillStyle='#a86a37';g.fillRect(-25,-39,50,5);
-  for(const [dy,color] of [[-84,'#471821'],[-90,'#df9e4f'],[-94,'#83322b'],[-99,'#bb5540']])oval(g,0,dy,47,12,color);
-  g.restore()
+ // Source rectangles in the transparent 1536 × 1024 furniture sheet.
+ function stool(g,sheet,x,y,s){
+  oval(g,x,y-6*s,52*s,11*s,'#24111288');
+  g.drawImage(sheet,10,565,337,415,x-49*s,y-117*s,98*s,121*s)
  }
  let backdrop;
- function counter(g,t){
-  const poly=(color,...pts)=>{g.fillStyle=color;g.beginPath();for(let i=0;i<pts.length;i+=2)g.lineTo(pts[i],pts[i+1]);g.closePath();g.fill()};
-  poly('#2613188c',455,534,823,660,1280,660,1280,502);
-  const wood=g.createLinearGradient(0,453,0,655);
-  wood.addColorStop(0,'#52211b');wood.addColorStop(.5,'#8b4225');wood.addColorStop(1,'#31141a');
-  poly(wood,460,390,846,478,1280,478,1280,650,846,650,460,525);
-  for(let i=0;i<16;i++){
-   const x=460+24*i;
-   poly('#351119aa',x,395+i*5.5,x+3,395+i*5.5,x+3,525+i*7.8,x,525+i*7.8)
-  }
-  for(let i=0;i<3;i++){
-   const x=862+i*143;g.fillStyle='#492020';g.fillRect(x,512,127,119);
-   g.strokeStyle='#c08342';g.lineWidth=2;g.strokeRect(x+6,518,115,106);
-   poly('#bb8042',x+64,538,x+81,571,x+64,603,x+47,571);
-   poly('#763b26',x+64,547,x+73,571,x+64,594,x+55,571)
-  }
-  poly('#f0b768',460,379,846,465,1280,465,1280,486,846,486,460,398);
-  poly('#693021',460,377,846,463,1280,463,1280,479,846,479,460,393);
-  const surface=g.createLinearGradient(0,377,0,464);
-  surface.addColorStop(0,'#aa5527');surface.addColorStop(.37,'#e39c51');surface.addColorStop(1,'#944721');
-  poly(surface,460,377,1280,377,1280,464,846,464);
-  g.fillStyle='#53250965';
-  for(let i=0;i<155;i++){
-   const y=378+(i*31)%84,x=470+4.5*(y-377)+i*127%700;
-   g.fillRect(x,y,8+i*41%100,.65)
-  }
-  for(let i=1;i<6;i++)g.fillRect(460+i*64,377+i*14,820,1);
-  for(const [x,y] of [[658,404],[865,443]]){
+ function counter(g,sheet){
+  // The rear stool must stand on floor in front of the receding bar.
+  g.save();
+  g.translate(444,350);
+  g.transform(1,.135,0,1,0,0);
+  oval(g,475,167,440,15,'#24111277');
+  g.drawImage(sheet,0,85,1536,435,0,0,897,174);
+  g.drawImage(sheet,610,574,614,382,495,10,205,43);
+  g.restore();
+  for(const [x,y] of [[648,412],[851,441]]){
    oval(g,x,y,27,6,'#62301f88');
-   g.strokeStyle='#a9572a';g.lineWidth=6;g.beginPath();g.arc(x+16,y-17,10,0,7);g.stroke();
-   g.fillStyle='#82412b';g.fillRect(x-15,y-33,31,33);
-   for(let j=-12;j<16;j+=6){g.fillStyle='#542216';g.fillRect(x+j,y-31,1,29)}
-   g.fillStyle='#ffc678';g.fillRect(x-15,y-7,31,4);oval(g,x,y-33,16,5,'#fff0c1')
+   g.drawImage(sheet,353,615,279,333,x-22,y-51,45,54)
   }
-  poly('#fff0b7',945,396,1082,396,1156,446,996,446);
-  for(let j=0;j<3;j++)poly(j===1?'#c5a477':'#dfbd85',995+j*35,396,999+j*35,396,1055+j*40,446,1049+j*40,446);
-  g.strokeStyle='#93623b';g.lineWidth=2;g.setLineDash([4,4]);g.beginPath();g.moveTo(981,408);g.bezierCurveTo(1001,442,1060,393,1110,433);g.stroke();g.setLineDash([]);
-  const glow=g.createRadialGradient(1190,350,2,1190,350,97+3*Math.sin(t*5));
-  glow.addColorStop(0,'#fffed0');glow.addColorStop(.3,'#ffd45390');glow.addColorStop(1,'#ffad2800');
-  g.fillStyle='#572315';g.fillRect(1168,312,44,85);g.fillStyle='#ffdd75';g.fillRect(1174,319,32,63);g.fillStyle=glow;g.fillRect(1080,240,220,220);
+  g.save();g.translate(0,84);
+  oval(g,1190,402,39,8,'#62301f88');
+  const glow=g.createRadialGradient(1190,350,5,1190,350,110);
+  glow.addColorStop(0,'#ffdf80bc');glow.addColorStop(1,'#ffad2800');
+  g.fillStyle=glow;g.fillRect(1080,240,220,220);
+  g.drawImage(sheet,1244,522,283,445,1147,275,86,135);g.restore()
  }
  return {name:'リーフ村・冒険者ギルド',width:1280,gates,start:216,seated:false,
   draw(g,A,R,rig,p,buddy,t){
@@ -431,13 +404,13 @@ function guildInterior({profile,road,story,leave,board,seat}){
    if(!backdrop){
     backdrop=Object.assign(document.createElement('canvas'),{width:1280,height:720});
     const bg=backdrop.getContext('2d');
-    bg.drawImage(A.guildRoom,0,0,1280,720);counter(bg,0);stool(bg,558,540,.93)
+    bg.drawImage(A.guildRoom,0,0,1280,720);counter(bg,A.guildFurniture);stool(bg,A.guildFurniture,548,555,.98)
    }
    g.save();g.drawImage(backdrop,0,0);
    const sitting=this.seated,pose=story.dataset.pose;
 
    if(!profile.sail||sitting)drawSail(g,A.sailRig,A.sailLimbs,A.sailHands,558,495,.445,1,t,0,false,sitting&&pose==='laugh',0,0,false,SailSkin,true);
-   stool(g,758,579,1.04);
+   stool(g,A.guildFurniture,741,604,1.08);
    if(!sitting&&profile.sail&&buddy)drawSail(g,A.sailRig,A.sailLimbs,A.sailHands,buddy.x,632,.42,buddy.dir,t,buddy.phase,false,false,0,buddy.speed);
    if(!sitting)oval(g,p.x,651,37,8,'#25121477');
    R.draw(g,rig,{x:sitting?758:p.x,y:sitting?536:650,scale:sitting?.47:.42,dir:sitting?1:p.dir,phase:sitting?0:p.phase,mode:sitting?'idle':AshWalk.mode(p.speed),speed:sitting?0:p.speed,idleTime:t,weapon:null,seat:sitting?1:0});
