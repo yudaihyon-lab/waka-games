@@ -19,19 +19,48 @@ const WorldTime=(()=>{
    }
   }
  }
- // World coordinates, independent of camera. Clip to the local skyline.
- function sky(ctx,state,{left,right,horizon,peak,radius,outline,moon}){
-  const {hour}=state;
-  const night=hour<6||hour>=18;
+ // Paint behind the map's silhouette. Clouds drift with play time, light follows the shared clock.
+ function sky(ctx,state,{left,right,horizon,peak,radius,art,moon,width},seconds){
+  const {hour}=state,night=hour<6||hour>=18;
+  const sun=Math.sin((hour-6)*Math.PI/12);
+  const dusk=smooth(1-Math.abs(sun)*2.65);
+  const brightness=smooth((sun+.35)/.75);
+  const stars=1-smooth((sun+.32)/.31);
   const t=((hour+6)%12)/12;
   const x=left+(right-left)*t,y=horizon-(horizon-peak)*Math.sin(Math.PI*t);
   ctx.save();
-  if(outline)ctx.clip(outline);
-  ctx.globalAlpha=smooth(Math.min(t,1-t)*14);
-  const halo=ctx.createRadialGradient(x,y,0,x,y,radius*3);
-  halo.addColorStop(0,night?'#95eaffef':'#fff7b4');
-  halo.addColorStop(1,night?'#65cfff00':'#ffe09200');
-  ctx.fillStyle=halo;ctx.fillRect(x-radius*3,y-radius*3,radius*6,radius*6);
+  const depth=horizon*1.6;
+  const g=ctx.createLinearGradient(0,0,0,depth);
+  g.addColorStop(0,'#06123d');g.addColorStop(.5,'#184794');g.addColorStop(1,'#619fd0');
+  ctx.fillStyle=g;ctx.fillRect(0,0,width,depth);
+  const tile=depth*3;
+  if(art?.naturalWidth){
+   ctx.globalAlpha=.16+.84*brightness;
+   const offset=(seconds*5+130)%(tile*2);
+   for(let i=-2;i*tile+offset<width;i++){
+    const a=i*tile+offset;
+    ctx.save();ctx.translate(a+(i%2?tile:0),0);if(i%2)ctx.scale(-1,1);
+    ctx.drawImage(art,0,0,tile+.5,depth);ctx.restore()
+   }
+  }
+  const glow=ctx.createLinearGradient(0,0,0,horizon*1.08);
+  glow.addColorStop(0,hour<12?'#7771bf':'#553074');
+  glow.addColorStop(.52,hour<12?'#ff9c94':'#ff6350');glow.addColorStop(1,'#ffde83');
+  ctx.globalAlpha=dusk*.87;ctx.fillStyle=glow;ctx.fillRect(0,0,width,depth);
+  if(stars>0){
+   ctx.fillStyle='#fff9ce';
+   for(let i=0;i<270;i++){
+    let a=(i*755.73)%width,b=(i*i*11.36)%horizon,r=i%11?1.4:3;
+    ctx.globalAlpha=stars*(.64+.28*Math.sin(seconds*1.7+i));
+    ctx.fillRect(a-r,b-r,r*2,r*2);
+    if(i%11===0){ctx.fillRect(a-1,b-9,2,18);ctx.fillRect(a-8,b-1,16,2)}
+   }
+  }
+  ctx.globalAlpha=smooth(Math.min(t,1-t)*15)*(night?stars:1);
+  const halo=ctx.createRadialGradient(x,y,0,x,y,radius*3.35);
+  halo.addColorStop(0,night?'#bdeeff':'#ffffd8');
+  halo.addColorStop(1,night?'#70ceff00':'#ffe29000');
+  ctx.fillStyle=halo;ctx.fillRect(x-radius*4,y-radius*4,radius*8,radius*8);
   ctx.beginPath();ctx.arc(x,y,radius,0,2*Math.PI);ctx.clip();
   if(night&&moon)ctx.drawImage(moon,x-radius,y-radius,radius*2,radius*2);
   else{ctx.fillStyle=night?'#dbfaff':'#fffce2';ctx.fill()}
@@ -39,7 +68,7 @@ const WorldTime=(()=>{
  }
  function light(ctx,{day,warm,hour},width,height){
   ctx.save();ctx.fillStyle='rgba(9,13,59,'+(.32*(1-day))+')';ctx.fillRect(0,0,width,height);
-  ctx.globalCompositeOperation='screen';ctx.globalAlpha=day;
+  ctx.globalCompositeOperation='screen';ctx.globalAlpha=day*.72;
   const wash=ctx.createLinearGradient(0,0,0,height);
   wash.addColorStop(0,'#7abdea');wash.addColorStop(.47,'#594c33');wash.addColorStop(1,'#a47948');
   ctx.fillStyle=wash;ctx.fillRect(0,0,width,height);
