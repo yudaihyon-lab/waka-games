@@ -218,3 +218,11 @@ body.indoors #moonRoad.live .page{background:linear-gradient(transparent 55%,#11
 #panel:has(.dojo) #trainCanvas{max-height:none;cursor:crosshair}
 #content #dojoRank{font:inherit;background:#24463b;color:#ffefc9;border:1px solid #cba665;border-radius:8px;padding:6px 14px}
 #overlay:has(.dojo){padding:0}
+#otsu{position:fixed;inset:0;z-index:9999;background:radial-gradient(#082c3ce0,#060d1adb);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;color:#ffe9ae;touch-action:none;user-select:none;font:bold clamp(13px,3.4dvh,22px) serif;letter-spacing:.08em}
+#otsu strong{font-size:1.4em}
+#otsu svg{width:min(98vw,83dvh,600px);height:auto;touch-action:none;cursor:crosshair}
+#otsu #ink,#otsu #nib{filter:drop-shadow(0 0 6px #ffb333)}
+#otsu progress{width:min(70vw,50dvh);height:7px;accent-color:#ffd573}
+#otsu.failed{color:#ff9d83}
+#otsu.success svg{animation:otsu-burst .43s ease-out forwards}
+@keyframes otsu-burst{to{transform:scale(1.3);opacity:0;filter:brightness(3)}}

@@ -373,7 +373,7 @@ const scenes={
   ['双子の堰・東の洞穴','crystalAlt',[[140,'中央','中央へ戻る'],[1090,'宝','水晶の箱'],[2050,'東堰','東の歯車']]]
  ];
  const state=profile.rootStory??={room:0,loot:{},down:{}};
- let room=-1,foes=[],axe=0;
+ let room=-1,foes=[],axe=0,axeDir=1,smash=null;
  const live=()=>room>=0&&mode==='village';
  const danger=()=>live()&&![0,2,6].includes(room);
  const sword=document.createElement('button');
@@ -387,7 +387,7 @@ const scenes={
   room=-1;sword.hidden=true;document.body.classList.remove('inRoots');$('online').hidden=false;buddy=null;
  }
  function go(n,x=270){
-  room=n;state.room=n;state.x=x;save();resetInput();buddy=null;axe=0;
+  room=n;state.room=n;state.x=x;save();resetInput();buddy=null;axe=0;smash=null;
   p.x=x;p.z=TOWN_FOOT;p.dir=x>1400?-1:1;p.melee=p.speed=0;p.inv=1;
   cam=clamp(x-W/2,0,laneWidth()-W);
   document.body.classList.add('inRoots');$('online').hidden=true;
@@ -459,16 +459,32 @@ const scenes={
  function tick(dt){
   if(!live())return;
   if(Math.abs(state.x-p.x)>95){state.x=p.x;save()}
+  if(smash&&(smash.life-=dt)<=0)smash=null;
+  const before=axe;
   axe=Math.max(0,axe-dt);p.inv=Math.max(0,p.inv-dt);
+  if(buddy&&axe>0)buddy.dir=axeDir;
+  if(buddy&&before>1.6-SailMotion.impact&&axe<=1.6-SailMotion.impact){
+   smash={x:buddy.x+axeDir*75,life:.37};play('hit');
+   for(const e of foes){
+    if(Math.abs(e.x-smash.x)>118)continue;
+    e.hp-=sailStats(profile).attack;e.hit=.16;
+    e.push=(Math.sign(e.x-buddy.x)||axeDir)*(e.boss?120:625);
+    if(!e.boss){e.wind=0;e.cd=.65}
+   }
+  }
   p.melee=Math.max(0,p.melee-dt);
   const hit=!p.hitDone&&p.melee>0&&p.melee<=ashCombos[1].duration-ashCombos[1].hit;
   if(hit)p.hitDone=true;
   for(const e of foes.slice()){
+   if(e.push){
+    e.x=clamp(e.x+e.push*dt,55,laneWidth()-55);
+    e.push*=Math.pow(.012,dt)
+   }
    let d=Math.abs(p.x-e.x),dir=Math.sign(p.x-e.x)||1;
    e.hit=Math.max(0,e.hit-dt);e.cd=Math.max(0,e.cd-dt);
    if(hit&&d<185){e.hp-=atk();e.hit=.15}
    if(buddy&&p.sailHp&&!axe&&Math.abs(buddy.x-e.x)<162&&d<260){
-    axe=1.6;buddy.dir=Math.sign(e.x-buddy.x)||1;e.hp-=sailStats(profile).attack;e.hit=.15
+    axe=1.6;axeDir=buddy.dir=Math.sign(e.x-buddy.x)||1
    }
    if(e.hp<=0){
     foes.splice(foes.indexOf(e),1);
@@ -577,6 +593,7 @@ const scenes={
   c.restore()
  }
  function front(){
+  if(smash)drawSailSmash(smash,631);
   c.save();
   for(let i=0;i<12;i++){
    const x=i*264-cam*1.29;
@@ -626,7 +643,7 @@ function restoreTeam(){
 function hurtSail(n){
  if(!withSail()||!buddy||p.sailInv>0||!p.sailHp)return;
  p.sailHp=Math.max(0,p.sailHp-Math.max(1,n-sailStats(profile).defense));
- p.sailInv=.78;
+ p.sailInv=1.28;
  if(!p.sailHp){
   buddy.pending=buddy.cd=buddy.speed=0;
   notice(mode==='battle'?'セイルが戦闘不能！ 回復で復帰':'セイルが戦闘不能！ 宿か薬草で復帰',2)
@@ -668,7 +685,7 @@ function hud(){
  $('money').textContent='◆ '+(profile.lint+(run?.lint||0))+' リント';
  $('wave').textContent=mode==='map'?'ステージ '+profile.fieldClears[field].filter(Boolean).length+' / 2 クリア':mode!=='battle'?'':run?(run.intermission?'WAVE '+run.wave+' CLEAR　右へ進もう':'WAVE '+run.wave+' / 3　残り '+(monsters.length+run.toSpawn)):'';
  $('actions').hidden=mode!=='battle';if(mode!=='village')$('villageEnter').hidden=true;$('heal').disabled=!canHeal();$('healText').textContent='回復 ×'+p.heal+(profile.bread?'　パン ×'+profile.bread:'');
- if($('skill').querySelector('img').getAttribute('src')!==weaponArt(profile.rank))$('skill').querySelector('img').src=weaponArt(profile.rank);$('skill').disabled=p.skill>0;$('skillText').textContent=p.skill>0?Math.ceil(p.skill)+' 秒':'武器奥義';$('slash').disabled=p.slashCd>0;$('slashText').textContent=p.slashCd>0?Math.ceil(p.slashCd)+' 秒':'一閃';
+ if($('skill').querySelector('img').getAttribute('src')!==weaponArt(profile.rank))$('skill').querySelector('img').src=weaponArt(profile.rank);$('skill').disabled=p.skill>0;$('skillText').textContent=p.skill>0?Math.ceil(p.skill)+' 秒':mp.paired?'武器奥義':'奥義・乙';$('slash').disabled=p.slashCd>0;$('slashText').textContent=p.slashCd>0?Math.ceil(p.slashCd)+' 秒':'一閃';
  $('combo').textContent=combo>1&&comboTime>0?combo+' HIT':'';
  $('tip').textContent=mode==='village'?'左右に移動　遠くまで引くと走る':mode!=='battle'?'左側で移動　遠くまで引くと走る':'左側で移動　右側で攻撃・技・ジャンプ・回避';
 }
@@ -697,7 +714,7 @@ function bgmFade(n,value,seconds=.5){
  a.linearRampToValueAtTime(value,t+seconds);
 }
 function syncBgm(){
- if(!bgmStarted||!ac||!sound||document.hidden||$('trainCanvas')?.dataset.guard)return;
+ if(!bgmStarted||!ac||!sound||document.hidden||$('trainCanvas')?.dataset.ambient)return;
  const key=mode==='battle'?'battle':mode==='village'?'village':'map';
  try{
   if(bgmActive===key&&bgmNodes[key]&&!bgmNodes[key].el.paused)return;
@@ -804,15 +821,16 @@ const lessons={
 };
 function trainMenu(kind){
  const [title,desc]=lessons[kind],left=Math.max(0,3-(daily()[kind]||0));
- modal('<p class="eyebrow">'+statNames[kind]+'の修練　・　現在 '+profile.stats[kind]+'</p><h2>'+title+'</h2><p>'+desc+'</p>'+((kind==='agility'||kind==='guard')?'<label>難易度　<select id="dojoRank"><option>初級</option><option>中級</option><option>上級</option></select></label>':'')+'<button id="trainStart"  '+(!left?'disabled':'')+'>本番　残り '+left+' / 3 回</button><button id="practice">練習する　回数消費・成長なし</button><button id="cancel">戻る</button>',kind==='power'?'art/dojo-ash.webp':kind==='agility'?'art/dojo-garden.webp':kind==='guard'?'art/dojo-clock.webp':'art/leaf-art.webp');
- if($('dojoRank'))$('dojoRank').selectedIndex=kind==='guard'?guardRank:dojoRank;
+ modal('<p class="eyebrow">'+statNames[kind]+'の修練　・　現在 '+profile.stats[kind]+'</p><h2>'+title+'</h2><p>'+desc+'</p>'+((kind==='agility'||kind==='guard'||kind==='power')?'<label>難易度　<select id="dojoRank"><option>初級</option><option>中級</option><option>上級</option></select></label>':'')+'<button id="trainStart"  '+(!left?'disabled':'')+'>本番　残り '+left+' / 3 回</button><button id="practice">練習する　回数消費・成長なし</button><button id="cancel">戻る</button>',kind==='power'?'art/dojo-ash.webp':kind==='agility'?'art/dojo-garden.webp':kind==='guard'?'art/dojo-clock.webp':'art/leaf-art.webp');
+ if($('dojoRank'))$('dojoRank').selectedIndex=kind==='guard'?guardRank:kind==='power'?fruitRank:dojoRank;
  button('cancel',close);button('practice',()=>startTraining(kind,true));
  button('trainStart',()=>startTraining(kind,false))
 }
-let dojoRank=0,guardRank=0;
+let dojoRank=0,guardRank=0,fruitRank=0;
 function startTraining(kind,practice){
  const duel=kind==='agility',fruit=kind==='power';
  if(kind==='guard'&&$('dojoRank'))guardRank=$('dojoRank').selectedIndex;
+ if(fruit&&$('dojoRank'))fruitRank=$('dojoRank').selectedIndex;
  if(duel&&$('dojoRank'))dojoRank=$('dojoRank').selectedIndex;
  function consume(){
   if(practice)return true;
@@ -837,10 +855,10 @@ function startTraining(kind,practice){
   Promise.all([load('art/dojo-clock.webp'),load('art/dojo-warrior.webp'),music]).then(([bg,sheet,track])=>{
    if(!cv.isConnected||$('overlay').hidden)return;
    if(!consume())return trainMenu(kind);
-   cv.dataset.guard='active';
+   cv.dataset.ambient='active';
    silenceBgm();
    const stop=guardGame(cv,bg,sheet,guardRank,ac,track,results,{
-    resume:()=>{delete cv.dataset.guard;syncBgm()},
+    resume:()=>{delete cv.dataset.ambient;syncBgm()},
     block:()=>{if(samples.tan)sample('tan',0,0,.55,1,.9)},
     ash:(g,x,y,bob)=>R.draw(g,rig,{x,y,scale:.408,dir:1,mode:'idle',stance:33,sink:8+bob,bow:7,
      nearArm:[1.02,1.92,1],farArm:[1.27,1.58,1],weapon:null})
@@ -853,16 +871,39 @@ function startTraining(kind,practice){
   return
  }
  if(duel||fruit){
-  const title=lessons[kind][0]+(duel?' ・ '+['初級','中級','上級'][dojoRank]:'');
+  const rank=fruit?fruitRank:dojoRank;
+  const title=lessons[kind][0]+' ・ '+['初級','中級','上級'][rank];
   modal('<div class="lesson"><span>'+(practice?'練習':'本番')+'　'+title+'</span><button id="cancel">中断</button></div><canvas class="dojo" id="trainCanvas" width="1280" height="720"></canvas>');
   const cv=$('trainCanvas');
   button('cancel',close);
   const names=fruit?['ash','targets']:['garden','master'];
-  Promise.all(names.map(n=>load('art/dojo-'+n+'.webp'))).then(images=>{
+  const files=names.map(n=>load('art/dojo-'+n+'.webp'));
+  if(duel&&sound&&ac)files.push(...['wind','tan'].map(async name=>{
+   const r=await fetch('audio/dojo-'+name+'.mp3');
+   return ac.decodeAudioData(await r.arrayBuffer())
+  }));
+  Promise.all(files).then(images=>{
    if(!cv.isConnected||$('overlay').hidden)return;
    if(!consume())return trainMenu(kind);
-   const stop=dojoGame(cv,images,fruit,dojoRank,results,{
-    cue:()=>{if(samples.tan)sample('tan',0,0,.85,1,.95)},
+   let breeze;
+   if(duel){cv.dataset.ambient='quiet';silenceBgm()}
+   function quiet(){if(breeze){breeze.stop();breeze.disconnect();breeze=null}}
+   const stop=dojoGame(cv,images,fruit,rank,results,{
+    wait:()=>{
+     if(!images[2]||!sound)return;
+     breeze=ac.createBufferSource();breeze.buffer=images[2];
+     const volume=ac.createGain();volume.gain.value=.30;
+     breeze.connect(volume).connect(ac.destination);breeze.start()
+    },
+    quiet,
+    resume:()=>{if(duel){quiet();delete cv.dataset.ambient;syncBgm()}},
+    cue:()=>{
+     quiet();
+     if(!images[3]||!sound)return;
+     const clap=ac.createBufferSource(),volume=ac.createGain();
+     clap.buffer=images[3];volume.gain.value=1.32;
+     clap.connect(volume).connect(ac.destination);clap.start()
+    },
     hit:stone=>play(stone?'hit':'swing'),
     ash:(g,x,y,time,run)=>{
      const breath=Math.sin(time*3.1);
@@ -1078,9 +1119,9 @@ function damage(e,n,heavy=false,opts={}){
 function hurt(n,fromX,fromZ){if(p.inv||p.dodge||p.dash||p.charge?.kind==='slash'||p.slashPose>0||p.hp<=0)return false;p.hp=Math.max(0,p.hp-Math.max(1,n-def()));p.inv=.78;p.melee=0;p.comboQueued=false;p.chain=0;p.charge=null;combo=0;comboTime=0;let dx=p.x-fromX,dz=p.z-fromZ,dist=Math.max(1,Math.hypot(dx,dz));p.kx=dx/dist*440;p.kz=dz/dist*280;shake=9;flash=.12;floaters.push({x:p.x,z:p.z,h:125,s:'−'+Math.max(1,n-def()),life:.8,heavy:true,color:'#ff8c83'});tone(130,60,.14,.079,'triangle');return true}
 function addShot(owner,type,x,z,angle,damage,opts={}){const speed=opts.speed||360;shots.push({owner,type,x,z,px:x,pz:z,h:opts.h??38,vx:Math.cos(angle)*speed,vz:Math.sin(angle)*speed,damage,life:opts.life||1.25,r:opts.r||18,color:opts.color||'#ffc469',light:opts.light||'#fff5d4',pierce:!!opts.pierce,hit:new Set(),age:0,angle})}
 function angleTo(x,z,xx,zz){return Math.atan2(zz-z,xx-x)}
-function weaponShot(heavy,excluded=[],direction=null){
+function weaponShot(heavy,excluded=[],direction=null,mult=1){
  const st=style(),kind=st.shot;if(!kind||(!heavy&&kind!=='petal'))return;
- const a=direction?Math.atan2(direction.z,direction.x):p.meleeDir<0?Math.PI:0,base=Math.round(atk()*(kind==='petal'?.42:kind==='dragon'?.65:.58)),angles=kind==='petal'?[-.34,0,.34]:kind==='star'?[-.16,.16]:[0];
+ const a=direction?Math.atan2(direction.z,direction.x):p.meleeDir<0?Math.PI:0,base=Math.round(mult*atk()*(kind==='petal'?.42:kind==='dragon'?.65:.58)),angles=kind==='petal'?[-.34,0,.34]:kind==='star'?[-.16,.16]:[0];
  for(let delta of angles){addShot('player',kind,p.x+Math.cos(a)*34,p.z+Math.sin(a)*34,a+delta,base,{speed:kind==='vine'?380:kind==='dragon'?500:kind==='star'?300:430,h:42+p.h,life:kind==='star'?1.6:.92,color:st.color,light:st.light,pierce:kind==='dark'||kind==='dragon',r:kind==='dragon'?37:kind==='petal'?18:22});for(let e of excluded)shots[shots.length-1].hit.add(e.id)}
 }
 function fireEnemy(e){
@@ -1140,12 +1181,24 @@ function startCharge(kind,dir){
  if(kind==='slash'){p.slashCd=7;p.inv=Math.max(p.inv,.37);p.kx=p.kz=0;p.dodge=0;hitstop=0;p.slashFacing=p.dir}else p.skill=9;
  play('charge');
 }
-function cast(dir=aimDirection()){startCharge('skill',dir)}
-function executeSkill(dir){
+let tracing=false;
+function cast(dir=aimDirection()){
+ if(mp.paired){startCharge('skill',dir);return}
+ if(paused||p.hp<=0||p.skill>0||p.charge||p.dash||run?.done)return;
+ tracing=paused=true;resetInput();
+ p.melee=0;p.comboQueued=false;p.chain=0;
+ traceOtsu(mult=>{
+  if(mult){p.skill=9;executeSkill(dir,mult)}
+  else p.skill=1.5
+ },()=>{
+  tracing=paused=false;resetInput();hud()
+ })
+}
+function executeSkill(dir,mult=1){
  if(Math.abs(dir.x)>.08)p.dir=dir.x>0?1:-1;
  play('skill');let n=0,cx=p.x+dir.x*100,cz=p.z+dir.z*72;
- for(let e of monsters)if(hypot(e.x-cx,e.z-cz)<240){damage(e,48+Math.round((equipped().atk-20)*1.2)+profile.stats.spirit*2,true,{dir:Math.sign(dir.x)||p.dir});n++}
- if(style().shot){p.meleeDir=p.dir;weaponShot(true,[],dir)}
+ for(let e of monsters)if(hypot(e.x-cx,e.z-cz)<240){damage(e,Math.round(mult*(48+Math.round((equipped().atk-20)*1.2)+profile.stats.spirit*2)),true,{dir:Math.sign(dir.x)||p.dir});n++}
+ if(style().shot){p.meleeDir=p.dir;weaponShot(true,[],dir,mult)}
  art.ring={x:cx,z:cz,life:.4,color:style().color};shake=7;if(n){play('hit');hitstop=.055}flash=.13
 }
 function addGhost(d){
@@ -1236,6 +1289,15 @@ function followSail(dt){
  const ready=e=>living(e)&&Math.abs(e.z-b.z)<39&&Math.abs(e.x-b.x)<94;
  const locked=b.cd>SailMotion.period-1.21;
  if(run.intermission){b.target=null;b.pending=0}
+ if(!locked){
+  const danger=monsters.find(e=>living(e)&&e.wind>0&&range(b,e)<195);
+  if(danger){
+   const dz=b.z<danger.z?-1:1;
+   const side=b.z<80?1:b.z>worldD-80?-1:dz;
+   SailMotion.move(b,dt,clamp(b.x+Math.sign(b.x-danger.x)*95,40,width()-40),clamp(b.z+side*105,25,worldD-20),430);
+   return
+  }
+ }
  if(locked){
   Object.assign(b,SailMotion.advance(dt,b.speed,b.phase,0));
   // Each cut tests its own arc. A defeated target cannot consume the next cut.
@@ -1245,7 +1307,18 @@ function followSail(dt){
    const inArc=e=>ready(e)&&(e.x-b.x)*b.dir>=-8;
    const target=inArc(b.target)?b.target:monsters.find(inArc);
    const down=Math.ceil(b.power*.56),amount=strike===1?down:b.power-down;
-   if(target&&amount>0)damage(target,amount,false,{dir:b.dir,originZ:b.z})
+   if(strike===1){
+    const x=b.x+65*b.dir;
+    effects.push({type:'sailSmash',x,z:b.z,life:.37});
+    shake=Math.max(shake,5);play('hit');
+    for(const e of monsters.slice()){
+     if(!living(e)||Math.hypot(e.x-x,(e.z-b.z)*1.45)>119)continue;
+     const dir=e.x<b.x?-1:1;
+     damage(e,e===target?b.power:Math.ceil(down*.5),!e.boss,{dir,originZ:b.z});
+     e.vx=dir*(e.boss?120:e.kind==='golem'?380:625);
+     e.stun=Math.max(e.stun||0,e.boss?.12:.38);
+    }
+   }else if(target&&amount>0)damage(target,amount,false,{dir:b.dir,originZ:b.z})
   }
   return
  }
@@ -1254,11 +1327,11 @@ function followSail(dt){
  if(separation>485)b.returning=true;
  if(separation<155)b.returning=false;
  if(b.returning||run.intermission)b.target=null;
- else if(!living(b.target)||!monsters.includes(b.target)||range(p,b.target)>475){
+ else if(!living(b.target)||!monsters.includes(b.target)||range(p,b.target)>310){
   b.target=null;
   let best=Infinity;
   for(const e of monsters){
-   if(!living(e)||range(p,e)>405)continue;
+   if(!living(e)||range(p,e)>275)continue;
    const score=range(b,e)+range(p,e)*.65;
    if(score<best){best=score;b.target=e}
   }
@@ -1272,7 +1345,7 @@ function followSail(dt){
  // Approach from this side and line up in depth before planting the boots.
  const dir=Math.sign(e.x-b.x)||b.dir;
  if(Math.abs(e.z-b.z)>18||Math.abs(e.x-b.x)>79){
-  SailMotion.move(b,dt,clamp(e.x-dir*58,35,width()-35),e.z,345);
+  SailMotion.move(b,dt,clamp(e.x-dir*75,35,width()-35),e.z,345);
   b.dir=dir;return
  }
  Object.assign(b,SailMotion.advance(dt,b.speed,b.phase,0));
@@ -1318,7 +1391,7 @@ function update(dt){
  if(input.jump){const d=input.jump;input.jump=false;if(!p.h&&!p.jumpCd){p.vy=535;p.h=1;p.jumpCd=.85;p.airX=d.x;p.airZ=d.z;play('swing')}}
  p.jumpCd=Math.max(0,p.jumpCd-dt);p.land=Math.max(0,p.land-dt);
  if(p.h>0){p.h+=p.vy*dt;p.vy-=1420*dt;if(p.h<=0){p.h=0;p.land=.18;p.landSpeed=-p.vy;p.vy=0;play('step')}}
- if(input.skill){cast(input.skill);input.skill=false}if(input.slash){startCharge('slash',input.slash);input.slash=false}if(p.charge){p.charge.time-=dt;if(p.charge.time<=0){const q=p.charge;p.charge=null;if(q.kind==='slash')launchSlash(q.dir);else executeSkill(q.dir)}}
+ if(input.skill){cast(input.skill);input.skill=false;if(tracing)return}if(input.slash){startCharge('slash',input.slash);input.slash=false}if(p.charge){p.charge.time-=dt;if(p.charge.time<=0){const q=p.charge;p.charge=null;if(q.kind==='slash')launchSlash(q.dir);else executeSkill(q.dir)}}
  if(input.attack||keys.has('KeyJ'))beginAttack();
  if(p.melee){const s=ashCombos[p.combo],before=p.melee;p.melee=Math.max(0,p.melee-dt*equipped().speed);if(!p.hitDone&&s.duration-p.melee>=s.hit){p.hitDone=true;meleeHit()}if(!p.melee&&p.comboQueued){p.comboQueued=false;beginAttack()} }
  }
@@ -1345,7 +1418,7 @@ function update(dt){
  for(let e of monsters){if(e.hp<=0)continue;e.born=Math.max(0,e.born-dt);e.hit=Math.max(0,e.hit-dt);e.cd-=dt;e.slow=Math.max(0,(e.slow||0)-dt);e.stun=Math.max(0,(e.stun||0)-dt);
  if(e.burn>0){e.burn-=dt;e.burnTick-=dt;if(e.burnTick<=0){e.burnTick=.65;damage(e,Math.max(2,Math.round(atk()*.12)),false,{dot:true});if(e.hp<=0)continue}}
  let target=mpHost()&&mpSame()&&mp.remote.hp>0&&(p.hp<=0||hypot(mp.remote.x-e.x,mp.remote.z-e.z)<hypot(p.x-e.x,p.z-e.z))?mp.remote:p;
- if(withSail()&&buddy&&p.sailHp>0&&hypot(buddy.x-e.x,buddy.z-e.z)<hypot(p.x-e.x,p.z-e.z))target=buddy;
+ if(withSail()&&buddy&&p.sailHp>0&&hypot(buddy.x-e.x,buddy.z-e.z)+65<hypot(p.x-e.x,p.z-e.z))target=buddy;
  let dx=target.x-e.x,dz=target.z-e.z,dist=hypot(dx,dz),body=e.boss?88:42;e.dir=dx>0?1:-1;
  e.x+=e.vx*dt;e.z+=e.vz*dt;e.vx*=Math.pow(.012,dt);e.vz*=Math.pow(.012,dt);
  if(e.wind>0){e.wind-=dt;if(e.wind<=0){fireEnemy(e);e.cd=e.boss?2.1:rand(1.7,2.8)}}
@@ -1648,6 +1721,20 @@ function drawIssenPose(g,x,y,rigScale,dir){
  if(weapon){const h=210*rigScale/s,w=h*(weapon.naturalWidth||weapon.width)/(weapon.naturalHeight||weapon.height);g.save();g.translate(cal.gripX,cal.gripY);g.rotate(cal.weaponAngle);g.drawImage(weapon,-w*.235,-h*.79,w,h);g.restore()}
  g.drawImage(im,0,0);
  g.restore()
+}
+function drawSailSmash(e,y=sy(e.z)){
+ const u=1-e.life/.37,r=12+120*(1-(1-u)**3);
+ c.save();c.translate(sx(e.x),y);c.globalAlpha=1-u;
+ for(const k of [1,.73]){
+  c.beginPath();c.ellipse(0,0,r*k,r*k*.34,0,0,TAU);
+  c.strokeStyle=k===1?'#ffe6a2':'#fffce9';c.lineWidth=9*(1-u)+1;c.stroke()
+ }
+ for(let i=0;i<19;i++){
+  const a=i*2.4,dx=Math.cos(a)*r,dy=Math.sin(a)*r*.32-(30+i%4*15)*Math.sin(u*Math.PI);
+  c.fillStyle=i%2?'#fff2bb':'#e29936';c.beginPath();c.moveTo(dx-4,dy);
+  c.lineTo(dx+4,dy+3);c.lineTo(dx*1.2,dy-18*(1-u));c.fill()
+ }
+ c.restore()
 }
 function drawSlashEffect(e){
  const k=clamp(e.life/e.max,0,1);c.save();
@@ -2023,7 +2110,7 @@ function render(){
  for(let b of shots)list.push({z:b.z,fn:()=>drawShot(b)});for(let b of (mpGuest()?mp.worldShots:mpHost()&&mpSame()?mp.remote.shots||[]:[]))list.push({z:b.z,fn:()=>drawShot(b)});
  for(let f of particles)list.push({z:f.z,fn:()=>drawParticle(f)});
  for(let e of effects)if(e.type==='slashTrail'||e.type==='slashArc')drawSlashEffect(e);
- list.sort((a,b)=>a.z-b.z);for(let o of list)o.fn();for(let e of effects)if(e.type==='beam'){c.save();c.globalAlpha=Math.min(1,e.life*8);drawBeam(e.x,e.z,e.tx,e.tz,e.h,e.color,false);c.restore()}else if(e.type==='beadPop')drawBeadPop(e);
+ list.sort((a,b)=>a.z-b.z);for(let o of list)o.fn();for(let e of effects)if(e.type==='sailSmash')drawSailSmash(e);else if(e.type==='beam'){c.save();c.globalAlpha=Math.min(1,e.life*8);drawBeam(e.x,e.z,e.tx,e.tz,e.h,e.color,false);c.restore()}else if(e.type==='beadPop')drawBeadPop(e);
  if(mpGuest())for(const e of mp.worldEffects)drawBeam(e.x,e.z,e.tx,e.tz,e.h,e.color,false);
  if(art.ring?.life>0){let a=art.ring,k=1-a.life/.4,r=35+245*k;c.save();c.globalAlpha=a.life/.4;c.strokeStyle='#ffe5a3';c.lineWidth=12*(1-k)+2;c.beginPath();c.ellipse(sx(a.x),sy(a.z),r,r*.58,0,0,TAU);c.stroke();c.strokeStyle=a.color||'#ee8a42';c.lineWidth=4;c.stroke();c.restore()}
  for(let f of floaters){c.save();c.globalAlpha=Math.min(1,f.life*4);text(c,f.s,sx(f.x),sy(f.z)-f.h,f.heavy?29:21,f.color||(f.heavy?'#ffdf75':'#fff9da'),'#9d5639','sans-serif');c.restore()}
@@ -2053,7 +2140,7 @@ function setupGame(){
  let last=0,frames=0,total=0,lastPaint=-Infinity;
  function frame(time){
   requestAnimationFrame(frame);
-  if(document.hidden){last=0;return}
+  if(document.hidden||tracing){last=0;return}
   const delta=last?time-last:16.67;
   if(delta<15)return;
   last=time;

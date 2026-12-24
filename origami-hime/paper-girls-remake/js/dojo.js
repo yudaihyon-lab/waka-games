@@ -4,7 +4,7 @@ function dojoGame(cv,[scene,sprites],fruit,rank,finish,fx){
  g.scale(2,2);g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
  let raf,last=performance.now(),time=0,points=0,best=0,combo=0;
  const on=(el,type,fn)=>el.addEventListener(type,fn,{signal:events.signal});
- function stop(){events.abort();cancelAnimationFrame(raf)}
+ function stop(){if(events.signal.aborted)return;fx.resume();events.abort();cancelAnimationFrame(raf)}
  function label(msg,x,y,size,color='#fff6d9'){
   g.font='bold '+size+'px serif';g.lineWidth=size*.15;g.strokeStyle='#312018';
   g.strokeText(msg,x,y);g.fillStyle=color;g.fillText(msg,x,y)
@@ -16,11 +16,11 @@ function dojoGame(cv,[scene,sprites],fruit,rank,finish,fx){
  let round=0,phase,deadline,cueAt,master,answer,won;
  function setPhase(value){phase=value;cv.dataset.phase=value}
  function ready(){
-  setPhase('wait');deadline=time+1.4+Math.random()*2.7;
+  fx.wait();setPhase('wait');deadline=time+1.4+Math.random()*2.7;
   master=Math.round([520,335,205][rank]+Math.random()*[150,90,45][rank])
  }
  function resolve(ms){
-  answer=ms;won=ms>=0&&ms<master;
+  fx.quiet();answer=ms;won=ms>=0&&ms<master;
   if(won)points++;
   round++;setPhase('result');deadline=time+1.65
  }
@@ -71,12 +71,14 @@ function dojoGame(cv,[scene,sprites],fruit,rank,finish,fx){
   const lanes=[310,434,558];
   if(Math.random()<.5)lanes.reverse();
   if(Math.random()<.5)lanes.push(lanes.shift());
-  for(let i=0;i<(volley?3:2);i++){
+  const rock=rank===0?volley%2:rank===1?volley>0:true;
+  const duration=[2.65,2.28,1.8][rank]-volley*[.11,.14,.12][rank];
+  for(let i=0;i<(rock?3:2);i++){
    objects.push({kind:i===2?3:Math.floor(Math.random()*3),lane:lanes[i],
-    start:time+i*.18,duration:2.28-volley*.14,height:211+Math.random()*87,
-    drift:Math.random()*62-31})
+    start:time+i*(rank===2?.095:.18),duration,height:211+Math.random()*87,
+    drift:(Math.random()-.5)*[32,62,105][rank]})
   }
-  next=time+2.75-volley*.14;volley++
+  next=time+duration+[.65,.47,.22][rank];volley++
  }
  function sprite(o,x,y,rotation,side=0){
   g.save();g.translate(x,y);g.rotate(rotation);
