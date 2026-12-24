@@ -2,7 +2,16 @@
 // Dry boot strike, early reflections and a shared stereo stone-hall tail.
 const hallSound=(()=>{
  let ctx,master,room,boot;
- function init(){
+ let source,walk,send,last=-1;
+ function walking(moving,echo=.78){
+  if(!walk)return;
+  const value=moving?echo:0;
+  if(value===last)return;
+  last=value;
+  walk.gain.setTargetAtTime(moving?.34:0,ctx.currentTime,.018);
+  send.gain.setTargetAtTime(echo,ctx.currentTime,.03)
+ }
+ function init(track){
   if(!ctx){
    ctx=new AudioContext();
    master=ctx.createGain();master.gain.value=.65;master.connect(ctx.destination);
@@ -19,6 +28,10 @@ const hallSound=(()=>{
     for(let [ms,gain] of [[37,.94],[82,.69],[141,.52],[213,.26]])a[Math.floor((ms+channel*6)*hz/1000)]=gain;
    }
    room.buffer=impulse;room.connect(master);
+   source=ctx.createMediaElementSource(track);
+   walk=ctx.createGain();walk.gain.value=0;
+   send=ctx.createGain();
+   source.connect(walk);walk.connect(master);walk.connect(send);send.connect(room);
    boot=ctx.createBuffer(1,Math.floor(hz*.31),hz);
    const a=boot.getChannelData(0);
    for(let i=0;i<a.length;i++){
@@ -53,5 +66,5 @@ const hallSound=(()=>{
    o.connect(g).connect(master);o.start(t);o.stop(t+1.4)
   })
  }
- return {init,foot,bell,mute(){if(master)master.gain.value=0}}
+ return {init,walking,foot,bell,mute(){if(master)master.gain.value=0}}
 })();

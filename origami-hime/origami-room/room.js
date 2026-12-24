@@ -1,9 +1,10 @@
 'use strict';
-const $=q=>document.querySelector(q),cv=$('canvas'),c=cv.getContext('2d'),W=cv.width,H=cv.height,
+const $=q=>document.querySelector(q),cv=$('canvas'),c=cv.getContext('2d'),H=cv.height,
  mk=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h}),
  img=src=>new Promise((yes,no)=>{let a=new Image;a.onload=()=>yes(a);a.onerror=()=>no(Error(src));a.src=src}),
  R=PaperGirlsRig,act=mk(480,420),g=act.getContext('2d'),clamp=(n,a,b)=>Math.max(a,Math.min(n,b)),
  key=new Set(),note=$('#note'),hint=$('#hint'),stick=$('#stick'),sound=$('#sound');
+let W=cv.width;
 let bg,rig,x=942,y=619,cam=238,face=1,phase=0,time=0,speed=0,read=false,drag=null,current=null;
 const spots=[
  [289,'ベッド','明日の朝まで待てないよ。<br>月が、こんなに近くに見えるんだもの。'],
@@ -12,9 +13,9 @@ const spots=[
  [1462,'置き手紙','「ちょっと月まで行ってきます。」<br>　　　　　アッシュより'],
  [1823,'扉','机の上に、置き手紙を残していこう。']
 ];
-const steps=new Audio('../paper-girls-remake/audio/waraji-steps.mp3');steps.loop=true;steps.volume=.22;
+const steps=new Audio('../paper-girls-remake/audio/waraji-steps.mp3');steps.loop=true;steps.volume=1;
 let audioOn=false;
-sound.onclick=async()=>{if(audioOn){hallSound.mute();steps.pause();audioOn=false}else{hallSound.init();steps.volume=0;try{await steps.play();audioOn=true}catch{return}}sound.textContent=audioOn?'音あり':'音なし'};
+sound.onclick=async()=>{if(audioOn){hallSound.mute();steps.pause();audioOn=false}else{hallSound.init(steps);steps.volume=1;try{await steps.play();audioOn=true}catch{return}}sound.textContent=audioOn?'音あり':'音なし'};
 function interact(){
  if(Descent.active){Descent.action();return}
  if(East.active){East.action();return}
@@ -28,7 +29,7 @@ function interact(){
  $('#note small').textContent=label;$('#note p').innerHTML=line;
  $('#next').hidden=true;$('#note span').textContent='閉じる';note.hidden=false;key.clear();release()
 }
-hint.onclick=interact;note.onclick=e=>{if(!e.target.closest('a'))interact()};
+hint.onclick=()=>{if(!Journal.busy&&note.hidden)interact()};note.onclick=e=>{if(!e.target.closest('a'))interact()};
 onkeydown=e=>{
  if(e.repeat)return;
  if(e.code==='KeyI'||Journal.busy&&e.code==='Escape'){e.preventDefault();Journal.open();return}
@@ -50,12 +51,56 @@ function enableFirst(e){
 }
 addEventListener('keydown',enableFirst,{capture:true,once:true});
 addEventListener('pointerdown',enableFirst,{capture:true,once:true});
-onblur=()=>{key.clear();release();steps.volume=0};
+onblur=()=>{key.clear();release();hallSound.walking(false)};
 if(matchMedia('(pointer:coarse)').matches)$('footer').textContent='スライドで移動　・　遠くまで引くと走る　・　表示をタップして調べる';
-cv.onpointerdown=e=>{if(drag)return;cv.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY,a:0,b:0};stick.hidden=false;stick.style.left=e.offsetX+'px';stick.style.top=e.offsetY+'px'};
+cv.onpointerdown=e=>{if(drag||Journal.busy)return;cv.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY,a:0,b:0};stick.hidden=false;stick.style.left=e.offsetX+'px';stick.style.top=e.offsetY+'px'};
 cv.onpointermove=e=>{if(drag?.id!==e.pointerId)return;let r=cv.clientWidth*.056;drag.a=(e.clientX-drag.x)/r;drag.b=(e.clientY-drag.y)/r;let f=r*.65/Math.max(1,Math.hypot(drag.a,drag.b));$('#stick b').style.transform='translate('+drag.a*f+'px,'+drag.b*f+'px)'};
 cv.onlostpointercapture=e=>{if(e.pointerId===drag?.id)release()};
+const stage=$('main');
+const anchors={289:[289,405],652:[652,392],1046:[1046,392],1462:[1502,333],1823:[1830,340]};
+function cameraCrop(){
+ const f=stage.dataset.camera==='stairs'?.3:stage.dataset.camera==='dialog'?.4:.9;
+ return Math.max(0,H-stage.clientHeight*W/stage.clientWidth)*f
+}
+function fitScene(){
+ // A wider field of view reveals more of the painted scene without stretching Ash.
+ const limit=Descent.active?(Descent.street&&!Bakery.inside?2376:1408):East.active?1408:1984;
+ const width=clamp(Math.round(H*stage.clientWidth/stage.clientHeight),1408,limit);
+ if(width!==W){
+  W=cv.width=width;
+  if(Descent.active)Descent.reframe();
+  else if(!East.active)cam=clamp(x-W*(hall?.4:.5),0,(hall?3968:1984)-W)
+ }
+}
+function layoutHint(){
+ const camera=Descent.active&&!Descent.street?'stairs':East.active&&East.dialog?'dialog':'walk';
+ if(stage.dataset.camera!==camera)stage.dataset.camera=camera;
+ if(hint.hidden)return;
+ let pos=null;
+ if(Descent.active)pos=Descent.focus;
+ else if(!East.active){
+  if(hall)pos=[(hiddenAt??curtain()??92)-cam,424];
+  else if(current){const [u,v]=anchors[current[0]];pos=[u-cam,v]}
+ }
+ if(!pos){
+  if(hint.classList.contains('float')){hint.classList.remove('float');hint.style.cssText='left:88%;bottom:12%'}
+  return
+ }
+ hint.classList.add('float');
+ const width=stage.clientWidth,height=stage.clientHeight,z=width/W;
+ const half=hint.offsetWidth/2,u=pos[0]*z,left=clamp(u,half+10,width-half-10);
+ const top=clamp((pos[1]-cameraCrop())*z-13,hint.offsetHeight+Math.min(60,height*.19),height-52);
+ hint.style.left=left+'px';hint.style.top=top+'px';
+ hint.style.setProperty('--tip',clamp(half+u-left,16,half*2-16)+'px')
+}
 function update(dt){
+ const oldX=x,oldY=y;
+ fitScene();simulate(dt);fitScene();layoutHint();
+ const dist=Math.hypot(x-oldX,y-oldY);
+ const moving=audioOn&&dist>.01&&dist<50&&note.hidden&&!StreetLife.busy&&!Bakery.busy&&!Journal.busy&&!(hall&&!East.active&&!Descent.active&&hiddenAt!==null);
+ hallSound.walking(moving,Descent.active&&Descent.street?(Bakery.inside?.45:.16):.88)
+}
+function simulate(dt){
  if(Journal.busy)return;
  if(note.hidden&&!StreetLife.busy&&!Bakery.busy)adventureTime.tick(dt);
  if(Descent.active){time+=dt;Descent.update(dt);return}
@@ -70,7 +115,7 @@ function update(dt){
  if(Math.abs(a)>.15&&moving)face=Math.sign(a);
  speed+=((moving?v:0)-speed)*Math.min(1,dt*13);
  phase+=dt*(run?2.55:1.9)*Math.min(1,speed/210);
- if(audioOn)steps.volume=moving?.22:0;
+
  cam+=(clamp(x-W/2,0,1984-W)-cam)*(1-Math.exp(-dt*6));
  current=spots.find(s=>Math.abs(s[0]-x)<155);
  hint.hidden=!current;
@@ -165,7 +210,7 @@ function enterHall(){
  guards=[[235,1260,1190,125,'captain'],[1270,2180,2020,137,'rookie'],[2170,3690,3200,144,'captain']].map(([left,right,x,v,id])=>({left,right,x,v,dir:-1,phase:0,delay:left===235?0:left===1270?7.5:13.2,wait:0,walk:0,notice:0,skin:Watch.make(guard,id)}))
 }
 function returnRoom(){
- hall=false;hint.removeAttribute('style');hiddenAt=caught=null;note.hidden=true;release();key.clear();x=1665;y=615;face=-1;cam=576;speed=0;
+ hall=false;hint.removeAttribute('style');hiddenAt=caught=null;note.hidden=true;release();key.clear();x=1665;y=615;face=-1;cam=1984-W;speed=0;
  $('header').innerHTML=roomTitle;$('footer').textContent=roomHelp
 }
 function curtain(){return curtains.find(a=>Math.abs(a-x)<116)}
@@ -179,7 +224,7 @@ function hallAction(){
 function hallUpdate(dt){
  time+=dt;
  if(caught||cleared){
-  steps.volume=0;if(caught&&time>deadline)returnRoom();return
+  hallSound.walking(false);if(caught&&time>deadline)returnRoom();return
  }
  const k=(a,b)=>+(key.has(a)||key.has(b));
  let a=drag?drag.a:k('KeyD','ArrowRight')-k('KeyA','ArrowLeft'),b=drag?drag.b:k('KeyS','ArrowDown')-k('KeyW','ArrowUp');
@@ -193,13 +238,12 @@ function hallUpdate(dt){
  }
  let moving=Math.abs(x-old)>.01;
  speed+=(moving?v-speed:-speed)*Math.min(1,dt*14);phase+=dt*(run?2.55:1.9)*Math.min(1,speed/210);
- steps.volume=0;
- if(audioOn&&moving&&Math.floor(phase*2)!==Math.floor((phase-dt*(run?2.55:1.9)*Math.min(1,speed/210))*2))hallSound.foot(0,true);
+
  cam+=(clamp(x-W*.4,0,3968-W)-cam)*(1-Math.exp(-dt*7));
  hint.hidden=false;
  hint.textContent=hiddenAt!==null?'隠れ中　・　出る':curtain()!==undefined?'カーテンに隠れる':x<155?'部屋に戻る':'';
  hint.hidden=!hint.textContent;
- hint.style.bottom='14%';hint.style.left=x-cam<W*.46?'73%':'27%';
+
  for(let u of guards){
   if(u.delay>0){u.delay-=dt}else
   if(u.wait>0){u.wait-=dt;if(u.wait<=0)u.dir*=-1}
@@ -213,7 +257,7 @@ function hallUpdate(dt){
   let seen=hiddenAt===null&&x>180&&d> -48&&d<356;
   u.notice=seen?u.notice+dt:0;
   if(u.notice>.24){
-   caught=u;deadline=time+1.55;hint.hidden=true;steps.volume=0;
+   caught=u;deadline=time+1.55;hint.hidden=true;hallSound.walking(false);
    $('footer').textContent='「姫さま！　こんな夜更けにどちらへ？」　　部屋に戻されます';break
   }
  }

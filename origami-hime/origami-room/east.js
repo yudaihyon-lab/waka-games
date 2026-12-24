@@ -16,13 +16,13 @@ const East=(()=>{
  }
  function enter(){
   Journal.hideResume();carry.reset();active=true;script=null;pose='lean';armed=finished=backOff=connected=false;zoom=1;hits=shock=0;swing=-1;
-  key.clear();release();steps.volume=0;note.hidden=true;hint.hidden=true;
+  key.clear();release();hallSound.walking(false);note.hidden=true;hint.hidden=true;
   x=145;y=685;cam=0;speed=0;face=1;
   $('header').innerHTML='<small>月見城　東回廊</small>柱の先へ';
   $('footer').textContent=coarse?'右へスライドして進む':'D / →　進む　　 Shift　走る'
  }
  function cue(q){
-  release();key.clear();steps.volume=0;speed=0;hint.hidden=true;
+  release();key.clear();hallSound.walking(false);speed=0;hint.hidden=true;
   if(q.pose)pose=q.pose;
   if(!q.practice)$('header').innerHTML='<small>月見城　東回廊</small>最初の剣';
   if(q.give){carry.ready();armed=true;if(audioOn)hallSound.foot(40,true)}
@@ -63,7 +63,7 @@ const East=(()=>{
    if(Math.abs(a)>.08)face=Math.sign(a);
    speed=Math.abs(x-old)/dt||0;
    let prev=phase;phase+=dt*(run?2.55:1.9)*(speed>2?1:0);
-   if(audioOn&&Math.floor(phase*2)!==Math.floor(prev*2))hallSound.foot(0,true);
+
    if(!script&&x>=3109){
     face=1;$('header').innerHTML='<small>月見城　東回廊</small>最初の剣';
     script=new SceneScript(swordLesson,cue)
@@ -129,7 +129,7 @@ const East=(()=>{
   const lines=q.text.split('\n');
   c.save();c.font='bold 31px "Yu Mincho",serif';
   const w=Math.min(850,Math.max(330, ...lines.map(l=>c.measureText(l).width+85))),h=84+lines.length*45;
-  const bx=clamp(headX+(ash?-20:-w+20),42,W-w-42),by=Math.max(28,headY-h-29);
+  const bx=clamp(headX+(ash?-20:-w+20),42,W-w-42),by=Math.max(28,cameraCrop()+10,headY-h-29);
   const point=ash?59:w-75;
   c.translate(bx,by);
   const shape=new Path2D();
@@ -168,7 +168,7 @@ const East=(()=>{
   if(q?.practice){$('header').innerHTML='<small>兵士長の稽古　'+q.practice+' / 2</small>'+(backOff?'左へ下がって、間合いを取ろう':q.task)}
  }
  function resumeTown(p){active=false;carry.reset();Descent.enter(sword,carry);Descent.restore(p)}
- return {resumeTown,load,enter,update,draw,action,key:input,get active(){return active}}
+ return {get dialog(){return !!script&&!script.cue.practice},resumeTown,load,enter,update,draw,action,key:input,get active(){return active}}
 })();
 
 

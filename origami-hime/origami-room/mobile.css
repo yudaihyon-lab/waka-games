@@ -1,0 +1,25 @@
+/* The artwork keeps its pixel aspect; only the camera window changes. */
+main{width:min(100vw,300dvh);height:min(100dvh,56.25vw);aspect-ratio:auto}
+main>canvas{object-fit:cover;object-position:50% 90%}
+main[data-camera=stairs]>canvas{object-position:50% 30%}
+main[data-camera=dialog]>canvas{object-position:50% 40%}
+main[data-camera=dialog] header{visibility:hidden}
+header,footer{pointer-events:none}
+#journal{width:min(100%,177.7778dvh);margin:auto;container-type:inline-size;box-shadow:0 0 0 100vmax #160f22aa}
+#hint.float{position:absolute;transform:translate(-50%,-100%);bottom:auto!important;background:linear-gradient(#fff8df,#ffdfa2);border:2px solid #aa6936;color:#532d28;font:bold clamp(13px,1.9cqw,24px) serif;letter-spacing:.045em;text-shadow:0 1px #fff9;padding:.54em 1em;min-height:40px;border-radius:14px 14px 14px 5px;box-shadow:0 3px 0 #6d381b88,0 6px 14px #2a162583;animation:arrive .17s ease-out,hoverPaper 2.1s ease-in-out infinite}
+#hint.float:after{content:"";position:absolute;left:var(--tip,50%);bottom:-8px;width:13px;height:13px;background:#ffdfa2;border:solid #aa6936;border-width:0 2px 2px 0;transform:translateX(-50%) rotate(45deg)}
+#hint.float:before{content:"✦";margin-right:.45em;color:#b1622c}
+#hint.float:active{filter:brightness(.9)}
+@keyframes arrive{from{opacity:0;scale:.92}}
+@keyframes hoverPaper{0%,100%{translate:0 0}50%{translate:0 -4px}}
+@media(prefers-reduced-motion:reduce){#hint.float{animation:none}}
+@media(pointer:coarse),(min-aspect-ratio:2/1){
+ #hint:not(.float){min-width:70px;min-height:44px;font-size:clamp(14px,2cqw,24px);border:2px solid #ffda8c;background:#602e2ce6}
+ header{top:3%;font-size:clamp(13px,1.95cqw,23px)}header small{font-size:clamp(10px,1.3cqw,16px)}
+ #sound,#bookBtn,#resumeTown{font-size:clamp(12px,1.6cqw,19px);min-height:34px;top:3%;padding:.42em .85em}
+ #bookBtn{right:max(15%,85px)}#resumeTown{right:max(28%,170px)}
+ footer{bottom:1.5%;font-size:clamp(10px,1.35cqw,16px)}
+ #next{bottom:7%}#shop{padding-top:5dvh}
+}
+@media(min-aspect-ratio:2/1){#note div{padding:1.6cqw 4cqw}#note p{margin:.4em 0}}
+main:has(#journal:not([hidden]))>:is(#hint,#sound,#bookBtn){visibility:hidden}

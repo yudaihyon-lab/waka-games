@@ -68,15 +68,16 @@ const StreetLife=(()=>{
  }
  function bubble(scroll){
   if(!talking)return;
-  let u=talking.x-scroll,v=talking.id==='cat'?452:380;
-  c.save();c.font='bold 26px "Yu Mincho",serif';
-  const msg=talking.words[line],w=c.measureText(msg).width+75,l=clamp(u-w/2,18,W-w-18);
+  let u=talking.x-scroll,v=talking.id==='cat'?452:Math.max(380,Math.min(450,126+cameraCrop()+16));
+  const scale=W/1408;
+  c.save();c.translate(u,v);c.scale(scale,scale);c.translate(-u,-v);c.font='bold 26px "Yu Mincho",serif';
+  const msg=talking.words[line],w=c.measureText(msg).width+75,l=clamp(u-w/2,u+(18-u)/scale,u+(W-18-u)/scale-w);
   c.fillStyle='#fff0cb';c.shadowColor='#220f25aa';c.shadowBlur=14;
   c.beginPath();c.roundRect(l,v-126,w,126,15);c.fill();c.shadowBlur=0;
   c.beginPath();c.moveTo(u-25,v-2);c.lineTo(u+12,v+30);c.lineTo(u+9,v-2);c.fill();
   c.fillStyle='#49312a';c.fillText(msg,l+30,v-32);c.font='bold 21px serif';c.fillStyle='#9a532b';c.fillText('◆ '+talking.name,l+28,v-83);c.restore()
  }
- function space(dt){const target=talking.x-face*128;x+=(target-x)*(1-Math.exp(-dt*14))} return {get chef(){return people[0].rig},space,load,talk,update,paint,bubble,get busy(){return !!talking},get near(){return !!near}}
+ function space(dt){const target=talking.x-face*128;x+=(target-x)*(1-Math.exp(-dt*14))} return {get chef(){return people[0].rig},space,load,talk,update,paint,bubble,get busy(){return !!talking},get focus(){return talking||near},get near(){return !!near}}
 })();
 
 

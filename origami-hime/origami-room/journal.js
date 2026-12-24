@@ -16,7 +16,7 @@ const Journal=(()=>{
  function open(){
   if(button.hidden||!note.hidden||StreetLife.busy||Bakery.busy)return;
   if(!book.hidden){close();return}
-  key.clear();release();steps.volume=0;
+  key.clear();release();hallSound.walking(false);
   const p=read('origami-hime-arena-v1')||{},xp=p.xp||0,s=p.stats||{};
   let rank=p.rank||1;if(!p.economy&&[2,3].includes(rank))rank++;
   const [weapon,atk]=townGear.weapons[rank-1]||townGear.weapons[0];
