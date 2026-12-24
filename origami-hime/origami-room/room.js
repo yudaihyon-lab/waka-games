@@ -34,6 +34,12 @@ function interact(){
 }
 hint.onclick=()=>{if(!Journal.busy&&note.hidden)interact()};note.onclick=e=>{if(!e.target.closest('a'))interact()};
 onkeydown=e=>{
+ if(Opening.active){
+  if(!e.repeat&&['Enter','Space'].includes(e.code)&&document.activeElement.tagName!=='BUTTON'){
+   e.preventDefault();($('#continueStory').hidden?$('#startStory'):$('#continueStory')).click()
+  }
+  return
+ }
  if(window.Journey?.active){
   if(Journal.busy&&['KeyI','Escape'].includes(e.code)&&!e.repeat)Journal.open();
   return
@@ -212,10 +218,10 @@ function foreground(){
 Promise.all([East.load(),img('room.png'),img('hall.png'),img('guard.png'),img('captain.png'),img('rookie.png'),R.load([PAPER_GIRLS[0]],img,mk,'../paper-girls/assets')]).then(([,b,hallArt,guardArt,cap,rook,list])=>{
  Watch.portrait('captain',cap);Watch.portrait('rookie',rook);
  corridor=hallArt;guard=guardArt;
- bg=b;rig=list[0];foreground();if(window.journalLoaded)Journal.ready();if(location.hash==="#east")East.enter();let last=performance.now();
- function frame(now){let dt=clamp((now-last)/1000,0,.05);last=now;if(!window.Journey?.active){update(dt);draw()}requestAnimationFrame(frame)}
+ bg=b;rig=list[0];foreground();if(window.journalLoaded)Journal.ready();if(location.hash==="#east")East.enter();Opening.ready();let last=performance.now();
+ function frame(now){let dt=clamp((now-last)/1000,0,.05);last=now;if(!Opening.active&&!window.Journey?.active){update(dt);draw()}requestAnimationFrame(frame)}
  requestAnimationFrame(frame)
-}).catch(e=>{$('footer').textContent='読み込みエラー '+e.message})
+}).catch(e=>{Opening.error();$('footer').textContent='読み込みエラー '+e.message})
 let hall=false,corridor,guard,guards=[],hiddenAt=null,caught=null,deadline=0,cleared=false;
 const curtains=[458,1524,2442,3508],roomTitle=$('header').innerHTML,roomHelp=$('footer').textContent;
 function enterHall(){

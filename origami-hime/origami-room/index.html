@@ -22,6 +22,35 @@ button{background:#23162ad4;color:#ffeac4;border:1px solid #deb67f90;border-radi
 #shop article{margin:auto;width:60%;padding:2cqw;background:linear-gradient(120deg,#fff6d7,#ffe0a6);border:5px double #ad7435;box-shadow:0 1cqw 3cqw #26131388}
 #shop button{position:static;font-size:1.7cqw;margin:0 .6cqw;background:#6d392d}#shop p{font-size:1.45cqw}
 </style><link rel="stylesheet" href="mobile.css?v=2">
+<link rel="stylesheet" href="opening.css?v=1">
+<section id="opening" aria-label="おりがみ姫　タイトル">
+ <div class="night"></div><div class="ink"></div>
+ <div class="dust" aria-hidden="true"></div>
+ <div class="cover">
+  <div class="crest" aria-hidden="true"><span>✦</span>
+   <svg viewBox="0 0 180 106" fill="none">
+    <circle cx="90" cy="52" r="45" stroke="#efd08d" stroke-width="1.2"/>
+    <path d="M90 7A45 45 0 1 0 135 52A40 40 0 1 1 90 7" fill="#ffda8f"/>
+    <g class="bird" stroke-linejoin="round">
+     <path fill="#d54841" d="M94 62L82 13L114 67Z"/>
+     <path fill="#ffd7a2" d="M69 63L19 50L78 77L110 73L145 29L120 42L102 60Z"/>
+     <path fill="#fff5d4" d="M119 43L145 29L128 45L110 73Z"/>
+     <path fill="#da5844" d="M145 29L161 44L140 36Z"/>
+     <path fill="#bd3037" d="M42 19L106 60L82 79Z"/>
+     <path fill="#ff7963" d="M42 19L88 55L82 79Z"/>
+     <path fill="#fff6df" d="M42 19L102 47L112 64Z"/>
+     <path fill="#edbc7d" d="M82 79L112 64L110 73Z"/>
+    </g>
+   </svg><span>✦</span>
+  </div>
+  <h1>おりがみ<span>姫</span></h1>
+  <p>紙を折ったら、月まで行ける。</p>
+  <nav aria-label="物語を開く">
+   <button id="continueStory" hidden>しおりから</button>
+   <button id="startStory" disabled>読み込み中…</button>
+  </nav>
+ </div>
+</section>
 <main><canvas width="1408" height="792"></canvas>
 <header><small>おりがみ姫</small>月見城　アッシュの部屋</header>
 <button id="fullView" aria-label="全画面表示">全画面</button><output id="screenInfo" hidden></output><button id="sound">音を入れる</button>
@@ -35,6 +64,6 @@ button{background:#23162ad4;color:#ffeac4;border:1px solid #deb67f90;border-radi
 <div class="kit"><canvas id="sideAsh" width="420" height="360" aria-label="戦闘装備の横向きプレビュー"></canvas><div><em>戦闘時の装備</em><b id="swordName"></b><div class="choose"><button id="prevArmor" aria-label="前の防具">‹</button><b id="armorName"></b><button id="nextArmor" aria-label="次の防具">›</button></div><span id="fightInfo"></span><button id="wearArmor"></button></div></div><em>修練の成果</em><br><span id="growth"></span></section>
 <section><h2>持ちもの</h2><div class="stock"><i></i><b id="coins"></b></div><div class="stock"><i style="background-position:33.333% 0"></i><span id="rolls"></span><em>HP ＋40</em></div><div id="supplies"></div><em>戦闘中、回復薬が切れたらパンを使えます。</em><output id="record"></output>
 <nav><button id="recordBtn">ここにしおり</button><button id="closeBook">閉じる</button></nav></section></article></div></main>
-<script src="../paper-girls/skins.js"></script><script src="../paper-girls/armor.js?v=slash1"></script><script src="../paper-girls/ash-walk.js?v=1"></script><script src="../paper-girls/rig.js?v=belt02"></script><script src="hall-sound.js?v=walk2"></script><script src="watch.js"></script><script src="sword-lesson.js"></script><script src="../paper-girls/ash-slash.js?v=1"></script><script src="east.js?v=stride1"></script><script src="world-time.js?v=journal"></script><script src="bakery.js?v=stride1"></script><script src="street-life.js?v=walk2"></script><script src="descent.js?v=stride1"></script><script src="room.js?v=stride1" defer></script><script src="journal.js?v=home1" defer></script><script src="journey.js?v=stride1" defer></script></html>
+<script src="../paper-girls/skins.js"></script><script src="../paper-girls/armor.js?v=slash1"></script><script src="../paper-girls/ash-walk.js?v=1"></script><script src="../paper-girls/rig.js?v=belt02"></script><script src="hall-sound.js?v=walk2"></script><script src="watch.js"></script><script src="sword-lesson.js"></script><script src="../paper-girls/ash-slash.js?v=1"></script><script src="east.js?v=stride1"></script><script src="world-time.js?v=journal"></script><script src="bakery.js?v=stride1"></script><script src="street-life.js?v=walk2"></script><script src="descent.js?v=stride1"></script><script src="opening.js?v=1"></script><script src="room.js?v=opening1" defer></script><script src="journal.js?v=home1" defer></script><script src="journey.js?v=stride1" defer></script></html>
 
 

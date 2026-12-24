@@ -1,0 +1,40 @@
+#opening{position:fixed;inset:0;z-index:80;overflow:hidden;background:#12162b;color:#fff2cb;isolation:isolate;--u:min(1vw,1.78dvh);font-family:"Yu Mincho","Hiragino Mincho ProN","Noto Serif JP",serif;transition:opacity .65s}
+#opening .night,#opening .ink,#opening .dust{position:absolute;inset:0;pointer-events:none}
+#opening .night{left:23%;right:-23%;background:url(room.png) center 42%/cover;animation:breathe 13s ease-in-out infinite alternate}
+#opening .ink{background:radial-gradient(ellipse at 73% 30%,#ffda9220,transparent 27%),linear-gradient(90deg,#111329 23%,#17182ffc 27%,#191831eb 36%,#1919318c 49%,transparent 66%),linear-gradient(0deg,#110f21b0,transparent 28%,transparent 75%,#120c2344)}
+#opening:after{content:"";position:absolute;inset:calc(1.6 * var(--u));border:1px solid #f3c98565;outline:1px solid #efbf7135;outline-offset:4px;pointer-events:none}
+#opening .cover{position:absolute;left:max(27%,calc(23 * var(--u)));top:49%;transform:translate(-50%,-50%);text-align:center;white-space:nowrap;animation:appear .9s ease-out both}
+#opening h1{font-size:calc(7.1 * var(--u));margin:0;font-weight:700;letter-spacing:.045em;line-height:1.25;text-shadow:0 .055em #985341,0 .09em .22em #090918}
+#opening h1 span{color:#ffda90;font-size:1.14em}
+#opening p{margin:.9em 0 2.45em;color:#ffe2b4;letter-spacing:.21em;font-size:max(12px,calc(1.52 * var(--u)))}
+.crest{display:flex;align-items:center;justify-content:center;color:#ffdb96;font-size:calc(1.1 * var(--u))}
+.crest:before,.crest:after{content:"";width:calc(8 * var(--u));height:1px;background:linear-gradient(90deg,transparent,#e3b674)}
+.crest:after{transform:rotate(180deg)}
+.crest svg{width:calc(18 * var(--u));filter:drop-shadow(0 3px 8px #e8873533);overflow:visible}
+.bird{animation:floatCrane 4s ease-in-out infinite}
+#opening nav{display:grid;justify-items:center;gap:calc(1.25 * var(--u))}
+#opening nav button{position:relative;display:block;border:0;min-height:42px;width:max(12em,calc(25 * var(--u)));padding:.6em 0;font-weight:600;font-family:inherit;font-size:max(16px,calc(1.9 * var(--u)));letter-spacing:.18em;color:#fff0cc;background:#282339;box-shadow:inset 0 0 0 1px #dfb476;transition:filter .2s,transform .2s}
+#opening #continueStory,#opening #continueStory[hidden]+button{background:linear-gradient(165deg,#fff2c5,#ecc184);color:#502b28;text-shadow:none;box-shadow:inset 0 0 0 2px #ffe1a2,inset 0 0 0 4px #b47943}
+#opening nav button:before,#opening nav button:after{content:"✦";position:absolute;left:9%;font-size:.75em;top:50%;transform:translateY(-50%);color:#b57a42}
+#opening nav button:after{left:auto;right:9%}
+#opening nav button:is(:hover,:focus-visible){transform:translateY(-2px);filter:brightness(1.12);outline:2px solid #fff4bd;outline-offset:3px}
+#opening nav button:active{transform:scale(.96)}
+#opening .dust i{position:absolute;background:#fff2be;border-radius:100%;box-shadow:0 0 8px 2px #ffc46c90;animation:drift 7s ease-in-out infinite}
+@keyframes drift{0%,100%{opacity:0;transform:translate(0,12px)}45%{opacity:.85}95%{transform:translate(18px,-60px);opacity:0}}
+@keyframes appear{from{opacity:0;filter:blur(5px)}}
+@keyframes breathe{to{transform:scale(1.035)}}
+@keyframes floatCrane{50%{transform:translateY(-6px)}}
+@media(orientation:portrait){
+ #opening{--u:1.75vw}
+ #opening .night{inset:0 0 36%;background-position:center 35%}
+ #opening .ink{background:linear-gradient(0deg,#111329 36%,transparent 69%)}
+ #opening .cover{left:50%;top:67%}
+ #opening p{margin-bottom:1.6em}
+ #opening nav button{width:max(12em,60vw)}
+}
+@media(prefers-reduced-motion:reduce){#opening *,#opening{animation:none!important;transition:none!important}}
+@media(max-height:380px) and (orientation:landscape){#opening p{margin:.5em 0 1.3em}}
+
+@media(min-aspect-ratio: 3/1){#opening .night{background-position:center 34%}}
+@media(max-height:300px) and (orientation:landscape){#opening .cover{top:50%}.crest svg{width:13dvh}#opening nav button{min-height:36px;padding:.35em 0}}
+@media(orientation:portrait) and (max-aspect-ratio:1/1) and (min-aspect-ratio:2/3){#opening{--u:1.18dvh}#opening .cover{top:68%}}
