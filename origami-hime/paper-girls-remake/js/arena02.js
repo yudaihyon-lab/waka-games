@@ -697,7 +697,7 @@ function bgmFade(n,value,seconds=.5){
  a.linearRampToValueAtTime(value,t+seconds);
 }
 function syncBgm(){
- if(!bgmStarted||!ac||!sound||document.hidden)return;
+ if(!bgmStarted||!ac||!sound||document.hidden||$('trainCanvas')?.dataset.guard)return;
  const key=mode==='battle'?'battle':mode==='village'?'village':'map';
  try{
   if(bgmActive===key&&bgmNodes[key]&&!bgmNodes[key].el.paused)return;
@@ -798,20 +798,21 @@ function shop(tab='weapon',selected=profile.rank,inventory=false){
 }
 const lessons={
  power:['果物一閃','飛んでくる果物をスワイプで斬ろう！ 岩は斬るな！ 岩に当たると１個分減点。','',12],
- guard:['丸太返し','丸太が金色の盾に重なる瞬間にタップして弾こう。速さの違う丸太が6本飛んでくるよ。','弾く！',6],
+ guard:['守りの拍子','和風の鼓動に合わせて、盾が金の輪に重なる瞬間にタップ！ 初級は４拍ごと、中級は連打、上級は裏拍にも注意。空振りは減点！','',9],
  agility:['師匠と早押し三本勝負','「よーい」のあとは、じっと待つ。「タン！」で画面をタップ！ 師匠より早ければ勝ち。お手つきは１敗。','',3],
  spirit:['星の渡り糸','押すと上へ、離すと下へ。光を操って星の輪をくぐろう。中心に近いほど高得点！','長押しで上昇',8]
 };
 function trainMenu(kind){
  const [title,desc]=lessons[kind],left=Math.max(0,3-(daily()[kind]||0));
- modal('<p class="eyebrow">'+statNames[kind]+'の修練　・　現在 '+profile.stats[kind]+'</p><h2>'+title+'</h2><p>'+desc+'</p>'+(kind==='agility'?'<label>師匠の強さ　<select id="dojoRank"><option>初級</option><option>中級</option><option>上級</option></select></label>':'')+'<button id="trainStart"  '+(!left?'disabled':'')+'>本番　残り '+left+' / 3 回</button><button id="practice">練習する　回数消費・成長なし</button><button id="cancel">戻る</button>',kind==='power'?'art/dojo-ash.webp':kind==='agility'?'art/dojo-garden.webp':'art/leaf-art.webp');
- if(kind==='agility')$('dojoRank').selectedIndex=dojoRank;
+ modal('<p class="eyebrow">'+statNames[kind]+'の修練　・　現在 '+profile.stats[kind]+'</p><h2>'+title+'</h2><p>'+desc+'</p>'+((kind==='agility'||kind==='guard')?'<label>難易度　<select id="dojoRank"><option>初級</option><option>中級</option><option>上級</option></select></label>':'')+'<button id="trainStart"  '+(!left?'disabled':'')+'>本番　残り '+left+' / 3 回</button><button id="practice">練習する　回数消費・成長なし</button><button id="cancel">戻る</button>',kind==='power'?'art/dojo-ash.webp':kind==='agility'?'art/dojo-garden.webp':kind==='guard'?'art/dojo-clock.webp':'art/leaf-art.webp');
+ if($('dojoRank'))$('dojoRank').selectedIndex=kind==='guard'?guardRank:dojoRank;
  button('cancel',close);button('practice',()=>startTraining(kind,true));
  button('trainStart',()=>startTraining(kind,false))
 }
-let dojoRank=0;
+let dojoRank=0,guardRank=0;
 function startTraining(kind,practice){
  const duel=kind==='agility',fruit=kind==='power';
+ if(kind==='guard'&&$('dojoRank'))guardRank=$('dojoRank').selectedIndex;
  if(duel&&$('dojoRank'))dojoRank=$('dojoRank').selectedIndex;
  function consume(){
   if(practice)return true;
@@ -819,13 +820,37 @@ function startTraining(kind,practice){
   if((u[kind]||0)>=3)return false;
   u[kind]=(u[kind]||0)+1;save();return true
  }
- function results(pts,best){
-  const [title,,,total]=lessons[kind];
+ function results(pts,best,total=lessons[kind][3]){
+  const title=lessons[kind][0];
   const result=clamp(Math.round(100*pts/total),0,100),gain=result>=90?3:result>=65?2:result>=30?1:0;
   if(!practice){profile.stats[kind]+=gain;save();hud()}
   play('win');
   modal('<p class="eyebrow">'+title+'　'+(practice?'練習':'本番')+'</p><h2>'+(duel?pts+' 勝 '+(3-pts)+' 敗':result+' 点　・　最高 '+best+' 連続')+'</h2><p>'+(practice?'練習なので能力値は変わりません':statNames[kind]+' ＋'+gain+'　現在 '+profile.stats[kind])+'</p><p>本日の残り '+Math.max(0,3-(daily()[kind]||0))+' 回</p><button id="again">修練に戻る</button><button id="againFree">もう一度練習</button><button id="cancel">村に戻る</button>','art/leaf-art.webp');
   button('again',()=>trainMenu(kind));button('againFree',()=>startTraining(kind,true));button('cancel',close)
+ }
+ if(kind==='guard'){
+  const title=lessons.guard[0]+' ・ '+['初級','中級','上級'][guardRank];
+  modal('<div class="lesson"><span>'+(practice?'練習':'本番')+'　'+title+'</span><button id="cancel">中断</button></div><canvas class="dojo" id="trainCanvas" width="1280" height="720"></canvas>');
+  const cv=$('trainCanvas');
+  button('cancel',close);
+  const music=sound&&ac?fetch('audio/dojo-guard.m4a').then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b)):null;
+  Promise.all([load('art/dojo-clock.webp'),load('art/dojo-warrior.webp'),music]).then(([bg,sheet,track])=>{
+   if(!cv.isConnected||$('overlay').hidden)return;
+   if(!consume())return trainMenu(kind);
+   cv.dataset.guard='active';
+   silenceBgm();
+   const stop=guardGame(cv,bg,sheet,guardRank,ac,track,results,{
+    resume:()=>{delete cv.dataset.guard;syncBgm()},
+    block:()=>{if(samples.tan)sample('tan',0,0,.55,1,.9)},
+    ash:(g,x,y,bob)=>R.draw(g,rig,{x,y,scale:.408,dir:1,mode:'idle',stance:33,sink:8+bob,bow:7,
+     nearArm:[1.02,1.92,1],farArm:[1.27,1.58,1],weapon:null})
+   });
+   button('cancel',()=>{stop();close()})
+  },()=>{
+   if(!cv.isConnected||$('overlay').hidden)return;
+   trainMenu(kind);$('content').querySelector('p').textContent='読み込めませんでした。回数は消費していません。'
+  });
+  return
  }
  if(duel||fruit){
   const title=lessons[kind][0]+(duel?' ・ '+['初級','中級','上級'][dojoRank]:'');
@@ -853,13 +878,13 @@ function startTraining(kind,practice){
   return
  }
  if(!consume())return trainMenu(kind);
- const [title,desc,label,total]=lessons[kind],guard=kind==='guard',sky=kind==='spirit';
+ const [title,desc,label,total]=lessons[kind];
  modal('<div class="lesson"><span>'+(practice?'練習':'本番')+'　'+title+'</span><button id="cancel">中断</button></div><canvas id="trainCanvas" width="1200" height="440"></canvas><div class="lessonBar"><p id="trainFeedback"></p><button id="trainAction">'+label+'</button></div>','art/leaf-art.webp');
  const cv=$('trainCanvas'),g=cv.getContext('2d'),bt=$('trainAction'),status=$('trainFeedback');
  g.scale(2,2);
  let raf,end=false,last=performance.now(),tm=0,held=false,touch=null,round=0,pts=0,combo=0,best=0,wait=.65,age=0,feedback='',since=9,quality=0;
- let vy=0,gateY=110,trace=[],block=-9,logX=530;
- const seed=Math.random()*6,sequence=[1.65,1.36,1.58,1.12,1.38,1.04],stars=[108,71,142,92,68,136,79,118];
+ let vy=0,gateY=110,trace=[];
+ const seed=Math.random()*6,stars=[108,71,142,92,68,136,79,118];
  const say=(str,x,y,size=16,col='#fff1cf')=>text(g,str,x,y,size,col,'#203030','sans-serif');
  const rect=(x,y,w,h,c,r=5)=>{g.fillStyle=c;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()};
  const line=(x,y,u,v,w,col)=>{g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.lineWidth=w;g.strokeStyle=col;g.stroke()};
@@ -878,13 +903,11 @@ function startTraining(kind,practice){
   if(round>=total)return;
   quality=clamp(q,0,1);pts+=quality;round++;combo=q>=.6?combo+1:0;best=Math.max(combo,best);
   feedback=msg||(q>=.94?'会心！':q>=.6?'成功！':'惜しい！');since=0;
-  if(q>=.6){tone(450+combo*45,840+combo*66,.11,.036);if(guard)play('hit')}else tone(200,95,.14,.03);
+  if(q>=.6){tone(450+combo*45,840+combo*66,.11,.036);}else tone(200,95,.14,.03);
   if(round===total)wait=.84;
-  else if(guard)wait=.52
  }
  function down(){
   if(held||end||round>=total)return;held=true;bt.classList.add('active');unlock();
-  if(guard&&wait<=0&&tm-block>.49){block=tm;play('swing');let dist=Math.abs(logX-187);if(dist<=65){score(dist<24?1:.87-(dist-24)/110)}else{feedback='まだ早い！';since=0;quality=0}}
  }
  function up(){
   if(!held)return;held=false;bt.classList.remove('active');
@@ -899,32 +922,14 @@ function startTraining(kind,practice){
  }
  addEventListener('keydown',key,true);addEventListener('keyup',key,true);addEventListener('blur',blur);
  button('cancel',()=>{clean();close()});
- function ash(x,y,mode='idle',s=.29){
-  R.draw(g,rig,{x,y,scale:s,dir:1,phase:tm*2.18,mode,speed:mode==='run'?315:0,idleTime:tm,weapon:null})
- }
- function log(x,y,r){
-  ellipse(g,x,y,r+2,r+2,'#572f20');ellipse(g,x,y,r,r,'#b46330');ellipse(g,x,y,r*.79,r*.79,'#ffcd84');
-  for(let j=1;j<=3;j++){g.strokeStyle='#c28245';g.lineWidth=1.5;g.beginPath();g.arc(x,y,r*.2*j,0,TAU);g.stroke()}
-  line(x+r*.4,y,x+r*.8,y-4,2,'#834827')
- }
  function loop(now){
   if(end)return;if(!cv.isConnected||$('overlay').hidden){clean();return}
   const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;tm+=dt;since+=dt;
-  if(wait>0){wait-=dt;if(wait<=0){if(round===total){finish();return}age=0;logX=530}}
+  if(wait>0){wait-=dt;if(wait<=0){if(round===total){finish();return}age=0}}
   else age+=dt;
-  const n=Math.min(total-1,round),bg=sky?A.crystalAlt:A.leaf;
-  g.drawImage(bg,...(sky?[0,0,bg.width,bg.height]:[1385,270,610,301]),0,0,600,220);
-  g.fillStyle=sky?'#0b1538ad':'#1c2a29a1';g.fillRect(0,0,600,220);
-  if(!sky){rect(0,178,600,48,'#251c1dad');line(0,178,600,178,3,'#e7bd77')}
-  if(guard){
-   if(wait<=0)logX=530-343*age/sequence[n];
-   ash(113,177);let active=tm-block<.19;
-   ellipse(g,187,127,27,43,active?'#ffffbfba':'#ffcd5160');
-   g.strokeStyle='#ffdf79';g.lineWidth=3;g.beginPath();g.ellipse(187,127,27,43,0,0,TAU);g.stroke();
-   if(wait<=0){g.save();g.translate(logX,127);g.rotate(-age*7);log(0,0,26);g.restore();if(logX<135)score(0,'通過…')}
-   else if(since<.5&&quality>.5)log(190+since*630,127-since*330,25);
-   if(wait<=0)say(sequence[n]<1.24?'速い！':'盾で弾こう',450,76,17)
-  }else{
+  const n=Math.min(total-1,round),bg=A.crystalAlt;
+  g.drawImage(bg,0,0,600,220);
+  g.fillStyle='#0b1538ad';g.fillRect(0,0,600,220);
    if(wait<=0){vy+=((held?-171:144)-vy)*Math.min(1,dt*11);gateY=clamp(gateY+vy*dt,40,194)}
    trace.unshift(gateY);if(trace.length>48)trace.pop();
    for(let i=0;i<35;i++)ellipse(g,(i*83-tm*19%600+600)%600,38+i*53%165,1.3,1.3,'#f4dcad');
@@ -937,13 +942,12 @@ function startTraining(kind,practice){
    }
    g.strokeStyle='#9dfff8';g.lineWidth=3;g.beginPath();trace.forEach((y,i)=>g.lineTo(132-i*2.7,y));g.stroke();
    ellipse(g,132,gateY,12,12,'#fff8c75c');jewel(132,gateY,9)
-  }
   rect(8,5,584,28,'#102720cd');say(round+' / '+total,58,25,15);say(combo+' 連続',300,25,15);say(Math.round(pts*100/total)+' 点',539,25,16);
-  if(since<.62){const x=guard?188:123,y=sky?gateY:108;
+  if(since<.62){const x=123,y=gateY;
    if(quality>=.6)for(let j=0;j<9;j++){const a=j*TAU/9,r=15+since*99;jewel(x+Math.cos(a)*r,y+Math.sin(a)*r,5*(1-since/.62))}
    say(feedback,342,203,18,quality>.58?'#fff190':'#ffb897')
   }
-  status.textContent=since<.61?feedback:guard?'盾に重ねてタップ':'押して上昇・離して下降';
+  status.textContent=since<.61?feedback:'押して上昇・離して下降';
   raf=requestAnimationFrame(loop)
  }
  raf=requestAnimationFrame(loop)
