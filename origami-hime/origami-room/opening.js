@@ -9,22 +9,20 @@ const Opening=(()=>{
   mote.style.cssText='left:'+(i*37%99)+'%;top:'+(12+i*61%88)+'%;width:'+size+'px;height:'+size+'px;animation-delay:-'+i*.73+'s;animation-duration:'+(5+i%7)+'s';
   dust.append(mote)
  }
- const art=new Image();
- art.src='prologue.png';
- const loaded=art.decode().then(()=>true,()=>false);
+ let loaded;
  let active=true,playing=false,timer,index=-1,turning=false;
  function finish(saved=false){
   if(!active)return;
-  clearTimeout(timer);
+  clearTimeout(timer);PalaceShow.stop();
   if(saved)document.getElementById('resumeTown').click();
   Journal.hideResume();key.clear();release();
   active=false;main.inert=false;root.style.opacity='0';root.inert=true;
   setTimeout(()=>root.remove(),700)
  }
- const descriptions=['炎と水と花の魔法を披露する姫たちを見つめるアッシュ','手のひらの小さな折り鶴に目を落とすアッシュ','夕暮れの机に積もる紙。窓の外では兵士たちが剣を振る','紙のうさぎを受け取って、涙を浮かべたまま笑う女の子'];
+ const descriptions=['光と水と花の魔法を披露する姫たちを見つめるアッシュ','手のひらの小さな折り鶴に目を落とすアッシュ','部屋で折り紙を繰り返し、うつむくアッシュ','紙のうさぎを受け取って、涙を浮かべたまま笑う女の子'];
  const film=document.createElement('div');
  film.id='prologue';
- film.innerHTML='<div class="plate" role="img"></div><p>紙を折ったら、月まで行ける。</p><button class="skip">スキップ</button><button class="turn">次へ　›</button>';
+ film.innerHTML='<canvas class="plate" role="img"></canvas><p>紙を折ったら、月まで行ける。</p><button class="skip">スキップ</button><button class="turn">次へ　›</button>';
  const plate=film.firstChild,turn=film.lastChild;
  function show(){
   if(!active)return;
@@ -33,15 +31,15 @@ const Opening=(()=>{
    plate.hidden=true;film.classList.add('moonLine');turn.textContent='月見城へ　›'
   }else{
    plate.setAttribute('aria-label',descriptions[index]);
-   plate.style.backgroundImage='url("'+art.src+'")';
-   plate.style.backgroundPosition=(index%2?'100%':'0')+' '+(index>1?'100%':'0');
+   plate.width=clamp(Math.round(innerWidth/innerHeight*792),1408,1950);plate.height=792;
+   plate.style.width='min(100vw,'+(plate.width/7.92)+'dvh)';plate.style.height='auto';PalaceShow.play(plate,index,next);
    plate.classList.add('lit')
   }
-  timer=setTimeout(next,[5600,5000,5600,6500,4400][index])
+  if(index===4)timer=setTimeout(next,4400)
  }
  function next(){
   if(!active||turning||index<0)return;
-  clearTimeout(timer);
+  clearTimeout(timer);PalaceShow.stop();
   if(index===4){finish();return}
   turning=true;plate.classList.remove('lit');timer=setTimeout(show,520)
  }
@@ -71,6 +69,7 @@ const Opening=(()=>{
   else if(e.code!=='Escape'&&document.activeElement.tagName!=='BUTTON'){e.preventDefault();(resume.hidden?start:resume).click()}
  }
  function ready(){
+  loaded=PalaceShow.load().then(()=>true,e=>{console.error(e);return false});
   resume.hidden=document.getElementById('resumeTown').hidden;
   start.textContent=resume.hidden?'物語をはじめる':'冒頭から';
   start.disabled=false;

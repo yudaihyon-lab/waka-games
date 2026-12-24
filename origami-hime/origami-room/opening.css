@@ -44,7 +44,7 @@
 #prologue.flare:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 73% 28%,white 0%,#fff9d9 19%,#fff 65%);animation:moonFlash 1.55s both}
 @keyframes toBlack{0%{background:transparent}38%,100%{background:#060611}}
 @keyframes moonFlash{0%{opacity:0;clip-path:circle(0% at 73% 28%)}32%,48%{opacity:1;clip-path:circle(130% at 73% 28%)}100%{opacity:0;clip-path:circle(130% at 73% 28%)}}
-#prologue .plate{position:absolute;width:min(100vw,177.78dvh);aspect-ratio:16/9;background-size:200% 200%;clip-path:inset(.65%);transform:scale(1.016);opacity:0;transition:opacity .48s;box-shadow:inset 0 0 7vmin #2c0d2370}
+#prologue .plate{position:absolute;width:min(100vw,177.78dvh);aspect-ratio:auto;clip-path:inset(.65%);transform:scale(1.016);opacity:0;transition:opacity .48s;box-shadow:inset 0 0 7vmin #2c0d2370}
 #prologue .lit{opacity:1;transition-duration:1s}
 #prologue p{opacity:0;font-size:clamp(16px,3.6vmin,40px);letter-spacing:.16em;text-shadow:0 0 20px #ffd08f;transition:opacity 1.5s}
 #prologue.moonLine p{opacity:1}

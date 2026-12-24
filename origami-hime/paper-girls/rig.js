@@ -275,7 +275,7 @@ function draw(ctx,rig,opts={}){
  ashRun=(blend?blend.run>0:run)&&c.id==='adventurer'&&!opts.airborne&&!opts.cast&&opts.attack==null,
  runBob=cycleValue([[0,3,20],[.12,6,0],[.31,-4,-75],[.405,-12,0],[.5,3,20]],t% .5),bob=blend?breath*2.6*blend.idle+1.8*Math.cos(TAU*2*t-.4)*blend.walk+runBob*blend.run:ashRun?runBob:idle?breath*2.6:(run?3.5:1.8)*Math.cos(TAU*2*t-(run?2.6:.4)),
  hip={x:idle?breath*1.8:0,y:-b.h*(1-c.bootPivot[1])-legVertical+(jump?mix(bob,jump.hip,jump.weight):bob)},
- baseTilt=blend?breath*.65*blend.idle+(c.walkTilt+1.2*Math.cos(TAU*2*t))*blend.walk+(26+3*Math.cos(TAU*2*t))*blend.run:(opts.attack!=null?Math.sin(opts.attack*Math.PI)*9:idle?breath*.65:run?(ashRun?26:c.runTilt):c.walkTilt)+(idle?0:run?(ashRun?3:1.7):1.2)*Math.cos(TAU*2*t),tilt=jump?mix(baseTilt,jump.tilt,jump.weight):baseTilt,ang=tilt*Math.PI/180;
+ baseTilt=blend?breath*.65*blend.idle+(c.walkTilt+1.2*Math.cos(TAU*2*t))*blend.walk+(26+3*Math.cos(TAU*2*t))*blend.run:(opts.attack!=null?Math.sin(opts.attack*Math.PI)*9:idle?breath*.65:run?(ashRun?26:c.runTilt):c.walkTilt)+(idle?0:run?(ashRun?3:1.7):1.2)*Math.cos(TAU*2*t),tilt=jump?mix(baseTilt,jump.tilt,jump.weight):baseTilt,ang=(tilt+(opts.bow||0))*Math.PI/180;
  const get=(uv)=>{let dx=uv[0]*bw-bodyPivot.x,dy=uv[1]*bh-bodyPivot.y;return {x:hip.x+Math.cos(ang)*dx-Math.sin(ang)*dy,y:hip.y+Math.sin(ang)*dx+Math.cos(ang)*dy}};
  ctx.save();ctx.translate(opts.x??0,opts.y??0);ctx.scale(sz*dir,sz);
  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
