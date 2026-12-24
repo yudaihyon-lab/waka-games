@@ -174,7 +174,7 @@ const save=()=>{try{localStorage.setItem(saveKey,JSON.stringify(profile))}catch(
 const weapons=[null,
  {name:'木の剣',atk:20,cost:0,mat:{},speed:1,range:1,desc:'旅人の頼れる相棒'},
  {name:'鉄の剣',atk:27,cost:85,mat:{ore:5,forest:3},speed:1,range:1,desc:'扱いやすい片手剣'},
- {name:'森守の剣',atk:33,cost:400,mat:{forest:8,fang:5},speed:1.05,range:1.05,desc:'森の力を宿した緑の刃'},
+ {name:'森守の剣',atk:33,cost:180,mat:{forest:6,ore:7,core:3},speed:1.05,range:1.05,desc:'森の力を宿した緑の刃'},
  {name:'蒼晶の剣',atk:44,cost:800,mat:{crystal:10,ore:8},speed:1,range:1.12,desc:'青水晶を削り出した長剣'},
  {name:'紅蓮の剣',atk:58,cost:2000,mat:{flame:5,core:2},speed:1,range:1.12,desc:'燃えるような紅の結晶'},
  {name:'騎士の剣',atk:36,cost:480,mat:{ore:12,fang:3},speed:.97,range:1.1,desc:'安定した威力と間合い'},
@@ -185,6 +185,7 @@ const weapons=[null,
  {name:'黒曜の剣',atk:66,cost:2500,mat:{ore:20,flame:4,core:3},speed:.9,range:1.17,desc:'黒い鉱石の鋭い一撃'},
  {name:'黄金の竜牙剣',atk:78,cost:3800,mat:{fang:24,flame:8,core:5},speed:.96,range:1.2,desc:'竜の牙を象った黄金の名剣'}
 ];
+profile.armorUnlocked=Math.max(profile.armor,profile.armorUnlocked||0);
 profile.ownedWeapons=Array.isArray(profile.ownedWeapons)?[...new Set([1,profile.rank,...profile.ownedWeapons.filter(n=>Number.isInteger(n)&&weapons[n])])]:Array.from({length:Math.min(profile.rank,5)},(_,i)=>i+1);
 if(!profile.ownedWeapons.includes(profile.rank))profile.rank=1;
 const weaponArt=n=>n===1?camp+'sword.webp':'art/weapons/weapon-'+n+'.webp';
@@ -206,7 +207,7 @@ const styles=[null,
  {color:'#ffc955',light:'#fff9cb',knock:2,label:'竜牙の衝撃波',shot:'dragon'}
 ];
 const style=()=>styles[profile.rank];
-const armors=[{name:'旅人の服',def:0,cost:0,mat:{}},{name:'森の革鎧',def:2,cost:120,mat:{forest:5,fang:2}},{name:'鉄の胸当て',def:4,cost:350,mat:{ore:10,fang:4}},{name:'青晶の鎧',def:7,cost:700,mat:{crystal:10,core:1}}];
+const armors=[{name:'旅人の服',def:0,cost:0,mat:{}},{name:'森の革鎧',def:2,cost:75,mat:{forest:3,ore:2}},{name:'鉄の胸当て',def:4,cost:350,mat:{ore:10,fang:4}},{name:'青晶の鎧',def:7,cost:700,mat:{crystal:10,core:1}}];
 const mats={forest:'古木',crystal:'青水晶',ore:'鉄鉱石',fang:'魔物の牙',core:'ボスの核',flame:'炎の結晶'};
 const MAT_CAP=99;profile.reserve=profile.reserve||{};for(const k of Object.keys(mats)){const n=Math.max(0,Math.floor(Number(profile[k])||0));if(n>MAT_CAP)profile.reserve[k]=(profile.reserve[k]||0)+n-MAT_CAP;profile[k]=Math.min(n,MAT_CAP)};
 const carried=k=>Math.min(MAT_CAP,profile[k]+(run&&!run.done?((run.bag[k]||0)+(k===(stage?'crystal':'forest')?run.material:0)):0));
@@ -685,7 +686,7 @@ function partnerHud(){
  const stats=sailStats(profile);
  $('partnerLevel').textContent=remote||hp<=0?'':'Lv.'+stats.level;
  $('partnerExp').hidden=!!remote;
- if(!remote)$('partnerExp').firstChild.style.width=stats.exp*2+'%';
+ if(!remote)$('partnerExp').firstChild.style.width=stats.exp/1.5+'%';
  const name=remote?(mp.role==='host'?'アッシュ 2P':'アッシュ 1P'):'セイル';
  if(row.dataset.actor!==name){
   const face=$('partnerFace');
@@ -823,26 +824,56 @@ function gate(g){
  button('easy',()=>choose(0));button('hard',()=>choose(1));button('enter',()=>startBattle(i,d,j));button('cancel',close)
 }
 function canForge(w){return !!w&&profile.lint>=w.cost&&Object.entries(w.mat).every(([k,v])=>profile[k]>=v)}
-function shop(tab='weapon',selected=profile.rank,inventory=false){
- const owned=n=>profile.ownedWeapons.includes(n);
- const matText=w=>Object.entries(w.mat).map(([k,v])=>'<span class="material-chip '+(profile[k]>=v?'enough':'lack')+'">'+lootIcon(k)+mats[k]+' '+profile[k]+'/'+v+'</span>').join('　')||'素材不要';
- if(tab==='weapon'){
-  if(!weapons[selected]||(inventory&&!owned(selected)))selected=profile.rank;
-  const w=weapons[selected],isOwned=owned(selected),isEquipped=profile.rank===selected;
-  const sorted=weapons.map((w,n)=>({w,n})).filter(({w,n})=>w&&(!inventory||owned(n))).sort((a,b)=>a.w.cost-b.w.cost);
-  const items=sorted.map(({w,n})=>'<button class="weapon-card '+(selected===n?'active':'')+'" data-weapon="'+n+'"><img src="'+weaponArt(n)+'" alt=""><span><b>'+w.name+'</b><small>攻撃 '+w.atk+'　'+(profile.rank===n?'装備中':owned(n)?'所持済':w.cost+' リント')+'</small></span></button>').join('');
-  modal('<div class="shop-head"><div><p class="eyebrow">'+(inventory?'冒険の手帳':'ミーナの鍛冶屋')+'</p><h2>'+(inventory?'武器の付け替え':'武器の製作')+'</h2></div><b>◆ '+profile.lint+' リント</b></div>'+(!inventory?'<div class="choices"><button id="weaponTab" class="selected">武器</button><button id="armorTab">防具</button></div>':'')+
-  '<div class="weapon-detail"><img src="'+weaponArt(selected)+'" alt="'+w.name+'"><div><h3>'+w.name+'</h3><p>'+w.desc+'</p><p>攻撃力 <b>'+w.atk+'</b> <span class="'+(w.atk>=equipped().atk?'enough':'lack')+'">('+(w.atk-equipped().atk>=0?'+':'')+(w.atk-equipped().atk)+')</span></p><p>攻撃速度 '+Math.round(w.speed*100)+'%　間合い '+Math.round(w.range*100)+'%</p><p class="enough">'+styles[selected].label+'</p>'+(!isOwned?'<p>◆ '+w.cost+' リント</p><p class="material-list">'+matText(w)+'</p>':'')+'<button id="forgeWeapon" '+(isEquipped||(!isOwned&&!canForge(w))?'disabled':'')+'>'+(isEquipped?'装備中':isOwned?'装備する':'製作して装備')+'</button></div></div><div class="weapon-grid" id="weaponGrid">'+items+'</div><button id="cancel">戻る</button>',camp+'shop.webp');
-  $('panel').classList.add('shop-panel');
-  if(!inventory){button('weaponTab',()=>shop());button('armorTab',()=>shop('armor'))}
-  for(let el of document.querySelectorAll('[data-weapon]'))el.onclick=()=>{let pos=$('weaponGrid').scrollTop;shop('weapon',Number(el.dataset.weapon),inventory);$('weaponGrid').scrollTop=pos};
-  button('forgeWeapon',()=>{if(profile.rank===selected)return;if(!owned(selected)){if(inventory||!canForge(w))return;profile.lint-=w.cost;for(let [k,v] of Object.entries(w.mat))profile[k]-=v;profile.ownedWeapons.push(selected)}profile.rank=selected;save();play('coin');hud();shop('weapon',selected,inventory)});
-  button('cancel',close);return;
- }
- const rank=Math.max(profile.armor,profile.armorUnlocked||0),next=armors[rank+1],have=canForge(next);
- modal('<p class="eyebrow">ミーナの鍛冶屋</p><h2>防具の製作</h2><p>◆ '+profile.lint+' リント</p><div class="choices"><button id="weaponTab">武器</button><button id="armorTab" class="selected">防具</button></div><div class="shopitem"><img src="'+camp+'armor.webp"><span><b>'+armors[profile.armor].name+'</b><br>装備中　防御 '+armors[profile.armor].def+'</span></div>'+(next?'<div class="shopitem"><img src="'+camp+'armor.webp"><span><b>'+next.name+'</b><br>'+next.cost+' リント<br>'+matText(next)+'</span><button id="forge" '+(!have?'disabled':'')+'>製作</button></div>':'<p>最高ランクです</p>')+'<p class="material-list">'+Object.entries(mats).map(([k,n])=>n+' ×'+profile[k]).join('　')+'</p><button id="cancel">戻る</button>',camp+'shop.webp');
- button('weaponTab',()=>shop());button('armorTab',()=>shop('armor'));
- if($('forge'))button('forge',()=>{if(!canForge(next))return;profile.lint-=next.cost;for(let [k,v] of Object.entries(next.mat))profile[k]-=v;profile.armor=profile.armorUnlocked=rank+1;rig=AshArmor.wear(rig,profile.armor);save();play('coin');hud();shop('armor')});button('cancel',close)
+function shop(tab='weapon',selected,inventory=false,sail=false){
+ sail=sail&&!!profile.sail;
+ const armor=tab==='armor',key=sail?(armor?'sailArmor':'sailAxe'):(armor?'armor':'rank');
+ const catalog=sail?(armor?sailCoats:sailAxes):(armor?armors:weapons);
+ const current=profile[key]||0,stat=armor?'def':'atk',label=armor?'防御':'攻撃';
+ const owned=n=>n===current||n===0||(armor?n<=(profile[key+'Unlocked']||0):(sail?profile.ownedAxes||[]:profile.ownedWeapons).includes(n));
+ // Only starter recipes are sold here. Older saves retain access to every crafted item.
+ const ids=catalog.map((w,n)=>n).filter(n=>catalog[n]&&(owned(n)||(!inventory&&n<=(armor?1:sail?2:3))));
+ if(!ids.includes(selected))selected=inventory?current:ids.find(n=>!owned(n))??current;
+ const w=catalog[selected],wearing=current===selected,crafted=owned(selected);
+ const diff=w[stat]-catalog[current][stat];
+ const needs=Object.entries(w.mat).map(([k,v])=>'<span class="material-chip '+(profile[k]>=v?'enough':'lack')+'">'+lootIcon(k)+mats[k]+' '+profile[k]+'/'+v+'</span>').join(' ');
+ const items=ids.map(n=>{
+  const item=catalog[n];
+  return '<button class="weapon-card '+(selected===n?'active':'')+'" data-weapon="'+n+'">'+(!sail&&!armor?'<img src="'+weaponArt(n)+'" alt="">':'')+'<span><b>'+item.name+'</b><small>'+label+' '+(sail?'+':'')+item[stat]+'　'+(current===n?'装備中':owned(n)?'所持済':item.cost+' リント')+'</small></span></button>'
+ }).join('');
+ const action=armor?'forge':'forgeWeapon';
+ const tabs=[['ashTab','アッシュ',!sail],...(profile.sail?[['sailTab','セイル',sail]]:[]),['weaponTab','武器',!armor],['armorTab','防具',armor]];
+ const desc=armor?(selected===1?'軽い革と小さな留め具で身を守る':'') :w.desc;
+ modal('<div class="shop-head"><div><p class="eyebrow">'+(inventory?'冒険の手帳':'ミーナの鍛冶屋')+'</p><h2>'+(sail?'セイル':'アッシュ')+'の'+(armor?'防具':'武器')+'</h2></div><b>◆ '+profile.lint+' リント</b></div>'+
+ '<div class="choices">'+tabs.map(([id,name,on])=>'<button id="'+id+'" class="'+(on?'selected':'')+'">'+name+'</button>').join('')+'</div>'+
+ '<div class="weapon-detail"><canvas width="460" height="400" id="fitting"></canvas><div><h3>'+w.name+'</h3><p>'+desc+'</p><p>'+label+'力 '+(sail?'+':'')+w[stat]+' <span class="'+(diff>=0?'enough':'lack')+'">('+(diff>=0?'+':'')+diff+')</span></p>'+
+ (!sail&&!armor?'<p>'+styles[selected].label+'　速度 '+Math.round(w.speed*100)+'%　間合い '+Math.round(w.range*100)+'%</p>':'')+
+ (crafted?'':'<p class="material-list">◆ '+w.cost+' リント　'+needs+'</p>')+
+ '<button id="'+action+'" '+(wearing||(!crafted&&!canForge(w))?'disabled':'')+'>'+(wearing?'装備中':crafted?'装備する':'製作して装備')+'</button></div></div>'+
+ '<div class="weapon-grid" id="weaponGrid">'+items+'</div><button id="cancel">戻る</button>',camp+'shop.webp');
+ $('panel').classList.add('shop-panel');
+ const ctx=$('fitting').getContext('2d'),preview={...profile,[key]:selected};
+ if(sail)drawSail(ctx,A.sailRig,A.sailLimbs,A.sailHands,194,377,.86,1,1,0,true,false,0,0,false,SailSkin,false,preview);
+ else R.draw(ctx,AshArmor.wear(rig,preview.armor),{x:183,y:370,dir:1,scale:.86,mode:'idle',idleTime:1,phase:0,speed:0,weapon:A['weapon'+preview.rank]||A.sword});
+ button('ashTab',()=>shop(tab,undefined,inventory,false));
+ if(profile.sail)button('sailTab',()=>shop(tab,undefined,inventory,true));
+ button('weaponTab',()=>shop('weapon',undefined,inventory,sail));
+ button('armorTab',()=>shop('armor',undefined,inventory,sail));
+ for(const el of $('weaponGrid').children)el.onclick=()=>{const pos=$('weaponGrid').scrollTop;shop(tab,Number(el.dataset.weapon),inventory,sail);$('weaponGrid').scrollTop=pos};
+ button(action,()=>{
+  if(wearing)return;
+  if(!owned(selected)){
+   if(inventory||!canForge(w))return;
+   profile.lint-=w.cost;
+   for(const [k,v] of Object.entries(w.mat))profile[k]-=v;
+   if(armor)profile[key+'Unlocked']=selected;
+   else if(sail)(profile.ownedAxes??=[]).push(selected);
+   else profile.ownedWeapons.push(selected)
+  }
+  profile[key]=selected;
+  if(key==='armor')rig=AshArmor.wear(rig,selected);
+  save();play('coin');hud();shop(tab,selected,inventory,sail)
+ });
+ button('cancel',close)
 }
 const lessons={
  power:['果物一閃','飛んでくる果物をスワイプで斬ろう！ 岩は斬るな！ 岩に当たると１個分減点。','',12],
@@ -1478,7 +1509,7 @@ function paintBuddy(){
  const x=battle||village?sx(b.x):b.x,y=village?TOWN_FOOT-6:battle?sy(b.z):b.z;
  const size=village?.41:battle?sc(b.z):.15;
  ellipse(c,x,y,82*size,18*size,'#28162366');
- SceneLight.actor(c,x,y,fieldLight(x,y),ctx=>drawSail(ctx,A.sailRig,A.sailLimbs,A.sailHands,x,y,size,b.dir,t,b.phase,battle||woods.armed(),false,woods.live()?woods.elapsed():SailMotion.period-b.cd,woods.armed()?0:b.speed))
+ SceneLight.actor(c,x,y,fieldLight(x,y),ctx=>drawSail(ctx,A.sailRig,A.sailLimbs,A.sailHands,x,y,size,b.dir,t,b.phase,battle||woods.armed(),false,woods.live()?woods.elapsed():SailMotion.period-b.cd,woods.armed()?0:b.speed,false,SailSkin,false,profile))
 }
 function update(dt){
  walking=false;

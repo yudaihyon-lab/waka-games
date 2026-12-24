@@ -1,6 +1,6 @@
 const AshArmor=(()=>{
  const cache=new WeakMap();
- const colors=[null,['#1e3024','#345535','#809c49','#d5dd85','#f6cd73'],['#222132','#515167','#9ba1b1','#f5eee1','#e2aa55'],['#11204a','#194591','#27a5ce','#bbffff','#ffdb81']];
+ const colors=[null,['#37291f','#543725','#835333','#af8054','#c49a63'],['#222132','#515167','#9ba1b1','#f5eee1','#e2aa55'],['#11204a','#194591','#27a5ce','#bbffff','#ffdb81']];
  function plate(base,id,part){
   const canvas=document.createElement('canvas');canvas.width=base.width;canvas.height=base.height;
   const b=canvas.getContext('2d');b.drawImage(base,0,0);b.globalCompositeOperation='source-atop';

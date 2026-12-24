@@ -4,7 +4,9 @@ const Descent=(()=>{
  let flight,street,scroll,fade,blade,carry,attack,active=false;
  const length=2376;
  let joined=false,guide=null,guideArt=null,loadingGuide=false;
- function companion(enabled){
+ let guideGear={};
+ function companion(enabled,gear){
+  guideGear=gear;
   joined=enabled;guide=null;
   if(!enabled||guideArt||loadingGuide)return;
   loadingGuide=true;
@@ -131,7 +133,7 @@ const Descent=(()=>{
    const sx=guide.x-scroll,foot=y-21;
    glow(c,sx,foot,68,13,'13,9,33',.74);
    SceneLight.actor(c,sx,foot,SceneLight.sample(guide.x,adventureTime.read(),streetLamps),
-    ctx=>drawSail(ctx,...guideArt,sx,foot,.5,guide.dir,time,guide.phase,false,false,0,guide.speed))
+    ctx=>drawSail(ctx,...guideArt,sx,foot,.5,guide.dir,time,guide.phase,false,false,0,guide.speed,false,SailSkin,false,guideGear))
   }
   const u=street?x-scroll:x,v=street?y:396;
   glow(c,u,v,68,14,'13,9,33',.88);

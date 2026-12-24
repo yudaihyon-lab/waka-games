@@ -230,3 +230,10 @@ body.otsuActive::after{content:"";position:fixed;inset:0;z-index:9999;touch-acti
 #actions #slash.otsu-ready{background:#071d34;border-color:#ffe2a1;box-shadow:0 0 12px #3fcfffbb,0 3px #603918}
 #slash.otsu-ready .slash-icon{display:block;width:1.55em;height:1.55em;background:center/contain no-repeat url(art/otsu-seal.svg);font-size:clamp(20px,calc(26 * var(--u,1px)),32px)}
 #actions #slash.otsu-ready small{position:absolute;bottom:-.7em;white-space:nowrap;background:#102338e8;border-radius:1em;color:#fff1bd;padding:0 .4em}
+#fitting{width:100%;max-height:170px;object-fit:contain;filter:drop-shadow(0 6px 5px #0b251d99);background:radial-gradient(ellipse,#d7bf7440,transparent 70%)}.shop-panel .choices button{flex:1;white-space:nowrap;padding-inline:4px}.shop-panel .choices #weaponTab{margin-left:10px}.shop-panel .weapon-grid{align-content:start}
+#panel.shop-panel .choices button:not(.selected){background:#21392f;color:#ffefcd}
+@media(orientation:landscape) and (min-height:350px){
+ .shop-panel .weapon-detail{grid-template-columns:34% 1fr}
+ #fitting{max-height:min(40dvh,200px)}
+ .shop-panel .weapon-grid{min-height:52px}
+}

@@ -8,7 +8,7 @@ const Journal=(()=>{
  function showTown(){
   hideResume();button.hidden=false;
   const p=read('origami-hime-arena-v1')||{};
-  Descent.companion(!!p.sail);
+  Descent.companion(!!p.sail,p);
   let rank=p.rank||1;if(!p.economy&&[2,3].includes(rank))rank++;
   if(rank>1&&townGear.weapons[rank-1])img('../paper-girls-remake/art/weapons/weapon-'+rank+'.webp').then(Descent.equip).catch(console.warn)
  }
@@ -42,6 +42,8 @@ const Journal=(()=>{
   const [weapon,atk]=townGear.weapons[rank-1]||townGear.weapons[0];
   const toggle=$('#showSail'),face=$('#journal .cameo img'),sail=sailStats(p);
   toggle.hidden=!p.sail;
+  let viewingSail=false,parts;
+  const switchHero=()=>showHero(!viewingSail);
   function showHero(other){
    const exp=other?sail.exp:xp%150;
    face.alt=other?'セイル':'アッシュ';
@@ -50,15 +52,27 @@ const Journal=(()=>{
    $('#levelInfo').textContent='Lv. '+(other?sail.level:1+Math.floor(xp/150))+'　'+face.alt;
    $('#heroRole').textContent=other?'HP '+sail.maxHp+'　攻撃 '+sail.attack+'　防御 '+sail.defense:'月見城の姫';
    $('#expBar').value=exp;$('#expInfo').textContent='経験値　'+exp+' / 150';
-   toggle.onclick=()=>showHero(!other)
+   viewingSail=other;
+   $('#journal .kit em').textContent=face.alt+'の装備';
+   $('#swordName').textContent=other?sailAxes[p.sailAxe||0].name:weapon;
+   for(const id of ['#prevArmor','#nextArmor','#wearArmor'])$(id).disabled=other;
+   preview();
+   toggle.onclick=switchHero
   }
-  showHero(false);
-  $('#swordName').textContent=weapon;
+
   const view=$('#sideAsh').getContext('2d'),blade=new Image();
   view.clearRect(0,0,420,360);
   const equip=$('#wearArmor');
   let selected=p.armor||0,unlocked=Math.max(selected,p.armorUnlocked||0);
   function preview(){
+   view.clearRect(0,0,420,360);
+   if(viewingSail){
+    $('#armorName').textContent=sailCoats[p.sailArmor||0].name;
+    $('#fightInfo').textContent='攻撃 '+sail.attack+'　防御 '+sail.defense;
+    equip.textContent='装備中';
+    if(parts)drawSail(view,...parts,180,319,.72,1,1,0,true,false,0,0,false,SailSkin,false,p);
+    return
+   }
    const [armor,def]=townGear.armors[selected];
    $('#armorName').textContent=armor;
    $('#fightInfo').textContent='攻撃 '+(atk+(s.power||0))+'　 防御 '+(def+Math.floor((s.guard||0)/3));
@@ -82,7 +96,10 @@ const Journal=(()=>{
    catch{equip.textContent='保存できません';return}
    p.armor=selected;rig=AshArmor.wear(rig,selected);preview()
   };
-  blade.onload=preview;preview();
+  blade.onload=preview;showHero(false);
+  if(p.sail)Promise.all(['sail-rig.webp','sail-limbs-fast.webp','sail-grip-fast.webp'].map(name=>img('../paper-girls-remake/art/'+name)))
+   .then(images=>{parts=images;if(viewingSail&&toggle.onclick===switchHero)preview()}).catch(console.warn);
+
   blade.src=rank>1?'../paper-girls-remake/art/weapons/weapon-'+rank+'.webp':'../paper-girls/assets/campaign/sword.webp';
   $('#growth').textContent=['力','守り','精神','俊敏'].map((k,i)=>k+' '+(s[['power','guard','spirit','agility'][i]]||0)).join('　');
   $('#coins').textContent=(p.lint||0)+' リント';

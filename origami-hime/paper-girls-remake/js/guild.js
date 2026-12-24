@@ -250,13 +250,38 @@ function sailStroke(g,t){
  }
  g.restore()
 }
-function drawSail(g,img,limbs,hands,x,y,s,dir,time,phase=0,armed=false,laugh=false,elapsed=0,speed=0,debug=false,skin=SailSkin,seated=false){
+// Axe head coordinates are relative to the hand, including the extended combat grip.
+function sailBlade(g,id){
+ if(!id)return;
+ const green=id===2;
+ const steel=g.createLinearGradient(23,-200,113,-89);
+ [green?'#164436':'#21334a',green?'#96edbe':'#daeff6',green?'#347458':'#71899f',green?'#15392d':'#26394d'].forEach((v,i)=>steel.addColorStop(i/3,v));
+ function shape(d,fill,stroke='#382a20',w=3){
+  const path=new Path2D(d);g.fillStyle=fill;g.fill(path);g.strokeStyle=stroke;g.lineWidth=w;g.stroke(path)
+ }
+ g.save();g.lineJoin='round';
+ shape('M-22 -183H19L24 -151Q61 -154 33 -209Q100 -202 118 -133L126 -90L109 -97Q87 -50 27 -39Q78 -118 15 -114L-24 -109Z',steel);
+ shape('M33 -209Q100 -202 118 -133L126 -90L109 -97Q87 -50 27 -39Q115 -99 87 -155Q79 -180 33 -209Z','#e1faff','#577580',2);
+ shape('M-24 -183H22V-111H-24Z',green?'#734825':'#493634');
+ for(const y of [-182,-122]){g.fillStyle=green?'#e4bd66':'#acbbc7';g.fillRect(-25,y,49,9)}
+ shape('M0 -163L12 -148L0 -132L-12 -148Z',green?'#82f0b2':'#c7d4df');
+ if(green)shape('M39 -142Q75 -162 69 -181Q96 -134 49 -116L72 -147Z','#edc66d');
+ g.restore()
+}
+function sailLeather(g){
+ g.save();g.lineJoin='round';
+ const panel=new Path2D('M-63 -91L-28 -111L4 -78L46 -110L74 -78L49 -19L-46 -19Z');
+ g.fillStyle='#69412d';g.fill(panel);g.strokeStyle='#382721';g.lineWidth=5;g.stroke(panel);
+ g.strokeStyle='#bb8652';g.lineWidth=9;g.stroke(new Path2D('M-51 -91L30 -23M50 -93L-31 -22'));
+ g.fillStyle='#e2b465';g.fillRect(-9,-64,18,17);g.restore()
+}
+function drawSail(g,img,limbs,hands,x,y,s,dir,time,phase=0,armed=false,laugh=false,elapsed=0,speed=0,debug=false,skin=SailSkin,seated=false,gear={}){
  const {mount,at,bone}=PaperBones;
  const {hip,chest,neck,head,lean,waist,grip,angle,cape,pack,legs,arms}=sailSkeleton(time,phase,armed,laugh,elapsed,speed,skin,seated);
  g.save();g.translate(x,y);g.scale(-dir*s,s);
  if(armed&&!debug)sailStroke(g,elapsed);
  const slot=id=>g.drawImage(skin.sheets?.[id]||img,...skin.slots[id]);
- function axe(){slot('axe')}
+ function axe(){slot('axe');sailBlade(g,gear.sailAxe)}
  function boot({ankle,r,flex,cuff}){
   const [u,v,w,h,left,top,width,height]=skin.slots.boot;
   const image=skin.sheets?.boot||img;
@@ -317,7 +342,7 @@ function drawSail(g,img,limbs,hands,x,y,s,dir,time,phase=0,armed=false,laugh=fal
    g.scale(-1,1);
    // Keep the head, pommel and their proportions. Extend only the wooden shaft.
    const ext=skin.extension;
-   if(!lower)g.drawImage(img,942,428,221,249,-30,-211-ext,158,179);
+   if(!lower){g.drawImage(img,942,428,221,249,-30,-211-ext,158,179);g.save();g.translate(0,-ext);sailBlade(g,gear.sailAxe);g.restore()}
    g.drawImage(img,942,676,221,59,-30,-34-ext,158,43+ext);
    g.drawImage(img,942,734,221,63,-30,8,158,45)
   })
@@ -339,7 +364,7 @@ function drawSail(g,img,limbs,hands,x,y,s,dir,time,phase=0,armed=false,laugh=fal
  g.save();g.filter='brightness(.80)';leg(legs[0]);g.restore();leg(legs[1]);
 
  g.save();if(debug)g.globalAlpha*=.23;
- mount(g,chest,lean,()=>slot('coat'));
+ mount(g,chest,lean,()=>{slot('coat');if(gear.sailArmor)sailLeather(g)});
  mount(g,hip,waist,()=>slot('belt'));
  mount(g,neck,head,()=>{
   if(sailPortrait.naturalWidth&&skin===SailSkin){
@@ -419,9 +444,9 @@ function guildInterior({profile,road,story,leave,board,seat}){
    g.save();g.drawImage(backdrop,0,0);
    const sitting=this.seated,pose=story.dataset.pose;
 
-   if(!profile.sail||sitting)drawSail(g,A.sailRig,A.sailLimbs,A.sailHands,558,495,.445,1,t,0,false,sitting&&pose==='laugh',0,0,false,SailSkin,true);
+   if(!profile.sail||sitting)drawSail(g,A.sailRig,A.sailLimbs,A.sailHands,558,495,.445,1,t,0,false,sitting&&pose==='laugh',0,0,false,SailSkin,true,profile);
    stool(g,A.guildFurniture,741,604,1.08);
-   if(!sitting&&profile.sail&&buddy)drawSail(g,A.sailRig,A.sailLimbs,A.sailHands,buddy.x,632,.42,buddy.dir,t,buddy.phase,false,false,0,buddy.speed);
+   if(!sitting&&profile.sail&&buddy)drawSail(g,A.sailRig,A.sailLimbs,A.sailHands,buddy.x,632,.42,buddy.dir,t,buddy.phase,false,false,0,buddy.speed,false,SailSkin,false,profile);
    if(!sitting)oval(g,p.x,651,37,8,'#25121477');
    R.draw(g,rig,{x:sitting?758:p.x,y:sitting?536:650,scale:sitting?.47:.42,dir:sitting?1:p.dir,phase:sitting?0:p.phase,mode:sitting?'idle':AshWalk.mode(p.speed),speed:sitting?0:p.speed,idleTime:t,weapon:null,seat:sitting?1:0});
    g.restore()
