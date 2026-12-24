@@ -3,6 +3,14 @@ const Descent=(()=>{
  const coarse=matchMedia('(pointer:coarse)').matches;
  let flight,street,scroll,fade,blade,carry,attack,active=false;
  const length=2376;
+ let joined=false,guide=null,guideArt=null,loadingGuide=false;
+ function companion(enabled){
+  joined=enabled;guide=null;
+  if(!enabled||guideArt||loadingGuide)return;
+  loadingGuide=true;
+  Promise.all(['sail-rig.webp','sail-limbs.png','sail-grip.png'].map(name=>img('../paper-girls-remake/art/'+name)))
+   .then(parts=>guideArt=parts).catch(()=>{}).finally(()=>loadingGuide=false)
+ }
  function label(){
   $('header').innerHTML=street?'<small>月見城下町</small>パン屋通り':'<small>月見城　大階段</small>'+(flight===1?'↙　左下へ':'↘　右下へ');
   $('footer').textContent=coarse?'左右にスライドで移動':'A / D　移動　　 Shift　走る';
@@ -30,6 +38,7 @@ const Descent=(()=>{
 
   if(street){
 
+   if(joined)guide=SailMotion.escort(guide,dt,x,face,147,75,length-75);
    StreetLife.update(dt,adventureTime.read().hour);
    hint.hidden=!coarse&&!StreetLife.near;
    hint.textContent=StreetLife.near?(coarse?'話す':'E　話す'):'斬る';
@@ -118,6 +127,12 @@ const Descent=(()=>{
  function draw(){
   if(Bakery.inside){Bakery.draw();return}
   if(street){streetView();Bakery.threshold(scroll);StreetLife.paint(scroll,false,streetLamps)}else stairs();
+  if(street&&joined&&guide&&guideArt){
+   const sx=guide.x-scroll,foot=y-21;
+   glow(c,sx,foot,68,13,'13,9,33',.74);
+   SceneLight.actor(c,sx,foot,SceneLight.sample(guide.x,adventureTime.read(),streetLamps),
+    ctx=>drawSail(ctx,...guideArt,sx,foot,.5,guide.dir,time,guide.phase,false,false,0,guide.speed))
+  }
   const u=street?x-scroll:x,v=street?y:396;
   glow(c,u,v,68,14,'13,9,33',.88);
   const light=street?SceneLight.sample(x,adventureTime.read(),streetLamps)
@@ -148,5 +163,5 @@ const Descent=(()=>{
   if(!StreetLife.busy&&Math.abs(x-774)<=70)return [774-scroll,445];
   const p=StreetLife.focus;
   return p&&!StreetLife.busy?[p.x-scroll,p.id==='cat'?625:430]:null
- },equip(item){blade=item;Bakery.equip(item)},restore,enter,update,draw,action,get active(){return active}}
+ },companion,equip(item){blade=item;Bakery.equip(item)},restore,enter,update,draw,action,get active(){return active}}
 })();

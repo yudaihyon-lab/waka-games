@@ -8,6 +8,7 @@ const Journal=(()=>{
  function showTown(){
   hideResume();button.hidden=false;
   const p=read('origami-hime-arena-v1')||{};
+  Descent.companion(!!p.sail);
   let rank=p.rank||1;if(!p.economy&&[2,3].includes(rank))rank++;
   if(rank>1&&townGear.weapons[rank-1])img('../paper-girls-remake/art/weapons/weapon-'+rank+'.webp').then(Descent.equip).catch(console.warn)
  }

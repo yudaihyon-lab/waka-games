@@ -813,39 +813,86 @@ function footAudio(){
  if(journey)journey.walking(window,walking&&sound&&!paused&&!document.hidden,mode==='village'?.16:.2)
 }
 let buddy=null;
+// On the world map walk the route Ash actually took, including turns at bridges.
+function sailTrail(b,dt){
+ const q=b.path,last=q[q.length-1];
+ if(Math.hypot(last.x-p.x,last.z-p.z)>2)q.push({x:p.x,z:p.z});
+ let distance=0;
+ for(let i=q.length-1;i>0;i--){
+  distance+=Math.hypot(q[i].x-q[i-1].x,q[i].z-q[i-1].z);
+  if(distance>=44){q.splice(0,i-1);break}
+ }
+ const goal=q[0];
+ if(SailMotion.move(b,dt,goal.x,goal.z,206,2.7)<3)b.dir=p.dir
+}
 function followSail(dt){
  if(!profile.sail||mp.paired){buddy=null;return}
- const battle=mode==='battle',village=mode==='village';
- const gap=village?112:battle?140:42;
- if(!buddy||buddy.mode!==mode||buddy.run!==run){
-  buddy={mode,run,x:p.x-p.dir*gap,z:p.z,dir:p.dir,phase:0,speed:0,cd:0}
+ if(mode==='village'){
+  buddy=SailMotion.escort(buddy?.mode===mode?buddy:null,dt,p.x,p.dir,112,52,TOWN_W-52);
+  Object.assign(buddy,{mode,z:TOWN_FOOT,cd:0});return
+ }
+ const battle=mode==='battle',wave=run?.wave;
+ if(!buddy||buddy.mode!==mode||buddy.run!==run||buddy.wave!==wave||buddy.field!==field){
+  const x=battle?SailMotion.behind(p.x,p.dir,108,40,width()-40):p.x;
+  buddy={mode,field,run,wave,x,z:battle?p.z-22:p.z,dir:p.dir,phase:0,speed:0,cd:0,path:[]};
+  if(!battle){
+   for(const [dx,dz] of [[-42*p.dir,0],[42*p.dir,0],[0,42],[0,-42]]){
+    if(onFieldTrail(p.x+dx,p.z+dz)){buddy.x+=dx;buddy.z+=dz;break}
+   }
+   buddy.path=[{x:buddy.x,z:buddy.z},{x:p.x,z:p.z}]
+  }
  }
  const b=buddy;
- const tx=clamp(p.x-p.dir*gap,35,(village?TOWN_W:battle?width():W)-35);
- const tz=p.z-(battle?25:8);
- const dist=Math.hypot(tx-b.x,tz-b.z);
- const locked=b.cd>SailMotion.period-1.21;
- const step=locked?0:Math.min(1,dt*(dist>gap*2?10:6));
- b.x+=(tx-b.x)*step;b.z+=(tz-b.z)*step;
- const v=Math.min(405,dist*step/Math.max(dt,.001)*112/gap);
- Object.assign(b,SailMotion.advance(dt,b.speed,b.phase,v));
+ if(!battle){sailTrail(b,dt);return}
+ if(!run||p.hp<=0)return;
  b.cd=Math.max(0,b.cd-dt);
- if(!locked)b.dir=p.dir;
- if(!battle||run.intermission||p.hp<=0)return;
- const inReach=e=>e.hp>0&&Math.abs(e.z-b.z)<40&&Math.abs(e.x-b.x)<92;
- // Both contacts share the previous single attack's damage budget.
- for(const [strike,at] of [[1,SailMotion.impact],[2,SailMotion.uppercut]]){
-  if(b.pending!==strike||b.cd>SailMotion.period-at)continue;
-  b.pending=strike===1?2:0;
-  const target=monsters.find(e=>inReach(e)&&(e.x-b.x)*b.dir>=-8);
-  const down=Math.ceil(b.power*.56),amount=strike===1?down:b.power-down;
-  if(target&&amount>0)damage(target,amount,false,{dir:b.dir,originZ:b.z})
+ const living=e=>e&&e.hp>0&&!(e.born>0);
+ const range=(a,e)=>Math.hypot(e.x-a.x,e.z-a.z);
+ const ready=e=>living(e)&&Math.abs(e.z-b.z)<39&&Math.abs(e.x-b.x)<94;
+ const locked=b.cd>SailMotion.period-1.21;
+ if(run.intermission){b.target=null;b.pending=0}
+ if(locked){
+  Object.assign(b,SailMotion.advance(dt,b.speed,b.phase,0));
+  // Each cut tests its own arc. A defeated target cannot consume the next cut.
+  for(const [strike,at] of [[1,SailMotion.impact],[2,SailMotion.uppercut]]){
+   if(b.pending!==strike||b.cd>SailMotion.period-at)continue;
+   b.pending=strike===1?2:0;
+   const inArc=e=>ready(e)&&(e.x-b.x)*b.dir>=-8;
+   const target=inArc(b.target)?b.target:monsters.find(inArc);
+   const down=Math.ceil(b.power*.56),amount=strike===1?down:b.power-down;
+   if(target&&amount>0)damage(target,amount,false,{dir:b.dir,originZ:b.z})
+  }
+  return
  }
- if(b.cd)return;
- const foe=monsters.find(inReach);
- if(foe){
-  b.dir=Math.sign(foe.x-b.x)||p.dir;b.cd=SailMotion.period;b.pending=1;b.power=Math.round(atk()*.45)
+ // Hysteresis keeps Sail from shuttling between a distant enemy and Ash.
+ const separation=range(b,p);
+ if(separation>485)b.returning=true;
+ if(separation<155)b.returning=false;
+ if(b.returning||run.intermission)b.target=null;
+ else if(!living(b.target)||!monsters.includes(b.target)||range(p,b.target)>475){
+  b.target=null;
+  let best=Infinity;
+  for(const e of monsters){
+   if(!living(e)||range(p,e)>405)continue;
+   const score=range(b,e)+range(p,e)*.65;
+   if(score<best){best=score;b.target=e}
+  }
  }
+ const e=b.target;
+ if(!e){
+  const tx=SailMotion.behind(p.x,p.dir,108,42,width()-42);
+  if(SailMotion.move(b,dt,tx,clamp(p.z-23,25,worldD-17),separation>240?540:355)<6)b.dir=p.dir;
+  return
+ }
+ // Approach from this side and line up in depth before planting the boots.
+ const dir=Math.sign(e.x-b.x)||b.dir;
+ if(Math.abs(e.z-b.z)>18||Math.abs(e.x-b.x)>79){
+  SailMotion.move(b,dt,clamp(e.x-dir*58,35,width()-35),e.z,345);
+  b.dir=dir;return
+ }
+ Object.assign(b,SailMotion.advance(dt,b.speed,b.phase,0));
+ b.dir=dir;
+ if(!b.cd){b.cd=SailMotion.period;b.pending=1;b.power=Math.round(atk()*.45)}
 }
 function paintBuddy(){
  const b=buddy;
@@ -860,7 +907,7 @@ function update(dt){
  walking=false;
  mpTick();t+=dt;if(noticeTime>0){noticeTime-=dt;if(noticeTime<=0)$('notice').textContent=''}
  if(paused||mode==='battle'&&run?.done)return;
- followSail(dt);
+ if(mode!=='battle')followSail(dt);
  carrySword.tick(dt,p.melee>0||p.dash||p.slashPose>0||p.charge);
  if(mode==='village'){updateVillage(dt);return}
  if(mode!=='battle'){
@@ -876,6 +923,7 @@ function update(dt){
   return;
  }
  shake=Math.max(0,shake-dt*40);flash=Math.max(0,flash-dt);if(hitstop>0){if(p.charge?.kind==='slash'||p.dash||p.slashPose>0)hitstop=0;else{hitstop-=dt;return}}
+ followSail(dt);
  const motion=movement(),ix=p.hp>0?motion.x:0,iz=p.hp>0?motion.z:0,n=Math.hypot(ix,iz),speed=motion.v;
  p.inv=Math.max(0,p.inv-dt);p.chain=Math.max(0,(p.chain||0)-dt);p.skill=Math.max(0,p.skill-dt);p.slashCd=Math.max(0,p.slashCd-dt);p.slashPose=Math.max(0,p.slashPose-dt);comboTime=Math.max(0,comboTime-dt);if(!comboTime)combo=0;
  if(Math.abs(ix)>.1&&!p.melee&&!p.dash&&!p.slashPose&&p.charge?.kind!=='slash')p.dir=ix>0?1:-1;

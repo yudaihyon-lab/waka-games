@@ -48,7 +48,27 @@ const SailMotion=(()=>{
   next.phase=phase+dt*(1.9+(runHz-1.9)*run)*Math.min(1,next.speed/210);
   return next
  }
- return {rig,period,impact,uppercut,pose,runHz,advance}
+ // Leave the same space on either side of a stationary leader, including at doors.
+ function behind(x,dir,gap,left,right){
+  const target=x-dir*gap;
+  return target<left||target>right?x+dir*gap:target
+ }
+ function move(b,dt,x,z,limit,scale=1){
+  const dx=x-b.x,dz=z-b.z,d=Math.hypot(dx,dz);
+  const step=Math.min(d,limit*dt,d*dt*12);
+  if(d>.01){b.x+=dx*step/d;b.z+=dz*step/d}
+  if(Math.abs(dx)>4)b.dir=Math.sign(dx);
+  const v=Math.min(405,step*scale/Math.max(.001,dt));
+  Object.assign(b,advance(dt,b.speed,b.phase,v));
+  return d
+ }
+ function escort(b,dt,x,dir,gap,left,right){
+  const tx=behind(x,dir,gap,left,right);
+  if(!b||Math.abs(b.x-x)>gap*5)b={x:tx,z:0,speed:0,phase:0,dir};
+  if(move(b,dt,tx,0,Math.max(505,gap*4))<6)b.dir=dir;
+  return b
+ }
+ return {rig,period,impact,uppercut,pose,runHz,advance,behind,move,escort}
 })();
 // Sheet coordinates, rendered width and sockets. Both sides share the same full limb art.
 const SailSkin={
@@ -327,6 +347,7 @@ function enterGuild({A,R,rig,profile,road,exit,board}){
  document.body.append(room);
  const canvas=room.firstChild,g=canvas.getContext('2d');
  const [leave,quests,seat]=room.querySelectorAll('button');
+ let guide=null;
  let x=160,target=x,dir=1,key=0,sitting=false,pending=false,phase=0,last=performance.now(),frame;
  const story=document.getElementById('moonRoad');
  seat.textContent=profile.sail?'セイルとの出会いを回想':'カウンターに座る';
@@ -374,7 +395,13 @@ function enterGuild({A,R,rig,profile,road,exit,board}){
   }
   g.drawImage(A.guildRoom,0,0,1280,720);
   stool(680);
-  drawSail(g,A.sailRig,A.sailLimbs,A.sailHands,930,520,.63,-1,t,0,false,sitting&&story.dataset.pose==='laugh');
+  if(profile.sail&&!sitting){
+   guide=SailMotion.escort(guide,dt,x,dir,177,80,1200);
+   drawSail(g,A.sailRig,A.sailLimbs,A.sailHands,guide.x,540,.63,guide.dir,t,guide.phase,false,false,0,guide.speed)
+  }else{
+   guide={x:930,z:0,dir:-1,phase:0,speed:0};
+   drawSail(g,A.sailRig,A.sailLimbs,A.sailHands,930,520,.63,-1,t,0,false,sitting&&story.dataset.pose==='laugh')
+  }
   const y=sitting?501:559;
   g.fillStyle='#33171877';g.beginPath();g.ellipse(x,558,59,11,0,0,7);g.fill();
   R.draw(g,rig,{x,y,scale:.64,dir,phase,mode:dx?'walk':'idle',speed:dx?180:0,idleTime:t,weapon:null,seat:sitting?1:0});
