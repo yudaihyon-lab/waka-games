@@ -31,6 +31,7 @@ function interact(){
 }
 hint.onclick=()=>{if(!Journal.busy&&note.hidden)interact()};note.onclick=e=>{if(!e.target.closest('a'))interact()};
 onkeydown=e=>{
+ if(window.Journey?.active)return;
  if(e.repeat)return;
  if(e.code==='KeyI'||Journal.busy&&e.code==='Escape'){e.preventDefault();Journal.open();return}
  if(Journal.busy)return;
@@ -198,7 +199,7 @@ Promise.all([East.load(),img('room.png'),img('hall.png'),img('guard.png'),img('c
  Watch.portrait('captain',cap);Watch.portrait('rookie',rook);
  corridor=hallArt;guard=guardArt;
  bg=b;rig=list[0];foreground();if(window.journalLoaded)Journal.ready();if(location.hash==="#east")East.enter();let last=performance.now();
- function frame(now){let dt=clamp((now-last)/1000,0,.05);last=now;update(dt);draw();requestAnimationFrame(frame)}
+ function frame(now){let dt=clamp((now-last)/1000,0,.05);last=now;if(!window.Journey?.active){update(dt);draw()}requestAnimationFrame(frame)}
  requestAnimationFrame(frame)
 }).catch(e=>{$('footer').textContent='読み込みエラー '+e.message})
 let hall=false,corridor,guard,guards=[],hiddenAt=null,caught=null,deadline=0,cleared=false;

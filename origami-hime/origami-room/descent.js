@@ -38,10 +38,7 @@ const Descent=(()=>{
    hint.hidden=!coarse&&!StreetLife.near;
    hint.textContent=StreetLife.near?(coarse?'話す':'E　話す'):'斬る';
    Bakery.update(dt);scroll=clamp(x-W*.42,0,length-W);
-   if(x>=length-72){
-    key.clear();release();note.hidden=false;$('#note small').textContent='城下町　東の出口';
-    $('#note p').textContent='街道へ出ますか？';$('#note span').textContent='街に残る';$('#next').hidden=false
-   }
+   if(x>=length-72)Journey.go()
    return
   }
   const distance=flight===1?1284-x:x-124;
