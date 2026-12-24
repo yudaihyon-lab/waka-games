@@ -464,9 +464,9 @@ const scenes={
   axe=Math.max(0,axe-dt);p.inv=Math.max(0,p.inv-dt);
   if(buddy&&axe>0)buddy.dir=axeDir;
   if(buddy&&before>1.6-SailMotion.impact&&axe<=1.6-SailMotion.impact){
-   smash={x:buddy.x+axeDir*75,life:.37};play('hit');
+   smash={...sailLanding(buddy,.41),life:.37};play('hit');
    for(const e of foes){
-    if(Math.abs(e.x-smash.x)>118)continue;
+    if(Math.abs(e.x-smash.x)>118&&Math.abs(e.x-buddy.x)>24)continue;
     e.hp-=sailStats(profile).attack;e.hit=.16;
     e.push=(Math.sign(e.x-buddy.x)||axeDir)*(e.boss?120:625);
     if(!e.boss){e.wind=0;e.cd=.65}
@@ -593,7 +593,7 @@ const scenes={
   c.restore()
  }
  function front(){
-  if(smash)drawSailSmash(smash,631);
+  if(smash)drawSailSmash(smash,TOWN_FOOT-6);
   c.save();
   for(let i=0;i<12;i++){
    const x=i*264-cam*1.29;
@@ -1308,11 +1308,11 @@ function followSail(dt){
    const target=inArc(b.target)?b.target:monsters.find(inArc);
    const down=Math.ceil(b.power*.56),amount=strike===1?down:b.power-down;
    if(strike===1){
-    const x=b.x+65*b.dir;
-    effects.push({type:'sailSmash',x,z:b.z,life:.37});
+    const landing=sailLanding(b,sc(b.z));
+    effects.push({type:'sailSmash',...landing,z:b.z,life:.37});
     shake=Math.max(shake,5);play('hit');
     for(const e of monsters.slice()){
-     if(!living(e)||Math.hypot(e.x-x,(e.z-b.z)*1.45)>119)continue;
+     if(!living(e)||(e!==target&&Math.hypot(e.x-landing.x,(e.z-b.z)*1.45)>119))continue;
      const dir=e.x<b.x?-1:1;
      damage(e,e===target?b.power:Math.ceil(down*.5),!e.boss,{dir,originZ:b.z});
      e.vx=dir*(e.boss?120:e.kind==='golem'?380:625);
@@ -1359,7 +1359,7 @@ function paintBuddy(){
  const x=battle||village?sx(b.x):b.x,y=village?TOWN_FOOT-6:battle?sy(b.z):b.z;
  const size=village?.41:battle?sc(b.z):.15;
  ellipse(c,x,y,82*size,18*size,'#28162366');
- SceneLight.actor(c,x,y,fieldLight(x,y),ctx=>drawSail(ctx,A.sailRig,A.sailLimbs,A.sailHands,x,y,size,b.dir,t,b.phase,battle||woods.armed(),false,woods.live()?woods.elapsed():SailMotion.period-b.cd,b.speed))
+ SceneLight.actor(c,x,y,fieldLight(x,y),ctx=>drawSail(ctx,A.sailRig,A.sailLimbs,A.sailHands,x,y,size,b.dir,t,b.phase,battle||woods.armed(),false,woods.live()?woods.elapsed():SailMotion.period-b.cd,woods.armed()?0:b.speed))
 }
 function update(dt){
  walking=false;
@@ -1724,7 +1724,7 @@ function drawIssenPose(g,x,y,rigScale,dir){
 }
 function drawSailSmash(e,y=sy(e.z)){
  const u=1-e.life/.37,r=12+120*(1-(1-u)**3);
- c.save();c.translate(sx(e.x),y);c.globalAlpha=1-u;
+ c.save();c.translate(sx(e.x),y+e.offsetY);c.globalAlpha=1-u;
  for(const k of [1,.73]){
   c.beginPath();c.ellipse(0,0,r*k,r*k*.34,0,0,TAU);
   c.strokeStyle=k===1?'#ffe6a2':'#fffce9';c.lineWidth=9*(1-u)+1;c.stroke()

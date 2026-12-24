@@ -203,12 +203,23 @@ function sailElbow(atlas){
  ctx.fillStyle=fade;ctx.fillRect(-1,-1,2,2);
  sailElbows.set(atlas,patch);return patch
 }
+// Lowest point of the curved blade in the 221 x 249 head sprite at impact.
+// The mirrored haft and the grip extension cancel in the planted pose.
+function sailEdge(elapsed){
+ const [x,y,a]=SailMotion.pose(elapsed);
+ return PaperBones.at({x,y},a,30-201*158/221,-211+107*179/249)
+}
+function sailLanding(actor,scale){
+ const edge=sailEdge(SailMotion.impact);
+ return {x:actor.x-actor.dir*scale*edge.x,offsetY:scale*edge.y}
+}
 // Trace the axe edge through its actual poses, keeping the rising cut readable.
 function sailStroke(g,t){
- const {pose,impact,uppercut}=SailMotion;
+ const {impact,uppercut}=SailMotion;
  const age=t-impact;
  if(age>=0&&age<.32){
-  g.save();g.translate(-300,-3);
+  const edge=sailEdge(impact);
+  g.save();g.translate(edge.x,edge.y);
   const u=age/.32;
   g.globalAlpha*=1-u;
   g.fillStyle='#ffe7a5';g.beginPath();g.ellipse(0,-2,29+80*u,5*(1-u),0,0,Math.PI*2);g.fill();
@@ -226,8 +237,7 @@ function sailStroke(g,t){
  if(tail>=tip)return;
  const p=[];
  for(let i=0;i<=18;i++){
-  const [x,y,a]=pose(tail+(tip-tail)*i/18);
-  p.push(PaperBones.at({x,y},a,-111,-117))
+  p.push(sailEdge(tail+(tip-tail)*i/18))
  }
  g.save();g.lineCap='round';
  g.globalAlpha*=Math.min(1,(tip-tail)/.048);
