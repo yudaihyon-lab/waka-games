@@ -44,9 +44,17 @@ const SailMotion=(()=>{
  }
  // A loaded stride holds the weight longer on the supporting boot.
  const runHz=1.89;
+ // Normal walking reaches 255 px/s. Blend into a run only above that pace.
+ function gaitMix(speed){
+  const blend=PaperGirlsRig.ashGaitMix(rig.config,{speed});
+  const u=Math.max(0,Math.min(1,(speed-255)/100));
+  blend.run=u*u*(3-2*u);
+  blend.walk=1-blend.idle-blend.run;
+  return blend
+ }
  function advance(dt,speed,phase,v){
   const next=AshWalk.advance(dt,speed,phase,{v,run:v>300},v>10);
-  const run=PaperGirlsRig.ashGaitMix(rig.config,next).run;
+  const run=gaitMix(next.speed).run;
   next.phase=phase+dt*(1.9+(runHz-1.9)*run)*Math.min(1,next.speed/210);
   return next
  }
@@ -65,12 +73,9 @@ const SailMotion=(()=>{
   return d
  }
  function escort(b,dt,x,dir,gap,left,right){
-  const tx=behind(x,dir,gap,left,right);
-  if(!b||Math.abs(b.x-x)>gap*5)b={x:tx,z:0,speed:0,phase:0,dir};
-  if(move(b,dt,tx,0,Math.max(505,gap*4))<6)b.dir=dir;
-  return b
+  return AshWalk.followLane(b,dt,x,dir,gap,left,right,advance)
  }
- return {rig,period,impact,uppercut,pose,runHz,advance,behind,move,escort}
+ return {rig,gaitMix,period,impact,uppercut,pose,runHz,advance,behind,move,escort}
 })();
 // Sheet coordinates, rendered width and sockets. Both sides share the same full limb art.
 const SailSkin={
@@ -89,7 +94,7 @@ const SailSkin={
 };
 function sailSkeleton(time,phase,armed,laugh,elapsed,speed,skin=SailSkin,seated=false){
  const {at,joint,point}=PaperBones,{rig,pose}=SailMotion;
- const blend=PaperGirlsRig.ashGaitMix(rig.config,{speed}),move=1-blend.idle;
+ const blend=SailMotion.gaitMix(speed),move=1-blend.idle;
  const cycle=phase*Math.PI*2,breath=Math.sin(time*2.1);
  const [hx,hy,angle,shift,sink,tilt]=pose(elapsed);
  // Each foot takes the load just after contact. The pack settles after the torso.

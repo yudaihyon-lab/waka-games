@@ -14,5 +14,20 @@ const AshWalk=(()=>{
   phase+=dt*(motion.run?2.55:1.9)*Math.min(1,speed/210);
   return {speed,phase}
  }
- return {input,advance,radius:width=>width*.056,mode:v=>v>300?'run':v>12?'walk':'idle'}
+ // A lane follower moves only along X. The renderer owns its foot height.
+ function followLane(b,dt,x,dir,gap,left,right,stride){
+  const behind=x-dir*gap;
+  const goal=Math.max(left,Math.min(right,behind<left||behind>right?x+dir*gap:behind));
+  if(!b||Math.abs(b.x-x)>gap*5)return {x:goal,z:0,speed:0,phase:0,dir};
+  if(dt<=0)return b;
+  const dx=goal-b.x,d=Math.abs(dx);
+  const step=d<.5?d:Math.min(d,Math.max(505,gap*4)*dt,d*dt*12);
+  b.x+=Math.sign(dx)*step;
+  b.dir=d<6?dir:Math.sign(dx);
+  const velocity=d<.5?0:Math.min(405,step/dt);
+  if(!velocity&&b.speed<12)b.speed=0;
+  else Object.assign(b,stride(dt,b.speed,b.phase,velocity));
+  return b
+ }
+ return {input,advance,followLane,radius:width=>width*.056,mode:v=>v>300?'run':v>12?'walk':'idle'}
 })();
