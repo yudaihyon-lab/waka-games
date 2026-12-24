@@ -38,9 +38,9 @@ const AshAct=(()=>{
    case 'joy':o.lift=75*Math.max(0,sin((t-.25)*9))*e;arms(2.58,2.95,-2.48,-2.9);head=-6*e;break;
    case 'sad':head=12*e;o.bow=8*e;o.sink=6*e;break;
    case 'shock':o.lift=48*Math.max(0,1-((t-.38)/.22)**2);o.bow=-12*e;arms(-1.1,-1.42,1.35,2.1);break;
-   case 'angry':o.bow=8*e;o.offset=2*sin(t*45)*e;arms(-.8,1.98,.7,1.9);break;
+   case 'angry':o.bow=8*e;o.offset=2*sin(t*45)*e;arms(-.42,.28,.7,1.9);break;
    case 'shy':head=10*e;o.bow=3*sin(t*5)*e;arms(1.1,2.62,.75,2.65);break;
-   case 'unsure':head=-8*e;o.bow=5*sin(t*4)*e;arms(-.55,2.9,.66,1.95);break;
+   case 'unsure':head=-8*e;o.bow=5*sin(t*4)*e;arms(.88,1.98,.62,1.1);break;
    case 'cry':head=9*e;o.bow=7*e;o.sink=(4+3*sin(t*18))*e;arms(1.72,2.52,1.9,2.5);break;
    case 'nod':head=12*e*(.5-.5*Math.cos(u*12.57));break;
    case 'no':o.offset=6*e*sin(u*19);head=5*e*sin(u*19);o.bow=-head*.5;break;
