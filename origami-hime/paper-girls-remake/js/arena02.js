@@ -241,7 +241,7 @@ const fieldXY=(x,y)=>({x:x*W,z:y*H});
 const fieldGates=[
  [{...fieldXY(.69,.64),kind:'village',name:'リーフ村',sub:'ギルド・鍛冶屋・修行'},
   {...fieldXY(.36,.49),kind:'mission0',name:missions[0][0].name,sub:'ステージ 1'},
-  {...fieldXY(.58,.49),kind:'mission1',name:missions[0][1].name,sub:'ステージ 2'},
+  {...fieldXY(.68,.32),kind:'mission1',name:missions[0][1].name,sub:'ステージ 2'},
   {...fieldXY(.91,.50),kind:'nextField',name:'青晶の洞窟へ',sub:'次のフィールド'}],
  [{...fieldXY(.07,.52),kind:'prevField',name:'こもれびの森へ',sub:'前のフィールド'},
   {...fieldXY(.30,.76),kind:'mission0',name:missions[1][0].name,sub:'ステージ 1'},
@@ -313,6 +313,7 @@ const fieldTrails=[
  [
   [[.08,.77,25],[.14,.74,26],[.23,.74,33],[.30,.69,26],[.34,.64,26],[.35,.57,25],[.36,.49,25],[.40,.41,29],[.47,.37,31],[.50,.42,29],[.58,.49,27],[.65,.48,30],[.72,.42,30],[.78,.38,25],[.82,.43,25],[.86,.50,30],[.92,.50,25]],
   [[.47,.37,31],[.47,.29,26],[.46,.22,24],[.47,.18,25],[.50,.18,25],[.54,.16,20]],
+  [[.58,.49,27],[.60,.42,24],[.63,.39,24],[.66,.36,24],[.68,.32,26]],
   [[.34,.64,27],[.37,.73,25],[.40,.80,28],[.46,.81,24],[.51,.79,19],[.56,.76,23],[.63,.71,25],[.69,.64,25],[.72,.57,18],[.71,.49,23],[.72,.42,30]]
  ],
  [
@@ -836,7 +837,7 @@ function openMap(which=0,spot='start'){interior=null;document.body.classList.rem
  field=zones[which]&&(fieldOpen(which)||mp.sync)?which:0;
  mode='map';document.body.classList.add('overworld');document.body.classList.remove('village');
  run=null;monsters=[];particles=[];drops=[];floaters=[];shots=[];effects=[];p=players[0]=player();
- const points=field===2?{start:[.13,.79],prev:[.13,.79],mission0:[.22,.76],mission1:[.66,.33]}:field===0?{start:[.23,.74],village:[.63,.71],hill:[.46,.25],cleared:[.40,.41],mission0:[.35,.57],mission1:[.53,.45],next:[.86,.50],prev:[.23,.74]}:{start:[.13,.59],prev:[.13,.59],mission0:[.25,.78],mission1:[.61,.32],next:[.86,.52],village:[.13,.59]};
+ const points=field===2?{start:[.13,.79],prev:[.13,.79],mission0:[.22,.76],mission1:[.66,.33]}:field===0?{start:[.23,.74],village:[.63,.71],hill:[.46,.25],cleared:[.40,.41],mission0:[.35,.57],mission1:[.63,.39],next:[.86,.50],prev:[.23,.74]}:{start:[.13,.59],prev:[.13,.59],mission0:[.25,.78],mission1:[.61,.32],next:[.86,.52],village:[.13,.59]};
  const pos=fieldXY(...(points[spot]||points.start));p.x=pos.x;p.z=pos.z;p.maxHp=maxHp();restoreTeam();cam=0;modalGate=null;combo=0;comboTime=0;close();hud();
  notice(field===2?'宵祭りの里に到着！':field===1?'青晶の洞窟に到着！':fieldOpen(1)?'青晶の洞窟へ進めます':'森のステージを攻略して洞窟への道を開こう',2.7);syncBgm()
 }
