@@ -1,4 +1,16 @@
 'use strict';
+const castleSlash=(()=>{
+ const renderer=createAshSlash({
+  actor:()=>rig,armor:()=>rig.armorId||0,mk:(w,h)=>mk(w,h),
+  equipped:()=>({range:1}),style:()=>({light:'#fff7dc',color:'#ffe1ad'})
+ });
+ const {duration,hit}=renderer.ashCombos[1];
+ let sheet;
+ return {duration,hit,async load(){sheet=await img('../paper-girls-remake/art/ash-slash.webp')},
+  draw(blade,x,y,scale,elapsed){
+   renderer.drawArmoredSlash(c,sheet,blade,{combo:1,melee:duration-elapsed,meleeDir:face},x,y,scale)
+  }}
+})();
 const East=(()=>{
  const carry=PaperGirlsRig.swordCarry();
  let commander,sword,paper,script,pose,armed,zoom,active=false,swing,connected,hits,shock,backOff,finished;
@@ -10,7 +22,7 @@ const East=(()=>{
   return p
  }
  async function load(){
-  [commander,sword]=await Promise.all(['commander.png','../paper-girls/assets/campaign/sword.webp'].map(img));
+  [commander,sword]=await Promise.all(['commander.png','../paper-girls/assets/campaign/sword.webp'].map(img).concat(castleSlash.load()));
   paper=makePaper();
   cv.addEventListener('click',()=>{if(active&&script&&!script.cue.practice)action()})
  }
@@ -62,7 +74,7 @@ const East=(()=>{
   if(!script||train){
    let a=drag?clamp(drag.a,-1,1):+(key.has('ArrowRight')||key.has('KeyD'))- +(key.has('ArrowLeft')||key.has('KeyA'));
    const run=drag?Math.abs(drag.a)>1.2:key.has('ShiftLeft')||key.has('ShiftRight');
-   if(swing>=0&&swing<.32)a=0;
+   if(swing>=0)a=0;
    let old=x;x=clamp(x+dt*a*(run?405:252),script?2850:90,script?target-78:3110);
    if(Math.abs(a)>.08)face=Math.sign(a);
    speed=Math.abs(x-old)/dt||0;
@@ -77,11 +89,11 @@ const East=(()=>{
   cam+=(camera()-cam)*(1-Math.exp(-dt*7));
   if(swing>=0){
    swing+=dt;
-   if(!connected&&swing>.18&&swing<.32&&face===1&&target-x<198){
+   if(!connected&&swing>=castleSlash.hit&&swing<castleSlash.duration&&face===1&&target-x<198){
     connected=true;shock=.34;hits++;if(audioOn)hallSound.foot(0);
     if(train===2)backOff=true
    }
-   if(swing>=.53){swing=-1;if(connected&&train===1)script.next()}
+   if(swing>=castleSlash.duration){swing=-1;if(connected&&train===1)script.next()}
   }
   if(backOff&&swing<0&&target-x>=290){backOff=false;script.next()}
  }
@@ -160,10 +172,8 @@ const East=(()=>{
   knight();
   if(script?.cue.practice||hits)dummy();
   glow(c,x,foot+15,63,11,'11,8,27',.75);
-  R.draw(c,rig,{x,y:foot+15,scale:.55,dir:face,phase,mode:speed>320?'run':speed>10?'walk':'idle',speed,idleTime:time,weapon:armed?sword:null,sheathed:carry.amount(),attack:swing>=0?swing/.53:null});
-  if(swing>.105&&swing<.32){
-   c.save();c.translate(x,foot-93);c.scale(face,1);c.strokeStyle='#ffedb2de';c.lineWidth=7;c.beginPath();c.arc(44,-10,128,-1.3,-1.3+(swing-.10)*8);c.stroke();c.restore()
-  }
+  if(swing>=0)castleSlash.draw(sword,x,foot+15,.55,swing);
+  else R.draw(c,rig,{x,y:foot+15,scale:.55,dir:face,phase,mode:speed>320?'run':speed>10?'walk':'idle',speed,idleTime:time,weapon:armed?sword:null,sheathed:carry.amount()});
   c.restore();
   for(const p of [535,1270,2020,2800,3320])column(p);
   c.restore();

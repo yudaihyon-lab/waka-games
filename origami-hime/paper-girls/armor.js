@@ -66,7 +66,7 @@ const AshArmor=(()=>{
     const g=dark.getContext('2d');g.drawImage(img,0,0);g.globalCompositeOperation='source-atop';g.fillStyle='#2b1f3733';g.fillRect(0,0,img.width,img.height);
     images[part]={img,dark}
    }
-   versions[id]={...original,images,undressed:original}
+   versions[id]={...original,images,armorId:id,undressed:original}
   }
   return versions[id]
  }
