@@ -148,9 +148,9 @@ const diorama=(()=>{
    gl.uniform1f(u.shadowPass,0);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
    gl.bindTexture(gl.TEXTURE_2D,depth);gl.viewport(0,0,1280,720)
   }
-  gl.clearColor(.78,.89,.84,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  if(key.startsWith('map'))gl.clearColor(0,0,0,0);else gl.clearColor(.78,.89,.84,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   gl.drawArrays(gl.TRIANGLES,0,model.count);
-  c.drawImage(canvas,0,0);focus(c,key.startsWith("fight")?"fight":key);
+  c.drawImage(canvas,0,0);if(key.startsWith("map"))return true;focus(c,key.startsWith("fight")?"fight":key);
   return true
  }
  function foreground(c,p){
