@@ -226,3 +226,4 @@ body.indoors #moonRoad.live .page{background:linear-gradient(transparent 55%,#11
 #otsu.failed{color:#ff9d83}
 #otsu.success svg{animation:otsu-burst .43s ease-out forwards}
 @keyframes otsu-burst{to{transform:scale(1.3);opacity:0;filter:brightness(3)}}
+body.otsuActive::after{content:"";position:fixed;inset:0;z-index:9999;touch-action:none}body.otsuActive :is(#hud,#notice,#combo,#actions,#tip,#partyStatus){visibility:hidden}

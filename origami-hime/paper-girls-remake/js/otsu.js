@@ -1,6 +1,6 @@
 // Follow a single stroke in path order. Interpolate fast swipes so a chord across
 // the corners cannot pass even on devices that coalesce pointer events.
-function traceOtsu(resolve,resume){
+function traceOtsu(resolve){
  const veil=document.createElement('div');
  veil.id='otsu';
  veil.innerHTML=`<strong>奥義　乙</strong>
@@ -33,8 +33,7 @@ function traceOtsu(resolve,resume){
   const power=ok?Math.max(1,Math.min(2,2-(ms-300)/1700)):0;
   hint.textContent=ok?'発動！　威力 ×'+power.toFixed(2):'失敗！　線に沿って一筆で';
   veil.className=ok?'success':'failed';
-  resolve(power);
-  setTimeout(()=>{veil.remove();resume()},ok?430:570)
+  setTimeout(()=>{veil.remove();resolve(power)},ok?270:570)
  }
  function tick(){
   const left=1-(performance.now()-(started??open))/(started?2000:3000);
@@ -71,4 +70,72 @@ function traceOtsu(resolve,resume){
  svg.onpointercancel=e=>{if(e.pointerId===pointer)end(false)};
  veil.oncontextmenu=e=>e.preventDefault();
  tick()
+}
+
+// Draw over a snapshot of the paused field. The three cuts share one damage roll.
+const otsuHits=[.82,1.06,1.30],otsuDuration=2.14;
+function paintOtsu(g,field,cut,pose,cx,cy,sec){
+ const unit=x=>Math.max(0,Math.min(1,x)),ease=x=>1-(1-unit(x))**3;
+ g.save();
+ g.drawImage(field,0,0,1280,720);
+ g.fillStyle='rgba(6,10,28,'+(.64*unit((otsuDuration-sec)/.28))+')';g.fillRect(0,0,1280,720);
+ if(sec<.67){
+  const k=Math.min(ease(sec/.14),unit((.67-sec)/.12));
+  g.save();g.beginPath();
+  g.moveTo(0,400-219*k);g.lineTo(1280,320-219*k);g.lineTo(1280,320+219*k);g.lineTo(0,400+219*k);g.closePath();
+  g.strokeStyle='#ffca60';g.lineWidth=11;g.stroke();g.clip();
+  g.drawImage(cut,-112+sec*136,105,1536,512);
+  g.textAlign='center';g.font='bold 106px serif';g.lineWidth=12;g.strokeStyle='#411510';g.fillStyle='#fff2bd';
+  g.strokeText('乙斬り',1030,425);g.fillText('乙斬り',1030,425);
+  g.restore()
+ }
+ if(sec>=.57){
+  const x=cx-232,y=cy-153;
+  // Sample the three paths for the sword trail, afterimages and actor position.
+  function point(i,u){
+   if(i===0)return [x+442*u,y-25*u];
+   if(i===1)return [x+442*(1-u)-37*Math.sin(u*Math.PI),y-25+312*u];
+   return [x+524*u-24*Math.sin(2*Math.PI*u),y+287+40*Math.sin(Math.PI*u)-107*u**10]
+  }
+  const step=sec<.91?0:sec<1.15?1:2;
+  const progress=i=>unit((sec-otsuHits[i]+.157)/.157);
+  const phase=progress(step),fade=unit((2.03-sec)/.48);
+  g.save();
+  g.globalAlpha=fade;
+  for(let i=0;i<=step;i++){
+   const u=progress(i);
+   if(!u)continue;
+   g.beginPath();g.moveTo(...point(i,0));
+   for(let j=1;j<=48;j++)g.lineTo(...point(i,u*j/48));
+   g.lineJoin='round';g.lineCap='round';
+   for(const [width,color] of [[44,'#ff542538'],[22,'#ff9125ab'],[11,'#ffda53'],[4,'#fffde3']]){
+    g.lineWidth=width;g.strokeStyle=color;g.stroke()
+   }
+   const [tx,ty]=point(i,u),age=Math.max(0,sec-otsuHits[i]);
+   if(age<.38){
+    g.save();g.translate(tx,ty);g.globalAlpha=fade*(1-age/.38);
+    for(let j=0;j<18;j++){
+     g.rotate(2.4);g.fillStyle=j%2?'#fff8ce':'#ffb741';
+     g.fillRect(10+age*(155+j*14),-2,8+j%5*6,4)
+    }
+    g.restore()
+   }
+  }
+  g.restore();
+  const dir=step===1?-1:1;
+  for(let n=3;n>=0;n--){
+   if(n&&(phase<=.1||phase>=1))continue;
+   const [px,py]=point(step,unit(phase-n*.115));
+   g.save();g.globalAlpha=(n?.32/n:1)*unit((sec-.57)/.09);
+   const settle=ease((sec-1.30)/.22);
+   pose(px,py+88+settle*80,dir,step,phase,sec-1.30);
+   g.restore()
+  }
+  if(sec>1.33){
+   g.save();g.globalAlpha=unit((sec-1.33)/.12)*fade;
+   g.fillStyle='#fff3b7';g.textAlign='center';g.font='bold 37px serif';
+   g.fillText('奥 義　・　乙 斬 り',640,654);g.restore()
+  }
+ }
+ g.restore()
 }
