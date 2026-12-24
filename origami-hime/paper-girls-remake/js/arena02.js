@@ -433,7 +433,7 @@ function enterVillageGate(){if(paused||mode!=='village')return;const near=neares
 function resetInput(){keys.clear();input.attack=input.skill=input.dodge=input.jump=input.slash=false;stick=null;input.x=input.z=0;$('base').style.display='none'}
 function notice(s,sec=2){$('notice').textContent=s;noticeTime=sec}
 function hud(){
- $('hud').hidden=false;mpStatus();$('mode').textContent=mode==='village'?'育成・装備':mode==='map'?'フィールド '+(field+1)+' / 2':(difficulty===0?'初級':'上級')+' ・ ステージ '+(mission+1);
+ $('hud').hidden=false;mpStatus();$('mode').textContent=mode==='village'?'育成・装備':mode==='map'?'フィールド '+(field+1)+' / '+zones.length:(difficulty===0?'初級':'上級')+' ・ ステージ '+(mission+1);
  $('name').textContent=mode==='village'?'リーフ村':mode==='map'?zones[field].name:missions[stage][mission].name;
  $('level').textContent='Lv.'+level();$('xp').style.width=(profile.xp%50*2)+'%';$('weapon').textContent=weapons[profile.rank].name;
  $('hp').style.width=clamp(p.hp/p.maxHp*100,0,100)+'%';$('hpText').textContent=Math.ceil(p.hp)+' / '+p.maxHp;
@@ -1266,15 +1266,56 @@ function renderVillage(){
  // Soft dust in warm light, detached from the walking lane.
  for(let j=0;j<13;j++){let x=((j*141-cam*.28+Math.sin(t*.5+j)*12)%W+W)%W,y=95+(j*83)%450;ellipse(c,x,y,1.5,1.5,'rgba(255,245,198,'+(.22+.11*Math.sin(t+j))+')')}
 }
+// Landmark art follows gate identity. Movement paths and interaction radii are unchanged.
+const landmarkSheet=new Image();
+landmarkSheet.src='art/landmarks.png';
+const destinations=[
+ {village:0,mission0:1,mission1:2,nextField:3},
+ {prevField:1,mission0:4,mission1:5,nextField:6},
+ {prevField:3,mission0:6,mission1:7,endField:8}
+];
+function drawDestination(a){
+ const locked=gateLocked(a),done=gateDone(a),near=Math.hypot(a.x-p.x,a.z-p.z)<85;
+ const index=destinations[field][a.kind],size=near?94:81;
+ const low=a.z<150;
+ const u=a.x,v=low?a.z+size+32:a.z-10,side=landmarkSheet.naturalWidth/3;
+ c.save();
+ c.textAlign='center';c.textBaseline='middle';
+ if(low){
+  c.fillStyle='#fff1b8';c.strokeStyle='#75532a';c.lineWidth=2;
+  c.beginPath();c.moveTo(u-10,a.z+26);c.lineTo(u,a.z+13);c.lineTo(u+10,a.z+26);c.closePath();c.fill();c.stroke()
+ }
+ if(side&&index!=null){
+  c.save();c.shadowColor=near?'#ffea93':'#21172799';c.shadowBlur=near?14:5;c.shadowOffsetY=4;
+  if(locked)c.globalAlpha=.76;
+  const col=index%3,row=Math.floor(index/3);
+  c.drawImage(landmarkSheet,col*side,row*side,side,side,u-size/2,v-size+Math.sin(t*2+index)*2,size,size);
+  c.restore()
+ }
+ const label=(done?'✓  ':'')+a.name;
+ c.font='bold 17px "Yu Gothic",sans-serif';
+ const w=Math.ceil(c.measureText(label).width)+24;
+ const x=clamp(u,w/2+5,W-w/2-5),y=v+14+(Math.abs(p.x-u)<w/2+28&&p.z>v-3&&p.z<v+97?Math.min(64,p.z-v+10):0);
+ c.fillStyle=near?'#fff0c7':locked?'#383043eb':done?'#245237f5':'#21382ef0';
+ c.strokeStyle=near?'#af7036':'#ffdf97';c.lineWidth=1.7;
+ c.beginPath();c.roundRect(x-w/2,y-15,w,30,6);c.fill();c.stroke();
+ c.fillStyle=near?'#573221':'#fff6dc';c.fillText(label,x,y+1);
+ if(locked){
+  c.translate(u+25,v-24);c.lineWidth=5;c.strokeStyle='#452836';c.beginPath();c.arc(0,-7,7,Math.PI,2*Math.PI);c.stroke();
+  c.strokeStyle='#ffe5a2';c.lineWidth=2;c.stroke();
+  c.fillStyle='#ffd074';c.strokeStyle='#4a2930';c.beginPath();c.roundRect(-11,-7,22,17,4);c.fill();c.stroke();
+  c.fillStyle='#4a2930';c.fillRect(-2,-2,4,7);c.translate(-u-25,24-v)
+ }
+ if(near){
+  c.font='bold 16px sans-serif';c.strokeStyle='#241c19';c.lineWidth=4;c.lineJoin='round';c.fillStyle='#fff9da';
+  const line=locked?'未解放':done?'クリア済み ・ 再挑戦可能':a.sub,tx=clamp(u,110,W-110);
+  c.strokeText(line,tx,y+32);c.fillText(line,tx,y+32)
+ }
+ c.restore()
+}
 function renderMap(){
  c.clearRect(0,0,W,H);if(!diorama?.draw(c,'map'+field,0,t))c.drawImage(A['route'+field],0,0,W,H);paperAir(field);
- // The buildings are painted into the map, so they need no billboard sprites.
- for(const a of activeGates()){let locked=mode==='map'&&gateLocked(a),done=mode==='map'&&gateDone(a),near=Math.hypot(a.x-p.x,a.z-p.z)<85, pulse=.5+.5*Math.sin(t*3+a.x),y=a.z-39+Math.sin(t*2.2+a.x)*3;
-  ellipse(c,a.x,a.z,20,7,'rgba(69,54,26,.24)');
-  c.strokeStyle=locked?'#b4b8b4':done?'#c3f29a':near?'#fff3be':'rgba(255,238,178,.8)';c.lineWidth=near?2.5:1.5;c.beginPath();c.ellipse(a.x,a.z,17+2*pulse,6+pulse,0,0,TAU);c.stroke();
-  c.save();c.shadowColor='#241c1470';c.shadowBlur=6;c.shadowOffsetY=2;c.fillStyle=locked?'#4c5055ed':done?'#345b3ce5':near?'#38513a':'#223c31e5';c.strokeStyle='#f0d59a';c.lineWidth=1.2;c.beginPath();c.roundRect(clamp(a.x,78,W-78)-72,y-16,144,32,10);c.fill();c.stroke();c.shadowBlur=0;c.shadowOffsetY=0;c.font='bold 14px sans-serif';c.fillStyle='#fff6dc';c.textAlign='center';c.fillText((locked?'🔒 ':done?'✓ ':'')+a.name,clamp(a.x,78,W-78),y+5);c.restore();
-  if(near){c.font='bold 13px sans-serif';c.fillStyle='#fff7dd';c.textAlign='center';c.fillText(locked?'未解放':done?'クリア済み ・ 再挑戦可能':a.sub,clamp(a.x,100,W-100),y+30)}
- }
+ for(const a of activeGates())drawDestination(a);
  const scale=mode==='village'?.128:.15;ellipse(c,p.x,p.z,12,4,'#443a245a');
  R.draw(c,rig,{x:p.x,y:p.z,scale,dir:p.dir,phase:p.phase,mode:p.speed>35?'run':'idle',speed:p.speed,idleTime:t,weapon:heldWeapon(),sheathed:carrySword.amount()});
  diorama?.foreground(c,p);if(mpSame()){drawPartyRemote();drawPartyTag(p.x,p.z-76,mp.role==='host'?'1P':'2P')}
