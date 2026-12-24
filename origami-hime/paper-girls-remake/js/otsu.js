@@ -73,29 +73,30 @@ function traceOtsu(resolve){
 }
 
 // Draw over a snapshot of the paused field. The three cuts share one damage roll.
-const otsuHits=[.435,.61,.845],otsuDuration=1.36;
+const otsuCutEnd=.65,otsuStart=otsuCutEnd-.04;
+const otsuHits=[.115,.29,.525].map(t=>otsuStart+t),otsuDuration=otsuStart+1.04;
 function paintOtsu(g,field,cut,pose,cx,cy,sec){
  const unit=x=>Math.max(0,Math.min(1,x)),ease=x=>1-(1-unit(x))**3;
  g.save();
  g.drawImage(field,0,0,1280,720);
  g.fillStyle='rgba(6,10,28,'+(.64*unit((otsuDuration-sec)/.28))+')';g.fillRect(0,0,1280,720);
- if(sec<.36){
-  const k=Math.min(ease(sec/.065),unit((.36-sec)/.055));
+ if(sec<otsuCutEnd){
+  const k=Math.min(ease(sec/.065),unit((otsuCutEnd-sec)/.055));
   g.save();g.beginPath();
   g.moveTo(0,400-219*k);g.lineTo(1280,320-219*k);g.lineTo(1280,320+219*k);g.lineTo(0,400+219*k);g.closePath();
   g.strokeStyle='#ffca60';g.lineWidth=11;g.stroke();g.clip();
-  g.drawImage(cut,-150+sec*390,105,1536,512);
+  g.drawImage(cut,-150+140*sec/otsuCutEnd,105,1536,512);
   g.textAlign='center';g.font='bold 106px serif';g.lineWidth=12;g.strokeStyle='#411510';g.fillStyle='#fff2bd';
   g.strokeText('乙斬り',1030,425);g.fillText('乙斬り',1030,425);
   g.restore()
  }
- if(sec>=.32){
+ if(sec>=otsuStart){
   const x=cx-248,y=cy-125;
-  const start=[.32,otsuHits[0],otsuHits[1]],end=[otsuHits[0],otsuHits[1],.735];
+  const start=[otsuStart,otsuHits[0],otsuHits[1]],end=[otsuHits[0],otsuHits[1],otsuHits[2]-.11];
   const step=sec<end[0]?0:sec<end[1]?1:2;
   const phase=unit((sec-start[step])/(end[step]-start[step]));
   const fade=unit((otsuDuration-sec)/.27);
-  const burst=unit((sec-.735)/.11);
+  const burst=unit((sec-end[2])/.11);
   function point(i,u){
    if(i===0)return [x+485*u,y-34*u];
    if(i===1)return [x+485*(1-u)-36*Math.sin(u*Math.PI),y-34+307*u];
