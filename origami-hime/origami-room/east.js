@@ -48,12 +48,16 @@ const East=(()=>{
   if(['KeyJ','KeyE','Enter','Space'].includes(e.code)){e.preventDefault();action();return true}
   return false
  }
+ function camera(){
+  const end=3968-W+Math.max(0,W-1408)*.52;
+  return clamp(x-W*.43,0,end)
+ }
  function update(dt){
   if(finished)return;
   if(script)script.update(dt);
   if(armed)carry.tick(dt,swing>=0||!!script?.cue.give);
   let train=script?.cue.practice;
-  zoom+=((script&&!train?1.20:1)-zoom)*(1-Math.exp(-dt*6));
+  zoom+=((script&&!train?1.045:1)-zoom)*(1-Math.exp(-dt*6));
   shock=Math.max(0,shock-dt);
   if(!script||train){
    let a=drag?clamp(drag.a,-1,1):+(key.has('ArrowRight')||key.has('KeyD'))- +(key.has('ArrowLeft')||key.has('KeyA'));
@@ -70,7 +74,7 @@ const East=(()=>{
    }
   }
   
-  cam+=(clamp(x-W*.43,0,3968-W)-cam)*(1-Math.exp(-dt*7));
+  cam+=(camera()-cam)*(1-Math.exp(-dt*7));
   if(swing>=0){
    swing+=dt;
    if(!connected&&swing>.18&&swing<.32&&face===1&&target-x<198){
@@ -116,6 +120,7 @@ const East=(()=>{
  }
  function column(pos){
   const left=pos-cam*1.27;
+  if(script&&Math.abs(left-(x-cam))<168)return;
   if(left< -235||left>W+205)return;
   c.save();c.globalAlpha=1-.72*clamp(1-Math.abs(left-(x-cam))/160,0,1);
   c.filter='brightness(54%) blur(1.6px)';
@@ -127,8 +132,9 @@ const East=(()=>{
   const headX=W*.5+(anchor-W*.5)*zoom;
   const headY=H*.5-150*(zoom-1)+((ash?455:(foot-48-260+6*rise()))-H*.5)*zoom;
   const lines=q.text.split('\n');
-  c.save();c.font='bold 31px "Yu Mincho",serif';
-  const w=Math.min(850,Math.max(330, ...lines.map(l=>c.measureText(l).width+85))),h=84+lines.length*45;
+  const size=clamp(W/46,31,38);
+  c.save();c.font='bold '+size+'px "Yu Mincho",serif';
+  const w=Math.min(W*.62,Math.max(330, ...lines.map(l=>c.measureText(l).width+85))),h=84+lines.length*45;
   const bx=clamp(headX+(ash?-20:-w+20),42,W-w-42),by=Math.max(28,cameraCrop()+10,headY-h-29);
   const point=ash?59:w-75;
   c.translate(bx,by);
@@ -140,7 +146,7 @@ const East=(()=>{
   c.strokeStyle='#c39251';c.lineWidth=2;c.stroke(shape);
   c.fillStyle='#d6ad70';c.beginPath();c.moveTo(w-26,h);c.lineTo(w-26,h-26);c.lineTo(w,h-26);c.fill();
   c.fillStyle=ash?'#963429':'#20505a';c.font='bold 23px "Yu Mincho",serif';c.fillText('◆  '+q.say,32,36);
-  c.fillStyle='#43251c';c.font='bold 31px "Yu Mincho",serif';
+  c.fillStyle='#43251c';c.font='bold '+size+'px "Yu Mincho",serif';
   lines.forEach((l,i)=>c.fillText(l,33,84+i*45,w-66));c.restore()
  }
  function draw(){
@@ -148,6 +154,9 @@ const East=(()=>{
   c.save();c.translate(-cam-535*(zoom-1),0);
   for(let pos of [0,1984])c.drawImage(corridor,pos,0,1984,H);
 
+  if(W>1408){
+   c.drawImage(corridor,3968,0,1984,H)
+  }
   knight();
   if(script?.cue.practice||hits)dummy();
   glow(c,x,foot+15,63,11,'11,8,27',.75);
@@ -161,14 +170,12 @@ const East=(()=>{
   const q=script?.cue;
   if(q?.say)bubble(q);
   if(q?.give){
-   c.save();block(0,0,W,H,'#15102999');glow(c,704,340,310,290,'255,172,50',.65);
-   c.translate(704,333);c.rotate(.09*Math.sin(time*2));c.drawImage(sword,-115,-126,230,251);c.restore();
-   c.save();c.textAlign='center';c.font='bold 41px "Yu Mincho",serif';c.fillStyle='#ffedb2';c.fillText('木の剣を手に入れた！',704,552);c.restore()
+   c.save();block(0,0,W,H,'#15102999');glow(c,W/2,340,310,290,'255,172,50',.65);
+   c.translate(W/2,333);c.rotate(.09*Math.sin(time*2));c.drawImage(sword,-115,-126,230,251);c.restore();
+   c.save();c.textAlign='center';c.font='bold 41px "Yu Mincho",serif';c.fillStyle='#ffedb2';c.fillText('木の剣を手に入れた！',W/2,552);c.restore()
   }
   if(q?.practice){$('header').innerHTML='<small>兵士長の稽古　'+q.practice+' / 2</small>'+(backOff?'左へ下がって、間合いを取ろう':q.task)}
  }
  function resumeTown(p){active=false;carry.reset();Descent.enter(sword,carry);Descent.restore(p)}
- return {get dialog(){return !!script&&!script.cue.practice},resumeTown,load,enter,update,draw,action,key:input,get active(){return active}}
+ return {camera,get dialog(){return !!script&&!script.cue.practice},resumeTown,load,enter,update,draw,action,key:input,get active(){return active}}
 })();
-
-

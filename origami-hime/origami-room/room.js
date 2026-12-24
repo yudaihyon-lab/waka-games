@@ -64,12 +64,13 @@ function cameraCrop(){
 }
 function fitScene(){
  // A wider field of view reveals more of the painted scene without stretching Ash.
- const limit=Descent.active?(Descent.street&&!Bakery.inside?2376:1408):East.active?1408:1984;
+ const limit=Descent.active?(Descent.street&&!Bakery.inside?2376:1408):East.active?2160:1984;
  const width=clamp(Math.round(H*stage.clientWidth/stage.clientHeight),1408,limit);
  if(width!==W){
   W=cv.width=width;
   if(Descent.active)Descent.reframe();
-  else if(!East.active)cam=clamp(x-W*(hall?.4:.5),0,(hall?3968:1984)-W)
+  else if(East.active)cam=East.camera();
+  else cam=clamp(x-W*(hall?.4:.5),0,(hall?3968:1984)-W)
  }
 }
 function layoutHint(){
@@ -290,3 +291,28 @@ function hallDraw(){
 }
 
 
+
+// Keep the whole document in fullscreen, including the touch controls and overlays.
+(()=>{
+ const root=document.documentElement,btn=$('#fullView'),info=$('#screenInfo');
+ const active=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+ function refresh(){
+  btn.textContent=active()?'戻す':'全画面';
+  btn.setAttribute('aria-label',active()?'全画面を終了':'全画面表示');
+  info.hidden=true;release();key.clear()
+ }
+ function unsupported(){
+  info.textContent='このブラウザでは全画面にできません。ブラウザのメニューからお試しください。';
+  info.hidden=false;setTimeout(()=>info.hidden=true,4500)
+ }
+ btn.onclick=async()=>{
+  try{
+   if(active())await (document.exitFullscreen||document.webkitExitFullscreen).call(document);
+   else if(root.requestFullscreen)await root.requestFullscreen({navigationUI:'hide'});
+   else if(root.webkitRequestFullscreen)root.webkitRequestFullscreen();
+   else unsupported()
+  }catch{unsupported()}
+ };
+ for(const event of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(event,refresh);
+ document.addEventListener('fullscreenerror',unsupported)
+})();
