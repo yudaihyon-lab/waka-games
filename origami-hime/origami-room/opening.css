@@ -1,6 +1,6 @@
 #opening{position:fixed;inset:0;z-index:80;overflow:hidden;background:#12162b;color:#fff2cb;isolation:isolate;--u:min(1vw,1.78dvh);font-family:"Yu Mincho","Hiragino Mincho ProN","Noto Serif JP",serif;transition:opacity .65s}
 #opening .night,#opening .ink,#opening .dust{position:absolute;inset:0;pointer-events:none}
-#opening .night{left:23%;right:-23%;background:url(room.png) center 42%/cover;animation:breathe 13s ease-in-out infinite alternate}
+#opening .night{background:url(moon.webp) 68% 45%/cover}
 #opening .ink{background:radial-gradient(ellipse at 73% 30%,#ffda9220,transparent 27%),linear-gradient(90deg,#111329 23%,#17182ffc 27%,#191831eb 36%,#1919318c 49%,transparent 66%),linear-gradient(0deg,#110f21b0,transparent 28%,transparent 75%,#120c2344)}
 #opening:after{content:"";position:absolute;inset:calc(1.6 * var(--u));border:1px solid #f3c98565;outline:1px solid #efbf7135;outline-offset:4px;pointer-events:none}
 #opening .cover{position:absolute;left:max(27%,calc(23 * var(--u)));top:49%;transform:translate(-50%,-50%);text-align:center;white-space:nowrap;animation:appear .9s ease-out both}
@@ -26,7 +26,7 @@
 @keyframes floatCrane{50%{transform:translateY(-6px)}}
 @media(orientation:portrait){
  #opening{--u:1.75vw}
- #opening .night{inset:0 0 36%;background-position:center 35%}
+ #opening .night{inset:0 0 36%;background-position:79% 35%}
  #opening .ink{background:linear-gradient(0deg,#111329 36%,transparent 69%)}
  #opening .cover{left:50%;top:67%}
  #opening p{margin-bottom:1.6em}
@@ -63,3 +63,11 @@
  text-shadow:0 1px 4px #130824;pointer-events:none
 }
 #prologue .subtitle:empty{display:none}
+
+#prologue.moonLine{background:linear-gradient(transparent 58%,#110d22ed),url(promise.webp) center/cover}
+#prologue.moonLine p{align-self:end;margin:0 0 9dvh;font-weight:700;text-shadow:0 2px 6px #160b1e}
+#note.farewell{background:linear-gradient(transparent 60%,#0d0d22f5),url(farewell.webp) center 34%/cover;place-content:end center}
+#note.farewell div{background:none;border:0;outline:0;box-shadow:none;color:#fff7da;padding:1cqw 2cqw;text-shadow:0 2px 5px #140a19;line-height:1.45}
+#note.farewell p{margin:.2em 0}
+#note.farewell small{display:none}
+#note.farewell span{color:#ffdc99;font-size:1.7cqw}

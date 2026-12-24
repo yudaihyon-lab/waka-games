@@ -8,14 +8,20 @@ const PalaceShow=(()=>{
    cast.ember={...base,config:{...base.config,id:'ember',name:'炎の姫',shoulder:[.65,.545],farShoulder:[.815,.55],hip:[.74,.87]},images:{...cast.chef.images,body:{img:ember,dark:ember}}}
   })
  }
- const hall=new Audio('ceremony.mp3');
+ const hall=new Audio('ceremony-hall.mp3');
  function prime(){hall.volume=0;hall.muted=true;hall.play().catch(()=>{})}
- function stop(){hall.pause();cancelAnimationFrame(frame);hallSound.walking(false)}
+ let playingHall=false;
+ document.addEventListener('visibilitychange',()=>{
+  if(!playingHall)return;
+  if(document.hidden){hall.pause();hallSound.walking(false)}
+  else if(!hall.ended)hall.play().catch(()=>{})
+ });
+ function stop(){playingHall=false;hall.pause();cancelAnimationFrame(frame);hallSound.walking(false)}
  function play(canvas,index,done,caption){
   stop();
-  if(index===0){hall.currentTime=0;hall.volume=.75;hall.muted=!audioOn;hall.play().catch(()=>{})}
-  const ctx=canvas.getContext('2d'),end=[27.8,7.3,7,9.2][index];
-  let resume=false,t=0,last=performance.now(),walk=false;
+  if(index===0){playingHall=true;hall.currentTime=0;hall.volume=.75;hall.muted=!audioOn;hall.play().catch(()=>{})}
+  const ctx=canvas.getContext('2d'),end=[27.8,8.7,7.6,9.2][index];
+  let t=0,last=performance.now(),walk=false;
   const sat=v=>Math.min(1,Math.max(0,v)),ease=v=>{v=sat(v);return v*v*(3-2*v)};
   function poly(color,...pts){
    ctx.beginPath();for(const [x,y] of pts)ctx.lineTo(x,y);
@@ -81,15 +87,19 @@ const PalaceShow=(()=>{
    ctx.restore()
   }
   function draw(now){
-   if(document.hidden){resume=true;hall.pause();last=now;hallSound.walking(false);frame=requestAnimationFrame(draw);return}
-   t+=Math.min(.075,(now-last)/1000);last=now;
+   if(document.hidden){last=now;hallSound.walking(false);frame=requestAnimationFrame(draw);return}
+   // Drive the scene and subtitles from the same clock even on slow frames.
+   const dt=Math.max(0,Math.min(.075,(now-last)/1000));last=now;
+   if(playingHall&&!hall.paused&&hall.currentTime>0&&!hall.ended){
+    t=Math.max(t,hall.currentTime)
+   }else t+=dt;
    if(t>=end){stop();done();return}
    caption(t);
    const w=canvas.width,mid=w/2;
    walk=false;ctx.save();
    if(index===0){
     hall.muted=!audioOn;
-    if(resume&&!hall.ended){resume=false;hall.play().catch(()=>{})}
+
     walk=FireDebut.draw(ctx,t,w,scenery,cast,rig);
     if(t>21.7){ctx.save();ctx.translate(mid,0);magic(1,174,t-21.7);magic(2,477,t-23.7);ctx.restore()}
     ctx.restore();hallSound.walking(audioOn&&walk,.88);frame=requestAnimationFrame(draw);return

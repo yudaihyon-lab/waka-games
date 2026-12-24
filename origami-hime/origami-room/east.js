@@ -43,14 +43,14 @@ const East=(()=>{
    $('footer').textContent=coarse?'スライドで移動　・　右のボタンで斬る':'A / D　移動　　 J　攻撃'
   }else $('footer').textContent=q.seconds?'':coarse?'タップで進む':'E / Enter　次へ';
   if(q.finish){
-   finished=true;note.hidden=false;$('#note small').textContent='月見城　東回廊';
-   $('#note p').textContent='階段を下りても、背中はまだ、ほんのり暖かい。';$('#note span').textContent='大階段へ';
+   finished=true;note.classList.add('farewell');note.hidden=false;$('#note small').textContent='月見城　東回廊';
+   $('#note p').textContent='振り返ると、兵士長はまだ、そこにいた。';$('#note span').textContent='大階段へ';
    $('#next').hidden=true;$('footer').textContent=''
   }
  }
  function action(){
   if(!script)return;
-  if(finished){active=false;Descent.enter(sword,carry);return}
+  if(finished){note.classList.remove('farewell');active=false;Descent.enter(sword,carry);return}
   if(script.cue.practice){
    if(swing<0&&!backOff){carry.ready();swing=0;connected=false}
   }else if(!script.cue.seconds&&script.age>.16)script.next()

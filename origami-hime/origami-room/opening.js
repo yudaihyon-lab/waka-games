@@ -27,13 +27,17 @@ const Opening=(()=>{
  // Cues follow the animation clock, including pauses when the tab is hidden.
  const captions=[
   [[1,'月見城では、姫はみんな、ひとつずつ魔法を持っている。'],
-   [7,'炎の姫が指を鳴らすと、広間は真昼みたいになった。'],
-   [14,'私の番が近づく。手の中で、紙が汗を吸っていく。'],
-   [22,'「次は、アッシュ姫」']],
-  [[.2,'飛んで。お願い。'],[3.8,'……紙の音だけが、広間に響いた。']],
+   [4.3,'私の手の中で、紙が汗を吸っていく。'],
+   [7.5,'炎の姫が、広間の真ん中へ歩いていく。'],
+   [10.4,'小さな火が、指先でふくらんで……'],
+   [14,'一瞬で、広間が真昼みたいに明るくなった。'],
+   [18,'……私も、あんなふうにできたら。'],
+   [21.7,'水が踊り、花がひらく。'],
+   [25,'「次は、アッシュ姫」']],
+  [[.2,'飛んで。お願い。'],[5.2,'……紙の音だけが、広間に響いた。']],
   [[.2,'もう一羽。今度こそ。'],[3,'……私の手、折り目をつけることしかできない。']],
   [[.1,'「お月さまのうさぎ、ひとりで、さみしくないかな」'],
-   [3.1,'「じゃあ、友だちを折ってあげよう。ほら」'],
+   [2.55,'「じゃあ、友だちを折ってあげよう。ほら」'],
    [5.4,'「ほんとに？　月まで届けてくれる？」']]
  ];
  const subtitle=document.createElement('div');
@@ -67,7 +71,10 @@ const Opening=(()=>{
  async function begin(saved){
   if(!active||playing||start.disabled)return;
   playing=true;cover.inert=true;
-  if(!saved)PalaceShow.prime();
+  if(!saved){
+   PalaceShow.prime();
+   const still=new Image();still.src='promise.webp'
+  }
   const el=document.documentElement;
   if(!document.fullscreenElement&&!document.webkitFullscreenElement){
    try{
