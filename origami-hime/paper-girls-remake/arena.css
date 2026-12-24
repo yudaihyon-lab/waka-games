@@ -9,7 +9,7 @@ body.overworld #hud{z-index:3}
 body.overworld #pad,body.overworld #notice,body.overworld #combo,body.overworld #tip{z-index:2}
 body.overworld #game canvas{position:absolute!important;left:50%;top:50%;transform:translate(-50%,-50%);margin:0!important}
 
-body.village #game:before{background-image:linear-gradient(#243d2777,#243d2788),url('art/training-village.webp')}
+
 #trainCanvas{width:100%;height:auto;max-height:31vh;background:#263e32;border:1px solid #d8c492;border-radius:9px;object-fit:contain}
 #trainAction{touch-action:none;user-select:none}
 .training-result{font:bold 40px serif;color:#ffe197;text-align:center}
@@ -97,7 +97,7 @@ body.village #game:before{background-image:linear-gradient(#243d2777,#243d2788),
 .bag-tools .bagHint{position:static;white-space:nowrap;font-size:10px}
 
 /* Side-on guild village: interact with the actual doors, not a map marker. */
-body.village #game:before{background-image:linear-gradient(#513c2877,#53433155),url('art/guild-street.webp')}
+
 #villageEnter{position:absolute;right:5%;bottom:9%;z-index:4;min-width:140px;max-width:44vw;background:linear-gradient(#f4dfac,#cd9e60);color:#433323;border:1px solid #fff0cc;box-shadow:0 4px 0 #71502e;font-weight:700;font-size:clamp(13px,1.8vw,20px);padding:13px 20px;touch-action:manipulation}
 @media(orientation:portrait){#villageEnter{bottom:18%;max-width:60vw;font-size:12px;padding:9px 11px}}
 
@@ -107,3 +107,4 @@ body.village #game:before{background-image:linear-gradient(#513c2877,#53433155),
 
 /* Phaser adds its own margins after leaving the map. Center only once. */
 #game canvas{margin:0!important}
+body.village #game:before{display:none}

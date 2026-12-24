@@ -45,7 +45,12 @@ const diorama=(()=>{
   float cx=scene==0.?11.25:0.;
   sunCoord=vec3((p.x-cx+.56*p.y)/16.,(p.z-.7*p.y)/13.,-p.y/16.);
   if(shadowPass>.5){gl_Position=vec4(sunCoord,1.);return;}
-  if(scene==0.){
+  if(scene==3.){
+   float x=(p.x-6.4-scroll*.01);
+   float w=1.-.044*p.z;
+   float sy=712.-(p.y-1.)*94.+(p.z-4.39)*18.;
+   gl_Position=vec4(x/6.4,(360.-sy)*w/360.,-p.z/18.,w);
+  }else if(scene==0.){
    float a=p.y-2.66,b=p.z-.55;
    float d=a*.217+b*.976;
    float w=1.-d*.041;
@@ -71,6 +76,7 @@ const diorama=(()=>{
  out vec4 color;
  void main(){
   if(shadowPass>.5){color=vec4(1.);return;}
+  if(scene==3.){color=vec4(col,1.);return;}
   if(world.z<cutoff||(cutoff>-30.&&(kind==7.||kind==5.)))discard;
   vec2 uv=gl_FragCoord.xy;
   float grain=fract(52.982*fract(dot(uv,vec2(.06711056,.00583715))));
@@ -127,7 +133,7 @@ const diorama=(()=>{
   })().catch(e=>console.warn('Diorama fallback',e))
  }
  canvas.addEventListener('webglcontextlost',e=>e.preventDefault());
- load('map0');load('town');
+ load('map0');load('stall');
  let active=null;
  function draw(c,key,scroll,t){
   active=null;load(key);
@@ -138,9 +144,9 @@ const diorama=(()=>{
   gl.vertexAttribPointer(0,3,gl.SHORT,false,10,0);
   gl.vertexAttribPointer(1,3,gl.UNSIGNED_BYTE,true,10,6);
   gl.vertexAttribPointer(2,1,gl.UNSIGNED_BYTE,false,10,9);
-  gl.uniform1f(u.scene,key==='town'?0:key.startsWith('map')?1:2);
+  gl.uniform1f(u.scene,key==='stall'?3:key==='town'?0:key.startsWith('map')?1:2);
   gl.uniform1f(u.scroll,scroll);gl.uniform1f(u.clock,t);gl.uniform1f(u.cutoff,-40);
-  if(shadowScene!==key||Math.abs(t-lastTime)>1.1){
+  if(key!=='stall'&&(shadowScene!==key||Math.abs(t-lastTime)>1.1)){
    shadowScene=key;lastTime=t;
    gl.bindTexture(gl.TEXTURE_2D,null);gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
    gl.viewport(0,0,size,size);gl.clear(gl.DEPTH_BUFFER_BIT);
@@ -148,8 +154,12 @@ const diorama=(()=>{
    gl.uniform1f(u.shadowPass,0);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
    gl.bindTexture(gl.TEXTURE_2D,depth);gl.viewport(0,0,1280,720)
   }
-  if(key.startsWith('map'))gl.clearColor(0,0,0,0);else gl.clearColor(.78,.89,.84,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  if(key==='stall'||key.startsWith('map'))gl.clearColor(0,0,0,0);else gl.clearColor(.78,.89,.84,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   gl.drawArrays(gl.TRIANGLES,0,model.count);
+  if(key==='stall'){
+   brush.clearRect(0,0,320,180);brush.drawImage(canvas,0,0,320,180);
+   c.drawImage(soft,0,160,320,20,0,640,1280,80);return true
+  }
   c.drawImage(canvas,0,0);if(key.startsWith("map"))return true;focus(c,key.startsWith("fight")?"fight":key);
   return true
  }

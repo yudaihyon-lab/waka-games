@@ -281,7 +281,7 @@ function partyMenu(){
  // Menu intentionally does not expose chat, public discovery, or account data.
  const current=mp.relay,active=mp.paired;
  modal('<p class="eyebrow">ふたりで冒険</p><h2>プライベート協力ルーム</h2><p id="partyReady">'+(active?'2人がつながりました！':current?.ready?'相手の参加を待っています。':'別のWi-Fi・モバイル回線でも遊べます。')+'</p><p>招待した相手だけと接続します。ホストが行き先を選びます。</p>'+
- (current?'<label>招待コード<textarea id="partyCode" readonly rows="2">'+(current.code||'')+'</textarea></label><button id="partyCopy">コードをコピー</button><button id="partyGo" '+(active?'':'hidden')+'>冒険へ戻る</button><button id="partyLeave">ルームを閉じる</button>':'<label>招待コード<textarea id="partyJoinCode" rows="2" placeholder="ここに貼り付け"></textarea></label><button id="partyJoin">コードで参加</button><button id="partyCreate">ルームを作る</button><button id="partyAlt">別の無料中継で作る</button><p class="partyNote">無料中継の試験版です。接続できない場合は別の中継をお試しください。コードは相手だけに共有してください。</p>')+'<button id="partyBack">戻る</button>','art/paperVillage.webp');
+ (current?'<label>招待コード<textarea id="partyCode" readonly rows="2">'+(current.code||'')+'</textarea></label><button id="partyCopy">コードをコピー</button><button id="partyGo" '+(active?'':'hidden')+'>冒険へ戻る</button><button id="partyLeave">ルームを閉じる</button>':'<label>招待コード<textarea id="partyJoinCode" rows="2" placeholder="ここに貼り付け"></textarea></label><button id="partyJoin">コードで参加</button><button id="partyCreate">ルームを作る</button><button id="partyAlt">別の無料中継で作る</button><p class="partyNote">無料中継の試験版です。接続できない場合は別の中継をお試しください。コードは相手だけに共有してください。</p>')+'<button id="partyBack">戻る</button>','art/leaf-art.webp');
  button('partyBack',close);
  if(current){button('partyCopy',async()=>{const input=$('partyCode');input.select();try{await navigator.clipboard.writeText(input.value);$('partyReady').textContent='コピーしました。相手に送ってね！'}catch(_){try{document.execCommand('copy');$('partyReady').textContent='コードを選択しました。コピーして送ってね！'}catch(_){}}});button('partyGo',close);button('partyLeave',async()=>{await mpSend({kind:'bye'});mpStop();close()})}
  else{button('partyCreate',()=>partyConnect('host','','E'));button('partyAlt',()=>partyConnect('host','','H'));button('partyJoin',()=>partyConnect('guest',$('partyJoinCode').value))}
@@ -406,9 +406,9 @@ const gateDone=a=>a.kind==='mission0'?profile.fieldClears[field][0]:a.kind==='mi
 // A side-on village has one walking lane, with entrances anchored to the art.
 const villageGates=[
  {x:178,z:TOWN_FOOT,kind:'exit',name:'村の入り口',sub:'フィールドへ'},
- {x:645,z:TOWN_FOOT,kind:'shop',name:'ミーナの鍛冶屋',sub:'武器・防具の製作'},
+ {x:578,z:TOWN_FOOT,kind:'shop',name:'ミーナの鍛冶屋',sub:'武器・防具の製作'},
  {x:1170,z:TOWN_FOOT,kind:'guild',name:'冒険者ギルド',sub:'冒険の案内'},
- {x:1780,z:TOWN_FOOT,kind:'dojo',name:'修練道場',sub:'力・守り・俊敏を鍛える'},
+ {x:1730,z:TOWN_FOOT,kind:'dojo',name:'修練道場',sub:'力・守り・俊敏を鍛える'},
  {x:2140,z:TOWN_FOOT,kind:'spirit',name:'星の祠',sub:'精神を鍛える'}
 ];
 const activeGates=()=>mode==='village'?villageGates:fieldGates[field];
@@ -514,14 +514,14 @@ function gate(g){
   for(const id of ['bedroom','street'])button(id,()=>{silenceBgm();journey.back(window,sound,id==='bedroom')});
   button('cancel',close);return
  }
- if(g.kind==='village'){modal('<p class="eyebrow">リーフ村</p><h2>ギルドのある村</h2><p>冒険者ギルドや鍛冶屋、修練道場を訪ねよう。</p><button id="enterVillage">村へ入る</button><button id="cancel">戻る</button>','art/paperVillage.webp');button('enterVillage',openVillage);button('cancel',close);return}
+ if(g.kind==='village'){modal('<p class="eyebrow">リーフ村</p><h2>ギルドのある村</h2><p>冒険者ギルドや鍛冶屋、修練道場を訪ねよう。</p><button id="enterVillage">村へ入る</button><button id="cancel">戻る</button>','art/leaf-art.webp');button('enterVillage',openVillage);button('cancel',close);return}
  if(g.kind==='exit'){openMap(0,'village');return}
  if(g.kind==='guild'){
-  modal('<p class="eyebrow">冒険者ギルド</p><h2>冒険者の集う場所</h2><p>ようこそ、アッシュ。リーフ村を拠点に、森や洞窟の魔物を討伐しよう。</p><p>こもれびの森　'+profile.fieldClears[0].filter(Boolean).length+' / 2<br>青晶の洞窟　'+profile.fieldClears[1].filter(Boolean).length+' / 2<br>宵祭りの里　'+profile.fieldClears[2].filter(Boolean).length+' / 2</p><button id="guildField">フィールドへ出発</button><button id="cancel">村へ戻る</button>','art/paperVillage.webp');
+  modal('<p class="eyebrow">冒険者ギルド</p><h2>冒険者の集う場所</h2><p>ようこそ、アッシュ。リーフ村を拠点に、森や洞窟の魔物を討伐しよう。</p><p>こもれびの森　'+profile.fieldClears[0].filter(Boolean).length+' / 2<br>青晶の洞窟　'+profile.fieldClears[1].filter(Boolean).length+' / 2<br>宵祭りの里　'+profile.fieldClears[2].filter(Boolean).length+' / 2</p><button id="guildField">フィールドへ出発</button><button id="cancel">村へ戻る</button>','art/leaf-art.webp');
   button('guildField',()=>openMap(0,'village'));button('cancel',close);return
  }
  if(g.kind==='dojo'){
-  modal('<p class="eyebrow">リーフ村</p><h2>修練道場</h2><p>旅の前に腕を磨こう。</p>'+['power','guard','agility'].map(k=>'<button data-train="'+k+'">'+trainingNames[k]+'　残り '+Math.max(0,3-(daily()[k]||0))+'回</button>').join('')+'<button id="cancel">村へ戻る</button>','art/paperVillage.webp');
+  modal('<p class="eyebrow">リーフ村</p><h2>修練道場</h2><p>旅の前に腕を磨こう。</p>'+['power','guard','agility'].map(k=>'<button data-train="'+k+'">'+trainingNames[k]+'　残り '+Math.max(0,3-(daily()[k]||0))+'回</button>').join('')+'<button id="cancel">村へ戻る</button>','art/leaf-art.webp');
   document.querySelectorAll('[data-train]').forEach(b=>b.onclick=()=>{unlock();trainMenu(b.dataset.train)});button('cancel',close);return
  }
  if(trainingNames[g.kind]){trainMenu(g.kind);return}
@@ -563,14 +563,14 @@ function shop(tab='weapon',selected=profile.rank,inventory=false){
 }
 function trainMenu(kind){
  const used=daily()[kind]||0,desc={power:'上下するゲージを最大で止め、振り子を中央に合わせよう。',guard:'迫ってくる丸太をタイミングよくガード！ 5回の精度で評価。',spirit:'長押しで光の糸を上げ、離すと下がる。右から流れてくる輪をくぐろう。',agility:'迫ってくる障害物をタイミングよくジャンプで越えよう。'}[kind];
- modal('<p class="eyebrow">修行の村</p><h2>'+trainingNames[kind]+'</h2><p>'+desc+'</p><p>現在の'+statNames[kind]+'：'+profile.stats[kind]+'　残り '+Math.max(0,3-used)+' / 3回</p><button id="trainStart" '+(used>=3?'disabled':'')+'>修行開始</button><button id="cancel">戻る</button>','art/paperVillage.webp');button('cancel',close);button('trainStart',()=>{let u=daily();if((u[kind]||0)>=3)return;u[kind]=(u[kind]||0)+1;save();startTraining(kind)});
+ modal('<p class="eyebrow">修行の村</p><h2>'+trainingNames[kind]+'</h2><p>'+desc+'</p><p>現在の'+statNames[kind]+'：'+profile.stats[kind]+'　残り '+Math.max(0,3-used)+' / 3回</p><button id="trainStart" '+(used>=3?'disabled':'')+'>修行開始</button><button id="cancel">戻る</button>','art/leaf-art.webp');button('cancel',close);button('trainStart',()=>{let u=daily();if((u[kind]||0)>=3)return;u[kind]=(u[kind]||0)+1;save();startTraining(kind)});
 }
 function startTraining(kind){
  let state=0,start=performance.now(),prev=start,energy=0,score=0,n=0,held=false,finished=false,raf,levelY=100,trace=[],rings=[],nextRing=0,flash=0,feedback='',val=0,guardPress=false,attempted=false;
  let action=kind==='power'?'決定！':kind==='spirit'?'押し続けて上昇':kind==='guard'?'ガード！':'ジャンプ！';
- modal('<p class="eyebrow">'+trainingNames[kind]+'</p><h2 id="trainTitle">'+(kind==='power'?'第一段階　力をためろ！':kind==='spirit'?'光の糸を操ろう':kind==='guard'?'丸太を防ごう':'障害物を越えよう')+'</h2><canvas id="trainCanvas" width="480" height="180"></canvas><p id="trainFeedback">準備…</p><button id="trainAction">'+action+'</button><button id="cancel">中断する</button>','art/paperVillage.webp');
+ modal('<p class="eyebrow">'+trainingNames[kind]+'</p><h2 id="trainTitle">'+(kind==='power'?'第一段階　力をためろ！':kind==='spirit'?'光の糸を操ろう':kind==='guard'?'丸太を防ごう':'障害物を越えよう')+'</h2><canvas id="trainCanvas" width="480" height="180"></canvas><p id="trainFeedback">準備…</p><button id="trainAction">'+action+'</button><button id="cancel">中断する</button>','art/leaf-art.webp');
  const cv=$('trainCanvas'),g=cv.getContext('2d'),bt=$('trainAction'),status=$('trainFeedback');
- function finish(s){if(finished)return;finished=true;cancelAnimationFrame(raf);const pts=clamp(Math.round(s*100),0,100),gain=pts>=90?3:pts>=65?2:pts>=30?1:0;profile.stats[kind]+=gain;save();play('win');modal('<p class="eyebrow">'+trainingNames[kind]+'</p><h2>修行完了！</h2><div class="training-result">'+pts+' 点</div><p>'+statNames[kind]+' ＋'+gain+'　現在 '+profile.stats[kind]+'</p><p>本日の残り '+Math.max(0,3-(daily()[kind]||0))+' 回</p><button id="again">修行場へ</button><button id="cancel">村に戻る</button>','art/paperVillage.webp');button('again',()=>trainMenu(kind));button('cancel',close);hud()}
+ function finish(s){if(finished)return;finished=true;cancelAnimationFrame(raf);const pts=clamp(Math.round(s*100),0,100),gain=pts>=90?3:pts>=65?2:pts>=30?1:0;profile.stats[kind]+=gain;save();play('win');modal('<p class="eyebrow">'+trainingNames[kind]+'</p><h2>修行完了！</h2><div class="training-result">'+pts+' 点</div><p>'+statNames[kind]+' ＋'+gain+'　現在 '+profile.stats[kind]+'</p><p>本日の残り '+Math.max(0,3-(daily()[kind]||0))+' 回</p><button id="again">修行場へ</button><button id="cancel">村に戻る</button>','art/leaf-art.webp');button('again',()=>trainMenu(kind));button('cancel',close);hud()}
  function feedbackText(s){feedback=s;flash=.45;status.textContent=s}
  function press(){if(finished)return;unlock();if(kind==='power'){if(state===0){energy=val;state=1;start=performance.now();$('trainTitle').textContent='第二段階　中央で止めろ！';feedbackText('パワー '+Math.round(energy*100)+'%');play('hit')}else finish(energy*.55+(1-Math.abs(val-.5)*2)*.45)}
  else if(kind==='guard'||kind==='agility'){if(attempted)return;attempted=true;let e=Math.abs(val-.8),q=clamp(1-e/.23,0,1);score+=q;feedbackText(q>.82?'PERFECT！':q>.35?'GOOD！':'MISS');if(q>.35)play('hit');else tone(140,80,.15,.04);guardPress=true}}
@@ -1274,6 +1274,83 @@ function paperAir(zone){
  }
  c.restore()
 }
+const leafTown=(()=>{
+
+ const px=x=>x*TOWN_W/2172;
+ const lamps=[[62,377],[302,377],[474,377],[796,369],[1029,393],[1252,393],[1884,367],[1953,405],[2141,402]];
+ const cords=[[43,80,504,134,53,10],[708,80,993,54,53,7],[1270,55,1675,86,60,10],[1728,84,2146,64,86,10]];
+ const shades=[['#b84424','#ee7240'],['#21635b','#419686'],['#eba743','#ffdd88'],['#e9c07d','#fff1bf']];
+ function glow(x,y,r,light){
+  if(x<-r||x>W+r)return;
+  const g=c.createRadialGradient(x,y,1,x,y,r);
+  g.addColorStop(0,light);g.addColorStop(1,'#ff9d2b00');
+  c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)
+ }
+ function face(a,b,d,color){
+  c.beginPath();c.moveTo(...a);c.lineTo(...b);c.lineTo(...d);c.closePath();c.fillStyle=color;c.fill()
+ }
+ // Project each fold separately. The top seam stays fixed to a sagging cord.
+ function garland([x0,y0,x1,y1,sag,n]){
+  if(px(x1)<cam-40||px(x0)>cam+W+40)return;
+  const proj=(x,y,z)=>{
+   const k=1600/(1600-z);
+   return [640+(px(x)-cam-640)*k,360+(y-360)*k]
+  };
+  const at=(a)=>[x0+(x1-x0)*a,y0+(y1-y0)*a+4*sag*a*(1-a),Math.sin(Math.PI*a)*18];
+  c.lineWidth=2.7;c.strokeStyle='#583724';c.beginPath();
+  for(let i=0;i<=n*4;i++)c.lineTo(...proj(...at(i/(n*4))));
+  c.stroke();
+  for(let i=0;i<n;i++){
+   const a=(i+.5)/n,[x,y,z]=at(a),phase=t*3.4-x*.025;
+   const wind=.35+.4*Math.sin(phase)+.17*Math.sin(t*5.13+x*.047);
+   const depth=14*Math.cos(phase)+7*Math.sin(t*2.1);
+   const tip=proj(x+wind*22,y+Math.sqrt(Math.max(140,1390-depth*depth-wind*wind*390)),z+depth);
+   const l=proj(...at(a-.39/n)),r=proj(...at(a+.39/n)),m=proj(x,y,z);
+   const colors=shades[(i+Math.floor(x0/8))%4];
+   face(l,m,tip,colors[0]);face(m,r,tip,colors[1]);
+   c.strokeStyle='#70391665';c.lineWidth=1;c.beginPath();c.moveTo(...l);c.lineTo(...tip);c.lineTo(...r);c.stroke()
+  }
+ }
+ function backdrop(){
+
+  const img=A.leaf;
+  // Match the unscaled foot line for every doorway, with integer pixel sampling.
+  const left=Math.round(cam);
+  c.drawImage(img,-left,0,TOWN_W,H);
+  c.save();
+  for(const cord of cords)garland(cord);
+  c.restore();
+  landLight(0);
+  c.save();c.globalCompositeOperation='screen';
+  c.globalAlpha=1-daylight.day*.7;
+  for(const [x,y] of lamps)glow(px(x)-left,y,44+4*Math.sin(t*4.3+x),'#ffae4188');
+  c.globalAlpha=1;
+  const x=px(2048)-left,y=405;
+  glow(x,y,86+15*Math.sin(t*2.6),'#ffe272cc');
+  for(let j=0;j<10;j++){
+   const v=(t*.33+j*.31)%1,k=3*Math.sin(v*Math.PI);
+   const xx=x+Math.sin(j*20+v*3)*44,yy=y+46-v*139;
+   c.fillStyle='#fffbcf';c.fillRect(xx-k,yy-.7,2*k,1.4);c.fillRect(xx-.7,yy-2*k,1.4,4*k)
+  }
+  c.restore();
+
+ }
+ function foreground(){
+  c.save();
+  c.globalAlpha=.64+.36*daylight.day;
+  diorama?.draw(c,"stall",cam,t);
+  // Keep all roof ridges below the deepest pedestrian's feet (650).
+  const props=[[0,15,340,653,1.34],[3,560,199,655,1.29],[5,840,243,655,1.32],[1,1304,395,654,1.44],[0,1840,342,657,1.36],[4,2120,215,655,1.32],[2,2650,376,655,1.49]];
+  for(const [f,base,size,y,rate] of props){
+   const x=base-cam*rate;
+   if(x+size/2<0||x-size/2>W)continue;
+   c.save();c.globalAlpha*=.93;c.drawImage(art.villageNear[f],x-size/2,y,size,size);c.restore()
+  }
+  c.restore();
+ }
+ return {backdrop,foreground}
+})();
+
 function townBreeze(){
  const breeze=Math.sin(t*1.64)+.44*Math.sin(3.44*t);
  c.save();
@@ -1289,16 +1366,12 @@ function townBreeze(){
   c.beginPath();c.moveTo(-9,0);c.quadraticCurveTo(0,-8,9,0);c.quadraticCurveTo(0,8,-9,0);c.fill();
   c.fillStyle='#ffdf85';c.fillRect(-6,-.45,11,.9);c.restore()
  }
- const project=(x,y,z)=>{
-  const a=y-2.66,b=z-.55,w=1-(a*.217+b*.976)*.041;
-  return [640+((x-6.4)*100-cam)/w,360-(a*.976-b*.217)*100/w]
- };
- const [sx,sy]=project(4.82,5.02,-2.24);
+ const [sx,sy]=[724-cam,111];
  for(let i=0;i<8;i++){
   const a=(t*.31+i/8)%1;
   ellipse(c,sx+54*a+13*a*Math.sin(5*a+t),sy-142*a,9+a*25,8+a*17,'rgba(255,245,212,'+(.27*Math.sin(Math.PI*a))+')')
  }
- const [x,y]=project(6.09,.61,-1.02);
+ const [x,y]=[573-cam,458];
  c.globalCompositeOperation='screen';
  const fire=c.createRadialGradient(x,y,1,x,y,82+4*breeze);
  fire.addColorStop(0,'#ff9626a0');fire.addColorStop(1,'#ff682100');c.fillStyle=fire;c.fillRect(x-94,y-94,188,188);
@@ -1311,7 +1384,7 @@ function townBreeze(){
 
 function renderVillage(){
  c.clearRect(0,0,W,H);
- if(!diorama?.draw(c,"town",cam,t))c.drawImage(A.street3D,cam*2,0,W*2,H*2,0,0,W,H);townBreeze();landLight(0);paperAir(0);
+ leafTown.backdrop();paperAir(0);townBreeze();
  // Local NPCs follow short routes. They are not online players.
  const walkers=villageNPCs.filter(n=>villageRigs[n.id%villageRigs.length]).map(n=>({...n,costume:villageRigs[n.id%villageRigs.length]}));
  const actors=[...walkers,{x:p.x,y:TOWN_FOOT,dir:p.dir,phase:p.phase,speed:p.speed,player:true,costume:rig}].sort((a,b)=>a.y-b.y);
@@ -1322,13 +1395,7 @@ function renderVillage(){
   c.save();if(!a.player&&a.y>=TOWN_FOOT)c.globalAlpha=1-.38*clamp((65-Math.abs(a.x-p.x))/45,0,1);R.draw(c,a.costume,{x,y:a.y,scale:sz,dir:a.dir,phase:a.phase,mode:a.player?(a.speed>18?'walk':'idle'):(a.wait>0?'idle':'walk'),speed:a.player?a.speed*.65:(a.wait>0?0:a.speed),idleTime:t,weapon:a.player?null:undefined});c.restore();
  }
  if(mpSame()){drawPartyRemote();drawPartyTag(p.x-cam,TOWN_FOOT-170,mp.role==='host'?'1P':'2P')}
- // Foreground stalls travel faster than the buildings behind them. Soft focus
- // and distance-sensitive alpha keep the player and the doors readable.
- const props=[{f:0,x:-155,s:470,y:865,r:1.42},{f:3,x:410,s:255,y:830,r:1.48},{f:5,x:690,s:305,y:845,r:1.36},{f:1,x:1170,s:510,y:932,r:1.55},{f:0,x:1660,s:460,y:870,r:1.42},{f:4,x:2130,s:310,y:845,r:1.4},{f:2,x:2630,s:510,y:900,r:1.66}];
- for(const a of props){const x=a.x-cam*a.r;if(x+a.s/2<0||x-a.s/2>W)continue;
-  const overlap=clamp((a.s*.57-Math.abs(x-(p.x-cam)))/(a.s*.35),0,1);
-  c.save();c.globalAlpha=.9-.64*overlap;c.drawImage(art.villageNear[a.f],x-a.s/2,a.y-a.s,a.s,a.s);c.restore()
- }
+ leafTown.foreground();
  // Store labels only appear close to their entrances, not as permanent map nodes.
  const nearby=nearestVillageGate();
  if(nearby){const x=clamp(nearby.x-cam,114,W-114),y=435;c.save();c.shadowColor='#51372388';c.shadowBlur=7;c.fillStyle='#3b392be8';c.strokeStyle='#f4d8a4';c.lineWidth=1.5;c.beginPath();c.roundRect(x-110,y-29,220,34,11);c.fill();c.stroke();c.shadowBlur=0;c.fillStyle='#fff4d9';c.textAlign='center';c.font='bold 17px sans-serif';c.fillText(nearby.name,x,y-6);c.restore()}
@@ -1442,8 +1509,8 @@ paused=true;modal('<p class="eyebrow">おりがみ姫</p><h1>こもれびの冒�
  if(!paused&&!document.hidden)skyClock.tick(dt);
  daylight=skyClock.read();
  update(dt);render();canvasTex.refresh();if(time-hudClock>130){hudClock=time;hud();
- sideWash.hidden=mode!=='battle';if(!sideWash.hidden)sideWash.getContext('2d').drawImage(c.canvas,0,0,96,54)}}}})}
-const assets={street3D:'art/paperVillage.webp',...Object.fromEntries(Array.from({length:3},(_,i)=>['route'+i,'art/paperRoute'+i+'.webp'])),...Object.fromEntries(Array.from({length:6},(_,i)=>['fight'+i,'art/paperFight'+i+'.webp'])),festival:'art/festival-field.svg',golemWalk:'art/enemy-golem-walk.png?v=34',frogJump:'art/enemy-frog-jump.svg',guildStreet:'art/paperVillage.webp',villageForeground:'art/village-foreground.webp',bagTray:'art/bag-tray.webp',issen:'art/ash-issen.webp',beadAtlas:'art/beads09.webp',fieldForest:'art/field-forest.webp',fieldCrystal:'art/field-crystal.webp',forestAlt:'art/forest-deep.webp',crystalAlt:'art/crystal-deep.webp',overworld:'art/leaf-village-map.webp',village:'art/paperVillage.webp',house:'../paper-depth/house-textures.webp',forest:zones[0].bg,cave:zones[1].bg,town:camp+'town.webp',ground:'art/ground-materials.webp',props:'art/forest-props.webp',slash:'art/ash-slash.webp',sword:camp+'sword.webp',hp:camp+'hp.webp',mp:camp+'mp.webp',...Object.fromEntries(weapons.slice(2).map((w,i)=>['weapon'+(i+2),weaponArt(i+2)])),...Object.fromEntries(['slime','mushroom','acorn','thorn','bat','boss'].map(k=>[k,camp+'enemy_'+k+'.webp'])),...Object.fromEntries(['hedgehog','bat','frog','crane','lantern','mushroom','golem','snail','wisp'].map(k=>[k,'art/enemy-'+k+'.svg?v=1']))};
+ sideWash.hidden=mode!=='battle'&&mode!=='village';if(!sideWash.hidden)sideWash.getContext('2d').drawImage(c.canvas,0,0,96,54)}}}})}
+const assets={leaf:'art/leaf-art.webp',...Object.fromEntries(Array.from({length:3},(_,i)=>['route'+i,'art/paperRoute'+i+'.webp'])),...Object.fromEntries(Array.from({length:6},(_,i)=>['fight'+i,'art/paperFight'+i+'.webp'])),festival:'art/festival-field.svg',golemWalk:'art/enemy-golem-walk.png?v=34',frogJump:'art/enemy-frog-jump.svg',guildStreet:'art/leaf-art.webp',villageForeground:'art/village-foreground.webp',bagTray:'art/bag-tray.webp',issen:'art/ash-issen.webp',beadAtlas:'art/beads09.webp',fieldForest:'art/field-forest.webp',fieldCrystal:'art/field-crystal.webp',forestAlt:'art/forest-deep.webp',crystalAlt:'art/crystal-deep.webp',overworld:'art/leaf-village-map.webp',village:'art/leaf-art.webp',house:'../paper-depth/house-textures.webp',forest:zones[0].bg,cave:zones[1].bg,town:camp+'town.webp',ground:'art/ground-materials.webp',props:'art/forest-props.webp',slash:'art/ash-slash.webp',sword:camp+'sword.webp',hp:camp+'hp.webp',mp:camp+'mp.webp',...Object.fromEntries(weapons.slice(2).map((w,i)=>['weapon'+(i+2),weaponArt(i+2)])),...Object.fromEntries(['slime','mushroom','acorn','thorn','bat','boss'].map(k=>[k,camp+'enemy_'+k+'.webp'])),...Object.fromEntries(['hedgehog','bat','frog','crane','lantern','mushroom','golem','snail','wisp'].map(k=>[k,'art/enemy-'+k+'.svg?v=1']))};
 Promise.all([phaser(),R.load([PAPER_GIRLS[0]],load,mk,base.slice(0,-1)),Promise.all(Object.entries(assets).filter(([k,v])=>!v.startsWith('art/enemy-')).map(async ([k,v])=>[k,await load(v).catch(e=>{throw Error('素材 '+v+': '+e.message)})]))]).then(([,r,a])=>{rig=AshArmor.wear(r[0],profile.armor);A=Object.fromEntries(a);createArt();setupGame();(async()=>{for(const [k,v] of Object.entries(assets)){if(v.startsWith('art/enemy-')){try{A[k]=await load(v)}catch(e){console.warn('Enemy image',v,e)}}}})();Promise.all([PAPER_GIRLS[2],PAPER_GIRLS[4],PAPER_GIRLS[5],PAPER_GIRLS[1]].map(cfg=>R.load([cfg],load,mk,base.slice(0,-1)).then(x=>x[0]).catch(()=>null))).then(rs=>villageRigs=rs.filter(Boolean))}).catch(e=>{if(journey){journey.fail(window);return}$('start').textContent='読み込み失敗・再読み込み';$('start').insertAdjacentElement('afterend',Object.assign(document.createElement('p'),{textContent:String(e?.message||e)}));$('start').disabled=false;$('start').onclick=()=>location.reload();console.error(e)});
 $('pad').onpointerdown=e=>{if(paused||stick)return;e.preventDefault();unlock();stick={id:e.pointerId,x:e.clientX,y:e.clientY};let b=$('base'),r=$('pad').getBoundingClientRect();b.style.display='block';b.style.left=e.clientX-r.left+'px';b.style.top=e.clientY-r.top+'px';b.firstElementChild.style.transform='translate(-50%,-50%)';$('pad').setPointerCapture(e.pointerId)};
 $('pad').onpointermove=e=>{if(stick?.id!==e.pointerId)return;const dx=e.clientX-stick.x,dz=e.clientY-stick.y,m=Math.max(42,Math.hypot(dx,dz));input.x=dx/m;input.z=dz/m;$('base').firstElementChild.style.transform='translate(calc(-50% + '+input.x*36+'px),calc(-50% + '+input.z*36+'px))'};
