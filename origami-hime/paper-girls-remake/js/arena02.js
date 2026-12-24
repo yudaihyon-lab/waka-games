@@ -153,6 +153,7 @@ async function partyConnect(role,code,provider){
 }
 const saveKey='origami-hime-arena-v1',fresh=()=>({lint:0,forest:0,crystal:0,rank:1,armor:0,clears:[0,0],xp:0,sailXp:0,ore:0,fang:0,core:0,flame:0,stats:{power:0,guard:0,spirit:0,agility:0},daily:{date:'',used:{}},economy:2});
 let profile=fresh();try{let q=JSON.parse(localStorage.getItem(saveKey));if(q&&Number.isFinite(q.lint)&&Array.isArray(q.clears))profile={...profile,...q,stats:{...profile.stats,...q.stats},economy:2};if(q&&!q.economy){if(q.rank===2)profile.rank=3;if(q.rank===3)profile.rank=4}}catch(_){}
+migrateGrowth(profile);
 // Keep existing characters, inventory and legacy clear records.
 const missions=[
  [{name:'木漏れ日の広場',sub:'森の入り口',light:'#fff0c2'},{name:'古樹の奥地',sub:'森の主を討伐',light:'#d8e9a9'}],
@@ -215,7 +216,7 @@ const def=()=>armors[profile.armor].def+Math.floor(profile.stats.guard/3);
 const trainingNames={power:'道場',guard:'防御修練場',spirit:'滝行',agility:'俊敏修練場'},statNames={power:'力',guard:'守り',spirit:'精神',agility:'俊敏'};
 const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tokyo'}).format(new Date());
 function daily(){if(profile.daily.date!==today()){profile.daily={date:today(),used:{}};save()}return profile.daily.used}
-const level=()=>1+Math.floor(profile.xp/50);
+const level=()=>1+Math.floor(profile.xp/150);
 const otsuLevel=2;
 const hasOtsu=()=>level()>=otsuLevel&&!mp.paired;
 function giveAshXp(amount){
@@ -658,7 +659,7 @@ function earnSailXp(amount){
 function sailRecord(){
  if(!profile.sail)return '';
  const s=sailStats(profile);
- return '<p>セイル　Lv.'+s.level+'　EXP '+s.exp+'/50<br>最大HP '+s.maxHp+'　攻撃力 '+s.attack+'　守り '+s.defense+'</p>'
+ return '<p>セイル　Lv.'+s.level+'　EXP '+s.exp+'/150<br>最大HP '+s.maxHp+'　攻撃力 '+s.attack+'　守り '+s.defense+'</p>'
 }
 function restoreTeam(){
  p.hp=p.maxHp;p.sailHp=sailStats(profile).maxHp;
@@ -704,7 +705,7 @@ function hud(){
  $('hud').hidden=false;mpStatus();$('mode').textContent=woods.live()?'森の姫':mode==='village'?'育成・装備':mode==='map'?'フィールド '+(field+1)+' / '+zones.length:(difficulty===0?'初級':'上級')+' ・ ステージ '+(mission+1);
  $('mode').textContent+='　'+daylight.label.replaceAll(' ','');
  $('name').textContent=interior?interior.name:woods.live()?woods.name():mode==='village'?'リーフ村':mode==='map'?zones[field].name:missions[stage][mission].name;
- $('level').textContent='Lv.'+level();$('xp').style.width=(profile.xp%50*2)+'%';$('weapon').textContent=weapons[profile.rank].name;
+ $('level').textContent='Lv.'+level();$('xp').style.width=(profile.xp%150/1.5)+'%';$('weapon').textContent=weapons[profile.rank].name;
  $('hp').style.width=clamp(p.hp/p.maxHp*100,0,100)+'%';$('hpText').textContent=Math.ceil(p.hp)+' / '+p.maxHp;
  $('money').textContent='◆ '+(profile.lint+(run?.lint||0))+' リント';
  $('wave').textContent=mode==='map'?'ステージ '+profile.fieldClears[field].filter(Boolean).length+' / 2 クリア':mode!=='battle'?'':run?(run.intermission?'WAVE '+run.wave+' CLEAR　右へ進もう':'WAVE '+run.wave+' / 3　残り '+(monsters.length+run.toSpawn)):'';
@@ -1248,7 +1249,6 @@ function cast(dir=aimDirection()){
    document.body.classList.remove('otsuActive');
    tracing=paused=false;resetInput();hud()
   }
-  if(!mult){p.slashCd=1.5;release();return}
   p.slashCd=9;
   document.body.classList.add('otsuActive');
   const draw=otsuScene(dir);
@@ -1266,7 +1266,7 @@ function cast(dir=aimDirection()){
    }
    draw(Math.min(sec,otsuDuration));
    if(sec<otsuDuration)requestAnimationFrame(tick);
-   else{executeSkill(dir,mult);release()}
+   else{executeSkill(dir,mult,true);release()}
   }
   requestAnimationFrame(tick)
  })
@@ -1287,10 +1287,36 @@ function otsuScene(dir){
  };
  return sec=>paintOtsu(c,field,A.otsuCut,pose,cx,cy,sec)
 }
-function executeSkill(dir,mult=1){
+function drawOtsuMark(e){
+ const u=1-e.life/e.max;
+ c.save();c.translate(sx(e.x),sy(e.z)-e.h-12*u);
+ c.globalAlpha=Math.min(1,2*(1-u));
+ c.rotate(-.13);
+ c.shadowColor='#008aff';c.shadowBlur=16;
+ c.lineJoin=c.lineCap='round';
+ const r=34+13*u;
+ c.beginPath();c.arc(0,0,r*1.36,-.4,5.5);
+ c.strokeStyle='#70edff';c.lineWidth=3;c.stroke();
+ c.beginPath();c.moveTo(-r,-r*.76);c.lineTo(r,-r*.86);
+ c.bezierCurveTo(-r*1.75,r,-r*1.4,r*.8,-r*.35,r*.8);
+ c.lineTo(r*.88,r*.8);c.quadraticCurveTo(r*1.16,r*.8,r*1.18,r*.32);
+ c.strokeStyle='#117bff';c.lineWidth=12;c.stroke();
+ c.strokeStyle='#edffff';c.lineWidth=5;c.stroke();
+ for(let i=0;i<9;i++){
+  c.rotate(TAU/9);c.fillStyle=i%2?'#fff7ac':'#99faff';
+  c.fillRect(52+u*(65+i*4),0,26*(1-u),3)
+ }
+ c.restore()
+}
+function executeSkill(dir,mult=1,otsu=false){
  if(Math.abs(dir.x)>.08)p.dir=dir.x>0?1:-1;
  play('skill');let n=0,cx=p.x+dir.x*100,cz=p.z+dir.z*72;
- for(let e of monsters)if(hypot(e.x-cx,e.z-cz)<240){damage(e,Math.round(mult*(48+Math.round((equipped().atk-20)*1.2)+profile.stats.spirit*2)),true,{dir:Math.sign(dir.x)||p.dir});n++}
+ const power=Math.round(mult*(48+Math.round((equipped().atk-20)*1.2)+profile.stats.spirit*2));
+ for(let e of monsters)if(e.hp>0&&hypot(e.x-cx,e.z-cz)<240){
+  damage(e,power,true,{dir:Math.sign(dir.x)||p.dir});n++;
+  if(otsu)effects.push({type:'otsuMark',x:e.x,z:e.z,h:e.boss?78:34,life:.86,max:.86})
+ }
+ if(otsu)notice('乙斬り　威力 '+Math.round(mult*100)+'%　'+(n?n+'体に命中':'範囲外'),1.45);
  if(style().shot){p.meleeDir=p.dir;weaponShot(true,[],dir,mult)}
  art.ring={x:cx,z:cz,life:.4,color:style().color};shake=7;if(n){play('hit');hitstop=.055}flash=.13
 }
@@ -2203,7 +2229,7 @@ function render(hideAsh=false){
  for(let b of shots)list.push({z:b.z,fn:()=>drawShot(b)});for(let b of (mpGuest()?mp.worldShots:mpHost()&&mpSame()?mp.remote.shots||[]:[]))list.push({z:b.z,fn:()=>drawShot(b)});
  for(let f of particles)list.push({z:f.z,fn:()=>drawParticle(f)});
  for(let e of effects)if(e.type==='slashTrail'||e.type==='slashArc')drawSlashEffect(e);
- list.sort((a,b)=>a.z-b.z);for(let o of list)o.fn();for(let e of effects)if(e.type==='sailSmash')drawSailSmash(e);else if(e.type==='beam'){c.save();c.globalAlpha=Math.min(1,e.life*8);drawBeam(e.x,e.z,e.tx,e.tz,e.h,e.color,false);c.restore()}else if(e.type==='beadPop')drawBeadPop(e);
+ list.sort((a,b)=>a.z-b.z);for(let o of list)o.fn();for(let e of effects)if(e.type==='otsuMark')drawOtsuMark(e);else if(e.type==='sailSmash')drawSailSmash(e);else if(e.type==='beam'){c.save();c.globalAlpha=Math.min(1,e.life*8);drawBeam(e.x,e.z,e.tx,e.tz,e.h,e.color,false);c.restore()}else if(e.type==='beadPop')drawBeadPop(e);
  if(mpGuest())for(const e of mp.worldEffects)drawBeam(e.x,e.z,e.tx,e.tz,e.h,e.color,false);
  if(art.ring?.life>0){let a=art.ring,k=1-a.life/.4,r=35+245*k;c.save();c.globalAlpha=a.life/.4;c.strokeStyle='#ffe5a3';c.lineWidth=12*(1-k)+2;c.beginPath();c.ellipse(sx(a.x),sy(a.z),r,r*.58,0,0,TAU);c.stroke();c.strokeStyle=a.color||'#ee8a42';c.lineWidth=4;c.stroke();c.restore()}
  for(let f of floaters){c.save();c.globalAlpha=Math.min(1,f.life*4);text(c,f.s,sx(f.x),sy(f.z)-f.h,f.heavy?29:21,f.color||(f.heavy?'#ffdf75':'#fff9da'),'#9d5639','sans-serif');c.restore()}
@@ -2437,7 +2463,7 @@ function menu(force=false){
    if(more)menu(true);else close()
   });return
  }
- modal('<p class="eyebrow">冒険の手帳</p><h2>アッシュ　Lv.'+level()+'</h2><p>◆ '+profile.lint+' リント</p><p>攻撃力 '+atk()+'　守り '+def()+'　精神 '+profile.stats.spirit+'　俊敏 '+profile.stats.agility+'　討伐 '+profile.clears.reduce((a,b)=>a+b,0)+' 回　EXP '+profile.xp%50+'/50</p>'+sailRecord()+'<button id="bagOpen">▣ バッグを開く</button><button id="resume">冒険を続ける</button>'+(mode==='battle'?'<button id="abandon">冒険を中断して街へ</button>':'<button id="shop">所持武器を装備</button><button id="resetOptions">設定・リセット</button>'+ (mode==='village'?'<button id="forgeShop">鍛冶屋</button>':''))+(journey?(mode==='battle'||mp.paired?'':'<button id="toTown">パン屋通りに戻る</button>'):'<a href="../../">ゲーム工房</a><a href="../origami-room/">月見城へ戻る</a>'),camp+'portrait_0.webp');const qualityButton=document.createElement('button');
+ modal('<p class="eyebrow">冒険の手帳</p><h2>アッシュ　Lv.'+level()+'</h2><p>◆ '+profile.lint+' リント</p><p>攻撃力 '+atk()+'　守り '+def()+'　精神 '+profile.stats.spirit+'　俊敏 '+profile.stats.agility+'　討伐 '+profile.clears.reduce((a,b)=>a+b,0)+' 回　EXP '+profile.xp%150+'/150</p>'+sailRecord()+'<button id="bagOpen">▣ バッグを開く</button><button id="resume">冒険を続ける</button>'+(mode==='battle'?'<button id="abandon">冒険を中断して街へ</button>':'<button id="shop">所持武器を装備</button><button id="resetOptions">設定・リセット</button>'+ (mode==='village'?'<button id="forgeShop">鍛冶屋</button>':''))+(journey?(mode==='battle'||mp.paired?'':'<button id="toTown">パン屋通りに戻る</button>'):'<a href="../../">ゲーム工房</a><a href="../origami-room/">月見城へ戻る</a>'),camp+'portrait_0.webp');const qualityButton=document.createElement('button');
  qualityButton.textContent='画質　'+screenMode;
  qualityButton.onclick=()=>{
   screenMode=({'自動':'軽量','軽量':'高画質','高画質':'自動'})[screenMode]||'自動';

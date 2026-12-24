@@ -37,19 +37,19 @@ const Journal=(()=>{
   if(button.hidden||!note.hidden||StreetLife.busy||Bakery.busy)return;
   if(!book.hidden){close();return}
   key.clear();release();hallSound.walking(false);
-  const p=read('origami-hime-arena-v1')||{},xp=p.xp||0,s=p.stats||{};
+  const p=migrateGrowth(read('origami-hime-arena-v1')||{}),xp=p.xp||0,s=p.stats||{};
   let rank=p.rank||1;if(!p.economy&&[2,3].includes(rank))rank++;
   const [weapon,atk]=townGear.weapons[rank-1]||townGear.weapons[0];
   const toggle=$('#showSail'),face=$('#journal .cameo img'),sail=sailStats(p);
   toggle.hidden=!p.sail;
   function showHero(other){
-   const exp=other?sail.exp:xp%50;
+   const exp=other?sail.exp:xp%150;
    face.alt=other?'セイル':'アッシュ';
    face.src=other?'../paper-girls-remake/art/sail-portrait.webp':'../paper-girls/assets/campaign/portrait_0.webp';
    toggle.textContent=other?'アッシュ':'セイル';
-   $('#levelInfo').textContent='Lv. '+(other?sail.level:1+Math.floor(xp/50))+'　'+face.alt;
+   $('#levelInfo').textContent='Lv. '+(other?sail.level:1+Math.floor(xp/150))+'　'+face.alt;
    $('#heroRole').textContent=other?'HP '+sail.maxHp+'　攻撃 '+sail.attack+'　防御 '+sail.defense:'月見城の姫';
-   $('#expBar').value=exp;$('#expInfo').textContent='経験値　'+exp+' / 50';
+   $('#expBar').value=exp;$('#expInfo').textContent='経験値　'+exp+' / 150';
    toggle.onclick=()=>showHero(!other)
   }
   showHero(false);

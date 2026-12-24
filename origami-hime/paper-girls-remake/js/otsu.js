@@ -1,5 +1,3 @@
-// Follow a single stroke in path order. Interpolate fast swipes so a chord across
-// the corners cannot pass even on devices that coalesce pointer events.
 function traceOtsu(resolve){
  const veil=document.createElement('div');
  veil.id='otsu';
@@ -16,7 +14,7 @@ function traceOtsu(resolve){
   <circle cx="256" cy="181" r="8" fill="#ffeaba"/>
   <circle id="nib" cx="72" cy="62" r="14" fill="#ffba36" stroke="white" stroke-width="3"/>
  </svg>
- <b>金の点から一筆で！　速いほど強い</b><progress max="1" value="1"></progress>`;
+ <b>金の点から速く正確になぞると威力アップ！</b><progress max="1" value="1"></progress>`;
  document.body.append(veil);
  const svg=veil.querySelector('svg'),line=veil.querySelector('path'),ink=veil.querySelector('#ink');
  const nib=veil.querySelector('#nib'),bar=veil.querySelector('progress'),hint=veil.querySelector('b');
@@ -24,50 +22,56 @@ function traceOtsu(resolve){
  const length=line.getTotalLength(),count=Math.ceil(length/4);
  const guide=Array.from({length:count+1},(_,i)=>line.getPointAtLength(length*i/count));
  const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
- let index=0,last,started,travel=0,pointer=null,done=false,raf;
+ let index=0,last,started,travel=0,error=0,pointer=null,done=false,raf;
  const open=performance.now();
- function end(ok){
+ function end(){
   if(done)return;
   done=true;cancelAnimationFrame(raf);
-  const ms=performance.now()-started;
-  const power=ok?Math.max(1,Math.min(2,2-(ms-300)/1700)):0;
-  hint.textContent=ok?'発動！　威力 ×'+power.toFixed(2):'失敗！　線に沿って一筆で';
-  veil.className=ok?'success':'failed';
-  setTimeout(()=>{veil.remove();resolve(power)},ok?100:570)
+  const coverage=index/count;
+  const ms=performance.now()-(started??open);
+  const precision=Math.max(0,1-error/Math.max(1,travel)/36);
+  const speed=Math.min(1,Math.max(0,(2000-ms)/1650));
+  const aim=Math.round(60*coverage*precision),fast=Math.round(40*coverage*coverage*speed);
+  const power=1+(aim+fast)/100;
+  hint.textContent='基本100%　正確さ＋'+aim+'%　速さ＋'+fast+'%';
+  veil.className='success';
+  setTimeout(()=>{veil.remove();resolve(power)},470)
  }
  function tick(){
   const left=1-(performance.now()-(started??open))/(started?2000:3000);
-  if(left<=0)return end(false);
+  if(left<=0)return end();
   bar.value=left;raf=requestAnimationFrame(tick)
  }
  const pos=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());
  svg.onpointerdown=e=>{
   if(done||pointer!==null)return;
   e.preventDefault();last=pos(e);
-  if(dist(last,guide[0])>29)return end(false);
+
   started=performance.now();pointer=e.pointerId;svg.setPointerCapture(pointer)
  };
  function move(e){
   if(done||e.pointerId!==pointer)return;
   const p=pos(e),d=dist(last,p),steps=Math.ceil(d/4);
   travel+=d;
-  if(travel>length*1.48||performance.now()-started>2000)return end(false);
+  if(performance.now()-started>2000)return end();
   for(let i=1;i<=steps;i++){
    const q={x:last.x+(p.x-last.x)*i/steps,y:last.y+(p.y-last.y)*i/steps};
    let best=index;
    for(let j=index+1;j<=Math.min(count,index+8);j++)if(dist(q,guide[j])<dist(q,guide[best]))best=j;
-   if(dist(q,guide[best])>24)return end(false);
+   const gap=dist(q,guide[best]);
+   error+=Math.max(0,gap-4)*d/steps;
+   if(gap>42)continue;
    index=best
   }
   last=p;
   const complete=dist(p,guide[count])<20&&index>=count-5;
   ink.setAttribute('stroke-dashoffset',complete?0:1-index/count);
   nib.setAttribute('cx',guide[index].x);nib.setAttribute('cy',guide[index].y);
-  if(complete)end(true)
+  if(complete){index=count;end()}
  }
  svg.onpointermove=move;
- svg.onpointerup=e=>{if(e.pointerId===pointer){move(e);end(false)}};
- svg.onpointercancel=e=>{if(e.pointerId===pointer)end(false)};
+ svg.onpointerup=e=>{if(e.pointerId===pointer){move(e);end()}};
+ svg.onpointercancel=e=>{if(e.pointerId===pointer)end()};
  veil.oncontextmenu=e=>e.preventDefault();
  tick()
 }
