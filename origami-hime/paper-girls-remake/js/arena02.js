@@ -241,7 +241,7 @@ const fieldXY=(x,y)=>({x:x*W,z:y*H});
 const fieldGates=[
  [{...fieldXY(.69,.64),kind:'village',name:'リーフ村',sub:'ギルド・鍛冶屋・修行'},
   {...fieldXY(.36,.49),kind:'mission0',name:missions[0][0].name,sub:'ステージ 1'},
-  {...fieldXY(.50,.18),kind:'mission1',name:missions[0][1].name,sub:'ステージ 2'},
+  {...fieldXY(.58,.49),kind:'mission1',name:missions[0][1].name,sub:'ステージ 2'},
   {...fieldXY(.91,.50),kind:'nextField',name:'青晶の洞窟へ',sub:'次のフィールド'}],
  [{...fieldXY(.07,.52),kind:'prevField',name:'こもれびの森へ',sub:'前のフィールド'},
   {...fieldXY(.30,.76),kind:'mission0',name:missions[1][0].name,sub:'ステージ 1'},
@@ -252,7 +252,7 @@ const fieldGates=[
   {...fieldXY(.72,.28),kind:'mission1',name:missions[2][1].name,sub:'ステージ 2'},
   {...fieldXY(.92,.24),kind:'endField',name:'龍の間',sub:'宵闇の龍が眠る'}]
 ];
-const hillGate={...fieldXY(.58,.49),kind:'hill',name:'月見の丘',sub:'丘の頂へ'};
+const hillGate={...fieldXY(.50,.18),kind:'hill',name:'月見の丘',sub:'丘の頂へ'};
 let changingScene=false,holdingRabbit=false;
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function blackout(change,story=false){
@@ -703,7 +703,7 @@ function readRoad(){
  if(!clearedGlade())return gate({kind:'mission0'});
  if(!profile.sawMoon){
   close();if(mode!=='map')openMap(0,'cleared');
-  notice('森の奥の月印まで歩こう　月見の丘へ →',3);return
+  notice('森の奥の月印まで歩こう　月見の丘へ ↑',3);return
  }
  openVillage();notice('右へ進んで、冒険者ギルドのカウンターへ',4)
 }
@@ -765,7 +765,8 @@ function hud(){
  goal.hidden=!!interior||paused||mp.paired||mode==='battle'||field!==0;
  goal.textContent=woods.live()?woods.goalText():profile.sail?'✦ 森の姫へ':!profile.moonTrail?'☾ 月へ行くには？':profile.sawMoon?'☾ ギルドへ →':clearedGlade()?'☾ 月見の丘への道':'☾ 木漏れ日の広場へ';
  $('hud').hidden=false;mpStatus();$('mode').textContent=interior?.summit?'山道':woods.live()?'森の姫':mode==='village'?'育成・装備':mode==='map'?'フィールド '+(field+1)+' / '+zones.length:(difficulty===0?'初級':'上級')+' ・ ステージ '+(mission+1);
- $('mode').textContent+='　'+daylight.label.replaceAll(' ','');
+ $('hud').classList.toggle('fieldMap',mode==='map');
+ $('clock').textContent=daylight.label.replaceAll(' ','');
  $('name').textContent=interior?interior.name:woods.live()?woods.name():mode==='village'?'リーフ村':mode==='map'?zones[field].name:missions[stage][mission].name;
  $('level').textContent='Lv.'+level();$('xp').style.width=(profile.xp%150/1.5)+'%';$('weapon').textContent=weapons[profile.rank].name;
  $('hp').style.width=clamp(p.hp/p.maxHp*100,0,100)+'%';$('hpText').textContent=Math.ceil(p.hp)+' / '+p.maxHp;
@@ -835,7 +836,7 @@ function openMap(which=0,spot='start'){interior=null;document.body.classList.rem
  field=zones[which]&&(fieldOpen(which)||mp.sync)?which:0;
  mode='map';document.body.classList.add('overworld');document.body.classList.remove('village');
  run=null;monsters=[];particles=[];drops=[];floaters=[];shots=[];effects=[];p=players[0]=player();
- const points=field===2?{start:[.13,.79],prev:[.13,.79],mission0:[.22,.76],mission1:[.66,.33]}:field===0?{start:[.23,.74],village:[.63,.71],hill:[.53,.45],cleared:[.40,.41],mission0:[.35,.57],mission1:[.46,.25],next:[.86,.50],prev:[.23,.74]}:{start:[.13,.59],prev:[.13,.59],mission0:[.25,.78],mission1:[.61,.32],next:[.86,.52],village:[.13,.59]};
+ const points=field===2?{start:[.13,.79],prev:[.13,.79],mission0:[.22,.76],mission1:[.66,.33]}:field===0?{start:[.23,.74],village:[.63,.71],hill:[.46,.25],cleared:[.40,.41],mission0:[.35,.57],mission1:[.53,.45],next:[.86,.50],prev:[.23,.74]}:{start:[.13,.59],prev:[.13,.59],mission0:[.25,.78],mission1:[.61,.32],next:[.86,.52],village:[.13,.59]};
  const pos=fieldXY(...(points[spot]||points.start));p.x=pos.x;p.z=pos.z;p.maxHp=maxHp();restoreTeam();cam=0;modalGate=null;combo=0;comboTime=0;close();hud();
  notice(field===2?'宵祭りの里に到着！':field===1?'青晶の洞窟に到着！':fieldOpen(1)?'青晶の洞窟へ進めます':'森のステージを攻略して洞窟への道を開こう',2.7);syncBgm()
 }
@@ -1140,7 +1141,7 @@ function report(won){
   save()
  }
  modal('<p class="eyebrow">'+zones[stage].name+'</p><h2>'+(won?'討伐クリア！':'力尽きた…')+'</h2><div class="result"><div>撃破数<b>'+r.kills+' 体</b></div><div>時間<b>'+Math.floor(r.elapsed)+' 秒</b></div><div>リント<b>＋'+lint+'</b></div><div>素材<b>＋'+(material+Object.values(earned).reduce((a,v)=>a+v,0))+'</b></div></div><p>アッシュ　EXP ＋'+xp+'　Lv.'+level()+(learned?'　乙斬りを習得！':level()<otsuLevel?'　Lv.2で乙斬りを習得':'')+'</p>'+(sailReward?'<p>'+sailReward+'</p>':'')+(first?'<p>✧　'+moonLetters[stage][mission]+'</p>':'')+'<p>'+Object.entries(earned).filter(([k,v])=>v>0).map(([k,v])=>mats[k]+' ＋'+v).join('　')+'</p><p>'+(first?(mission===0?'次のステージ「'+missions[stage][1].name+'」が解放！':stage===0?'青晶の洞窟への道が開いた！':stage===1?'宵祭りの里への道が開いた！':'宵祭りの里踏破！'):won?'手に入れた素材で剣を強化しよう！':'拾った報酬の一部を持ち帰った。')+'</p><button id="return">'+(hill?'森の奥へ進む':support?'鍛冶支援 ＋5リントを受け取り、町へ':'フィールドへ戻る')+'</button><button id="retry">もう一度挑戦</button>',zones[stage].bg);button('return',()=>{
-  if(hill){profile.moonTrail=true;save();openMap(0,'cleared');notice('森の奥に「月見の丘」が現れた！　月印へ →',4);return}
+  if(hill){profile.moonTrail=true;save();openMap(0,'cleared');notice('森の奥に「月見の丘」が現れた！　月印へ ↑',4);return}
   if(support){openVillage();return}
   if(mpGuest()){close();notice('ホストの帰還を待っています',2)}else openMap(stage,'mission'+mission)});button('retry',()=>{if(mpGuest()){close();notice('ホストの再挑戦を待っています',2)}else startBattle(stage,difficulty,mission)})
 }
@@ -2268,7 +2269,7 @@ const destinations=[
 function drawDestination(a){
  const locked=gateLocked(a),done=gateDone(a),near=Math.hypot(a.x-p.x,a.z-p.z)<85;
  const index=destinations[field][a.kind],size=near?94:81;
- const low=a.z<150;
+ const low=a.z<150&&a.kind!=='hill';
  const u=a.x,v=low?a.z+size+32:a.z-10,side=landmarkSheet.naturalWidth/3;
  c.save();
  c.textAlign='center';c.textBaseline='middle';

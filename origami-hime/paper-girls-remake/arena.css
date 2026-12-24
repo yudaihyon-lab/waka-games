@@ -241,3 +241,6 @@ body.otsuActive::after{content:"";position:fixed;inset:0;z-index:9999;touch-acti
 .storyBlack p{white-space:pre-line;text-align:center;color:#f8eed5;letter-spacing:.09em;font:clamp(14px,2.7vw,31px)/2.3 serif}
 body:has(.storyBlack) #hud,body:has(.storyBlack) #notice{visibility:hidden}
 #moonRoad.trail::backdrop{background:transparent}
+#hud.fieldMap .location{display:none}
+#clock{font:bold 13px system-ui;font-variant-numeric:tabular-nums;color:#fff1c9;padding:0 4px;white-space:nowrap}
+body.overworld:not(.village) #notice{top:auto;bottom:13%;text-shadow:0 1px 5px #17281c,0 0 9px #17281c}
