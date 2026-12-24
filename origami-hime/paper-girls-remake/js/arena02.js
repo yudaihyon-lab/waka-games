@@ -1196,12 +1196,16 @@ function cast(dir=aimDirection()){
   p.skill=9;
   document.body.classList.add('otsuActive');
   const draw=otsuScene(dir);
-  let start,hit=0;
+  let start,hit=0,swing=0;
   function tick(now){
    start??=now;
    const sec=(now-start)/1000;
+   while(swing<3&&sec>=otsuHits[swing]-.105){
+    if(samples.swing)sample('swing',swing,swing*.34,.28,swing===2?.93:1.4,.77);
+    swing++
+   }
    while(hit<3&&sec>=otsuHits[hit]){
-    if(samples.tan)sample('tan',0,0,.42,1,.98);
+    if(samples.tan)sample('tan',0,0,.3,1,.98);
     hit++
    }
    draw(Math.min(sec,otsuDuration));

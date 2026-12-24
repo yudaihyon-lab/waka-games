@@ -33,7 +33,7 @@ function traceOtsu(resolve){
   const power=ok?Math.max(1,Math.min(2,2-(ms-300)/1700)):0;
   hint.textContent=ok?'発動！　威力 ×'+power.toFixed(2):'失敗！　線に沿って一筆で';
   veil.className=ok?'success':'failed';
-  setTimeout(()=>{veil.remove();resolve(power)},ok?270:570)
+  setTimeout(()=>{veil.remove();resolve(power)},ok?100:570)
  }
  function tick(){
   const left=1-(performance.now()-(started??open))/(started?2000:3000);
@@ -73,68 +73,92 @@ function traceOtsu(resolve){
 }
 
 // Draw over a snapshot of the paused field. The three cuts share one damage roll.
-const otsuHits=[.82,1.06,1.30],otsuDuration=2.14;
+const otsuHits=[.435,.61,.845],otsuDuration=1.36;
 function paintOtsu(g,field,cut,pose,cx,cy,sec){
  const unit=x=>Math.max(0,Math.min(1,x)),ease=x=>1-(1-unit(x))**3;
  g.save();
  g.drawImage(field,0,0,1280,720);
  g.fillStyle='rgba(6,10,28,'+(.64*unit((otsuDuration-sec)/.28))+')';g.fillRect(0,0,1280,720);
- if(sec<.67){
-  const k=Math.min(ease(sec/.14),unit((.67-sec)/.12));
+ if(sec<.36){
+  const k=Math.min(ease(sec/.065),unit((.36-sec)/.055));
   g.save();g.beginPath();
   g.moveTo(0,400-219*k);g.lineTo(1280,320-219*k);g.lineTo(1280,320+219*k);g.lineTo(0,400+219*k);g.closePath();
   g.strokeStyle='#ffca60';g.lineWidth=11;g.stroke();g.clip();
-  g.drawImage(cut,-112+sec*136,105,1536,512);
+  g.drawImage(cut,-150+sec*390,105,1536,512);
   g.textAlign='center';g.font='bold 106px serif';g.lineWidth=12;g.strokeStyle='#411510';g.fillStyle='#fff2bd';
   g.strokeText('乙斬り',1030,425);g.fillText('乙斬り',1030,425);
   g.restore()
  }
- if(sec>=.57){
-  const x=cx-232,y=cy-153;
-  // Sample the three paths for the sword trail, afterimages and actor position.
+ if(sec>=.32){
+  const x=cx-248,y=cy-125;
+  const start=[.32,otsuHits[0],otsuHits[1]],end=[otsuHits[0],otsuHits[1],.735];
+  const step=sec<end[0]?0:sec<end[1]?1:2;
+  const phase=unit((sec-start[step])/(end[step]-start[step]));
+  const fade=unit((otsuDuration-sec)/.27);
+  const burst=unit((sec-.735)/.11);
   function point(i,u){
-   if(i===0)return [x+442*u,y-25*u];
-   if(i===1)return [x+442*(1-u)-37*Math.sin(u*Math.PI),y-25+312*u];
-   return [x+524*u-24*Math.sin(2*Math.PI*u),y+287+40*Math.sin(Math.PI*u)-107*u**10]
+   if(i===0)return [x+485*u,y-34*u];
+   if(i===1)return [x+485*(1-u)-36*Math.sin(u*Math.PI),y-34+307*u];
+   return [x+483*u-49*u**12,y+273-16*u-90*u**14]
   }
-  const step=sec<.91?0:sec<1.15?1:2;
-  const progress=i=>unit((sec-otsuHits[i]+.157)/.157);
-  const phase=progress(step),fade=unit((2.03-sec)/.48);
-  g.save();
-  g.globalAlpha=fade;
-  for(let i=0;i<=step;i++){
-   const u=progress(i);
-   if(!u)continue;
-   g.beginPath();g.moveTo(...point(i,0));
-   for(let j=1;j<=48;j++)g.lineTo(...point(i,u*j/48));
-   g.lineJoin='round';g.lineCap='round';
-   for(const [width,color] of [[44,'#ff542538'],[22,'#ff9125ab'],[11,'#ffda53'],[4,'#fffde3']]){
-    g.lineWidth=width;g.strokeStyle=color;g.stroke()
-   }
-   const [tx,ty]=point(i,u),age=Math.max(0,sec-otsuHits[i]);
-   if(age<.38){
-    g.save();g.translate(tx,ty);g.globalAlpha=fade*(1-age/.38);
-    for(let j=0;j<18;j++){
-     g.rotate(2.4);g.fillStyle=j%2?'#fff8ce':'#ffb741';
-     g.fillRect(10+age*(155+j*14),-2,8+j%5*6,4)
+  function trail(i,u){
+   if(u<=0)return;
+   const age=Math.max(0,sec-otsuHits[i]);
+   const force=unit(1-age/.22),big=i===2;
+   const width=(big?2.4:1.2)*force+.34;
+   g.save();g.globalAlpha=fade;
+   // A tapered ribbon follows the blade. The last wave runs behind Ash.
+   for(const [size,color] of [[27,'#006dff3d'],[14,'#078aff96'],[7,'#36dcff'],[3,'#f4ffff']]){
+    g.beginPath();
+    for(const sign of [-1,1])for(let j=0;j<=36;j++){
+     const f=sign<0?j/36:1-j/36;
+     const [a,b]=point(i,u*f);
+     const w=sign*size*width*(.08+Math.sin(Math.PI*f)**.65);
+     g.lineTo(a+(i===1?w*.56:0),b+w*(i===1?.84:1))
     }
-    g.restore()
+    g.closePath();g.fillStyle=color;g.fill()
    }
-  }
-  g.restore();
-  const dir=step===1?-1:1;
-  for(let n=3;n>=0;n--){
-   if(n&&(phase<=.1||phase>=1))continue;
-   const [px,py]=point(step,unit(phase-n*.115));
-   g.save();g.globalAlpha=(n?.32/n:1)*unit((sec-.57)/.09);
-   const settle=ease((sec-1.30)/.22);
-   pose(px,py+88+settle*80,dir,step,phase,sec-1.30);
+   const [tx,ty]=point(i,u);
+   g.translate(tx,ty);g.globalAlpha*=force;
+   for(let j=0;j<17;j++){
+    g.rotate(2.4);g.fillStyle=j%2?'#ffffff':'#65deff';
+    g.fillRect(6+age*(160+j*24),-1.7,14+j%6*8,3.4)
+   }
    g.restore()
   }
-  if(sec>1.33){
-   g.save();g.globalAlpha=unit((sec-1.33)/.12)*fade;
-   g.fillStyle='#fff3b7';g.textAlign='center';g.font='bold 37px serif';
-   g.fillText('奥 義　・　乙 斬 り',640,654);g.restore()
+  for(let i=0;i<2;i++)trail(i,unit((sec-start[i])/(end[i]-start[i])));
+  trail(2,burst);
+  const hit=sec-otsuHits[2];
+  if(hit>=0&&hit<.25){
+   g.save();g.globalAlpha=(1-hit/.25)**2;
+   g.fillStyle='#89eaff45';g.fillRect(0,0,1280,720);
+   g.translate(cx,y+258);
+   for(let j=0;j<44;j++){
+    const a=j*2.4,r=35+hit*1200;
+    g.fillStyle=j%3?'#b5f9ff':'#ffffff';
+    g.fillRect(Math.sin(a)*r*1.9,Math.cos(a)*r*.42,20+j%6*19,2+j%3)
+   }
+   g.restore()
+  }
+  for(let n=4;n>=0;n--){
+   if(n&&(phase===1||phase<.06))continue;
+   const u=unit(phase-n*.105);
+   const [px,py]=point(step,u);
+   g.save();g.globalAlpha=n?.35/n:1;
+   if(step===2)g.translate(x+569*u,y+273-16*u);
+   else g.translate(px,py);
+   if(step===1){
+    g.rotate(-2*Math.PI*u);
+    g.beginPath();g.arc(0,0,110,-2.3,1.5);
+    g.lineWidth=7;g.strokeStyle='#8ceaff';g.stroke()
+   }
+   pose(0,86,step===1?-1:1,step,u,sec-end[2]);
+   g.restore()
+  }
+  if(hit>.025){
+   g.save();g.globalAlpha=unit((hit-.025)/.08)*fade;
+   g.fillStyle='#e5fcff';g.textAlign='center';g.font='bold 37px serif';
+   g.fillText('奥 義　・　乙 斬 り',640,655);g.restore()
   }
  }
  g.restore()
