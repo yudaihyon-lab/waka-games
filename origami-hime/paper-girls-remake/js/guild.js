@@ -1,39 +1,109 @@
-// Local coordinates face left. The shoulder carries the elbow and the weapon grip.
-function drawSail(g,img,x,y,s,dir,time,stride=0,armed=false,laugh=false,swing=0){
+// Sheet art faces left. The boot trajectory is evaluated in Ash's right-facing coordinates.
+const SailMotion=(()=>{
+ const rig={config:PaperGirlsRig.makeConfig({id:'adventurer',walkStride:42,walkLift:18,bootW:81,bootPivot:[.37,.16]}),
+  images:{boot:{img:{width:247,height:230}}}};
+ const impact=.46,period=1.7;
+ // seconds, lower grip x/y, haft angle, hip shift, compression, torso lean
+ const beats=[
+  [0,-94,-151,-.78,0,0,0],
+  [.13,-82,-187,-.64,11,9,-.06],
+  [.32,-136,-263,.065,14,-6,-.11],
+  [.36,-148,-262,.15,6,-7,-.06],
+  [.41,-168,-222,-.32,-14,4,.08],
+  [impact,-155,-136,-1.54,-19,16,.19],
+  [.515,-145,-133,-1.68,-22,22,.25],
+  [.61,-143,-136,-1.66,-21,19,.22],
+  [.73,-121,-136,-1.69,-14,21,.18],
+  [.83,-146,-171,-1.60,-12,7,.08],
+  [.93,-168,-246,-.49,-8,-8,-.04],
+  [1.04,-137,-269,.07,10,-9,-.105],
+  [1.12,-126,-260,.12,13,-4,-.09],
+  [1.34,-95,-150,-.85,0,4,.02],
+  [1.5,-94,-151,-.78,0,0,0]
+ ];
+ function pose(t){
+  let j=1;while(j<beats.length-1&&beats[j][0]<t)j++;
+  const a=beats[j-1],b=beats[j],d=b[0]-a[0],u=Math.min(1,Math.max(0,(t-a[0])/d));
+  return a.slice(1).map((n,i)=>{
+   const k=i+1,v=b[k]-n;
+   function slope(p){
+    if(!p||p>=beats.length-1)return 0;
+    const l=beats[p-1],m=beats[p],r=beats[p+1];
+    const x=(m[k]-l[k])/(m[0]-l[0]),y=(r[k]-m[k])/(r[0]-m[0]);
+    return x*y>0?2*x*y/(x+y):0
+   }
+   return n+v*u*u*(3-2*u)+d*u*(1-u)*((1-u)*slope(j-1)-u*slope(j))
+  })
+ }
+ return {rig,period,impact,pose}
+})();
+function drawSail(g,img,x,y,s,dir,time,phase=0,armed=false,laugh=false,elapsed=0,speed=0){
+ const {rig,pose}=SailMotion,blend=PaperGirlsRig.ashGaitMix(rig.config,{speed});
+ const move=1-blend.idle,cycle=phase*Math.PI*2;
+ const [hx,hy,angle,shift,sink,tilt]=pose(elapsed);
+ const bob=2*Math.sin(time*2.1)*blend.idle+3*Math.cos(cycle*2-.4)*move;
+ const lean=-tilt-.13*move,bodyY=sink+bob,ax=hx+Math.sin(cycle)*3*move,ay=hy+bob;
  g.save();g.translate(x,y);g.scale(-dir*s,s);
- function piece(u,v,w,h,a,b,width,height){
-  g.drawImage(img,u,v,w,h,a,b,width,height)
+ function piece(u,v,w,h,a,b,width,height){g.drawImage(img,u,v,w,h,a,b,width,height)}
+ function joint(x,y,r,fn){g.save();g.translate(x,y);g.rotate(r);fn();g.restore()}
+ function leg(far){
+  let u=0,v=0,r=0;
+  for(const mode of ['idle','walk','run']){
+   const w=blend[mode];if(!w)continue;
+   const a=PaperGirlsRig.gait(rig,phase+(far?.5:0),0,0,mode,far);
+   u-=a.x*w;v+=a.y*w;r-=a.a*w
+  }
+  u+=(far?-1:1)*(armed?38:21)*blend.idle;
+  g.save();if(far)g.filter='brightness(.8)';
+  g.strokeStyle='#623627';g.lineWidth=34;g.lineCap='round';
+  g.beginPath();g.moveTo(shift+(far?-17:17),-112+bodyY);g.lineTo(u,v+9);g.stroke();
+  joint(u,v,r,()=>piece(486,907,247,230,-51,-12,81,75.43));g.restore()
  }
- function joint(x,y,r,draw){
-  g.save();g.translate(x,y);g.rotate(r);draw();g.restore()
+ // The axe sprite's shaft centre is at source x=984, not the left sprite edge.
+ function axe(){piece(942,428,221,369,-30,-211,158,264)}
+ function sleeve(sx,sy,tx,ty){
+  const dx=tx-sx,dy=ty-sy,len=Math.hypot(dx,dy);
+  joint(sx,sy,Math.atan2(-dx,dy)-.045,()=>piece(132,490,181,271,-35,-27,70,len+48))
  }
- function axe(){piece(912,420,260,385,-26,-212,174,258)}
- function arm(side){
-  joint(side*43,-226,armed&&side===1?1.12+swing*.4:side*stride*.48,()=>{
-   piece(121,481,205,284,-36,-23,72,100);
-   joint(0,60,armed&&side===1?.36:.24,()=>{
-    if(armed&&side===1)joint(0,48,-2.17-swing*1.6,()=>{g.scale(-1,1);axe()});
-    piece(508,501,220,270,-38,-20,76,93)
-   })
-  })
+ function fist(x,y,r){joint(x,y,r,()=>piece(518,517,188,245,-30,-41,60,78))}
+ function freeArm(far){
+  const a=cycle+(far?Math.PI:0),swing=-.68*Math.cos(a-.08)*move;
+  const sx=far?-48:31,sy=-222,ex=sx-60*Math.sin(swing),ey=sy+60*Math.cos(swing);
+  sleeve(sx,sy,ex,ey);
+  const b=swing+.3+.12*Math.sin(a)*move;
+  fist(ex-34*Math.sin(b),ey+34*Math.cos(b),b)
  }
- function leg(side){
-  joint(side*29,-97,side*stride*.58,()=>{
-   piece(64,900,330,246,-53,-27,106,79);
-   piece(470,892,280,256,-54,35,96,67)
-  })
+ function arm(far,hand){
+  const distance=far?62:0;
+  const tx=ax+distance*Math.sin(angle),ty=ay-distance*Math.cos(angle);
+  const sx=shift+(far?-56:17)+122*Math.sin(lean),sy=-220+bodyY;
+  const dx=tx-sx,dy=ty-sy,L=Math.max(1,Math.hypot(dx,dy));
+  const bend=Math.sqrt(Math.max(0,74**2-L*L*.25));
+  const ex=sx+dx*.5+dy/L*bend,ey=sy+dy*.5-dx/L*bend;
+  if(hand){fist(tx,ty,Math.atan2(ex-tx,ty-ey));return}
+  sleeve(sx,sy,ex,ey);
+  g.lineCap='round';g.strokeStyle='#a6603e';g.lineWidth=38;
+  g.beginPath();g.moveTo(ex,ey);g.lineTo(tx,ty);g.stroke();
+  g.strokeStyle='#ebac78';g.lineWidth=32;g.stroke()
  }
- leg(-1);leg(1);
- g.translate(0,Math.sin(time*3)*2-Math.abs(stride)*6);
- joint(45,-247,-.08+.05*Math.sin(time*3),()=>piece(852,816,346,433,-53,-23,161,210));
- if(!armed)joint(114,-119,-.22,axe);
- arm(-1);
- piece(864,44,347,365,-92,-278,177,186);
- if(!armed)arm(1);
- joint(-6,-251,laugh?.12+.08*Math.sin(time*19):.025*Math.sin(time*3),()=>{
-  piece(laugh?430:21,0,405,410,-123,-200,237,240)
+ leg(true);leg(false);
+ if(armed)arm(true,false);
+ joint(shift,-101+bodyY,lean,()=>{
+  joint(45,-146,-.08+.05*Math.sin(time*3)-move*.15,()=>piece(852,816,346,433,-53,-23,161,210));
+  if(!armed)joint(114,-18,-.22,axe);
+  if(!armed)joint(0,101,0,()=>freeArm(true));
+  piece(64,910,314,225,-64,-34,128,87);
+  piece(864,44,347,365,-92,-177,177,186);
+  joint(-6,-150,laugh?.12+.08*Math.sin(time*19):.025*Math.sin(time*3)-lean*.45,()=>{
+   piece(laugh?430:21,0,405,410,-123,-200,237,240)
+  });
+  if(!armed)joint(0,101,0,()=>freeArm(false))
  });
- if(armed)arm(1);
+ if(armed){
+  arm(false,false);
+  joint(ax,ay,angle,()=>{g.scale(-1,1);axe()});
+  arm(true,true);arm(false,true)
+ }
  g.restore()
 }
 

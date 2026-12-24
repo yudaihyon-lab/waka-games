@@ -818,23 +818,30 @@ function followSail(dt){
  const battle=mode==='battle',village=mode==='village';
  const gap=village?112:battle?140:42;
  if(!buddy||buddy.mode!==mode||buddy.run!==run){
-  buddy={mode,run,x:p.x-p.dir*gap,z:p.z,dir:p.dir,phase:0,cd:0}
+  buddy={mode,run,x:p.x-p.dir*gap,z:p.z,dir:p.dir,phase:0,speed:0,cd:0}
  }
  const b=buddy;
  const tx=clamp(p.x-p.dir*gap,35,(village?TOWN_W:battle?width():W)-35);
  const tz=p.z-(battle?25:8);
  const dist=Math.hypot(tx-b.x,tz-b.z);
- const step=Math.min(1,dt*(dist>gap*2?10:6));
+ const locked=b.cd>SailMotion.period-1.12;
+ const step=locked?0:Math.min(1,dt*(dist>gap*2?10:6));
  b.x+=(tx-b.x)*step;b.z+=(tz-b.z)*step;
- b.phase+=dist*step/(gap*.24);
- b.stride=Math.sin(b.phase)*Math.min(1,dist/25);
+ const v=Math.min(405,dist*step/Math.max(dt,.001)*112/gap);
+ Object.assign(b,AshWalk.advance(dt,b.speed,b.phase,{v,run:v>300},v>10));
  b.cd=Math.max(0,b.cd-dt);
- if(b.cd<1.3)b.dir=p.dir;
- if(!battle||run.intermission||b.cd||p.hp<=0)return;
- const foe=monsters.find(e=>e.hp>0&&Math.abs(e.z-b.z)<40&&Math.abs(e.x-b.x)<92);
+ if(!locked)b.dir=p.dir;
+ if(!battle||run.intermission||p.hp<=0)return;
+ const inReach=e=>e.hp>0&&Math.abs(e.z-b.z)<40&&Math.abs(e.x-b.x)<92;
+ if(b.pending&&b.cd<=SailMotion.period-SailMotion.impact){
+  b.pending=false;
+  const target=monsters.find(e=>inReach(e)&&(e.x-b.x)*b.dir>=-8);
+  if(target)damage(target,Math.round(atk()*.45),false,{dir:b.dir,originZ:b.z})
+ }
+ if(b.cd)return;
+ const foe=monsters.find(inReach);
  if(foe){
-  b.dir=Math.sign(foe.x-b.x)||p.dir;b.cd=1.7;
-  damage(foe,Math.round(atk()*.45),false,{dir:b.dir,originZ:b.z})
+  b.dir=Math.sign(foe.x-b.x)||p.dir;b.cd=SailMotion.period;b.pending=true
  }
 }
 function paintBuddy(){
@@ -844,7 +851,7 @@ function paintBuddy(){
  const x=battle||village?sx(b.x):b.x,y=village?TOWN_FOOT-6:battle?sy(b.z):b.z;
  const size=village?.41:battle?sc(b.z):.15;
  ellipse(c,x,y,82*size,18*size,'#28162366');
- SceneLight.actor(c,x,y,fieldLight(x,y),ctx=>drawSail(ctx,A.sailRig,x,y,size,b.dir,t,b.stride,battle,false,Math.max(0,(b.cd-1.34)/.36)))
+ SceneLight.actor(c,x,y,fieldLight(x,y),ctx=>drawSail(ctx,A.sailRig,x,y,size,b.dir,t,b.phase,battle,false,SailMotion.period-b.cd,b.speed))
 }
 function update(dt){
  walking=false;
