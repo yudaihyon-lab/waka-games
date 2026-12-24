@@ -80,10 +80,9 @@ const Bakery=(()=>{
    if(Math.abs(x-door)<=70){hint.hidden=false;hint.textContent=open()?'パン屋に入る':'営業時間を見る'}
    return
   }
-  const run=drag?Math.abs(drag.a)>1.2:key.has('ShiftLeft')||key.has('ShiftRight');
-  const a=drag?clamp(drag.a,-1,1):Number(key.has('KeyD')||key.has('ArrowRight'))-Number(key.has('KeyA')||key.has('ArrowLeft'));
-  const old=x;x=clamp(x+dt*a*(run?405:252),110,1280);
-  speed=Math.abs(x-old)/dt;if(speed>1){face=Math.sign(a);const last=phase;phase+=dt*(run?2.55:1.9);}
+  const motion=AshWalk.input(key,drag,true),old=x;
+  x=clamp(x+dt*motion.x*motion.v,110,1280);
+  stepAsh(dt,motion,Math.abs(x-old));
   hint.hidden=x>=295&&Math.abs(x-904)>=210;
   hint.textContent=x<295?'外へ出る':'ミナに話す'
  }
@@ -110,7 +109,7 @@ const Bakery=(()=>{
   const r=StreetLife.chef;
   if(r){glow(c,904,618,74,15,'43,17,10',.86);R.draw(c,r,{x:904,y:618,dir:x<904?-1:1,scale:.51,phase:0,mode:'idle',speed:0,idleTime:time})}
   glow(c,x,684,74,16,'43,17,10',.83);
-  R.draw(c,rig,{x,y:684,dir:face,scale:.56,phase,mode:speed>320?'run':speed>10?'walk':'idle',speed,idleTime:time,weapon:guest,sheathed:1});
+  R.draw(c,rig,{x,y:684,dir:face,scale:.56,phase,mode:AshWalk.mode(speed),speed,idleTime:time,weapon:guest,sheathed:1});
   c.save();c.fillStyle='#fff3ca';c.font='bold 23px serif';c.shadowColor='#29162b';c.shadowBlur=6;c.fillText(label,277,cameraCrop()+77);
   if(notice>0){c.textAlign='center';c.fillStyle='#351c16db';c.fillRect(390,cameraCrop()+100,628,72);c.fillStyle='#ffefd5';c.font='bold 28px serif';c.fillText(msg,704,cameraCrop()+147)}
   c.restore();if(fade){c.fillStyle='rgba(42,20,16,'+fade+')';c.fillRect(0,0,W,H)}

@@ -24,13 +24,9 @@ const Descent=(()=>{
   if(street&&StreetLife.busy){StreetLife.space(dt);scroll=clamp(x-W*.42,0,length-W);hint.textContent=coarse?'次へ':'E　次へ';return}
   if(attack>=0&&(attack+=dt)>=castleSlash.duration)attack=-1;
   carry.tick(dt,attack>=0);
-  const run=drag?Math.abs(drag.a)>1.2:key.has('ShiftLeft')||key.has('ShiftRight');
-  let a=drag?clamp(drag.a,-1,1):Number(key.has('KeyD')||key.has('ArrowRight'))-Number(key.has('KeyA')||key.has('ArrowLeft'));
-  if(Math.abs(a)<.1||attack>=0)a=0;
-  if(a)face=Math.sign(a);
-  let old=x;x=clamp(x+a*dt*(run?405:252),street?70:124,street?length-72:1284);
-  speed=Math.abs(x-old)/dt;
-  let prev=phase;if(speed>1)phase+=dt*(run?2.55:1.9);
+  const motion=AshWalk.input(key,drag,true),old=x;
+  if(attack<0)x=clamp(x+dt*motion.x*motion.v,street?70:124,street?length-72:1284);
+  stepAsh(dt,motion,Math.abs(x-old));
 
   if(street){
 
@@ -124,7 +120,7 @@ const Descent=(()=>{
   const u=street?x-scroll:x,v=street?y:396;
   glow(c,u,v,68,14,'13,9,33',.88);
   if(attack>=0)castleSlash.draw(blade,u,v,.53,attack);
-  else R.draw(c,rig,{x:u,y:v,dir:face,scale:.53,phase,mode:speed>320?'run':speed>10?'walk':'idle',speed,idleTime:time,weapon:blade,sheathed:carry.amount()});
+  else R.draw(c,rig,{x:u,y:v,dir:face,scale:.53,phase,mode:AshWalk.mode(speed),speed,idleTime:time,weapon:blade,sheathed:carry.amount()});
   if(street)StreetLife.paint(scroll,true);
   for(let i=1;i<54;i++){
    let a=(i*337+time*11)%W,b=((i*159-time*9-scroll*.3)%H+H)%H;

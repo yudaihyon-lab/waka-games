@@ -54,14 +54,20 @@ let activated=false;
 function enableFirst(e){
  if(activated)return;
  activated=true;
- if(e.target!==sound&&!audioOn)sound.click()
+ if(e.target===sound||audioOn)return;
+ // A touch starts before some mobile browsers grant audio playback.
+ if(e.pointerType==='touch'){
+  addEventListener('pointerup',up=>{
+   if(up.target!==sound&&!audioOn&&!Journey.active)sound.click()
+  },{capture:true,once:true})
+ }else sound.click()
 }
 addEventListener('keydown',enableFirst,{capture:true,once:true});
 addEventListener('pointerdown',enableFirst,{capture:true,once:true});
 onblur=()=>{key.clear();release();hallSound.walking(false)};
 if(matchMedia('(pointer:coarse)').matches)$('footer').textContent='スライドで移動　・　遠くまで引くと走る　・　表示をタップして調べる';
 cv.onpointerdown=e=>{if(drag||Journal.busy)return;cv.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY,a:0,b:0};stick.hidden=false;stick.style.left=e.offsetX+'px';stick.style.top=e.offsetY+'px'};
-cv.onpointermove=e=>{if(drag?.id!==e.pointerId)return;let r=cv.clientWidth*.056;drag.a=(e.clientX-drag.x)/r;drag.b=(e.clientY-drag.y)/r;let f=r*.65/Math.max(1,Math.hypot(drag.a,drag.b));$('#stick b').style.transform='translate('+drag.a*f+'px,'+drag.b*f+'px)'};
+cv.onpointermove=e=>{if(drag?.id!==e.pointerId)return;let r=AshWalk.radius(cv.clientWidth);drag.a=(e.clientX-drag.x)/r;drag.b=(e.clientY-drag.y)/r;let f=r*.65/Math.max(1,Math.hypot(drag.a,drag.b));$('#stick b').style.transform='translate('+drag.a*f+'px,'+drag.b*f+'px)'};
 cv.onlostpointercapture=e=>{if(e.pointerId===drag?.id)release()};
 const stage=$('main');
 const anchors={289:[289,405],652:[652,392],1046:[1046,392],1462:[1502,333],1823:[1830,340]};
@@ -105,8 +111,13 @@ function update(dt){
  const oldX=x,oldY=y;
  fitScene();simulate(dt);fitScene();layoutHint();
  const dist=Math.hypot(x-oldX,y-oldY);
- const moving=audioOn&&dist>.01&&dist<50&&note.hidden&&!StreetLife.busy&&!Bakery.busy&&!Journal.busy&&!(hall&&!East.active&&!Descent.active&&hiddenAt!==null);
+ const moving=!Journey.active&&audioOn&&dist>.01&&dist<50&&note.hidden&&!StreetLife.busy&&!Bakery.busy&&!Journal.busy&&!(hall&&!East.active&&!Descent.active&&hiddenAt!==null);
  hallSound.walking(moving,Descent.active&&Descent.street?(Bakery.inside?.45:.16):.88)
+}
+function stepAsh(dt,motion,distance){
+ const moving=distance>.005;
+ if(Math.abs(motion.x)>.15&&moving)face=Math.sign(motion.x);
+ ({speed,phase}=AshWalk.advance(dt,speed,phase,motion,moving))
 }
 function simulate(dt){
  if(Journal.busy)return;
@@ -114,16 +125,13 @@ function simulate(dt){
  if(Descent.active){time+=dt;Descent.update(dt);return}
  if(East.active){time+=dt;East.update(dt);return}
  if(hall){hallUpdate(dt);return}
- time+=dt;let k=(a,b)=>+(key.has(a)||key.has(b));
- let a=drag?drag.a:k('KeyD','ArrowRight')-k('KeyA','ArrowLeft'),b=drag?drag.b:k('KeyS','ArrowDown')-k('KeyW','ArrowUp');
- let n=Math.hypot(a,b),run=drag?n>1.22:k('ShiftLeft','ShiftRight'),v=n>.12&&note.hidden?(run?405:255):0;
- let px=x,py=y;
- x=clamp(x+dt*a*v/Math.max(1,n),95,1890);y=clamp(y+dt*b*v*.48/Math.max(1,n),565,704);
- let moving=Math.hypot(x-px,y-py)>.005;
- if(Math.abs(a)>.15&&moving)face=Math.sign(a);
- speed+=((moving?v:0)-speed)*Math.min(1,dt*13);
- phase+=dt*(run?2.55:1.9)*Math.min(1,speed/210);
-
+ time+=dt;
+ const motion=AshWalk.input(key,drag),px=x,py=y;
+ if(note.hidden){
+  x=clamp(x+dt*motion.x*motion.v,95,1890);
+  y=clamp(y+dt*motion.z*motion.v*.48,565,704)
+ }
+ stepAsh(dt,motion,Math.hypot(x-px,y-py));
  cam+=(clamp(x-W/2,0,1984-W)-cam)*(1-Math.exp(-dt*6));
  current=spots.find(s=>Math.abs(s[0]-x)<155);
  hint.hidden=!current;
@@ -156,7 +164,7 @@ function draw(){
  c.restore();
  let s=.57+(y-620)*.00073;
  g.clearRect(0,0,480,420);
- R.draw(g,rig,{x:240,y:400,dir:face,scale:s,phase,mode:speed>300?'run':speed>12?'walk':'idle',speed,idleTime:time});
+ R.draw(g,rig,{x:240,y:400,dir:face,scale:s,phase,mode:AshWalk.mode(speed),speed,idleTime:time});
  let src=act, moon=Math.exp(-(((x-1040)/197)**2)),lamp=x<650?97:1544,fire=pulse*Math.exp(-(((x-lamp)/196)**2));
  let dx=(x-1040)*moon+(x-lamp)*fire;
  c.save();c.translate(x,y);c.transform(1,0,-dx*.003,-.19-.18*moon,0,0);c.globalAlpha=.21+.17*moon;c.filter='brightness(0) blur(5px)';c.drawImage(src,-240,-400);c.restore();
@@ -234,19 +242,15 @@ function hallUpdate(dt){
  if(caught||cleared){
   hallSound.walking(false);if(caught&&time>deadline)returnRoom();return
  }
- const k=(a,b)=>+(key.has(a)||key.has(b));
- let a=drag?drag.a:k('KeyD','ArrowRight')-k('KeyA','ArrowLeft'),b=drag?drag.b:k('KeyS','ArrowDown')-k('KeyW','ArrowUp');
+ const motion=AshWalk.input(key,drag),b=motion.z;
  if(hiddenAt!==null&&b>.45)hallAction();
  if(hiddenAt===null&&b<-.45&&curtain()!==undefined)hallAction();
- let run=drag?Math.abs(a)>1.2:k('ShiftLeft','ShiftRight'),v=run?405:253;
- let old=x;
+ const old=x,oldY=y;
  if(hiddenAt===null){
-  x=clamp(x+dt*clamp(a,-1,1)*v,88,3880);y=clamp(y+dt*b*120,622,730);
-  if(Math.abs(a)>.1)face=Math.sign(a)
+  x=clamp(x+dt*motion.x*motion.v,88,3880);
+  y=clamp(y+dt*b*motion.v*.48,622,730)
  }
- let moving=Math.abs(x-old)>.01;
- speed+=(moving?v-speed:-speed)*Math.min(1,dt*14);phase+=dt*(run?2.55:1.9)*Math.min(1,speed/210);
-
+ stepAsh(dt,motion,Math.hypot(x-old,y-oldY));
  cam+=(clamp(x-W*.4,0,3968-W)-cam)*(1-Math.exp(-dt*7));
  hint.hidden=false;
  hint.textContent=hiddenAt!==null?'隠れ中　・　出る':curtain()!==undefined?'カーテンに隠れる':x<155?'部屋に戻る':'';
@@ -287,7 +291,7 @@ function hallDraw(){
    c.fillStyle='#ffebaa';c.font='bold 25px serif';c.textAlign='center';c.fillText('◆',x,373);return
   }
   glow(c,x,y,66,12,'20,13,36',.69);
-  R.draw(c,rig,{x,y,dir:face,scale:.53+(y-660)*.0005,phase,mode:speed>300?'run':speed>12?'walk':'idle',speed,idleTime:time})
+  R.draw(c,rig,{x,y,dir:face,scale:.53+(y-660)*.0005,phase,mode:AshWalk.mode(speed),speed,idleTime:time})
  }
  if(y<=662)ash();
  for(let u of guards)if(Math.abs(u.x-cam-W/2)<W/2+230)Watch.paint(c,guard,u,time,caught===u);

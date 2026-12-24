@@ -3,11 +3,11 @@ window.Journey=(()=>{
  let field,veil,timer,home=false;
  function go(){
   if(field)return;
-  key.clear();release();hallSound.walking(false);steps.pause();
+  key.clear();release();hallSound.walking(false);
   field=document.createElement('iframe');
   field.title='こもれびの森';
   field.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:10000;opacity:0;transition:opacity .35s';
-  field.src='../paper-girls-remake/arena.html?via=town&v=slash1';
+  field.src='../paper-girls-remake/arena.html?via=town&v=stride1';
   veil=document.createElement('div');
   veil.style.cssText='position:fixed;inset:0;z-index:10001;display:grid;place-content:center;background:#142820;color:#fff2cd;font:20px serif;letter-spacing:.15em;transition:opacity .35s';
   veil.textContent='こもれびの森へ…';
@@ -25,7 +25,7 @@ window.Journey=(()=>{
  function back(w,enabled,castle=false){
   if(!field||field.contentWindow!==w)return;
   clearTimeout(timer);veil?.remove();veil=null;
-  field.remove();field=null;
+  hallSound.walking(false);field.remove();field=null;
   x=2110;face=-1;speed=0;note.hidden=true;key.clear();release();
   Descent.reframe();Journal.ready();Journal.showTown();
   if(castle)bedroom()
@@ -47,6 +47,12 @@ window.Journey=(()=>{
   if(field?.contentWindow!==w)return;
   Journal.field(label,more=>{field?.focus();done(more)})
  }
- return {journal,bedroom,get home(){return home},clock:adventureTime,go,ready,back,fail,get active(){return !!field},get sound(){return audioOn},
+ function walking(w,moving,echo){
+  if(field?.contentWindow===w)hallSound.walking(moving&&audioOn&&!document.hidden,echo)
+ }
+ function toggleAudio(w,enabled){
+  if(field?.contentWindow===w&&audioOn!==enabled)sound.click()
+ }
+ return {get moveWidth(){return cv.clientWidth},walking,toggleAudio,journal,bedroom,get home(){return home},clock:adventureTime,go,ready,back,fail,get active(){return !!field},get sound(){return audioOn},
   full(w){if(field?.contentWindow===w)$('#fullView').click()}}
 })();

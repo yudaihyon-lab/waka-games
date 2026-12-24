@@ -72,13 +72,9 @@ const East=(()=>{
   zoom+=((script&&!train?1.045:1)-zoom)*(1-Math.exp(-dt*6));
   shock=Math.max(0,shock-dt);
   if(!script||train){
-   let a=drag?clamp(drag.a,-1,1):+(key.has('ArrowRight')||key.has('KeyD'))- +(key.has('ArrowLeft')||key.has('KeyA'));
-   const run=drag?Math.abs(drag.a)>1.2:key.has('ShiftLeft')||key.has('ShiftRight');
-   if(swing>=0)a=0;
-   let old=x;x=clamp(x+dt*a*(run?405:252),script?2850:90,script?target-78:3110);
-   if(Math.abs(a)>.08)face=Math.sign(a);
-   speed=Math.abs(x-old)/dt||0;
-   let prev=phase;phase+=dt*(run?2.55:1.9)*(speed>2?1:0);
+   const motion=AshWalk.input(key,drag,true),old=x;
+   if(swing<0)x=clamp(x+dt*motion.x*motion.v,script?2850:90,script?target-78:3110);
+   stepAsh(dt,motion,Math.abs(x-old));
 
    if(!script&&x>=3109){
     face=1;$('header').innerHTML='<small>月見城　東回廊</small>最初の剣';
@@ -173,7 +169,7 @@ const East=(()=>{
   if(script?.cue.practice||hits)dummy();
   glow(c,x,foot+15,63,11,'11,8,27',.75);
   if(swing>=0)castleSlash.draw(sword,x,foot+15,.55,swing);
-  else R.draw(c,rig,{x,y:foot+15,scale:.55,dir:face,phase,mode:speed>320?'run':speed>10?'walk':'idle',speed,idleTime:time,weapon:armed?sword:null,sheathed:carry.amount()});
+  else R.draw(c,rig,{x,y:foot+15,scale:.55,dir:face,phase,mode:AshWalk.mode(speed),speed,idleTime:time,weapon:armed?sword:null,sheathed:carry.amount()});
   c.restore();
   for(const p of [535,1270,2020,2800,3320])column(p);
   c.restore();
