@@ -1,0 +1,48 @@
+<!doctype html><html lang="ja"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>おりがみ姫 ・ シーン選択</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#ffefcc;background:radial-gradient(ellipse at top right,#3b594c,transparent 60%),#10262a;font:15px system-ui;min-height:100vh}
+main{max-width:980px;margin:auto;padding:24px max(18px,env(safe-area-inset-left)) 60px}
+small{letter-spacing:.24em;color:#e6be7e}h1,h2{font-family:serif;margin:.4em 0}h2{font-size:18px;margin-top:1.3em;color:#f2cc88}p{color:#c5d8d1;font-size:13px}
+nav,section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,44%),1fr));gap:8px}
+button,select,label{font:inherit;color:inherit;background:#234239;border:1px solid #799581;border-radius:10px;padding:12px 8px;cursor:pointer;touch-action:manipulation}
+button:hover,button:focus-visible,button.chosen{background:#ffe0a0;color:#1a3633}
+nav{margin-top:20px}label{text-align:center}input{accent-color:#e6be7e}
+iframe{position:fixed;inset:0;width:100%;height:100%;border:none;background:#142927}
+#back{position:fixed;left:50%;transform:translateX(-50%);bottom:max(3px,env(safe-area-inset-bottom));font-size:12px;padding:7px 16px;background:#112629ed;color:#ffe4a7;border-color:#eac282}
+body:has(iframe){overflow:hidden}
+</style>
+<main><small>おりがみ姫　／　DEBUG</small><h1>シーン選択</h1>
+<p>本編のセーブは使いません。下の「シーン選択」で戻ると試した内容はリセットされます。</p>
+<nav><label><input type="checkbox" id="ally" checked> セイル同行</label><select id="level" aria-label="アッシュのレベル"><option value="2">Lv.2 ・ 乙斬り</option><option value="1">Lv.1 ・ 一閃</option><option value="8">Lv.8 ・ 乙斬り</option></select><select id="rank" aria-label="討伐難易度"><option>討伐 ・ 初級</option><option>討伐 ・ 中級</option><option>討伐 ・ 上級</option></select></nav>
+<p>同行とレベルは村・討伐・修行に適用。物語の登場人物は場面に合わせて固定します。</p>
+</main><button id="back" hidden>↩ シーン選択</button>
+<script>
+const main=document.querySelector('main'),back=document.querySelector('#back');
+let game,last;
+function group(title,keys,names,town=false){
+ const h=document.createElement('h2'),section=document.createElement('section');
+ h.textContent=title;main.append(h,section);
+ names.split(' / ').forEach((name,i)=>{
+  const btn=document.createElement('button');btn.textContent=name;section.append(btn);
+  btn.onclick=()=>{
+   last?.classList.remove('chosen');last=btn;btn.classList.add('chosen');
+   const params=new URLSearchParams({scene:typeof keys==='string'?keys+i:keys[i],ally:Number(document.querySelector('#ally').checked),level:document.querySelector('#level').value,rank:document.querySelector('#rank').selectedIndex});
+   game=document.createElement('iframe');game.title=name;game.allow='autoplay';
+   game.src=(town?'origami-room/index.html':'paper-girls-remake/arena.html')+'?'+params;
+   main.inert=true;back.before(game);back.hidden=false;game.focus()
+  }
+ })
+}
+back.onclick=()=>{game.remove();game=null;back.hidden=true;main.inert=false;last.focus({preventScroll:true})};
+group('月見城 ・ ムービー','film','姫たちの魔法 / 小さな折り鶴 / 部屋での練習 / 女の子と紙うさぎ',true);
+group('お城から城下町へ',['room','hall','east','street'],'アッシュの部屋 / 夜の廊下 / 東棟・剣の稽古 / パン屋通り',true);
+group('旅の始まり',['intro','hill','meet','guild'],'森の道しるべ / 月見の丘 / セイルとの出会い / ギルド');
+group('リーフ村',['village','shop','items'],'村を歩く / 鍛冶屋・試着 / 道具屋');
+group('修行',['power','agility','guard','spirit'],'果物一閃 / 師匠と早押し / 守りの拍子 / 星の渡り糸');
+const stages='木漏れ日の広場 / 古樹の奥地 / 水晶の泉 / 月晶の最深部 / 屋台通り / 社の石段';
+group('討伐 ・ WAVE 1','fight',stages);
+group('討伐 ・ ボス単体','boss',stages);
+group('森の姫編','root','ミツマタ / 霧笛の街道 / コノハ / 根の回廊 / 中央水路 / 大樹の心臓 / 水鏡の泉 / 沈んだ倉庫 / 西の洞穴 / 東の洞穴');
+</script></html>

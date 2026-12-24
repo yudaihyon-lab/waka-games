@@ -152,7 +152,7 @@ async function partyConnect(role,code,provider){
  catch(e){if(mp.relay!==relay)return;mpStop(true);partyMenu();$('partyReady').textContent=e.message||'接続に失敗しました'}
 }
 const saveKey='origami-hime-arena-v1',fresh=()=>({lint:0,forest:0,crystal:0,rank:1,armor:0,clears:[0,0],xp:0,sailXp:0,ore:0,fang:0,core:0,flame:0,stats:{power:0,guard:0,spirit:0,agility:0},daily:{date:'',used:{}},economy:2});
-let profile=fresh();try{let q=JSON.parse(localStorage.getItem(saveKey));if(q&&Number.isFinite(q.lint)&&Array.isArray(q.clears))profile={...profile,...q,stats:{...profile.stats,...q.stats},economy:2};if(q&&!q.economy){if(q.rank===2)profile.rank=3;if(q.rank===3)profile.rank=4}}catch(_){}
+let profile=fresh();try{let q=JSON.parse(gameStore.getItem(saveKey));if(q&&Number.isFinite(q.lint)&&Array.isArray(q.clears))profile={...profile,...q,stats:{...profile.stats,...q.stats},economy:2};if(q&&!q.economy){if(q.rank===2)profile.rank=3;if(q.rank===3)profile.rank=4}}catch(_){}
 migrateGrowth(profile);
 // Keep existing characters, inventory and legacy clear records.
 const missions=[
@@ -170,7 +170,7 @@ while(profile.clears.length<zones.length)profile.clears.push(0);
 const fieldOpen=i=>i===0||!!profile.fieldClears[i-1]?.[1];
 const missionOpen=(i,j)=>fieldOpen(i)&&(j===0||profile.fieldClears[i][0]);
 profile.rank=clamp(Math.floor(Number(profile.rank)||1),1,12);profile.armor=clamp(profile.armor||0,0,3);
-const save=()=>{try{localStorage.setItem(saveKey,JSON.stringify(profile))}catch(_){}};
+const save=()=>{try{gameStore.setItem(saveKey,JSON.stringify(profile))}catch(_){}};
 const weapons=[null,
  {name:'木の剣',atk:20,cost:0,mat:{},speed:1,range:1,desc:'旅人の頼れる相棒'},
  {name:'鉄の剣',atk:27,cost:85,mat:{ore:5,forest:3},speed:1,range:1,desc:'扱いやすい片手剣'},
@@ -631,7 +631,7 @@ const scenes={
   for(let j=0;j<32;j++){const x=(j*113+Math.sin(t+j)*16+2*W-cam*1.12)%W,y=175+(j*71)%400+Math.sin(t+j)*20;glow(x,y,7,'#ffed7b99')}
   c.restore()
  }
- return {live,danger,near,use,start,leave,strike,tick,backLayer,front,goalText,name:()=>rooms[room][0],armed:()=>axe>1.1,elapsed:()=>1.6-axe}
+ return {go,live,danger,near,use,start,leave,strike,tick,backLayer,front,goalText,name:()=>rooms[room][0],armed:()=>axe>1.1,elapsed:()=>1.6-axe}
 })();
 
 const goal=$('moonGoal');
@@ -2312,12 +2312,46 @@ sideWash.style.cssText='position:absolute;inset:-6%;width:112%;height:112%;filte
 $('game').before(sideWash);
 // Preserve the 1280x720 game coordinates independently of the display buffer.
 let light=false,screenMode='自動',slow=false;
-try{screenMode=localStorage.getItem('origami-quality')||'自動'}catch{}
+try{screenMode=gameStore.getItem('origami-quality')||'自動'}catch{}
 function quality(){
  light=screenMode==='軽量'||(screenMode==='自動'&&(slow||matchMedia('(pointer:coarse)').matches||innerWidth<800));
  const scale=light?.75:1;
  c.canvas.width=W*scale;c.canvas.height=H*scale;c.setTransform(scale,0,0,scale,0,0);
  document.body.classList.toggle('liteView',light)
+}
+function jumpToScene(id){
+ const forest=/^root[0-9]$/.test(id),battle=/^(fight|boss)([0-5])$/.exec(id);
+ const lv=Number(sceneParams.get('level'));
+ Object.assign(profile,{
+  xp:([1,2,8].includes(lv)?lv-1:1)*150,sailXp:150,
+  sail:forest||(!['meet','intro','hill'].includes(id)&&sceneParams.get('ally')==='1'),
+  moonTrail:id!=='intro',sawMoon:!['intro','hill'].includes(id),
+  lint:1000,bread:10,herb:10,ore:40,forest:40,core:12
+ });
+ if(id!=='intro')profile.fieldClears=zones.map(()=>[true,true]);
+ openMap();
+ if(id==='intro'||id==='hill')return readRoad();
+ if(battle){
+  const n=Number(battle[2]);
+  startBattle(Math.floor(n/2),clamp(parseInt(sceneParams.get('rank'),10)||0,0,2),n%2);
+  if(battle[1]==='boss'){
+   run.wave=3;run.toSpawn=0;spawn(true);notice('ボス戦　'+missions[stage][mission].name,2)
+  }
+  return
+ }
+ openVillage();
+ if(forest){
+  const n=Number(id[4]);
+  Object.assign(profile.rootStory,{intro:true,town:n!==0,quest:n>=3,key:[4,5,6,8,9].includes(n),
+   boat:[5,6,8,9].includes(n),west:[5,6,9].includes(n),east:[5,6].includes(n),boss:n===6});
+  return woods.go(n,n===5?900:270)
+ }
+ if(id==='meet'||id==='guild'){
+  gate({kind:'guild'});
+  if(id==='meet')takeSeat(road.guild)
+ }else if(id==='shop')shop();
+ else if(id==='items')supplies();
+ else if(Object.hasOwn(lessons,id))trainMenu(id)
 }
 function setupGame(){
  const canvas=mk(W,H);
@@ -2349,6 +2383,7 @@ function setupGame(){
   }
  }
  requestAnimationFrame(frame);
+ if(debugScene&&debugScene!=='continue')return jumpToScene(debugScene);
  openMap();
 if(journey){
  $('sound').textContent=sound?'♪':'消音';
@@ -2515,7 +2550,7 @@ function resetOptions(){
  modal('<p class="eyebrow">開発用設定</p><h2>リセット</h2><p>レベルだけ初期化する場合は、装備・素材・攻略状況はそのままです。</p><button id="resetLevel">レベルをリセット</button><button id="resetAll">すべてのセーブを初期化</button><button id="resetBack">戻る</button>',camp+'portrait_0.webp');
  button('resetBack',()=>menu(true));
  const ask=all=>{modal('<h2>'+(all?'すべて初期化しますか？':'Lv.1 に戻しますか？')+'</h2><p>'+(all?'このゲームの素材・装備・育成・攻略状況が消えます。元に戻せません。':'仲間を含む全員の経験値のみ0にします。')+'</p><button id="confirmReset">初期化する</button><button id="cancelReset">キャンセル</button>');
- button('cancelReset',resetOptions);button('confirmReset',()=>{if(all){localStorage.removeItem(saveKey);if(journey)return journey.back(window,sound);location.reload();return}profile.xp=profile.sailXp=0;p.maxHp=maxHp();p.hp=Math.min(p.hp,p.maxHp);p.sailHp=Math.min(p.sailHp,sailStats(profile).maxHp);save();hud();menu(true)})};
+ button('cancelReset',resetOptions);button('confirmReset',()=>{if(all){gameStore.removeItem(saveKey);if(journey)return journey.back(window,sound);location.reload();return}profile.xp=profile.sailXp=0;p.maxHp=maxHp();p.hp=Math.min(p.hp,p.maxHp);p.sailHp=Math.min(p.sailHp,sailStats(profile).maxHp);save();hud();menu(true)})};
  button('resetLevel',()=>ask(false));button('resetAll',()=>ask(true))
 }
 function menu(force=false){
@@ -2524,7 +2559,7 @@ function menu(force=false){
   paused=true;resetInput();save();
   journey.journal(window,$('name').textContent,more=>{
    try{
-    const armor=JSON.parse(localStorage.getItem(saveKey))?.armor;
+    const armor=JSON.parse(gameStore.getItem(saveKey))?.armor;
     if(Number.isInteger(armor)&&armor>=0&&armor<=Math.max(profile.armor,profile.armorUnlocked||0)){
      profile.armor=armor;rig=AshArmor.wear(rig,armor);save()
     }
@@ -2536,7 +2571,7 @@ function menu(force=false){
  qualityButton.textContent='画質　'+screenMode;
  qualityButton.onclick=()=>{
   screenMode=({'自動':'軽量','軽量':'高画質','高画質':'自動'})[screenMode]||'自動';
-  try{localStorage.setItem('origami-quality',screenMode)}catch{}
+  try{gameStore.setItem('origami-quality',screenMode)}catch{}
   quality();qualityButton.textContent='画質　'+screenMode;
  };
  $('resume').before(qualityButton);

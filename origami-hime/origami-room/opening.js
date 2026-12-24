@@ -97,6 +97,18 @@ const Opening=(()=>{
   else if(e.code!=='Escape'&&document.activeElement.tagName!=='BUTTON'){e.preventDefault();(resume.hidden?start:resume).click()}
  }
  function ready(){
+  if(debugScene){
+   if(/^film[0-3]$/.test(debugScene)){
+    index=Number(debugScene[4])-1;playing=true;cover.inert=true;
+    root.append(film);PalaceShow.load().then(()=>{if(active&&!turning)show()}).catch(error);
+    return
+   }
+   finish();
+   if(debugScene==='hall')enterHall();
+   if(debugScene==='east')East.enter();
+   if(debugScene==='street')East.resumeTown({x:774,hour:10});
+   return
+  }
   loaded=PalaceShow.load().then(()=>true,e=>{console.error(e);return false});
   resume.hidden=document.getElementById('resumeTown').hidden;
   start.textContent=resume.hidden?'物語をはじめる':'冒頭から';

@@ -1,6 +1,6 @@
 const townGear={"weapons": [["木の剣", 20], ["鉄の剣", 27], ["森守の剣", 33], ["蒼晶の剣", 44], ["紅蓮の剣", 58], ["騎士の剣", 36], ["巨鉄の大剣", 48], ["銀翼の短剣", 25], ["花の剣", 32], ["星屑の剣", 52], ["黒曜の剣", 66], ["黄金の竜牙剣", 78]], "armors": [["旅人の服", 0], ["森の革鎧", 2], ["鉄の胸当て", 4], ["青晶の鎧", 7]], "mats": {"forest": "古木", "crystal": "青水晶", "ore": "鉄鉱石", "fang": "魔物の牙", "core": "ボスの核", "flame": "炎の結晶"}};
 const Journal=(()=>{
- const checkpoint='origami-town-1',read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
+ const checkpoint='origami-town-1',read=k=>{try{return JSON.parse(gameStore.getItem(k))}catch{return null}};
  const book=$('#journal'),resume=$('#resumeTown'),button=$('#bookBtn');
  function valid(p){return p&&Number.isFinite(p.x)&&p.x>=70&&p.x<2304&&Number.isFinite(p.hour)&&p.hour>=0&&p.hour<24}
  function ready(){rig=AshArmor.wear(rig,read('origami-hime-arena-v1')?.armor);resume.hidden=!valid(read(checkpoint))}
@@ -92,7 +92,7 @@ const Journal=(()=>{
    if(!latest||selected>Math.max(latest.armor||0,latest.armorUnlocked||0))return;
    latest.armorUnlocked=Math.max(latest.armor||0,latest.armorUnlocked||0);
    latest.armor=selected;
-   try{localStorage.setItem('origami-hime-arena-v1',JSON.stringify(latest))}
+   try{gameStore.setItem('origami-hime-arena-v1',JSON.stringify(latest))}
    catch{equip.textContent='保存できません';return}
    p.armor=selected;rig=AshArmor.wear(rig,selected);preview()
   };
@@ -116,7 +116,7 @@ const Journal=(()=>{
  $('#recordBtn').onclick=()=>{
   if(trip)return close(true);
   const state=adventureTime.read();
-  try{localStorage.setItem(checkpoint,JSON.stringify({room:!Descent.active,hour:state.hour,x:Bakery.inside?774:x}));$('#record').textContent='しおりを挟んだ。　'+(Descent.active?'パン屋通り　':'アッシュの部屋　')+state.label}
+  try{gameStore.setItem(checkpoint,JSON.stringify({room:!Descent.active,hour:state.hour,x:Bakery.inside?774:x}));$('#record').textContent='しおりを挟んだ。　'+(Descent.active?'パン屋通り　':'アッシュの部屋　')+state.label}
   catch{$('#record').textContent='記録できませんでした。'}
  };
  $('#closeBook').onclick=close;button.onclick=open;

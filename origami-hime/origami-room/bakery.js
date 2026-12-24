@@ -29,7 +29,7 @@ const Bakery=(()=>{
  const open=()=>{const h=adventureTime.read().hour;return h>=4&&h<19};
  function load(){art.src='bakery-fast.webp'}
  function wallet(){
-  try{return JSON.parse(localStorage.getItem(saveKey))||{lint:0,clears:[0,0]}}catch{return null}
+  try{return JSON.parse(gameStore.getItem(saveKey))||{lint:0,clears:[0,0]}}catch{return null}
  }
  function prompt(title,body,yes){
   $('#shopTitle').textContent=title;$('#shopText').textContent=body;$('#yes').textContent=yes;
@@ -53,7 +53,7 @@ const Bakery=(()=>{
   const cost=p.minaGift?price:0;
   if(p.lint<cost){close();say('リントが足りないみたい。');return}
   p.lint-=cost;p.bread=(p.bread||0)+1;p.minaGift=true;
-  try{localStorage.setItem(saveKey,JSON.stringify(p))}catch{close();say('保存できませんでした');return}
+  try{gameStore.setItem(saveKey,JSON.stringify(p))}catch{close();say('保存できませんでした');return}
   close();say('くるみパンを受け取った！　× '+p.bread);if(audioOn)hallSound.bell()
  }
  function say(text){notice=2.4;msg=text}
