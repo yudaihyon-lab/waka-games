@@ -38,3 +38,19 @@
 @media(min-aspect-ratio: 3/1){#opening .night{background-position:center 34%}}
 @media(max-height:300px) and (orientation:landscape){#opening .cover{top:50%}.crest svg{width:13dvh}#opening nav button{min-height:36px;padding:.35em 0}}
 @media(orientation:portrait) and (max-aspect-ratio:1/1) and (min-aspect-ratio:2/3){#opening{--u:1.18dvh}#opening .cover{top:68%}}
+#prologue{position:absolute;inset:0;z-index:3;background:#060611;overflow:hidden;cursor:pointer;display:grid;place-items:center}
+#opening:has(#prologue):after{display:none}
+#prologue.flare{animation:toBlack 1.8s both}
+#prologue.flare:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 73% 28%,white 0%,#fff9d9 19%,#fff 65%);animation:moonFlash 1.55s both}
+@keyframes toBlack{0%{background:transparent}38%,100%{background:#060611}}
+@keyframes moonFlash{0%{opacity:0;clip-path:circle(0% at 73% 28%)}32%,48%{opacity:1;clip-path:circle(130% at 73% 28%)}100%{opacity:0;clip-path:circle(130% at 73% 28%)}}
+#prologue .plate{position:absolute;width:min(100vw,177.78dvh);aspect-ratio:16/9;background-size:200% 200%;clip-path:inset(.65%);transform:scale(1.016);opacity:0;transition:opacity .48s;box-shadow:inset 0 0 7vmin #2c0d2370}
+#prologue .lit{opacity:1;transition-duration:1s}
+#prologue p{opacity:0;font-size:clamp(16px,3.6vmin,40px);letter-spacing:.16em;text-shadow:0 0 20px #ffd08f;transition:opacity 1.5s}
+#prologue.moonLine p{opacity:1}
+#prologue.moonLine{background:radial-gradient(ellipse at center,#1b2140,#060611 80%)}
+#prologue button{position:absolute;right:max(3vw,env(safe-area-inset-right));font:clamp(14px,2.2vmin,22px) serif;min-height:44px;min-width:96px;background:#140f23b8;border-color:#ffe3a982}
+#prologue .skip{top:max(4%,env(safe-area-inset-top))}
+#prologue .turn{bottom:max(4%,env(safe-area-inset-bottom))}
+#prologue .turn:focus:not(:focus-visible){outline:none}
+@media(prefers-reduced-motion:reduce){#prologue .plate,#prologue p{transition:none}}

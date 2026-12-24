@@ -34,12 +34,7 @@ function interact(){
 }
 hint.onclick=()=>{if(!Journal.busy&&note.hidden)interact()};note.onclick=e=>{if(!e.target.closest('a'))interact()};
 onkeydown=e=>{
- if(Opening.active){
-  if(!e.repeat&&['Enter','Space'].includes(e.code)&&document.activeElement.tagName!=='BUTTON'){
-   e.preventDefault();($('#continueStory').hidden?$('#startStory'):$('#continueStory')).click()
-  }
-  return
- }
+ if(Opening.active){Opening.input(e);return}
  if(window.Journey?.active){
   if(Journal.busy&&['KeyI','Escape'].includes(e.code)&&!e.repeat)Journal.open();
   return
