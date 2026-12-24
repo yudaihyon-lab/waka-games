@@ -289,7 +289,23 @@ function updateVillage(dt){
 function enterVillageGate(){if(paused||mode!=='village')return;const near=nearestVillageGate();if(near){unlock();gate(near)}}
 function resetInput(){walking=false;footAudio();keys.clear();input.attack=input.skill=input.dodge=input.jump=input.slash=false;stick=null;input.x=input.z=0;$('base').style.display='none'}
 function notice(s,sec=2){$('notice').textContent=s;noticeTime=sec}
+const road=moonRoad(profile,save,resetInput);
+const goal=$('moonGoal');
+const clearedGlade=()=>profile.fieldClears[0][0];
+function readRoad(){
+ if(paused||mp.paired||mode==='battle')return;
+ paused=true;
+ const resume=()=>{close();hud()};
+ if(profile.sail)return road.companion(resume);
+ if(!profile.moonTrail)return road.intro(resume);
+ if(!clearedGlade())return gate({kind:'mission0'});
+ if(!profile.sawMoon)return road.hill(()=>{openVillage();notice('冒険者ギルドへ　右に進もう →',4)});
+ openVillage();notice('右へ進んで、冒険者ギルドのカウンターへ',4)
+}
+goal.onclick=readRoad;
 function hud(){
+ goal.hidden=paused||mp.paired||mode==='battle'||field!==0;
+ goal.textContent=profile.sail?'✦ 仲間　セイル':!profile.moonTrail?'☾ 月へ行くには？':profile.sawMoon?'☾ ギルドへ →':clearedGlade()?'☾ 月見の丘に登る':'☾ 木漏れ日の広場へ';
  $('hud').hidden=false;mpStatus();$('mode').textContent=mode==='village'?'育成・装備':mode==='map'?'フィールド '+(field+1)+' / '+zones.length:(difficulty===0?'初級':'上級')+' ・ ステージ '+(mission+1);
  $('mode').textContent+='　'+daylight.label.replaceAll(' ','');
  $('name').textContent=mode==='village'?'リーフ村':mode==='map'?zones[field].name:missions[stage][mission].name;
@@ -374,6 +390,11 @@ function gate(g){
  if(g.kind==='village'){modal('<p class="eyebrow">リーフ村</p><h2>ギルドのある村</h2><p>冒険者ギルドや鍛冶屋、修練道場を訪ねよう。</p><button id="enterVillage">村へ入る</button><button id="cancel">戻る</button>','art/leaf-art.webp');button('enterVillage',openVillage);button('cancel',close);return}
  if(g.kind==='exit'){openMap(0,'village');return}
  if(g.kind==='guild'){
+  if(profile.sawMoon&&!profile.sail&&!mp.paired){
+   paused=true;
+   road.guild(()=>{close();hud();notice('セイルが仲間になった！',3)});
+   return
+  }
   modal('<p class="eyebrow">冒険者ギルド</p><h2>冒険者の集う場所</h2><p>ようこそ、アッシュ。リーフ村を拠点に、森や洞窟の魔物を討伐しよう。</p><p>こもれびの森　'+profile.fieldClears[0].filter(Boolean).length+' / 2<br>青晶の洞窟　'+profile.fieldClears[1].filter(Boolean).length+' / 2<br>宵祭りの里　'+profile.fieldClears[2].filter(Boolean).length+' / 2</p><button id="guildField">フィールドへ出発</button><button id="cancel">村へ戻る</button>','art/leaf-art.webp');
   button('guildField',()=>openMap(0,'village'));button('cancel',close);return
  }
@@ -390,9 +411,12 @@ function gate(g){
   button('enter',()=>openMap(next,next>field?'prev':'next'));button('cancel',close);return
  }
  if(g.kind==='endField'){notice(field===2?(profile.fieldClears[2][1]?'龍の間を制した。祭りの夜は静かに更けていく。':'石段の先、宵闇の龍が待ち構えている'):(profile.fieldClears[1][1]?'第2フィールド踏破！ ここまでの冒険を自由に楽しもう。':'洞窟のステージを攻略しよう'),3);return}
+ if(!mp.paired&&field===0&&g.kind==='mission0'&&!profile.moonTrail){
+  paused=true;road.intro(()=>gate(g));return
+ }
  const i=field,j=g.kind==='mission1'?1:0,z=zones[i],m=missions[i][j];let d=0;
  if(!missionOpen(i,j)){notice('先に「'+missions[i][0].name+'」をクリアしよう',3);return}
- modal('<p class="eyebrow">'+z.name+' ・ ステージ '+(j+1)+'</p><h2>'+m.name+'</h2><p>'+m.sub+'。魔物を倒し、素材を集めよう。</p><div class="choices"><button id="easy" class="selected">初級<br><small>推奨 Lv.'+([1,3,6][i]||1)+'</small></button><button id="hard">上級<br><small>報酬増量</small></button></div><p id="reward">報酬：リント・'+z.material+'</p><button id="enter">冒険に出発</button><button id="cancel">戻る</button>',z.bg);
+ modal('<p class="eyebrow">'+z.name+' ・ ステージ '+(j+1)+'</p><h2>'+m.name+'</h2><p>'+(i===0&&j===0?'月見の丘への道。鉄の剣がおすすめ。初級で木の剣で敗れたら、初回のみ鍛冶支援あり。':m.sub+'。魔物を倒し、素材を集めよう。')+'</p><div class="choices"><button id="easy" class="selected">初級<br><small>推奨 Lv.'+([1,3,6][i]||1)+'</small></button><button id="hard">上級<br><small>報酬増量</small></button></div><p id="reward">報酬：リント・'+z.material+'</p><button id="enter">冒険に出発</button><button id="cancel">戻る</button>',z.bg);
  const choose=n=>{d=n;$('easy').classList.toggle('selected',!n);$('hard').classList.toggle('selected',!!n);$('reward').textContent=(n?'報酬増量：':'報酬：')+'リント・'+z.material};
  button('easy',()=>choose(0));button('hard',()=>choose(1));button('enter',()=>startBattle(i,d,j));button('cancel',close)
 }
@@ -559,7 +583,7 @@ function startTraining(kind,practice){
  raf=requestAnimationFrame(loop)
 }
 
-function startBattle(i,d,j=0){if(!mp.sync&&!missionOpen(i,j))return;if(mpGuest()&&!mp.sync){notice('ホストが冒険先を選びます',2);return}if(!mpGuest())mp.runId++;stage=i;field=i;mission=j;difficulty=d;mode='battle';document.body.classList.remove('overworld','village');p=players[0]=player();p.x=width()*.42;p.z=235;p.hp=p.maxHp=maxHp();p.heal=2;cam=clamp(p.x-W*.5,0,width()-W);run={wave:1,intermission:false,bag:{},toSpawn:9+(d?4:0),spawnQueue:i?['lantern','snail']:['golem','frog','crane'],spawnTimer:.2,wait:0,lint:0,material:0,kills:0,elapsed:0,done:false};monsters=[];particles=[];drops=[];floaters=[];shots=[];effects=[];combo=0;comboTime=0;hitstop=0;shake=0;close();hud();notice('WAVE 1　魔物の群れ！',2);syncBgm()}
+function startBattle(i,d,j=0){if(!mp.sync&&!missionOpen(i,j))return;if(mpGuest()&&!mp.sync){notice('ホストが冒険先を選びます',2);return}if(!mpGuest())mp.runId++;stage=i;field=i;mission=j;difficulty=d;mode='battle';document.body.classList.remove('overworld','village');p=players[0]=player();p.x=width()*.42;p.z=235;p.hp=p.maxHp=maxHp();p.heal=profile.sail&&!mp.paired?3:2;cam=clamp(p.x-W*.5,0,width()-W);run={wave:1,intermission:false,bag:{},toSpawn:gladeEasy()?4:9+(d?4:0),spawnQueue:i?['lantern','snail']:['golem','frog','crane'],spawnTimer:.2,wait:0,lint:0,material:0,kills:0,elapsed:0,done:false};monsters=[];particles=[];drops=[];floaters=[];shots=[];effects=[];combo=0;comboTime=0;hitstop=0;shake=0;close();hud();notice('WAVE 1　魔物の群れ！',2);syncBgm()}
 // A first-clear memory follows the parcel across the six missions.
 const moonLetters=[
  ['水たまりに、月がひとつ。紙の耳をそっと映してみた。','風が吹いた。水の中のうさぎだけ、ぴょんと跳ねた。'],
@@ -568,13 +592,26 @@ const moonLetters=[
 ];
 function report(won){
  if(!run||run.done)return;if(mpGuest()&&!mp.sync)return;run.done=true;run.won=won;const r=run;const lint=won?r.lint+8+difficulty*5:Math.floor(r.lint*.5),material=grantMaterial(stage?'crystal':'forest',won?r.material:Math.floor(r.material*.5));profile.lint+=lint;const earned={};for(let [k,v] of Object.entries(r.bag))if(mats[k])earned[k]=grantMaterial(k,won?v:Math.floor(v*.5));profile.xp+=r.kills+(won?17:0);const first=won&&!profile.fieldClears[stage][mission];if(won){profile.clears[stage]++;profile.fieldClears[stage][mission]=true}save();play(won?'win':'pop');
- modal('<p class="eyebrow">'+zones[stage].name+'</p><h2>'+(won?'討伐クリア！':'力尽きた…')+'</h2><div class="result"><div>撃破数<b>'+r.kills+' 体</b></div><div>時間<b>'+Math.floor(r.elapsed)+' 秒</b></div><div>リント<b>＋'+lint+'</b></div><div>素材<b>＋'+(material+Object.values(earned).reduce((a,v)=>a+v,0))+'</b></div></div>'+(first?'<p>✧　'+moonLetters[stage][mission]+'</p>':'')+'<p>'+Object.entries(earned).filter(([k,v])=>v>0).map(([k,v])=>mats[k]+' ＋'+v).join('　')+'</p><p>'+(first?(mission===0?'次のステージ「'+missions[stage][1].name+'」が解放！':stage===0?'青晶の洞窟への道が開いた！':stage===1?'宵祭りの里への道が開いた！':'宵祭りの里踏破！'):won?'手に入れた素材で剣を強化しよう！':'拾った報酬の一部を持ち帰った。')+'</p><button id="return">フィールドへ戻る</button><button id="retry">もう一度挑戦</button>',zones[stage].bg);button('return',()=>{if(mpGuest()){close();notice('ホストの帰還を待っています',2)}else openMap(stage,'mission'+mission)});button('retry',()=>{if(mpGuest()){close();notice('ホストの再挑戦を待っています',2)}else startBattle(stage,difficulty,mission)})
+ const hill=won&&!stage&&!mission&&!profile.sawMoon&&!mp.paired;
+ const support=!won&&gladeEasy()&&profile.rank===1&&!profile.ownedWeapons.includes(2)&&!profile.forgeAid;
+ if(support){
+  profile.forgeAid=true;
+  profile.lint=Math.max(profile.lint,weapons[2].cost);
+  for(const [k,v] of Object.entries(weapons[2].mat))profile[k]=Math.max(profile[k],v);
+  save()
+ }
+ modal('<p class="eyebrow">'+zones[stage].name+'</p><h2>'+(won?'討伐クリア！':'力尽きた…')+'</h2><div class="result"><div>撃破数<b>'+r.kills+' 体</b></div><div>時間<b>'+Math.floor(r.elapsed)+' 秒</b></div><div>リント<b>＋'+lint+'</b></div><div>素材<b>＋'+(material+Object.values(earned).reduce((a,v)=>a+v,0))+'</b></div></div>'+(first?'<p>✧　'+moonLetters[stage][mission]+'</p>':'')+'<p>'+Object.entries(earned).filter(([k,v])=>v>0).map(([k,v])=>mats[k]+' ＋'+v).join('　')+'</p><p>'+(first?(mission===0?'次のステージ「'+missions[stage][1].name+'」が解放！':stage===0?'青晶の洞窟への道が開いた！':stage===1?'宵祭りの里への道が開いた！':'宵祭りの里踏破！'):won?'手に入れた素材で剣を強化しよう！':'拾った報酬の一部を持ち帰った。')+'</p><button id="return">'+(hill?'月見の丘に登る':support?'鍛冶支援を受け取り、鉄の剣を作りに行く':'フィールドへ戻る')+'</button><button id="retry">もう一度挑戦</button>',zones[stage].bg);button('return',()=>{
+  if(hill){profile.moonTrail=true;openMap(0,'mission0');readRoad();return}
+  if(support){openVillage();shop('weapon',2);return}
+  if(mpGuest()){close();notice('ホストの帰還を待っています',2)}else openMap(stage,'mission'+mission)});button('retry',()=>{if(mpGuest()){close();notice('ホストの再挑戦を待っています',2)}else startBattle(stage,difficulty,mission)})
 }
+function gladeEasy(){return stage===0&&mission===0&&!difficulty&&!mp.paired}
 function spawn(boss=false){
  const kinds=mission===1?[...zones[stage].enemies,zones[stage].enemies[2],zones[stage].enemies[1]]:zones[stage].enemies,queued=!boss&&run?.spawnQueue?.length?run.spawnQueue.shift():null,kind=boss?(stage===2?'ryu':'boss'):queued||kinds[Math.floor(rand(0,kinds.length))],side=Math.random()<.5?-1:1;
  let x=clamp(p.x+side*(queued?rand(340,500):rand(470,690)),65,width()-65),z=rand(45,worldD-35);
  const hp=boss?(stage===2?980+mission*120+300*difficulty:620+mission*80+240*difficulty):({thorn:190,mushroom:168,slime:145,acorn:176,bat:145,frog:132,crane:118,lantern:158,snail:285,hedgehog:180,golem:255,wisp:155,chochin:172,kingyo:126,omen:206,taiko:238,hyoshigi:150,nezumi:118,kitsune:196,matsuri:265}[kind]||160)+difficulty*55
- monsters.push({id:Math.random(),kind,boss,x,z,hp,max:hp,dir:-side,vx:0,vz:0,hit:0,wind:0,cd:rand(1.0,2.4),slow:0,burn:0,stun:0,seed:rand(0,7),born:.3,r:boss?(stage===2?92:68):kind==='bat'||kind==='crane'||kind==='kingyo'?27:kind==='golem'?46:kind==='snail'?38:32})
+ const health=gladeEasy()?Math.round(hp*(boss ? .85 : .68)):hp;
+ monsters.push({id:Math.random(),kind,boss,x,z,hp:health,max:health,dir:-side,vx:0,vz:0,hit:0,wind:0,cd:rand(1.0,2.4),slow:0,burn:0,stun:0,seed:rand(0,7),born:.3,r:boss?(stage===2?92:68):kind==='bat'||kind==='crane'||kind==='kingyo'?27:kind==='golem'?46:kind==='snail'?38:32})
 }
 function addDrop(x,z,kind,value){drops.push({x,z,h:rand(25,55),vy:rand(170,285),vx:rand(-155,155),vz:rand(-90,90),kind,value,age:0})}
 // Beads are cosmetic only; collectible material drops remain their own pixel sprites.
@@ -649,6 +686,8 @@ function drawBeadPop(e){const k=1-e.life/e.max,r=(e.boss?48:25)+(e.boss?125:77)*
 }
 function damage(e,n,heavy=false,opts={}){
  if(e.hp<=0)return false;
+ // A wooden edge glances off the boss. Training can make up the difference.
+ if(e.boss&&gladeEasy()&&atk()<27)n=Math.max(1,Math.round(n*(.46+.54*(atk()-20)/7)));
  if(mpGuest()&&!opts.remote){mpSend({kind:'hit',enemy:e.id,n,heavy,dir:opts.dir||p.meleeDir||p.dir,x:p.x,z:p.z});e.hit=.12;floaters.push({x:e.x,z:e.z,h:64,s:String(n),life:.4,heavy,color:style().light});return false}
  const st=opts.remote?(styles[mp.remote?.rank]||style()):style(),dir=opts.dir||p.meleeDir||p.dir;e.hp-=n;
  if(!opts.dot){e.hit=.12;e.stun=Math.max(e.stun||0,st.stun||0);if(heavy||st.stun)e.wind=0;e.cd=Math.max(.25,e.cd);e.vx=dir*(heavy?340:205)*st.knock*(e.boss?.24:(e.kind==='snail'||e.kind==='golem')?.25:1);e.vz=clamp((e.z-(opts.originZ??p.z))*2,-135,135)*st.knock*((e.kind==='snail'||e.kind==='golem')?.25:1);if(st.slow)e.slow=st.slow;if(st.burn&&!opts.dot){e.burn=st.burn;e.burnTick=.65}}
@@ -849,7 +888,7 @@ function update(dt){
   run.wait+=dt;if(run.wait>1.0){
    if(!run.intermission){run.intermission=true;shots=[];effects=[];notice(run.wave===3?'討伐成功！ 右へ進んで帰還 →':'WAVE CLEAR！ 右へ進もう →',3);play('win')}
    else if(run.wave===3&&mpExitReached()){drops=[];report(true)}
-   else if(run.wave<3&&mpExitReached()){run.intermission=false;run.wait=0;run.wave++;p.x=220;p.z=235;cam=0;p.inv=.6;if(mpHost()&&p.hp<=0)p.hp=Math.ceil(p.maxHp*.55);drops=[];shots=[];effects=[];particles=[];if(run.wave===2){run.toSpawn=17+difficulty*5;run.spawnQueue=stage?['snail','lantern','lantern','snail']:['golem','crane','frog','frog','crane'];run.spawnTimer=.1;notice('WAVE 2　魔物の群れ！',2)}else{spawn(true);run.toSpawn=6+difficulty*3;run.spawnQueue=stage?['lantern','snail']:['frog','crane'];run.spawnTimer=.5;notice('BOSS　デカスライム',2.5)}}
+   else if(run.wave<3&&mpExitReached()){run.intermission=false;run.wait=0;run.wave++;p.x=220;p.z=235;cam=0;p.inv=.6;if(mpHost()&&p.hp<=0)p.hp=Math.ceil(p.maxHp*.55);drops=[];shots=[];effects=[];particles=[];if(run.wave===2){run.toSpawn=gladeEasy()?5:17+difficulty*5;run.spawnQueue=stage?['snail','lantern','lantern','snail']:['golem','crane','frog','frog','crane'];run.spawnTimer=.1;notice('WAVE 2　魔物の群れ！',2)}else{spawn(true);run.toSpawn=gladeEasy()?1:6+difficulty*3;run.spawnQueue=stage?['lantern','snail']:['frog','crane'];run.spawnTimer=.5;notice('BOSS　デカスライム',2.5)}}
   }
  }else run.wait=0
 }
@@ -1530,16 +1569,16 @@ $('game').before(sideWash);
 function setupGame(){game=new Phaser.Game({type:Phaser.CANVAS,width:W,height:H,parent:'game',backgroundColor:'#20382e',scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},fps:{target:60},scene:{create(){scene=this;canvasTex=this.textures.createCanvas('diorama',W,H);c=canvasTex.getContext();this.add.image(0,0,'diorama').setOrigin(0);openMap();
 if(journey){
  $('sound').textContent=sound?'♪':'消音';
- requestAnimationFrame(()=>requestAnimationFrame(()=>journey.ready(window)));
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{journey.ready(window);if(!profile.moonTrail)readRoad()}));
  return
 }
-paused=true;modal('<p class="eyebrow">おりがみ姫</p><h1>こもれびの冒険</h1><p>森の奥には、まだ見ぬ宝物。<br>アッシュと小さな世界へ旅立とう。</p><button id="begin">冒険へ</button><a href="../origami-room/">月見城へ戻る</a><a href="../../">ゲーム工房</a>','art/paperRoute0.webp');button('begin',async()=>{try{if(!document.fullscreenElement&&innerWidth>innerHeight)await document.documentElement.requestFullscreen()}catch(_){}openMap()})},update(time,delta){
+paused=true;modal('<p class="eyebrow">おりがみ姫</p><h1>こもれびの冒険</h1><p>森の奥には、まだ見ぬ宝物。<br>アッシュと小さな世界へ旅立とう。</p><button id="begin">冒険へ</button><a href="../origami-room/">月見城へ戻る</a><a href="../../">ゲーム工房</a>','art/paperRoute0.webp');button('begin',async()=>{try{if(!document.fullscreenElement&&innerWidth>innerHeight)await document.documentElement.requestFullscreen()}catch(_){}openMap();if(!profile.moonTrail)readRoad()})},update(time,delta){
  const dt=Math.min(delta/1000,.055);
  if(!paused&&!document.hidden)skyClock.tick(dt);
  daylight=skyClock.read();
  update(dt);footAudio();
  // The lesson has its own animation loop. Keep the village backdrop still.
- if(paused&&$('trainCanvas'))return;
+ if(paused&&($('trainCanvas')||$('moonRoad').open))return;
  render();canvasTex.refresh();if(time-hudClock>130){hudClock=time;hud();
  sideWash.hidden=mode!=='battle'&&mode!=='village';if(!sideWash.hidden)sideWash.getContext('2d').drawImage(c.canvas,0,0,96,54)}}}})}
 const assets={leaf:'art/leaf-art.webp',...Object.fromEntries(Array.from({length:3},(_,i)=>['route'+i,'art/paperRoute'+i+'.webp'])),...Object.fromEntries(Array.from({length:6},(_,i)=>['fight'+i,'art/paperFight'+i+'.webp'])),festival:'art/festival-field.svg',golemWalk:'art/enemy-golem-walk.png?v=34',frogJump:'art/enemy-frog-jump.svg',guildStreet:'art/leaf-art.webp',villageForeground:'art/village-foreground.webp',bagTray:'art/bag-tray.webp',issen:'art/ash-issen.webp',beadAtlas:'art/beads09.webp',fieldForest:'art/field-forest.webp',fieldCrystal:'art/field-crystal.webp',forestAlt:'art/forest-deep.webp',crystalAlt:'art/crystal-deep.webp',overworld:'art/leaf-village-map.webp',village:'art/leaf-art.webp',house:'../paper-depth/house-textures.webp',forest:zones[0].bg,cave:zones[1].bg,town:camp+'town.webp',ground:'art/ground-materials.webp',props:'art/forest-props.webp',slash:'art/ash-slash.webp',sword:camp+'sword.webp',hp:camp+'hp.webp',mp:camp+'mp.webp',...Object.fromEntries(weapons.slice(2).map((w,i)=>['weapon'+(i+2),weaponArt(i+2)])),...Object.fromEntries(['slime','mushroom','acorn','thorn','bat','boss'].map(k=>[k,camp+'enemy_'+k+'.webp'])),...Object.fromEntries(['hedgehog','bat','frog','crane','lantern','mushroom','golem','snail','wisp'].map(k=>[k,'art/enemy-'+k+'.svg?v=1']))};

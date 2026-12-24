@@ -155,3 +155,22 @@ body.village #game:before{display:none}
 #panel:has(#trainStart) p{font-size:14px;line-height:1.45}
 @media(max-height:400px){#panel:has(#trainStart) h2{font-size:20px}#panel:has(#trainStart) button{padding:6px}}
 @media(max-width:560px){#panel:has(#trainStart) #art{display:none}#content #trainAction{font-size:14px}#panel:has(.lesson) #trainCanvas{width:100%}}
+
+/* Moon hill chapter */
+#moonGoal{position:absolute;top:19%;left:1.6%;padding:.5em .9em;font-size:clamp(12px,1.6vw,18px);background:#152339e8;color:#ffe4a1;border:1px solid #d2a65b;border-radius:2em;z-index:3}
+#moonRoad{position:fixed;inset:0;margin:auto;padding:0;width:100vw;height:100dvh;max-width:none;max-height:none;border:0;background:#121522 center/cover no-repeat;color:#fff9df}
+#moonRoad::backdrop{background:#10132a}
+#moonRoad.trail{background-image:url(art/paperRoute0.webp)}
+#moonRoad.hill{background-image:url(art/moon-hill.webp);background-position:center 40%}
+#moonRoad.guild{background-image:url(art/guild-night.webp);background-position:center 34%}
+#moonRoad.sail{background-image:url(art/sail.webp);background-size:contain}
+#moonRoad.laugh,#moonRoad.kind{background-image:url(art/sail.webp);background-size:181% auto;background-position:right 0%}
+#moonRoad.kind{background-position:right calc(32dvh - 74vw)}
+#moonRoad .page{display:flex;flex-direction:column;justify-content:end;align-items:flex-start;box-sizing:border-box;width:100%;height:100%;border:0;border-radius:0;padding:0 10% 4dvh;text-align:left;gap:.3em;background:linear-gradient(transparent 60%,#100e21d9 76%,#100e21fa);font:600 clamp(15px,min(2.4vw,5dvh),30px)/1.45 serif;color:inherit;text-shadow:0 2px 5px #080615;transform:none;outline:none;box-shadow:none}
+#moonRoad b,#moonRoad small{color:#ffdc92;letter-spacing:.1em;font-size:.8em}
+#moonRoad small{align-self:flex-end}
+@media(orientation:portrait){
+ #moonRoad.guild,#moonRoad.hill{background-size:100% auto;background-position:center 32%}
+ #moonRoad.laugh,#moonRoad.kind{background-size:contain;background-position:center 25%}
+ #moonGoal{top:25%}
+}

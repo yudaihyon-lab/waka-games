@@ -1,0 +1,84 @@
+// Story beats are committed only after the last line. Reloading can replay an unfinished scene.
+function moonRoad(profile,save,resetInput){
+ const dialog=document.createElement('dialog');
+ dialog.id='moonRoad';
+ dialog.innerHTML='<button class="page"><b></b><span></span><small></small></button>';
+ document.body.append(dialog);
+ const page=dialog.firstChild;
+ let advance;
+ dialog.oncancel=e=>e.preventDefault();
+ dialog.onkeydown=e=>{
+  e.stopPropagation();
+  if(['Space','Enter','KeyE','ArrowRight'].includes(e.code)){
+   e.preventDefault();if(!e.repeat)advance()
+  }
+ };
+ page.onclick=()=>advance();
+ function scene(place,lines,done){
+  resetInput();
+  let i=0;
+  function show(){
+   const [name,text,art=place]=lines[i];
+   dialog.className=art;
+   page.children[0].textContent=name;
+   page.children[1].textContent=text;
+   page.children[2].textContent=i+1===lines.length?place==='guild'?'村へ　◆':'進む　◆':'次へ　›'
+  }
+  advance=()=>{
+   if(++i<lines.length)return show();
+   dialog.close();resetInput();done()
+  };
+  show();dialog.showModal()
+ }
+ return {
+  intro(done){
+   scene('trail',[
+    ['アッシュ','……とは言ったものの。月って、どうやって行けばいいんだろう？'],
+    ['森の道しるべ','木漏れ日の広場を抜け、月見の丘へ。ここは、王国でいちばん月に近い場所。'],
+    ['アッシュ','いちばん、近い……。よし。まず、そこまで行ってみよう。']
+   ],()=>{profile.moonTrail=true;save();done()})
+  },
+  hill(done){
+   if(!profile.fieldClears[0][0])return;
+   scene('hill',[
+    ['月見の丘　夜','雲の下で、月見城の灯りが針の先ほどに揺れている。'],
+    ['アッシュ','はぁ、はぁ……。着いたよ。ほら、お月さま……'],
+    ['アッシュ','……あれ？'],
+    ['アッシュ','お城の窓から見たのと、おんなじ大きさだ。'],
+    ['アッシュ','月って……こんなに遠いんだ。'],
+    ['アッシュ','……どうしよう。届けるって、約束しちゃったのに。'],
+    ['リーフ村への帰り道','紙の耳が、風でぱたぱた鳴った。アッシュは両手でそっと包んだ。']
+   ],()=>{profile.sawMoon=true;save();done()})
+  },
+  guild(done){
+   if(!profile.sawMoon)return;
+   scene('guild',[
+    ['リーフ村　冒険者ギルド','カウンターに腰掛けて、冷めたスープをもう何周もかき回していた。'],
+    ['隣の男','どーした、ねえちゃん！　さっきから芋が目ぇ回してるぞ。'],
+    ['アッシュ','……月に行きたくて。'],
+    ['隣の男','月！？　ガハハハ！','laugh'],
+    ['隣の男','あんな遠くまで行くのか！？　どうやって！'],
+    ['アッシュ','紙をね、47回折ると届くんだって。'],
+    ['隣の男','はあ！　そりゃあ、相当でかい紙が要るわなあ！'],
+    ['アッシュ','……そうだね。'],
+    ['リーフ村　冒険者ギルド','男がジョッキを置いた。しばらく、薪のはぜる音だけがした。'],
+    ['隣の男','……ねえちゃん、月見城の姫さんだろ？'],
+    ['アッシュ','えっ！？　知ってたの！？'],
+    ['隣の男','紙しか折れねえボンクラ姫って、有名さ。'],
+    ['アッシュ','…………。'],
+    ['隣の男','でもよ、こうして話してみると、分かるもんだな。'],
+    ['アッシュ','……なにが？'],
+    ['隣の男','まっすぐな目してやがる。','kind'],
+    ['アッシュ','え？'],
+    ['隣の男','おっちゃんが協力してやるよ。','kind'],
+    ['アッシュ','……月まで？'],
+    ['セイル','おう。セイルだ。地図なら任せな。……まず、このカウンター、端まで何枚分だ？'],
+    ['アッシュ','ふふっ。……紙、広げていい？'],
+    ['仲間になった！','旅の案内人　セイル　◆　ひとりで出発すると、毎戦、回復薬をもう１個用意してくれる。','sail']
+   ],()=>{profile.sail=true;save();done()})
+  },
+  companion(done){
+   scene('sail',[['旅の案内人　セイル','「でかい紙だって？　つなぎゃいいだろ。地図だってそうするぜ」　◆　ソロ戦で回復薬＋１']],done)
+  }
+ }
+}
