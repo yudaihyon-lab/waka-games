@@ -839,7 +839,14 @@ function startTraining(kind,practice){
    const stop=dojoGame(cv,images,fruit,dojoRank,results,{
     cue:()=>{if(samples.tan)sample('tan',0,0,.85,1,.95)},
     hit:stone=>play(stone?'hit':'swing'),
-    ash:(g,x,y,time,run)=>R.draw(g,rig,{x,y,scale:.49,dir:1,phase:time*2.2,mode:run?'run':'idle',speed:run?315:0,idleTime:time,weapon:null})
+    ash:(g,x,y,time,run)=>{
+     const breath=Math.sin(time*3.1);
+     const pose=run?{mode:'run',speed:315,phase:time*2.2}:{
+      mode:'idle',idleTime:time,stance:32,sink:9,bow:7+breath,
+      nearArm:[.74,2.29+breath*.06,1],farArm:[1.32,1.96+breath*.04,1]
+     };
+     R.draw(g,rig,{x,y,scale:.49,dir:1,weapon:null,...pose})
+    }
    });
    button('cancel',()=>{stop();close()})
   },()=>{if(cv.isConnected&&!$('overlay').hidden)trainMenu(kind)});

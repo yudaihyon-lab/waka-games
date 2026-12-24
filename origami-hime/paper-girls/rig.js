@@ -153,7 +153,7 @@ function locomotionPose(c,opts){
  return {weight:w,tilt,hip:m.kind==='turn'?18:12,fall:0,motion:true,
   near:{x:48,lift:0,angle:-.28,arm:[.55,.82]},far:{x:-24,lift:0,angle:.10,arm:[-.52,-.30]}};
 }
-function leg(ctx,rig,far,h,t,ground,mode,newRun=true,jump=null,blend=null,seat=0){
+function leg(ctx,rig,far,h,t,ground,mode,newRun=true,jump=null,blend=null,seat=0,stance=0){
  const c=rig.config,ankle=gait(rig,t,h.x,ground,mode,far,newRun),b=bootGeometry(rig),A=c.anchors||{};
  if(blend){
   const a=['idle','walk','run'].map(m=>gait(rig,t,h.x,ground,m,far,true)),w=[blend.idle,blend.walk,blend.run];
@@ -201,6 +201,7 @@ function leg(ctx,rig,far,h,t,ground,mode,newRun=true,jump=null,blend=null,seat=0
   ankle.x=mix(ankle.x,h.x+q.x+rollCorrection(b,q.angle),w);
   ankle.y=soleY-soleOffset(b,angle);ankle.a=angle;
  }
+ if(stance)ankle.x+=far?stance:-stance;
  if(seat){
   ankle.x=mix(ankle.x,h.x+(far?63:48),seat);
   ankle.a=mix(ankle.a,-.52,seat);
@@ -286,7 +287,7 @@ function draw(ctx,rig,opts={}){
  ctx.save();ctx.translate(opts.x??0,opts.y??0);ctx.scale(sz*dir,sz);
  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
  const fh={x:hip.x+(ashRun?4:9),y:hip.y-2};
- leg(ctx,rig,true,fh,t+.5,ground-2,mode,ashRun,jump,blend,opts.seat);if(!jump?.articulated||!jump.airborne)leg(ctx,rig,false,hip,t,ground,mode,ashRun,jump,blend,opts.seat);
+ leg(ctx,rig,true,fh,t+.5,ground-2,mode,ashRun,jump,blend,opts.seat,opts.stance);if(!jump?.articulated||!jump.airborne)leg(ctx,rig,false,hip,t,ground,mode,ashRun,jump,blend,opts.seat,opts.stance);
  arm(ctx,rig,true,get(c.farShoulder),t+.5,mode,opts.cast,null,opts.attack,ashRun,jump,blend,0,opts.farArm);
  ctx.save();ctx.translate(hip.x,hip.y);ctx.rotate(ang);ctx.translate(-bodyPivot.x,-bodyPivot.y);
  if(ashRun||(jump?.motion||opts.headAngle)&&c.id==='adventurer'){
@@ -298,7 +299,7 @@ function draw(ctx,rig,opts={}){
   ctx.save();ctx.translate(418*hw,352*hh);ctx.rotate(opts.headAngle||((jump?.motion?mix(-11*(blend?blend.run:1),-jump.tilt*.48,jump.weight):-11*(blend?blend.run:1))*Math.PI/180-(ashRun&&!jump?.motion?0.12:0)));ctx.translate(-418*hw,-352*hh);ctx.beginPath();path();ctx.clip();ctx.drawImage(img,0,0,bw,bh);opts.facePaint?.(ctx,bw,bh);ctx.restore();
  }else {ctx.drawImage(img,0,0,bw,bh);opts.facePaint?.(ctx,bw,bh)}
  ctx.restore();
- if(jump?.articulated&&jump.airborne)leg(ctx,rig,false,hip,t,ground,mode,ashRun,jump,blend,opts.seat);
+ if(jump?.articulated&&jump.airborne)leg(ctx,rig,false,hip,t,ground,mode,ashRun,jump,blend,opts.seat,opts.stance);
  const belt=c.id==='adventurer'&&opts.weapon&&opts.attack==null&&!opts.cast?opts.sheathed||0:0;
  if(belt>0)beltSword(ctx,opts.weapon,hip,ang,t,mode,belt);
  arm(ctx,rig,false,get(c.shoulder),t,mode,opts.cast,belt===1?null:opts.weapon,opts.attack,ashRun,jump,blend,belt,opts.nearArm);
