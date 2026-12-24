@@ -6,11 +6,12 @@ const $=q=>document.querySelector(q),cv=$('canvas'),c=cv.getContext('2d'),H=cv.h
  key=new Set(),note=$('#note'),hint=$('#hint'),stick=$('#stick'),sound=$('#sound');
 let W=cv.width;
 let bg,rig,x=942,y=619,cam=238,face=1,phase=0,time=0,speed=0,read=false,drag=null,current=null;
+let packedCrane=false;
 const spots=[
- [289,'ベッド','明日の朝まで待てないよ。<br>月が、こんなに近くに見えるんだもの。'],
- [652,'折り鶴','一羽目は、羽がくしゃくしゃ。<br>でも、この子がいちばん好き。'],
- [1046,'月を見上げる','紙を42回折ったら、<br>月まで届くんだって。'],
- [1462,'置き手紙','「ちょっと月まで行ってきます。」<br>　　　　　アッシュより'],
+ [289,'ベッド','毛布の下に枕を二つ。……うん、私そっくり。<br>朝まで寝返りは、がまんしてね。'],
+ [652,'折り鶴','広間で飛べなかった、一羽目の鶴。<br>……きみも行く？　胸のポケット、空いてるよ。'],
+ [1046,'月を見上げる','紙を42回折ったら、月まで届くんだって。<br>……七つ折りで、もう指が痛い。'],
+ [1462,'置き手紙','「ちょっと月まで行ってきます。<br>うさぎを一匹、届ける約束をしたので。<br>朝ごはん、取っておいてね。　アッシュ」'],
  [1823,'扉','机の上に、置き手紙を残していこう。']
 ];
 const steps=new Audio('../paper-girls-remake/audio/waraji-steps.mp3');steps.loop=true;steps.volume=1;
@@ -23,6 +24,10 @@ function interact(){
  if(!note.hidden){note.hidden=true;return}
  if(!current)return;
  let [id,label,line]=current;
+ if(id===652){
+  if(packedCrane)line='胸のポケットから、くしゃくしゃの羽がのぞいてる。<br>……そこなら、景色も見えるね。';
+  packedCrane=true
+ }
  if(id===1462)read=true;
  let leave=id===1823&&read;
  if(leave){
@@ -286,16 +291,17 @@ function hallDraw(){
   c.fillStyle=beam;c.beginPath();c.moveTo(65,-94);c.lineTo(355,-44);c.quadraticCurveTo(384,16,355,70);c.lineTo(65,20);c.fill();
   glow(c,209,20,180,48,'255,190,70',.29);c.restore()
  }
+ const hallLight=u=>SceneLight.indoor(u,u<1984?992:2976,[89,1895,2073,3879]);
  function ash(){
   if(hiddenAt!==null){
    glow(c,x,591,141,33,'254,215,127',.32);
    c.fillStyle='#ffebaa';c.font='bold 25px serif';c.textAlign='center';c.fillText('◆',x,373);return
   }
   glow(c,x,y,66,12,'20,13,36',.69);
-  R.draw(c,rig,{x,y,dir:face,scale:.53+(y-660)*.0005,phase,mode:AshWalk.mode(speed),speed,idleTime:time})
+  SceneLight.actor(c,x,y,hallLight(x),c=>R.draw(c,rig,{x,y,dir:face,scale:.53+(y-660)*.0005,phase,mode:AshWalk.mode(speed),speed,idleTime:time}))
  }
  if(y<=662)ash();
- for(let u of guards)if(Math.abs(u.x-cam-W/2)<W/2+230)Watch.paint(c,guard,u,time,caught===u);
+ for(let u of guards)if(Math.abs(u.x-cam-W/2)<W/2+230)SceneLight.actor(c,u.x,662,hallLight(u.x),c=>Watch.paint(c,guard,u,time,caught===u));
  if(y>662)ash();
  c.restore();
  let f=c.createLinearGradient(0,0,0,H);f.addColorStop(0,'#09091c88');f.addColorStop(.24,'#09091c00');f.addColorStop(.89,'#09091c00');f.addColorStop(1,'#09091cee');c.fillStyle=f;c.fillRect(0,0,W,H);

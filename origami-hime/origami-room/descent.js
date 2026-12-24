@@ -93,6 +93,7 @@ const Descent=(()=>{
   skyline.moon=mk(128,128);
   skyline.moon.getContext('2d').drawImage(town,925,32,117,117,0,0,128,128)
  }
+ const streetLamps=[398,855,1568];
  function streetView(){
   const state=adventureTime.read();
   c.save();c.translate(-scroll,0);
@@ -108,7 +109,7 @@ const Descent=(()=>{
   c.restore();
   c.globalCompositeOperation='screen';
   c.globalAlpha=1-state.day;
-  for(let u of [398,855,1568]){
+  for(let u of streetLamps){
    glow(c,u,439,145,173,'255,161,36',.57+.07*Math.sin(time*4+u));
    glow(c,u,680,214,70,'255,157,55',.32)
   }
@@ -116,11 +117,15 @@ const Descent=(()=>{
  }
  function draw(){
   if(Bakery.inside){Bakery.draw();return}
-  if(street){streetView();Bakery.threshold(scroll);StreetLife.paint(scroll,false)}else stairs();
+  if(street){streetView();Bakery.threshold(scroll);StreetLife.paint(scroll,false,streetLamps)}else stairs();
   const u=street?x-scroll:x,v=street?y:396;
   glow(c,u,v,68,14,'13,9,33',.88);
-  if(attack>=0)castleSlash.draw(blade,u,v,.53,attack);
-  else R.draw(c,rig,{x:u,y:v,dir:face,scale:.53,phase,mode:AshWalk.mode(speed),speed,idleTime:time,weapon:blade,sheathed:carry.amount()});
+  const light=street?SceneLight.sample(x,adventureTime.read(),streetLamps)
+   :SceneLight.indoor(u,530,[flight===1?W-1284:1284]);
+  SceneLight.actor(c,u,v,light,c=>{
+   if(attack>=0)castleSlash.draw(c,blade,u,v,.53,attack);
+   else R.draw(c,rig,{x:u,y:v,dir:face,scale:.53,phase,mode:AshWalk.mode(speed),speed,idleTime:time,weapon:blade,sheathed:carry.amount()});
+  });
   if(street)StreetLife.paint(scroll,true);
   for(let i=1;i<54;i++){
    let a=(i*337+time*11)%W,b=((i*159-time*9-scroll*.3)%H+H)%H;

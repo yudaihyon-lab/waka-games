@@ -459,9 +459,15 @@ function startTraining(kind){
 }
 
 function startBattle(i,d,j=0){if(!mp.sync&&!missionOpen(i,j))return;if(mpGuest()&&!mp.sync){notice('ホストが冒険先を選びます',2);return}if(!mpGuest())mp.runId++;stage=i;field=i;mission=j;difficulty=d;mode='battle';document.body.classList.remove('overworld','village');p=players[0]=player();p.x=width()*.42;p.z=235;p.hp=p.maxHp=maxHp();p.heal=2;cam=clamp(p.x-W*.5,0,width()-W);run={wave:1,intermission:false,bag:{},toSpawn:9+(d?4:0),spawnQueue:i?['lantern','snail']:['golem','frog','crane'],spawnTimer:.2,wait:0,lint:0,material:0,kills:0,elapsed:0,done:false};monsters=[];particles=[];drops=[];floaters=[];shots=[];effects=[];combo=0;comboTime=0;hitstop=0;shake=0;close();hud();notice('WAVE 1　魔物の群れ！',2);syncBgm()}
+// A first-clear memory follows the parcel across the six missions.
+const moonLetters=[
+ ['水たまりに、月がひとつ。紙の耳をそっと映してみた。','風が吹いた。水の中のうさぎだけ、ぴょんと跳ねた。'],
+ ['水晶の壁に、百匹のうさぎ。どの子も右耳が少し短い。','短い耳を直しかけて、やめた。あの子が笑ったのは、この顔だ。'],
+ ['祭りの笛がやむと、袋の中で、かさりと音がした。','「ねえ、月に着いたら、私も少し遊んでいっていい？」']
+];
 function report(won){
  if(!run||run.done)return;if(mpGuest()&&!mp.sync)return;run.done=true;run.won=won;const r=run;const lint=won?r.lint+8+difficulty*5:Math.floor(r.lint*.5),material=grantMaterial(stage?'crystal':'forest',won?r.material:Math.floor(r.material*.5));profile.lint+=lint;const earned={};for(let [k,v] of Object.entries(r.bag))if(mats[k])earned[k]=grantMaterial(k,won?v:Math.floor(v*.5));profile.xp+=r.kills+(won?17:0);const first=won&&!profile.fieldClears[stage][mission];if(won){profile.clears[stage]++;profile.fieldClears[stage][mission]=true}save();play(won?'win':'pop');
- modal('<p class="eyebrow">'+zones[stage].name+'</p><h2>'+(won?'討伐クリア！':'力尽きた…')+'</h2><div class="result"><div>撃破数<b>'+r.kills+' 体</b></div><div>時間<b>'+Math.floor(r.elapsed)+' 秒</b></div><div>リント<b>＋'+lint+'</b></div><div>素材<b>＋'+(material+Object.values(earned).reduce((a,v)=>a+v,0))+'</b></div></div><p>'+Object.entries(earned).filter(([k,v])=>v>0).map(([k,v])=>mats[k]+' ＋'+v).join('　')+'</p><p>'+(first?(mission===0?'次のステージ「'+missions[stage][1].name+'」が解放！':stage===0?'青晶の洞窟への道が開いた！':stage===1?'宵祭りの里への道が開いた！':'宵祭りの里踏破！'):won?'手に入れた素材で剣を強化しよう！':'拾った報酬の一部を持ち帰った。')+'</p><button id="return">フィールドへ戻る</button><button id="retry">もう一度挑戦</button>',zones[stage].bg);button('return',()=>{if(mpGuest()){close();notice('ホストの帰還を待っています',2)}else openMap(stage,'mission'+mission)});button('retry',()=>{if(mpGuest()){close();notice('ホストの再挑戦を待っています',2)}else startBattle(stage,difficulty,mission)})
+ modal('<p class="eyebrow">'+zones[stage].name+'</p><h2>'+(won?'討伐クリア！':'力尽きた…')+'</h2><div class="result"><div>撃破数<b>'+r.kills+' 体</b></div><div>時間<b>'+Math.floor(r.elapsed)+' 秒</b></div><div>リント<b>＋'+lint+'</b></div><div>素材<b>＋'+(material+Object.values(earned).reduce((a,v)=>a+v,0))+'</b></div></div>'+(first?'<p>✧　'+moonLetters[stage][mission]+'</p>':'')+'<p>'+Object.entries(earned).filter(([k,v])=>v>0).map(([k,v])=>mats[k]+' ＋'+v).join('　')+'</p><p>'+(first?(mission===0?'次のステージ「'+missions[stage][1].name+'」が解放！':stage===0?'青晶の洞窟への道が開いた！':stage===1?'宵祭りの里への道が開いた！':'宵祭りの里踏破！'):won?'手に入れた素材で剣を強化しよう！':'拾った報酬の一部を持ち帰った。')+'</p><button id="return">フィールドへ戻る</button><button id="retry">もう一度挑戦</button>',zones[stage].bg);button('return',()=>{if(mpGuest()){close();notice('ホストの帰還を待っています',2)}else openMap(stage,'mission'+mission)});button('retry',()=>{if(mpGuest()){close();notice('ホストの再挑戦を待っています',2)}else startBattle(stage,difficulty,mission)})
 }
 function spawn(boss=false){
  const kinds=mission===1?[...zones[stage].enemies,zones[stage].enemies[2],zones[stage].enemies[1]]:zones[stage].enemies,queued=!boss&&run?.spawnQueue?.length?run.spawnQueue.shift():null,kind=boss?(stage===2?'ryu':'boss'):queued||kinds[Math.floor(rand(0,kinds.length))],side=Math.random()<.5?-1:1;
@@ -1063,11 +1069,35 @@ function drawSlashEffect(e){
  }
  c.restore()
 }
+function skyDrift(){
+ return Math.cos((daylight.hour-6)*Math.PI/12)*(2*daylight.day-1)
+}
+function forestBeam(j){
+ return {x:j*360-65-cam*.24+Math.sin(t*.48+j*19)*19,
+  y:330+((j*131+mission*71)%265),slope:skyDrift()*.55+.17}
+}
+function fieldLight(x,y){
+ if(mode==='village')return SceneLight.sample(x+Math.round(cam),daylight,leafTown.lamps,105);
+ const zone=mode==='battle'?stage:field;
+ if(zone===1)return {moon:.92,warm:0,day:0,side:Math.sin(x/125),shade:.12,dark:.32};
+ let shade=0;
+ if(mode==='battle'&&zone===0){
+  let beam=0;
+  for(let j=0;j<5;j++){
+   const b=forestBeam(j),dx=x-b.x-b.slope*y;
+   beam=Math.max(beam,Math.exp(-((dx/95)**2+((y-b.y)/145)**2)))
+  }
+  shade=.55*(1-beam)
+ }
+ return SceneLight.sample(x,daylight,[],170,shade)
+}
 function drawPlayer(){
  const x=sx(p.x),ground=sy(p.z),y=ground-p.h,s=sc(p.z);ellipse(c,x,ground,30,9,'#172d2673');ellipse(c,x,ground,15,5,'#182b2566');
  drawCharge(x,y);c.save();if(p.inv>0&&!p.dash&&!p.slashPose&&p.charge?.kind!=='slash'&&Math.floor(p.inv*17)%2)c.globalAlpha=.60;
  if(p.dodge>0){c.globalAlpha*=.6;for(let i=2;i>0;i--){c.save();c.globalAlpha*=.22;R.draw(c,rig,{x:x-p.dx*i*20,y:y-p.dz*i*10,scale:s,dir:p.dir,phase:p.phase,mode:'run',speed:310,weapon:heldWeapon(),sheathed:carrySword.amount()});c.restore()}}
- if(p.dash||p.slashPose>0)drawIssenPose(c,x,y,s,p.slashFacing);else if(p.melee>0)drawArmoredSlash(c,A.slash,heldWeapon(),p,x,y,s);else R.draw(c,rig,{x,y,scale:s,dir:p.dir,phase:p.phase,mode:AshWalk.mode(p.speed),speed:p.speed,idleTime:t,weapon:heldWeapon(),sheathed:carrySword.amount(),jump:{airborne:p.h>0,vy:-p.vy,land:p.land,landSpeed:p.landSpeed}});
+ SceneLight.actor(c,x,y,fieldLight(x,ground),c=>{
+  if(p.dash||p.slashPose>0)drawIssenPose(c,x,y,s,p.slashFacing);else if(p.melee>0)drawArmoredSlash(c,A.slash,heldWeapon(),p,x,y,s);else R.draw(c,rig,{x,y,scale:s,dir:p.dir,phase:p.phase,mode:AshWalk.mode(p.speed),speed:p.speed,idleTime:t,weapon:heldWeapon(),sheathed:carrySword.amount(),jump:{airborne:p.h>0,vy:-p.vy,land:p.land,landSpeed:p.landSpeed}});
+ },ground);
  c.restore()
 }
 function drawPartyTag(x,y,label){
@@ -1076,9 +1106,11 @@ function drawPartyTag(x,y,label){
 function drawPartyRemote(){
  if(!mpSame())return;const a=mp.remote,place=mode==='village',map=mode==='map',x=map?a.x:sx(a.x),y=map?a.z:place?TOWN_FOOT:sy(a.z)-(a.h||0),sz=map?.15:place?.41:sc(a.z),weapon=place?null:A['weapon'+a.rank]||A.sword;
  if(x<-160||x>W+160)return;ellipse(c,x,y+4,map?12:28,map?4:8,'#26372b63');c.save();if(a.hp<=0&&mode==='battle')c.globalAlpha=.48;
- if(!map&&!place&&a.slashPose>0)drawIssenPose(c,x,y,sz,a.slashFacing||a.dir);
- else if(!place&&!map&&a.melee>0&&ashCombos[a.combo])drawAshSlash(c,A.slash,weapon,a,x,y,sz);
- else R.draw(c,rig,{x,y,scale:sz,dir:a.dir,phase:a.phase,mode:AshWalk.mode(a.speed),speed:a.speed,idleTime:t,weapon});
+ SceneLight.actor(c,x,y,fieldLight(x,map||place?y:sy(a.z)),c=>{
+  if(!map&&!place&&a.slashPose>0)drawIssenPose(c,x,y,sz,a.slashFacing||a.dir);
+  else if(!place&&!map&&a.melee>0&&ashCombos[a.combo])drawAshSlash(c,A.slash,weapon,a,x,y,sz);
+  else R.draw(c,rig,{x,y,scale:sz,dir:a.dir,phase:a.phase,mode:AshWalk.mode(a.speed),speed:a.speed,idleTime:t,weapon});
+ },map||place?y:sy(a.z));
  c.restore();drawPartyTag(x,y-(map?76:sz*410),mp.role==='host'?'2P':'1P');
 }
 // Grade only the scenery. Keep enemy cues, loot and destination labels legible.
@@ -1086,7 +1118,7 @@ function landLight(zone){
  const {day,warm,hour}=daylight,night=1-day;
  const battle=mode==='battle',cave=zone===1,forest=battle&&zone===0;
  const strength=cave?.32:1;
- const drift=Math.cos((hour-6)*Math.PI/12);
+ const drift=skyDrift();
  const source=W*(.5-.39*drift);
  c.save();
  if(night>.001){
@@ -1111,8 +1143,7 @@ function landLight(zone){
   // Soft pools on the floor follow the same swaying shafts as the canopy.
   const hue=[tint(119,255,255),tint(204,230,175),tint(255,134,105)].join(',');
   for(let j=0;j<5;j++){
-   const x=j*360-65-cam*.24+Math.sin(t*.48+j*19)*19;
-   const y=330+((j*131+mission*71)%265),slope=drift*.55+.17;
+   const {x,y,slope}=forestBeam(j);
    c.save();c.transform(1,0,slope,1,x,0);
    const beam=c.createLinearGradient(-90,0,90,0);
    for(const [u,a] of [[0,0],[.39,.09],[.47,.04],[.61,.13],[1,0]])beam.addColorStop(u,'rgba('+hue+','+a+')');
@@ -1226,7 +1257,7 @@ const leafTown=(()=>{
   }
   c.restore();
  }
- return {backdrop,foreground}
+ return {backdrop,foreground,lamps:lamps.map(([x])=>px(x))}
 })();
 
 function townBreeze(){
@@ -1270,7 +1301,7 @@ function renderVillage(){
   const x=a.x-cam;if(x<-100||x>W+100)continue;
   const sz=a.player?.41:.35+(a.id%3)*.018;
   ellipse(c,x,a.y+3,a.player?31:23,a.player?8:6,'#5b432d54');
-  c.save();if(!a.player&&a.y>=TOWN_FOOT)c.globalAlpha=1-.38*clamp((65-Math.abs(a.x-p.x))/45,0,1);R.draw(c,a.costume,{x,y:a.y,scale:sz,dir:a.dir,phase:a.phase,mode:a.player?AshWalk.mode(a.speed):(a.wait>0?'idle':'walk'),speed:a.player?a.speed:(a.wait>0?0:a.speed),idleTime:t,weapon:a.player?null:undefined});c.restore();
+  c.save();if(!a.player&&a.y>=TOWN_FOOT)c.globalAlpha=1-.38*clamp((65-Math.abs(a.x-p.x))/45,0,1);SceneLight.actor(c,x,a.y,fieldLight(x,a.y),c=>R.draw(c,a.costume,{x,y:a.y,scale:sz,dir:a.dir,phase:a.phase,mode:a.player?AshWalk.mode(a.speed):(a.wait>0?'idle':'walk'),speed:a.player?a.speed:(a.wait>0?0:a.speed),idleTime:t,weapon:a.player?null:undefined}));c.restore();
  }
  if(mpSame()){drawPartyRemote();drawPartyTag(p.x-cam,TOWN_FOOT-170,mp.role==='host'?'1P':'2P')}
  leafTown.foreground();
@@ -1335,7 +1366,7 @@ function renderMap(){
  c.clearRect(0,0,W,H);c.drawImage([A.fieldForest,A.fieldCrystal,A.festival][field],0,0,W,H);diorama?.draw(c,'map'+field,0,t);landLight(field);paperAir(field);
  for(const a of activeGates())drawDestination(a);
  const scale=mode==='village'?.128:.15;ellipse(c,p.x,p.z,12,4,'#443a245a');
- R.draw(c,rig,{x:p.x,y:p.z,scale,dir:p.dir,phase:p.phase,mode:AshWalk.mode(p.speed),speed:p.speed,idleTime:t,weapon:heldWeapon(),sheathed:carrySword.amount()});
+ SceneLight.actor(c,p.x,p.z,fieldLight(p.x,p.z),c=>R.draw(c,rig,{x:p.x,y:p.z,scale,dir:p.dir,phase:p.phase,mode:AshWalk.mode(p.speed),speed:p.speed,idleTime:t,weapon:heldWeapon(),sheathed:carrySword.amount()}));
  diorama?.foreground(c,p);if(mpSame()){drawPartyRemote();drawPartyTag(p.x,p.z-76,mp.role==='host'?'1P':'2P')}
  // Fine airborne motes, kept out of the way of the beautifully painted map.
  for(let j=0;j<18;j++){let x=(j*139+Math.sin(t*.55+j)*13)%W,y=(j*73+Math.sin(t*.8+j)*8+H)%H;ellipse(c,x,y,1.2,1.2,'rgba(255,244,183,'+(.2+.18*Math.sin(t+j))+')')}

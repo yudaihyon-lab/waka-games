@@ -68,7 +68,7 @@ const Bakery=(()=>{
   else if(Math.abs(x-904)<210){
    if(!open()){say('今日はおしまい。また朝に来てね。');return true}
    const p=wallet();if(!p){say('持ち物を読み込めませんでした');return true}
-   menu='buy';prompt(p.minaGift?'くるみパン　◆ 5 リント':'初めてのお客さんに、ひとつどうぞ！',
+   menu='buy';prompt(p.minaGift?'くるみパン　◆ 5 リント':'うさぎは紙でも、運ぶ子はお腹がすくでしょ？',
     '戦闘中に HP 40 回復　／　所持 '+(p.bread||0)+' 個　／　'+p.lint+' リント',p.minaGift?'買う':'受け取る')
   }
   return true
@@ -97,7 +97,8 @@ const Bakery=(()=>{
   glow(c,door-scroll,646,131,35,'255,190,71',t*.48)
  }
  function draw(){
-  const {day,warm,label}=adventureTime.read();
+  const state=adventureTime.read(),{day,warm,label}=state;
+  const light=u=>SceneLight.sample(u,{...state,day:day*.65},[648,1036,1290],215);
   if(art.naturalWidth)c.drawImage(art,0,0,W,H);
   c.fillStyle='rgba(21,13,51,'+(.48*(1-day))+')';c.fillRect(0,0,W,H);
   glow(c,1290,350,362,355,'255,103,15',.44+.06*Math.sin(time*13)+.03*Math.sin(time*23));
@@ -107,9 +108,9 @@ const Bakery=(()=>{
   plume(c,1055,384,108,19,11,.43,.38);
   for(let i=0;i<58;i++)glow(c,260+(i*73+time*7)%623,640-(i*137+time*14)%510,3,3,'255,230,155',.45+.33*Math.sin(i+time));
   const r=StreetLife.chef;
-  if(r){glow(c,904,618,74,15,'43,17,10',.86);R.draw(c,r,{x:904,y:618,dir:x<904?-1:1,scale:.51,phase:0,mode:'idle',speed:0,idleTime:time})}
+  if(r){glow(c,904,618,74,15,'43,17,10',.86);SceneLight.actor(c,904,618,light(904),c=>R.draw(c,r,{x:904,y:618,dir:x<904?-1:1,scale:.51,phase:0,mode:'idle',speed:0,idleTime:time}))}
   glow(c,x,684,74,16,'43,17,10',.83);
-  R.draw(c,rig,{x,y:684,dir:face,scale:.56,phase,mode:AshWalk.mode(speed),speed,idleTime:time,weapon:guest,sheathed:1});
+  SceneLight.actor(c,x,684,light(x),c=>R.draw(c,rig,{x,y:684,dir:face,scale:.56,phase,mode:AshWalk.mode(speed),speed,idleTime:time,weapon:guest,sheathed:1}));
   c.save();c.fillStyle='#fff3ca';c.font='bold 23px serif';c.shadowColor='#29162b';c.shadowBlur=6;c.fillText(label,277,cameraCrop()+77);
   if(notice>0){c.textAlign='center';c.fillStyle='#351c16db';c.fillRect(390,cameraCrop()+100,628,72);c.fillStyle='#ffefd5';c.font='bold 28px serif';c.fillText(msg,704,cameraCrop()+147)}
   c.restore();if(fade){c.fillStyle='rgba(42,20,16,'+fade+')';c.fillRect(0,0,W,H)}

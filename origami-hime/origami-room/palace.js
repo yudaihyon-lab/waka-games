@@ -11,10 +11,10 @@ const PalaceShow=(()=>{
  const hall=new Audio('ceremony.mp3');
  function prime(){hall.volume=0;hall.muted=true;hall.play().catch(()=>{})}
  function stop(){hall.pause();cancelAnimationFrame(frame);hallSound.walking(false)}
- function play(canvas,index,done){
+ function play(canvas,index,done,caption){
   stop();
   if(index===0){hall.currentTime=0;hall.volume=.75;hall.muted=!audioOn;hall.play().catch(()=>{})}
-  const ctx=canvas.getContext('2d'),end=[27.8,6.4,6,8][index];
+  const ctx=canvas.getContext('2d'),end=[27.8,7.3,7,9.2][index];
   let resume=false,t=0,last=performance.now(),walk=false;
   const sat=v=>Math.min(1,Math.max(0,v)),ease=v=>{v=sat(v);return v*v*(3-2*v)};
   function poly(color,...pts){
@@ -28,7 +28,7 @@ const PalaceShow=(()=>{
    const hero=who==='ash',moving=age>0;
    if(hero&&moving)walk=true;
    glow(ctx,x,y,118*size,20*size,'43,17,27',.63);
-   R.draw(ctx,hero?rig:cast[who],{x,y:y-hop,dir,scale:size,mode:moving?'walk':'idle',phase:age*1.9,speed:moving?255:0,idleTime:t,cast:reach,bow})
+   SceneLight.actor(ctx,x,y-hop,SceneLight.indoor(x,0,[-480,480]),ctx=>R.draw(ctx,hero?rig:cast[who],{x,y:y-hop,dir,scale:size,mode:moving?'walk':'idle',phase:age*1.9,speed:moving?255:0,idleTime:t,cast:reach,bow}),y)
   }
   function paper(x,y,bunny=false){
    ctx.save();ctx.translate(x,y);
@@ -84,6 +84,7 @@ const PalaceShow=(()=>{
    if(document.hidden){resume=true;hall.pause();last=now;hallSound.walking(false);frame=requestAnimationFrame(draw);return}
    t+=Math.min(.075,(now-last)/1000);last=now;
    if(t>=end){stop();done();return}
+   caption(t);
    const w=canvas.width,mid=w/2;
    walk=false;ctx.save();
    if(index===0){

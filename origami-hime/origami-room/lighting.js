@@ -1,37 +1,66 @@
 // Light positions and actor feet share world coordinates.
 const SceneLight=(()=>{
  let layer,beam,edge;
- function actor(ctx,x,y,{moon,warm,shade,side},paint){
+ function mk(width,height){
+  return Object.assign(document.createElement('canvas'),{width,height})
+ }
+ // All sources use the same coordinate system as the supplied sample position.
+ function sample(x,{hour,day,warm},lamps=[],radius=170,shade=0){
+  const angle=(hour-6)*Math.PI/12;
+  const elevation=Math.abs(Math.sin(angle));
+  const sky=-Math.cos(angle)*(day*2-1);
+  let lamp=0,dir=0;
+  for(const pos of lamps){
+   const d=(pos-x)/radius,k=Math.exp(-d*d);
+   if(k>lamp){lamp=k;dir=Math.tanh(d*1.8)}
+  }
+  lamp*=1-.78*day;
+  const dusk=warm*(1-lamp);
+  return {moon:(1-day)*(1-lamp),warm:lamp+dusk,shade,day,
+   side:sky*(1-lamp)+dir*lamp,stretch:.12+.36*(1-elevation)*(1-lamp),
+   dark:(.46-.40*day)*(1-.65*lamp)+.18*shade}
+ }
+ function indoor(x,window,lamps){
+  const beam=Math.exp(-(((x-window)/225)**2));
+  const light=sample(x,{hour:0,day:0,warm:0},lamps,205);
+  light.moon*=beam;
+  light.dark-=.13*light.moon;
+  light.side+=light.moon*Math.tanh((window-x)/170);
+  return light
+ }
+ function actor(ctx,x,y,{moon,warm,shade,side,day=0,dark,stretch=.19},paint,ground=y){
   layer??=mk(520,368);
   const g=layer.getContext('2d');
   g.clearRect(0,0,520,368);
   g.save();g.translate(260-x,320-y);paint(g);g.restore();
   g.save();g.globalCompositeOperation='source-atop';
-  g.fillStyle='rgba(20,23,65,'+(.24-.14*moon-.1*warm+.28*shade)+')';
+  g.fillStyle='rgba(20,23,65,'+(dark??(.24-.14*moon-.1*warm+.28*shade))+')';
   g.fillRect(0,0,520,368);
   const grad=g.createLinearGradient(260+side*95,66,260-side*42,294);
-  const rgb=warm>moon?'255,184,95':'156,208,255';
-  const power=(.07+.28*moon+.20*warm)*(1-shade*.8);
+  const mix=(a,b,d)=>Math.round((a*(1-day)+b*day)*(1-warm)+d*warm);
+  const rgb=[mix(156,255,255),mix(208,245,184),mix(255,209,95)].join(',');
+  const power=(.07+(dark==null ? .28 : .14)*moon+.20*warm+.1*day)*(1-shade*.8);
   grad.addColorStop(0,'rgba('+rgb+','+power+')');
   grad.addColorStop(.56,'rgba('+rgb+','+power*.28+')');
   grad.addColorStop(1,'rgba(62,50,105,.12)');
   g.fillStyle=grad;g.fillRect(0,0,520,368);
   g.restore();
-  if(power>.12){
+  const rimPower=power+(dark==null ? 0 : .095*moon);
+  if(rimPower>.12){
    edge??=mk(520,368);
    const e=edge.getContext('2d');
    e.save();e.clearRect(0,0,520,368);e.drawImage(layer,0,0);
    e.globalCompositeOperation='destination-out';e.drawImage(layer,-side*4,3);
    e.globalCompositeOperation='source-in';e.fillStyle='rgb('+rgb+')';e.fillRect(0,0,520,368);e.restore();
-   g.save();g.globalAlpha=power*1.5;g.globalCompositeOperation='source-atop';g.drawImage(edge,0,0);g.restore()
+   g.save();g.globalAlpha=rimPower*1.5;g.globalCompositeOperation='source-atop';g.drawImage(edge,0,0);g.restore()
   }
   ctx.drawImage(layer,x-260,y-320);
   // Reuse the alpha silhouette for the cast shadow.
   g.save();g.globalCompositeOperation='source-in';g.fillStyle='#0a082b';g.fillRect(0,0,520,368);g.restore();
-  ctx.save();ctx.translate(x,y);ctx.transform(1,0,side*.32,-.19,0,0);
-  ctx.globalAlpha=.12+.19*moon+.09*warm;
+  ctx.save();ctx.translate(x,ground);ctx.transform(1,0,side*stretch*1.68,-stretch,0,0);
+  ctx.globalAlpha*=(.12+.19*moon+.09*warm+.16*day)*(1-shade*.5);
   ctx.drawImage(layer,-260,-320);ctx.restore();
-  glow(ctx,x,y,76,13,'10,8,35',.78)
+  if(dark==null)glow(ctx,x,y,76,13,'10,8,35',.78)
  }
  function shafts(){
   if(beam)return beam;
@@ -86,5 +115,5 @@ const SceneLight=(()=>{
    return {moon,warm,shade,side:side/(total+.03)}
   }
  }
- return {actor,hall}
+ return {actor,hall,sample,indoor}
 })();

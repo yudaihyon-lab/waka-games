@@ -2,9 +2,9 @@
 const StreetLife=(()=>{
  const people=[
   {id:'chef',name:'パン屋のミナ',hours:[4,19],route:[460,740],lines:['おはよう！　今朝の一番窯、もうすぐよ。','パンの耳？　ふふ、あの黒猫の分なの。']},
-  {id:'witch',name:'星読みのルル',hours:[18,6],route:[850,1450],lines:['お城のてっぺん、見える？','あそこからなら、月に手が届きそうね。']},
-  {id:'fox',name:'配達屋のココ',hours:[7,23],route:[1620,2130],lines:['しーっ。最後のお届けものなんだ。','焼きたてのパンって、隠してもわかるね。']},
-  {id:'cat',name:'黒猫',hours:[0,24],route:[320,820],lines:['……にゃ？','ごろごろ、ごろごろ……。']}
+  {id:'witch',name:'星読みのルル',hours:[18,6],route:[850,1450],lines:['月への道？　足もとを見てごらん。','森の水たまりに、ひとつずつ月が映るの。','小さいころ、跳び移って遊んだわ。']},
+  {id:'fox',name:'配達屋のココ',hours:[7,23],route:[1620,2130],lines:['お届け先が、お月さま！？','紙の荷物は、耳から濡れるよ。','ほら、パンの油紙。包んでおきな。']},
+  {id:'cat',name:'黒猫',hours:[0,24],route:[320,820],lines:['……にゃ？','（袋から出た紙の耳を、ちょい、ちょい）']}
  ];
  let near,talking,line,loaded;
  function load(){
@@ -53,7 +53,7 @@ const StreetLife=(()=>{
   for(let i of [10,26])oval(i,-47,3,time%4<.15?1:5,'#ffdc80');
   oval(18,-40,2,1,'#ffac98');oval(19,-27,4,4,'#ffc855');c.restore()
  }
- function paint(scroll,front){
+ function paint(scroll,front,lamps){
   c.save();c.translate(-scroll,0);
   if(!front)for(const u of [84,813,1902])plume(c,u,46,85,22,54+16*Math.sin(time*.4),u*.03,.65);
   for(const p of people){
@@ -61,7 +61,7 @@ const StreetLife=(()=>{
    c.save();c.globalAlpha=p.alpha;
    glow(c,p.x,front?737:654,front?45:65,11,'16,8,39',.8);
    if(front)cat(p);
-   else R.draw(c,p.rig,{x:p.x,y:654,scale:.46,dir:p.dir,phase:p.phase,mode:p.moving?'walk':'idle',speed:p.moving?78:0,idleTime:time});
+   else SceneLight.actor(c,p.x,654,SceneLight.sample(p.x,adventureTime.read(),lamps),c=>R.draw(c,p.rig,{x:p.x,y:654,scale:.46,dir:p.dir,phase:p.phase,mode:p.moving?'walk':'idle',speed:p.moving?78:0,idleTime:time}));
    c.restore()
   }
   c.restore()

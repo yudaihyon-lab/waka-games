@@ -44,7 +44,7 @@ const East=(()=>{
   }else $('footer').textContent=q.seconds?'':coarse?'タップで進む':'E / Enter　次へ';
   if(q.finish){
    finished=true;note.hidden=false;$('#note small').textContent='月見城　東回廊';
-   $('#note p').textContent='最初の稽古を終えた。';$('#note span').textContent='大階段へ';
+   $('#note p').textContent='階段を下りても、背中はまだ、ほんのり暖かい。';$('#note span').textContent='大階段へ';
    $('#next').hidden=true;$('footer').textContent=''
   }
  }
@@ -78,7 +78,7 @@ const East=(()=>{
 
    if(!script&&x>=3109){
     face=1;$('header').innerHTML='<small>月見城　東回廊</small>最初の剣';
-    script=new SceneScript(swordLesson,cue)
+    script=new SceneScript(swordLesson(packedCrane),cue)
    }
   }
   

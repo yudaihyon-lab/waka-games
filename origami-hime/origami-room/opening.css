@@ -54,3 +54,12 @@
 #prologue .turn{bottom:max(4%,env(safe-area-inset-bottom))}
 #prologue .turn:focus:not(:focus-visible){outline:none}
 @media(prefers-reduced-motion:reduce){#prologue .plate,#prologue p{transition:none}}
+
+#prologue .subtitle{
+ position:absolute;top:12%;left:50%;transform:translateX(-50%);
+ width:max-content;max-width:min(70vw,114dvh);text-align:center;
+ padding:.45em 1.25em;color:#fff6d9;font:600 clamp(14px,3.45vmin,32px)/1.65 "Yu Mincho",serif;
+ background:linear-gradient(90deg,transparent,#160e29dc 9% 91%,transparent);
+ text-shadow:0 1px 4px #130824;pointer-events:none
+}
+#prologue .subtitle:empty{display:none}

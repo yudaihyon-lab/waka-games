@@ -16,7 +16,7 @@ const StageDirection=(()=>{
  }
  function place(c,r,x,y,size,dir,o){
   glow(c,x,y,108*size,22*size,'50,12,28',.7);
-  PaperGirlsRig.draw(c,r,{...o,x:x+dir*(o.offset||0),y:y-(o.lift||0)*size,dir:dir*(o.facing||1),scale:size})
+  SceneLight.actor(c,x,y,SceneLight.indoor(x,0,[-480,480]),c=>PaperGirlsRig.draw(c,r,{...o,x:x+dir*(o.offset||0),y:y-(o.lift||0)*size,dir:dir*(o.facing||1),scale:size}))
  }
  return {track,ease,pose,place}
 })();
