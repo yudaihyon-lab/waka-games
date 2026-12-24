@@ -16,7 +16,7 @@ button{font:inherit;background:#382d40;color:inherit;border:1px solid #967050;bo
 <main><section><canvas></canvas><h1><small>旅の案内人</small>セイル</h1></section>
 <nav><button aria-pressed="false">待機</button><button aria-pressed="true">歩く</button><button aria-pressed="false">斧攻撃</button><button aria-pressed="false">笑う</button><button aria-pressed="false">走る</button><button aria-pressed="false">構え</button></nav>
 <footer><button id="bones" aria-pressed="false">骨格</button><button id="flip">反転</button><button id="play">停止</button><input type="range" min="0" max="1000" value="0" aria-label="再生位置"><button id="speed">等速</button></footer></main>
-<script src="../paper-girls/rig.js?v=belt02"></script><script src="../paper-girls/bones.js?v=grip5"></script><script src="js/guild.js?v=grip5"></script>
+<script src="../paper-girls/rig.js?v=belt02"></script><script src="../paper-girls/bones.js?v=heavy6"></script><script src="js/guild.js?v=heavy6"></script>
 <script>
 const cv=document.querySelector('canvas'),g=cv.getContext('2d'),img=new Image(),limbs=new Image(),hands=new Image(),bar=document.querySelector('input');
 let debug=false;
@@ -45,6 +45,7 @@ function frame(now){
  drawSail(g,img,limbs,hands,x,y,s,dir,t,mode===4?t*SailMotion.runHz:t*1.9*136/210,mode===2||mode===5,mode===3,mode===2?t:0,mode===1?136:mode===4?405:0,debug);
  requestAnimationFrame(frame)
 }
+if(location.hash==='#axe')document.querySelectorAll('nav button')[2].click();
 if(location.hash==='#guard')document.querySelectorAll('nav button')[5].click();
 if(location.hash==='#run')document.querySelectorAll('nav button')[4].click();
 hands.src='art/sail-grip.png';

@@ -824,7 +824,7 @@ function followSail(dt){
  const tx=clamp(p.x-p.dir*gap,35,(village?TOWN_W:battle?width():W)-35);
  const tz=p.z-(battle?25:8);
  const dist=Math.hypot(tx-b.x,tz-b.z);
- const locked=b.cd>SailMotion.period-1.12;
+ const locked=b.cd>SailMotion.period-1.21;
  const step=locked?0:Math.min(1,dt*(dist>gap*2?10:6));
  b.x+=(tx-b.x)*step;b.z+=(tz-b.z)*step;
  const v=Math.min(405,dist*step/Math.max(dt,.001)*112/gap);
@@ -833,15 +833,18 @@ function followSail(dt){
  if(!locked)b.dir=p.dir;
  if(!battle||run.intermission||p.hp<=0)return;
  const inReach=e=>e.hp>0&&Math.abs(e.z-b.z)<40&&Math.abs(e.x-b.x)<92;
- if(b.pending&&b.cd<=SailMotion.period-SailMotion.impact){
-  b.pending=false;
+ // Both contacts share the previous single attack's damage budget.
+ for(const [strike,at] of [[1,SailMotion.impact],[2,SailMotion.uppercut]]){
+  if(b.pending!==strike||b.cd>SailMotion.period-at)continue;
+  b.pending=strike===1?2:0;
   const target=monsters.find(e=>inReach(e)&&(e.x-b.x)*b.dir>=-8);
-  if(target)damage(target,Math.round(atk()*.45),false,{dir:b.dir,originZ:b.z})
+  const down=Math.ceil(b.power*.56),amount=strike===1?down:b.power-down;
+  if(target&&amount>0)damage(target,amount,false,{dir:b.dir,originZ:b.z})
  }
  if(b.cd)return;
  const foe=monsters.find(inReach);
  if(foe){
-  b.dir=Math.sign(foe.x-b.x)||p.dir;b.cd=SailMotion.period;b.pending=true
+  b.dir=Math.sign(foe.x-b.x)||p.dir;b.cd=SailMotion.period;b.pending=1;b.power=Math.round(atk()*.45)
  }
 }
 function paintBuddy(){
