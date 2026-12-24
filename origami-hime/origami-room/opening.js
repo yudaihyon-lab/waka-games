@@ -47,6 +47,7 @@ const Opening=(()=>{
  async function begin(saved){
   if(!active||playing||start.disabled)return;
   playing=true;cover.inert=true;
+  if(!saved)PalaceShow.prime();
   const el=document.documentElement;
   if(!document.fullscreenElement&&!document.webkitFullscreenElement){
    try{

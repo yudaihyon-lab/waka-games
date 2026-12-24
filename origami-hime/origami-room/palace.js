@@ -2,15 +2,20 @@
 const PalaceShow=(()=>{
  let scenery,cast,frame,loaded;
  function load(){
-  return loaded??=Promise.all([img('palace.png'),R.load(PAPER_GIRLS.slice(1),img,mk,'../paper-girls/assets')]).then(([art,list])=>{
-   scenery=art;cast=Object.fromEntries(list.map(r=>[r.config.id,r]))
+  return loaded??=Promise.all([img('palace.png'),R.load(PAPER_GIRLS.slice(1),img,mk,'../paper-girls/assets'),img('ember.png')]).then(([art,list,ember])=>{
+   scenery=art;cast=Object.fromEntries(list.map(r=>[r.config.id,r]));
+   const base=cast.water;
+   cast.ember={...base,config:{...base.config,id:'ember',name:'炎の姫',shoulder:[.65,.545],farShoulder:[.815,.55],hip:[.74,.87]},images:{...cast.chef.images,body:{img:ember,dark:ember}}}
   })
  }
- function stop(){cancelAnimationFrame(frame);hallSound.walking(false)}
+ const hall=new Audio('ceremony.mp3');
+ function prime(){hall.volume=0;hall.muted=true;hall.play().catch(()=>{})}
+ function stop(){hall.pause();cancelAnimationFrame(frame);hallSound.walking(false)}
  function play(canvas,index,done){
   stop();
-  const ctx=canvas.getContext('2d'),end=[7.6,6.4,6,8][index];
-  let t=0,last=performance.now(),walk=false;
+  if(index===0){hall.currentTime=0;hall.volume=.75;hall.muted=!audioOn;hall.play().catch(()=>{})}
+  const ctx=canvas.getContext('2d'),end=[27.8,6.4,6,8][index];
+  let resume=false,t=0,last=performance.now(),walk=false;
   const sat=v=>Math.min(1,Math.max(0,v)),ease=v=>{v=sat(v);return v*v*(3-2*v)};
   function poly(color,...pts){
    ctx.beginPath();for(const [x,y] of pts)ctx.lineTo(x,y);
@@ -76,11 +81,18 @@ const PalaceShow=(()=>{
    ctx.restore()
   }
   function draw(now){
-   if(document.hidden){last=now;hallSound.walking(false);frame=requestAnimationFrame(draw);return}
+   if(document.hidden){resume=true;hall.pause();last=now;hallSound.walking(false);frame=requestAnimationFrame(draw);return}
    t+=Math.min(.075,(now-last)/1000);last=now;
    if(t>=end){stop();done();return}
    const w=canvas.width,mid=w/2;
    walk=false;ctx.save();
+   if(index===0){
+    hall.muted=!audioOn;
+    if(resume&&!hall.ended){resume=false;hall.play().catch(()=>{})}
+    walk=FireDebut.draw(ctx,t,w,scenery,cast,rig);
+    if(t>21.7){ctx.save();ctx.translate(mid,0);magic(1,174,t-21.7);magic(2,477,t-23.7);ctx.restore()}
+    ctx.restore();hallSound.walking(audioOn&&walk,.88);frame=requestAnimationFrame(draw);return
+   }
    if(index===2){
     ctx.drawImage(bg,Math.max(mid-1220,w-1984),0,1984,792);
     ctx.fillStyle='#30204642';ctx.fillRect(0,0,w,792)
@@ -90,14 +102,7 @@ const PalaceShow=(()=>{
     ctx.fillStyle=index===1?'#221b4859':'#42153014';ctx.fillRect(0,0,w,792)
    }
    ctx.translate(index===2?Math.max(mid,w-764):mid,0);
-   if(index===0){
-    for(let i=0;i<3;i++){
-     const x=-240+340*i,u=t-i*1.85-.35;
-     actor(['fox','water','forest'][i],x,637,i===2?-1:1,.47,0,u>0&&u<2.4);
-     magic(i,x,u)
-    }
-    actor('ash',-530,727,1,.57)
-   }else if(index===1){
+   if(index===1){
     const a=sat(t/1.85),b=ease((t-4.4)/1.35);
     glow(ctx,0,520,430,480,'255,227,149',.5);
     actor('water',490,612,-1,.42);
@@ -129,5 +134,5 @@ const PalaceShow=(()=>{
   }
   frame=requestAnimationFrame(draw)
  }
- return {load,play,stop}
+ return {prime,load,play,stop}
 })();
