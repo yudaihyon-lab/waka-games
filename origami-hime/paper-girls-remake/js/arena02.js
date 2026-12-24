@@ -828,7 +828,7 @@ function followSail(dt){
  const step=locked?0:Math.min(1,dt*(dist>gap*2?10:6));
  b.x+=(tx-b.x)*step;b.z+=(tz-b.z)*step;
  const v=Math.min(405,dist*step/Math.max(dt,.001)*112/gap);
- Object.assign(b,AshWalk.advance(dt,b.speed,b.phase,{v,run:v>300},v>10));
+ Object.assign(b,SailMotion.advance(dt,b.speed,b.phase,v));
  b.cd=Math.max(0,b.cd-dt);
  if(!locked)b.dir=p.dir;
  if(!battle||run.intermission||p.hp<=0)return;

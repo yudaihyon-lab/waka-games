@@ -35,7 +35,15 @@ const SailMotion=(()=>{
    return n+v*u*u*(3-2*u)+d*u*(1-u)*((1-u)*slope(j-1)-u*slope(j))
   })
  }
- return {rig,period,impact,pose}
+ // A loaded stride holds the weight longer on the supporting boot.
+ const runHz=1.89;
+ function advance(dt,speed,phase,v){
+  const next=AshWalk.advance(dt,speed,phase,{v,run:v>300},v>10);
+  const run=PaperGirlsRig.ashGaitMix(rig.config,next).run;
+  next.phase=phase+dt*(1.9+(runHz-1.9)*run)*Math.min(1,next.speed/210);
+  return next
+ }
+ return {rig,period,impact,pose,runHz,advance}
 })();
 // Sheet coordinates, rendered width and sockets. Both sides share the same full limb art.
 const SailSkin={
@@ -57,27 +65,41 @@ function sailSkeleton(time,phase,armed,laugh,elapsed,speed,skin=SailSkin){
  const blend=PaperGirlsRig.ashGaitMix(rig.config,{speed}),move=1-blend.idle;
  const cycle=phase*Math.PI*2,breath=Math.sin(time*2.1);
  const [hx,hy,angle,shift,sink,tilt]=pose(elapsed);
- const bob=2*breath*blend.idle+3*Math.cos(cycle*2-.4)*move;
- const lean=-tilt-.13*move,waist=lean*.32;
- const hip=point(shift,-111+sink+bob),chest=at(hip,waist,0,-32),neck=at(chest,lean,-6,-108);
- const head=lean*.55+(laugh?.12+.08*Math.sin(time*19):.025*Math.sin(time*3));
+ // Each foot takes the load just after contact. The pack settles after the torso.
+ const run=blend.run,beat=cycle*2;
+ const load=Math.cos(beat-1.29),roll=Math.sin(cycle-.4)*run;
+ const bounce=4+11*load+2*Math.cos(2*beat-2.58);
+ const bob=2*breath*blend.idle+3*Math.cos(beat-.4)*blend.walk+bounce*run;
+ const lean=-tilt-.13*blend.walk-run*(.39+.067*Math.cos(beat-1.89)+.025*Math.sin(cycle));
+ const waist=lean*.32;
+ const hip=point(shift+roll*4,-111+sink+bob),chest=at(hip,waist,0,-32),neck=at(chest,lean,-6,-108);
+ const head=lean*.55+(laugh?.12+.08*Math.sin(time*19):.025*Math.sin(time*3))+.04*run*Math.cos(beat-2.6);
+ const pack=run*(.11*Math.cos(beat-2.92)-.07);
  const smooth=x=>{x=Math.max(0,Math.min(x,1));return x*x*(3-2*x)};
  const step=smooth((elapsed-.24)/.19),back=smooth((elapsed-1.03)/.32);
  function leg(far){
   let x=0,y=0,r=0;
   for(const mode of ['idle','walk','run']){
    const w=blend[mode];if(!w)continue;
-   const a=PaperGirlsRig.gait(rig,phase+(far?.5:0),0,0,mode,far);
-   x-=a.x*w;y+=a.y*w;r-=a.a*w
+   const t=(phase+(far?.5:0))%1;
+   const age=mode==='run'?(t<.38?t*.31/.38:.31+(t-.38)*.69/.62):t;
+   const a=PaperGirlsRig.gait(rig,age,0,0,mode,far);
+   // Keep clearance between the rear ankle and the loaded hip throughout recovery.
+   const recovery=Math.max(0,(age-.31)/.69);
+   const drop=mode==='run'?21*Math.sin(Math.PI*recovery)**2:0;
+   x-=a.x*w;y+=(a.y+drop)*w;r-=a.a*w
   }
   x+=(far?-1:1)*(armed?38:21)*blend.idle;
   if(far){x-=36*(step-back);y-=18*Math.abs(Math.sin(Math.PI*(step+back)))}
   const ankle=point(x,y),root=at(hip,waist,far?-19:19,-10);
   const socket=at(ankle,r,0,11);
-  const knee=joint(root,socket,...skin.leg,1);
+  // Foreshorten the folded thigh when the boot passes under the belt.
+  const span=Math.hypot(root.x-socket.x,root.y-socket.y);
+  const depth=.68+.32*smooth((span-31)/76);
+  const knee=joint(root,socket,skin.leg[0]*depth,skin.leg[1]*depth,1);
   return {root,knee,socket,ankle,r}
  }
- const grip=point(hx+Math.sin(cycle)*3*move,hy+bob);
+ const grip=point(hx+Math.sin(cycle)*3*move-run*38,hy+bob-run*(14+6*Math.cos(beat-2.7)));
  function arm(far){
   const root=at(chest,lean,far?-51:14,-78);
   if(armed){
@@ -91,17 +113,33 @@ function sailSkeleton(time,phase,armed,laugh,elapsed,speed,skin=SailSkin){
    const r=Math.atan2(elbow.x-hand.x,hand.y-elbow.y);
    return {root,elbow,hand,wrist:at(hand,r,0,-palm),r}
   }
-  const a=cycle+(far?Math.PI:0),swing=-.68*Math.cos(a-.08)*move;
-  const elbow=at(root,swing,0,59),r=swing+.32+.12*Math.sin(a)*move;
-  return {root,elbow,wrist:at(elbow,r,0,39),hand:at(elbow,r,0,55),r}
+  const a=cycle+(far?Math.PI:0);
+  const swing=-.68*Math.cos(a-.08)*blend.walk+run*(-.48-.87*Math.cos(a-.32));
+  const elbow=at(root,swing,0,59+run*9);
+  const r=swing+.32+.12*Math.sin(a)*move+run*(1.05+.12*Math.sin(a-.64));
+  return {root,elbow,wrist:at(elbow,r,0,39+run*10),hand:at(elbow,r,0,55+run*10),r}
  }
  const lag=d=>pose(Math.max(0,elapsed-d))[5];
- const cape=[0,.06,.13].map((d,i)=>-.06-.17*move+.055*Math.sin(time*3-i*.55)+1.25*(lag(d)-tilt)-.18*lag(d));
- return {hip,chest,neck,head,lean,waist,grip,angle,cape,legs:[leg(true),leg(false)],arms:[arm(true),arm(false)]}
+ const cape=[0,.06,.13].map((d,i)=>-.06-.17*move+.055*Math.sin(time*3-i*.55)+1.25*(lag(d)-tilt)-.18*lag(d)+run*(.14+.095*Math.cos(beat-2.35-i*.62)));
+ return {hip,chest,neck,head,lean,waist,grip,angle,cape,pack,legs:[leg(true),leg(false)],arms:[arm(true),arm(false)]}
+}
+// Feather the inside contour of the elbow into the forearm, retaining the outer ink line.
+const sailElbows=new WeakMap();
+function sailElbow(atlas){
+ if(sailElbows.has(atlas))return sailElbows.get(atlas);
+ const patch=document.createElement('canvas');patch.width=96;patch.height=150;
+ const ctx=patch.getContext('2d');
+ ctx.drawImage(atlas,873,772,120,190,0,0,96,150);
+ ctx.globalCompositeOperation='destination-in';
+ ctx.translate(48,75);ctx.scale(48,75);
+ const fade=ctx.createRadialGradient(0,0,.19,0,0,1);
+ fade.addColorStop(0,'#fff');fade.addColorStop(.58,'#ffffffdc');fade.addColorStop(1,'#ffffff00');
+ ctx.fillStyle=fade;ctx.fillRect(-1,-1,2,2);
+ sailElbows.set(atlas,patch);return patch
 }
 function drawSail(g,img,limbs,x,y,s,dir,time,phase=0,armed=false,laugh=false,elapsed=0,speed=0,debug=false,skin=SailSkin){
  const {mount,at,bone}=PaperBones;
- const {hip,chest,neck,head,lean,waist,grip,angle,cape,legs,arms}=sailSkeleton(time,phase,armed,laugh,elapsed,speed,skin);
+ const {hip,chest,neck,head,lean,waist,grip,angle,cape,pack,legs,arms}=sailSkeleton(time,phase,armed,laugh,elapsed,speed,skin);
  g.save();g.translate(x,y);g.scale(-dir*s,s);
  const slot=id=>g.drawImage(skin.sheets?.[id]||img,...skin.slots[id]);
  function axe(){slot('axe')}
@@ -111,10 +149,17 @@ function drawSail(g,img,limbs,x,y,s,dir,time,phase=0,armed=false,laugh=false,ela
   mount(g,ankle,r,()=>slot('boot'))
  }
  function arm({root,elbow,wrist}){
+  bone(g,limbs,skin.fore,elbow,wrist);
   bone(g,limbs,skin.upper,root,elbow);
-  bone(g,limbs,skin.fore,elbow,wrist)
+  mount(g,elbow,Math.atan2(elbow.x-wrist.x,wrist.y-elbow.y),()=>{
+   g.drawImage(sailElbow(limbs),-16,-6,32,44)
+  })
  }
  function glove({hand,r}){mount(g,hand,r,()=>slot('glove'))}
+ // The far fist stays behind the head, chest, legs and near sleeve even on the upswing.
+ arm(arms[0]);
+ if(armed)mount(g,grip,angle,()=>{g.scale(-1,1);axe()});
+ glove(arms[0]);
  // A continuous bend keeps the trim intact as the cloak follows the chest.
  mount(g,at(chest,lean,45,-104),lean,()=>{
   const [u,v,w,h,left,top,width,height]=skin.slots.cape;
@@ -124,9 +169,9 @@ function drawSail(g,img,limbs,x,y,s,dir,time,phase=0,armed=false,laugh=false,ela
    g.translate(0,height/3+(i?0:top))
   }
  });
- if(!armed)mount(g,at(chest,lean,111,24),lean-.22,axe);
+ if(!armed)mount(g,at(chest,lean,111,24),lean-.22+pack,axe);
  g.save();g.filter='brightness(.80)';leg(legs[0]);g.restore();leg(legs[1]);
- arm(arms[0]);if(!armed)glove(arms[0]);
+
  g.save();if(debug)g.globalAlpha*=.23;
  mount(g,chest,lean,()=>slot('coat'));
  mount(g,hip,waist,()=>slot('belt'));
@@ -141,10 +186,7 @@ function drawSail(g,img,limbs,x,y,s,dir,time,phase=0,armed=false,laugh=false,ela
  });
  g.restore();
  arm(arms[1]);
- if(armed){
-  mount(g,grip,angle,()=>{g.scale(-1,1);axe()});
-  glove(arms[0])
- }
+
  glove(arms[1]);
  if(debug)PaperBones.debug(g,[
   [hip,chest,neck,at(neck,head,0,-96)],

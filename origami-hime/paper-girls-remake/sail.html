@@ -16,13 +16,13 @@ button{font:inherit;background:#382d40;color:inherit;border:1px solid #967050;bo
 <main><section><canvas></canvas><h1><small>旅の案内人</small>セイル</h1></section>
 <nav><button aria-pressed="false">待機</button><button aria-pressed="true">歩く</button><button aria-pressed="false">斧攻撃</button><button aria-pressed="false">笑う</button><button aria-pressed="false">走る</button></nav>
 <footer><button id="bones" aria-pressed="false">骨格</button><button id="flip">反転</button><button id="play">停止</button><input type="range" min="0" max="1000" value="0" aria-label="再生位置"><button id="speed">等速</button></footer></main>
-<script src="../paper-girls/rig.js?v=belt02"></script><script src="../paper-girls/bones.js?v=bones3"></script><script src="js/guild.js?v=bones3"></script>
+<script src="../paper-girls/rig.js?v=belt02"></script><script src="../paper-girls/bones.js?v=haul4"></script><script src="js/guild.js?v=haul4"></script>
 <script>
 const cv=document.querySelector('canvas'),g=cv.getContext('2d'),img=new Image(),limbs=new Image(),bar=document.querySelector('input');
 let debug=false;
 document.querySelector("#bones").onclick=e=>e.currentTarget.setAttribute("aria-pressed",String(debug=!debug));
 let mode=1,dir=1,t=0,last=0,rate=1,paused=false;
-const periods=[2*Math.PI/3,2/(1.9*136/210),SailMotion.period,2*Math.PI/3,4/2.55];
+const periods=[2*Math.PI/3,2/(1.9*136/210),SailMotion.period,2*Math.PI/3,4/SailMotion.runHz];
 function pause(v){paused=v;document.querySelector('#play').textContent=v?'再生':'停止'}
 document.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>{
  mode=i;t=0;pause(false);
@@ -42,9 +42,10 @@ function frame(now){
  const s=Math.min(h/605,w/745),x=w*.5-dir*s*(mode===2?70:0),y=h*.9;
  g.save();g.translate(x,y);
  g.fillStyle='#24132388';g.beginPath();g.ellipse(0,0,s*105,s*16,0,0,7);g.fill();g.restore();
- drawSail(g,img,limbs,x,y,s,dir,t,mode===4?t*2.55:t*1.9*136/210,mode===2,mode===3,mode===2?t:0,mode===1?136:mode===4?405:0,debug);
+ drawSail(g,img,limbs,x,y,s,dir,t,mode===4?t*SailMotion.runHz:t*1.9*136/210,mode===2,mode===3,mode===2?t:0,mode===1?136:mode===4?405:0,debug);
  requestAnimationFrame(frame)
 }
+if(location.hash==='#run')document.querySelectorAll('nav button')[4].click();
 limbs.src='art/sail-limbs.png';
 img.src='art/sail-rig.webp';
 Promise.all([img.decode(),limbs.decode()]).then(()=>requestAnimationFrame(frame));
