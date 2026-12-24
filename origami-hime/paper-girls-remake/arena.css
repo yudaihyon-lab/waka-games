@@ -214,3 +214,7 @@ body.indoors #moonRoad.live .page{background:linear-gradient(transparent 55%,#11
  #hud .tools{max-width:82px}
  #hud .location strong{font-size:11px}
 }
+#panel:has(.dojo){width:min(97vw,calc((96dvh - 64px)*16/9 + 20px),1080px)}
+#panel:has(.dojo) #trainCanvas{max-height:none;cursor:crosshair}
+#content #dojoRank{font:inherit;background:#24463b;color:#ffefc9;border:1px solid #cba665;border-radius:8px;padding:6px 14px}
+#overlay:has(.dojo){padding:0}
