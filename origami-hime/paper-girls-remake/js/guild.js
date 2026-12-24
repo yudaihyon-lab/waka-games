@@ -97,13 +97,27 @@ function sailSkeleton(time,phase,armed,laugh,elapsed,speed,skin=SailSkin){
   }
   x+=(far?-1:1)*(armed?49:21)*blend.idle;
   if(far){x-=23*(step-back);y-=18*Math.abs(Math.sin(Math.PI*(step+back)))}
-  const ankle=point(x,y),root=at(hip,waist,far?-19:19,-10);
+  // Keep the support point from Ash's gait. Roll the heel around the
+  // ball of the foot instead of pitching the whole boot through the floor.
+  const drive=far?0:blend.idle*(.19*smooth((elapsed-.33)/.16)*(1-smooth((elapsed-.58)/.18))
+   +.29*smooth((elapsed-.82)/.16)*(1-smooth((elapsed-1.07)/.21)));
+  const sole=61.64,ballX=-26,tipX=-46;
+  const toeOff=Math.min(.26,Math.max(0,-r));
+  const flex=toeOff+drive;
+  const oldBall=at(point(x,y),r,ballX,sole);
+  const tip=at(oldBall,r,tipX-ballX,0);
+  const ball=at(tip,r+toeOff,ballX-tipX,0);
+  r-=drive;
+  const ankle=at(ball,r,-ballX,-sole),root=at(hip,waist,far?-19:19,-10);
   const socket=at(ankle,r,0,11);
   // Foreshorten the folded thigh when the boot passes under the belt.
   const span=Math.hypot(root.x-socket.x,root.y-socket.y);
   const depth=.68+.32*smooth((span-31)/76);
   const knee=joint(root,socket,skin.leg[0]*depth,skin.leg[1]*depth,1);
-  return {root,knee,socket,ankle,r}
+  const shinAngle=Math.atan2(knee.x-socket.x,socket.y-knee.y);
+  const cuff=Math.max(-.21,Math.min(.21,(shinAngle-r)*.48));
+  const collar=at(socket,r+cuff,0,-18);
+  return {root,knee,socket,ankle,r,ball,tip,flex,cuff,collar,heel:at(ankle,r,24,sole)}
  }
  // Let the guiding hand slide toward the rear hand on the downstroke.
  const lift=smooth((elapsed-.09)/.19)*(1-smooth((elapsed-1.17)/.24));
@@ -194,10 +208,29 @@ function drawSail(g,img,limbs,hands,x,y,s,dir,time,phase=0,armed=false,laugh=fal
  if(armed&&!debug)sailStroke(g,elapsed);
  const slot=id=>g.drawImage(skin.sheets?.[id]||img,...skin.slots[id]);
  function axe(){slot('axe')}
- function leg({root,knee,socket,ankle,r}){
+ function boot({ankle,r,flex,cuff}){
+  const [u,v,w,h,left,top,width,height]=skin.slots.boot;
+  const image=skin.sheets?.boot||img;
+  const right=left+width,bottom=top+height;
+  function section(x,y,x2,y2){
+   g.drawImage(image,u+(x-left)*w/width,v+(y-top)*h/height,
+    (x2-x)*w/width,(y2-y)*h/height,x,y,x2-x,y2-y)
+  }
+  mount(g,ankle,r,()=>{
+   // Piecewise affine joints keep both sides of each seam coincident.
+   const bend=-26,instep=14;
+   g.save();g.translate(0,instep);g.transform(1,0,-Math.sin(cuff),Math.cos(cuff),0,0);
+   g.translate(0,-instep);section(left,top,right,instep+.65);g.restore();
+   section(bend,instep,right,bottom);
+   g.translate(bend,0);g.transform(Math.cos(flex),Math.sin(flex),0,1,0,0);
+   g.translate(-bend,0);section(left,instep,bend+.65,bottom)
+  })
+ }
+ function leg(l){
+  const {root,knee,socket}=l;
   bone(g,limbs,skin.shin,knee,socket);
   bone(g,limbs,skin.thigh,root,knee);
-  mount(g,ankle,r,()=>slot('boot'))
+  boot(l)
  }
  function arm({root,elbow,wrist}){
   bone(g,limbs,skin.fore,elbow,wrist);
@@ -276,7 +309,7 @@ function drawSail(g,img,limbs,hands,x,y,s,dir,time,phase=0,armed=false,laugh=fal
  glove(arms[1]);
  if(debug)PaperBones.debug(g,[
   [hip,chest,neck,at(neck,head,0,-96)],
-  ...legs.map(l=>[hip,l.root,l.knee,l.socket,l.ankle,at(l.ankle,l.r,-33,53)]),
+  ...legs.map(l=>[hip,l.root,l.knee,l.collar,l.socket,l.heel,l.ball,l.tip]),
   ...arms.map(a=>[chest,a.root,a.elbow,a.wrist,a.hand]),
   ...(armed?[[grip,arms[0].hand,at(grip,angle,0,-158-skin.extension)]]:[])
  ]);
