@@ -19,10 +19,11 @@ function moonRoad(profile,save,resetInput){
   let i=0;
   function show(){
    const [name,text,art=place]=lines[i];
-   dialog.className=art;
+   dialog.dataset.pose=art;
+   dialog.className=place==='guild'&&['guild','laugh'].includes(art)?'live':art;
    page.children[0].textContent=name;
    page.children[1].textContent=text;
-   page.children[2].textContent=i+1===lines.length?place==='guild'?'村へ　◆':'進む　◆':'次へ　›'
+   page.children[2].textContent=i+1===lines.length?place==='guild'?'席を立つ　◆':'進む　◆':'次へ　›'
   }
   advance=()=>{
    if(++i<lines.length)return show();
@@ -50,6 +51,9 @@ function moonRoad(profile,save,resetInput){
     ['リーフ村への帰り道','紙の耳が、風でぱたぱた鳴った。アッシュは両手でそっと包んだ。']
    ],()=>{profile.sawMoon=true;save();done()})
   },
+  rest(done){
+   scene('guild',[['隣の男','月見の丘かい？　森の広場を抜けた先だ。ここでひと息ついていきな。']],done)
+  },
   guild(done){
    if(!profile.sawMoon)return;
    scene('guild',[
@@ -70,7 +74,7 @@ function moonRoad(profile,save,resetInput){
     ['アッシュ','……なにが？'],
     ['隣の男','まっすぐな目してやがる。','kind'],
     ['アッシュ','え？'],
-    ['隣の男','おっちゃんが協力してやるよ。','kind'],
+    ['隣の男','おっちゃんが協力してやるよ。'],
     ['アッシュ','……月まで？'],
     ['セイル','おう。セイルだ。地図なら任せな。……まず、このカウンター、端まで何枚分だ？'],
     ['アッシュ','ふふっ。……紙、広げていい？'],

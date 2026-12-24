@@ -389,12 +389,12 @@ function gate(g){
  }
  if(g.kind==='village'){modal('<p class="eyebrow">リーフ村</p><h2>ギルドのある村</h2><p>冒険者ギルドや鍛冶屋、修練道場を訪ねよう。</p><button id="enterVillage">村へ入る</button><button id="cancel">戻る</button>','art/leaf-art.webp');button('enterVillage',openVillage);button('cancel',close);return}
  if(g.kind==='exit'){openMap(0,'village');return}
- if(g.kind==='guild'){
-  if(profile.sawMoon&&!profile.sail&&!mp.paired){
-   paused=true;
-   road.guild(()=>{close();hud();notice('セイルが仲間になった！',3)});
-   return
-  }
+ if(g.kind==='guild'&&!mp.paired){
+  paused=true;resetInput();
+  enterGuild({A,R,rig,profile,road,exit:()=>{close();hud()},board:()=>gate({kind:'guildBoard'})});
+  return
+ }
+ if(g.kind==='guild'||g.kind==='guildBoard'){
   modal('<p class="eyebrow">冒険者ギルド</p><h2>冒険者の集う場所</h2><p>ようこそ、アッシュ。リーフ村を拠点に、森や洞窟の魔物を討伐しよう。</p><p>こもれびの森　'+profile.fieldClears[0].filter(Boolean).length+' / 2<br>青晶の洞窟　'+profile.fieldClears[1].filter(Boolean).length+' / 2<br>宵祭りの里　'+profile.fieldClears[2].filter(Boolean).length+' / 2</p><button id="guildField">フィールドへ出発</button><button id="cancel">村へ戻る</button>','art/leaf-art.webp');
   button('guildField',()=>openMap(0,'village'));button('cancel',close);return
  }
@@ -812,10 +812,45 @@ function footAudio(){
  }
  if(journey)journey.walking(window,walking&&sound&&!paused&&!document.hidden,mode==='village'?.16:.2)
 }
+let buddy=null;
+function followSail(dt){
+ if(!profile.sail||mp.paired){buddy=null;return}
+ const battle=mode==='battle',village=mode==='village';
+ const gap=village?112:battle?140:42;
+ if(!buddy||buddy.mode!==mode||buddy.run!==run){
+  buddy={mode,run,x:p.x-p.dir*gap,z:p.z,dir:p.dir,phase:0,cd:0}
+ }
+ const b=buddy;
+ const tx=clamp(p.x-p.dir*gap,35,(village?TOWN_W:battle?width():W)-35);
+ const tz=p.z-(battle?25:8);
+ const dist=Math.hypot(tx-b.x,tz-b.z);
+ const step=Math.min(1,dt*(dist>gap*2?10:6));
+ b.x+=(tx-b.x)*step;b.z+=(tz-b.z)*step;
+ b.phase+=dist*step/(gap*.24);
+ b.stride=Math.sin(b.phase)*Math.min(1,dist/25);
+ b.cd=Math.max(0,b.cd-dt);
+ if(b.cd<1.3)b.dir=p.dir;
+ if(!battle||run.intermission||b.cd||p.hp<=0)return;
+ const foe=monsters.find(e=>e.hp>0&&Math.abs(e.z-b.z)<40&&Math.abs(e.x-b.x)<92);
+ if(foe){
+  b.dir=Math.sign(foe.x-b.x)||p.dir;b.cd=1.7;
+  damage(foe,Math.round(atk()*.45),false,{dir:b.dir,originZ:b.z})
+ }
+}
+function paintBuddy(){
+ const b=buddy;
+ if(!b||b.mode!==mode||mp.paired)return;
+ const battle=mode==='battle',village=mode==='village';
+ const x=battle||village?sx(b.x):b.x,y=village?TOWN_FOOT-6:battle?sy(b.z):b.z;
+ const size=village?.41:battle?sc(b.z):.15;
+ ellipse(c,x,y,82*size,18*size,'#28162366');
+ SceneLight.actor(c,x,y,fieldLight(x,y),ctx=>drawSail(ctx,A.sailRig,x,y,size,b.dir,t,b.stride,battle,false,Math.max(0,(b.cd-1.34)/.36)))
+}
 function update(dt){
  walking=false;
  mpTick();t+=dt;if(noticeTime>0){noticeTime-=dt;if(noticeTime<=0)$('notice').textContent=''}
  if(paused||mode==='battle'&&run?.done)return;
+ followSail(dt);
  carrySword.tick(dt,p.melee>0||p.dash||p.slashPose>0||p.charge);
  if(mode==='village'){updateVillage(dt);return}
  if(mode!=='battle'){
@@ -1434,6 +1469,7 @@ function townBreeze(){
 function renderVillage(){
  c.clearRect(0,0,W,H);
  leafTown.backdrop();paperAir(0);townBreeze();
+ paintBuddy();
  // Local NPCs follow short routes. They are not online players.
  const walkers=villageNPCs.filter(n=>villageRigs[n.id%villageRigs.length]).map(n=>({...n,costume:villageRigs[n.id%villageRigs.length]}));
  const actors=[...walkers,{x:p.x,y:TOWN_FOOT,dir:p.dir,phase:p.phase,speed:p.speed,player:true,costume:rig}].sort((a,b)=>a.y-b.y);
@@ -1505,6 +1541,7 @@ function drawDestination(a){
 function renderMap(){
  c.clearRect(0,0,W,H);c.drawImage([A.fieldForest,A.fieldCrystal,A.festival][field],0,0,W,H);diorama?.draw(c,'map'+field,0,t);landLight(field);paperAir(field);
  for(const a of activeGates())drawDestination(a);
+ paintBuddy();
  const scale=mode==='village'?.128:.15;ellipse(c,p.x,p.z,12,4,'#443a245a');
  SceneLight.actor(c,p.x,p.z,fieldLight(p.x,p.z),c=>R.draw(c,rig,{x:p.x,y:p.z,scale,dir:p.dir,phase:p.phase,mode:AshWalk.mode(p.speed),speed:p.speed,idleTime:t,weapon:heldWeapon(),sheathed:carrySword.amount()}));
  diorama?.foreground(c,p);if(mpSame()){drawPartyRemote();drawPartyTag(p.x,p.z-76,mp.role==='host'?'1P':'2P')}
@@ -1547,6 +1584,7 @@ function render(){
  let list=monsters.map(e=>({z:e.z,fn:()=>drawEnemy(e)}));
  if(mode==='map')for(let gate of gateDefs)list.push({z:gate.z,fn:()=>paintGate(gate)});
  for(let e of effects)if(e.type==='slashGhost')list.push({z:e.z,fn:()=>drawSlashEffect(e)});
+ if(buddy)list.push({z:buddy.z,fn:paintBuddy});
  list.push({z:p.z,fn:()=>{drawPlayer();if(mp.paired)drawPartyTag(sx(p.x),sy(p.z)-p.h-sc(p.z)*410,mp.role==='host'?'1P':'2P')}});if(mpSame())list.push({z:mp.remote.z,fn:drawPartyRemote});
  for(let d of drops)list.push({z:d.z,fn:()=>drawLoot(d)});
  for(let b of shots)list.push({z:b.z,fn:()=>drawShot(b)});for(let b of (mpGuest()?mp.worldShots:mpHost()&&mpSame()?mp.remote.shots||[]:[]))list.push({z:b.z,fn:()=>drawShot(b)});
@@ -1578,10 +1616,10 @@ paused=true;modal('<p class="eyebrow">おりがみ姫</p><h1>こもれびの冒�
  daylight=skyClock.read();
  update(dt);footAudio();
  // The lesson has its own animation loop. Keep the village backdrop still.
- if(paused&&($('trainCanvas')||$('moonRoad').open))return;
+ if(paused&&($('trainCanvas')||$('moonRoad').open||$('guildRoom')))return;
  render();canvasTex.refresh();if(time-hudClock>130){hudClock=time;hud();
  sideWash.hidden=mode!=='battle'&&mode!=='village';if(!sideWash.hidden)sideWash.getContext('2d').drawImage(c.canvas,0,0,96,54)}}}})}
-const assets={leaf:'art/leaf-art.webp',...Object.fromEntries(Array.from({length:3},(_,i)=>['route'+i,'art/paperRoute'+i+'.webp'])),...Object.fromEntries(Array.from({length:6},(_,i)=>['fight'+i,'art/paperFight'+i+'.webp'])),festival:'art/festival-field.svg',golemWalk:'art/enemy-golem-walk.png?v=34',frogJump:'art/enemy-frog-jump.svg',guildStreet:'art/leaf-art.webp',villageForeground:'art/village-foreground.webp',bagTray:'art/bag-tray.webp',issen:'art/ash-issen.webp',beadAtlas:'art/beads09.webp',fieldForest:'art/field-forest.webp',fieldCrystal:'art/field-crystal.webp',forestAlt:'art/forest-deep.webp',crystalAlt:'art/crystal-deep.webp',overworld:'art/leaf-village-map.webp',village:'art/leaf-art.webp',house:'../paper-depth/house-textures.webp',forest:zones[0].bg,cave:zones[1].bg,town:camp+'town.webp',ground:'art/ground-materials.webp',props:'art/forest-props.webp',slash:'art/ash-slash.webp',sword:camp+'sword.webp',hp:camp+'hp.webp',mp:camp+'mp.webp',...Object.fromEntries(weapons.slice(2).map((w,i)=>['weapon'+(i+2),weaponArt(i+2)])),...Object.fromEntries(['slime','mushroom','acorn','thorn','bat','boss'].map(k=>[k,camp+'enemy_'+k+'.webp'])),...Object.fromEntries(['hedgehog','bat','frog','crane','lantern','mushroom','golem','snail','wisp'].map(k=>[k,'art/enemy-'+k+'.svg?v=1']))};
+const assets={guildRoom:'art/guild-room.webp',sailRig:'art/sail-rig.webp',leaf:'art/leaf-art.webp',...Object.fromEntries(Array.from({length:3},(_,i)=>['route'+i,'art/paperRoute'+i+'.webp'])),...Object.fromEntries(Array.from({length:6},(_,i)=>['fight'+i,'art/paperFight'+i+'.webp'])),festival:'art/festival-field.svg',golemWalk:'art/enemy-golem-walk.png?v=34',frogJump:'art/enemy-frog-jump.svg',guildStreet:'art/leaf-art.webp',villageForeground:'art/village-foreground.webp',bagTray:'art/bag-tray.webp',issen:'art/ash-issen.webp',beadAtlas:'art/beads09.webp',fieldForest:'art/field-forest.webp',fieldCrystal:'art/field-crystal.webp',forestAlt:'art/forest-deep.webp',crystalAlt:'art/crystal-deep.webp',overworld:'art/leaf-village-map.webp',village:'art/leaf-art.webp',house:'../paper-depth/house-textures.webp',forest:zones[0].bg,cave:zones[1].bg,town:camp+'town.webp',ground:'art/ground-materials.webp',props:'art/forest-props.webp',slash:'art/ash-slash.webp',sword:camp+'sword.webp',hp:camp+'hp.webp',mp:camp+'mp.webp',...Object.fromEntries(weapons.slice(2).map((w,i)=>['weapon'+(i+2),weaponArt(i+2)])),...Object.fromEntries(['slime','mushroom','acorn','thorn','bat','boss'].map(k=>[k,camp+'enemy_'+k+'.webp'])),...Object.fromEntries(['hedgehog','bat','frog','crane','lantern','mushroom','golem','snail','wisp'].map(k=>[k,'art/enemy-'+k+'.svg?v=1']))};
 Promise.all([phaser(),R.load([PAPER_GIRLS[0]],load,mk,base.slice(0,-1)),Promise.all(Object.entries(assets).filter(([k,v])=>!v.startsWith('art/enemy-')).map(async ([k,v])=>[k,await load(v).catch(e=>{throw Error('素材 '+v+': '+e.message)})]))]).then(([,r,a])=>{rig=AshArmor.wear(r[0],profile.armor);A=Object.fromEntries(a);createArt();setupGame();(async()=>{for(const [k,v] of Object.entries(assets)){if(v.startsWith('art/enemy-')){try{A[k]=await load(v)}catch(e){console.warn('Enemy image',v,e)}}}})();Promise.all([PAPER_GIRLS[2],PAPER_GIRLS[4],PAPER_GIRLS[5],PAPER_GIRLS[1]].map(cfg=>R.load([cfg],load,mk,base.slice(0,-1)).then(x=>x[0]).catch(()=>null))).then(rs=>villageRigs=rs.filter(Boolean))}).catch(e=>{if(journey){journey.fail(window);return}$('start').textContent='読み込み失敗・再読み込み';$('start').insertAdjacentElement('afterend',Object.assign(document.createElement('p'),{textContent:String(e?.message||e)}));$('start').disabled=false;$('start').onclick=()=>location.reload();console.error(e)});
 $('pad').onpointerdown=e=>{if(paused||stick)return;e.preventDefault();unlock();stick={id:e.pointerId,x:e.clientX,y:e.clientY};let b=$('base'),r=$('pad').getBoundingClientRect();b.style.display='block';b.style.left=e.clientX-r.left+'px';b.style.top=e.clientY-r.top+'px';b.firstElementChild.style.transform='translate(-50%,-50%)';$('pad').setPointerCapture(e.pointerId)};
 $('pad').onpointermove=e=>{if(stick?.id!==e.pointerId)return;const dx=e.clientX-stick.x,dz=e.clientY-stick.y,r=AshWalk.radius(journey?.moveWidth||document.querySelector('#game canvas').clientWidth),m=Math.max(r,Math.hypot(dx,dz));input.x=dx/r;input.z=dz/r;$('base').firstElementChild.style.transform='translate(calc(-50% + '+dx/m*36+'px),calc(-50% + '+dz/m*36+'px))'};
