@@ -99,8 +99,8 @@ function sailSkeleton(time,phase,armed,laugh,elapsed,speed,skin=SailSkin){
   if(far){x-=23*(step-back);y-=18*Math.abs(Math.sin(Math.PI*(step+back)))}
   // Keep the support point from Ash's gait. Roll the heel around the
   // ball of the foot instead of pitching the whole boot through the floor.
-  const drive=far?0:blend.idle*(.19*smooth((elapsed-.33)/.16)*(1-smooth((elapsed-.58)/.18))
-   +.29*smooth((elapsed-.82)/.16)*(1-smooth((elapsed-1.07)/.21)));
+  const drive=far?0:blend.idle*(.27*smooth((elapsed-.33)/.16)*(1-smooth((elapsed-.58)/.35))
+   +.31*smooth((elapsed-.79)/.19)*(1-smooth((elapsed-1.07)/.21)));
   const sole=61.64,ballX=-26,tipX=-46;
   const toeOff=Math.min(.26,Math.max(0,-r));
   const flex=toeOff+drive;
@@ -109,14 +109,18 @@ function sailSkeleton(time,phase,armed,laugh,elapsed,speed,skin=SailSkin){
   const ball=at(tip,r+toeOff,ballX-tipX,0);
   r-=drive;
   const ankle=at(ball,r,-ballX,-sole),root=at(hip,waist,far?-19:19,-10);
-  const socket=at(ankle,r,0,11);
-  // Foreshorten the folded thigh when the boot passes under the belt.
-  const span=Math.hypot(root.x-socket.x,root.y-socket.y);
+  // Solve the knee against a socket inside the heel, in boot coordinates.
+  // Even in a deep lunge the lower leg must enter through the top of the boot.
+  const pivot=at(ankle,r,0,11),socket=at(ankle,r,0,21);
+  const span=Math.hypot(root.x-pivot.x,root.y-pivot.y);
   const depth=.68+.32*smooth((span-31)/76);
-  const knee=joint(root,socket,skin.leg[0]*depth,skin.leg[1]*depth,1);
-  const shinAngle=Math.atan2(knee.x-socket.x,socket.y-knee.y);
-  const cuff=Math.max(-.21,Math.min(.21,(shinAngle-r)*.48));
-  const collar=at(socket,r+cuff,0,-18);
+  const raw=joint(root,pivot,skin.leg[0]*depth,skin.leg[1]*depth,1);
+  const local=at(point(0,0),-r,raw.x-socket.x,raw.y-socket.y);
+  const rise=Math.max(32,-local.y);
+  const slope=Math.max(-.82,Math.min(.82,local.x/rise));
+  const knee=at(socket,r,slope*rise,-rise);
+  const cuff=Math.atan(slope)*.76;
+  const collar=at(socket,r+cuff,0,-28);
   return {root,knee,socket,ankle,r,ball,tip,flex,cuff,collar,heel:at(ankle,r,24,sole)}
  }
  // Let the guiding hand slide toward the rear hand on the downstroke.
@@ -218,7 +222,7 @@ function drawSail(g,img,limbs,hands,x,y,s,dir,time,phase=0,armed=false,laugh=fal
   }
   mount(g,ankle,r,()=>{
    // Piecewise affine joints keep both sides of each seam coincident.
-   const bend=-26,instep=14;
+   const bend=-26,instep=21;
    g.save();g.translate(0,instep);g.transform(1,0,-Math.sin(cuff),Math.cos(cuff),0,0);
    g.translate(0,-instep);section(left,top,right,instep+.65);g.restore();
    section(bend,instep,right,bottom);
