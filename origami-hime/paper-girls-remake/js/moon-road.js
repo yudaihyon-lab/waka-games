@@ -1,5 +1,13 @@
 // Story beats are committed only after the last line. Reloading can replay an unfinished scene.
-function moonRoad(profile,save,resetInput){
+function moonRoad(profile,save,resetInput,readTime){
+ const trailArt=new Image();
+ function prepareTrail(){
+  const {hour,warm}=readTime(),night=hour>=18||hour<6;
+  const src=night?'art/trail-night.webp':'art/trail-day.webp';
+  if(trailArt.getAttribute('src')!==src)trailArt.src=src;
+  dialog.style.setProperty('--trail-art','url("'+src+'")');
+  dialog.style.setProperty('--trail-warm',String(warm*.3))
+ }
  const dialog=document.createElement('dialog');
  dialog.id='moonRoad';
  dialog.innerHTML='<button class="page"><b></b><span></span><small></small></button>';
@@ -36,7 +44,9 @@ function moonRoad(profile,save,resetInput){
  }
  return {
   rootScene(lines,done){scene('live',lines,done)},
+  prepareTrail,
   intro(done){
+   prepareTrail();
    scene('trail',[
     ['アッシュ','……とは言ったものの。月って、どうやって行けばいいんだろう？'],
     ['森の道しるべ','木漏れ日の広場を抜け、月見の丘へ。ここは、王国でいちばん月に近い場所。'],

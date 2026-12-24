@@ -160,7 +160,9 @@ body.village #game:before{display:none}
 #moonGoal{position:absolute;top:19%;left:1.6%;padding:.5em .9em;font-size:clamp(12px,1.6vw,18px);background:#152339e8;color:#ffe4a1;border:1px solid #d2a65b;border-radius:2em;z-index:3}
 #moonRoad{position:fixed;inset:0;margin:auto;padding:0;width:100vw;height:100dvh;max-width:none;max-height:none;border:0;background:#121522 center/cover no-repeat;color:#fff9df}
 #moonRoad::backdrop{background:#10132a}
-#moonRoad.trail{background-image:url(art/paperRoute0.webp)}
+#moonRoad.trail{width:100%;height:100%;inset:0;margin:0;transform:none;box-sizing:border-box;background-image:linear-gradient(rgba(255,135,62,var(--trail-warm)),transparent 80%),var(--trail-art);background-position:40% 8%}
+@media(min-aspect-ratio:19/10){#moonRoad.trail{background-size:cover,auto 100%;background-position:center}}
+@media(orientation:portrait){#moonRoad.trail{background-position:38% center}}
 #moonRoad.hill{background-image:url(art/moon-hill.webp);background-position:center 40%}
 #moonRoad.guild{background-image:url(art/guild-night.webp);background-position:center 34%}
 #moonRoad.sail{background-image:url(art/sail.webp);background-size:contain}
@@ -240,7 +242,7 @@ body.otsuActive::after{content:"";position:fixed;inset:0;z-index:9999;touch-acti
 .storyBlack{position:fixed;inset:0;z-index:99999;background:#000;display:grid;place-items:center;touch-action:none}
 .storyBlack p{white-space:pre-line;text-align:center;color:#f8eed5;letter-spacing:.09em;font:clamp(14px,2.7vw,31px)/2.3 serif}
 body:has(.storyBlack) #hud,body:has(.storyBlack) #notice{visibility:hidden}
-#moonRoad.trail::backdrop{background:transparent}
+#moonRoad.trail::backdrop{background:#121522}
 #hud.fieldMap .location{display:none}
 #clock{font:bold 13px system-ui;font-variant-numeric:tabular-nums;color:#fff1c9;padding:0 4px;white-space:nowrap}
 body.overworld:not(.village) #notice{top:auto;bottom:13%;text-shadow:0 1px 5px #17281c,0 0 9px #17281c}

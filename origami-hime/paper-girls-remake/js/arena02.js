@@ -380,7 +380,7 @@ function updateVillage(dt){
 function enterVillageGate(){if(paused||mode!=='village')return;const near=nearestVillageGate();if(near){unlock();if(near.use)return near.use();if(near.key)return woods.use(near.key);if(near.kind==='roots')return woods.start();gate(near)}}
 function resetInput(){walking=false;footAudio();keys.clear();input.attack=input.skill=input.dodge=input.jump=input.slash=false;stick=null;input.x=input.z=0;$('base').style.display='none'}
 function notice(s,sec=2){$('notice').textContent=s;noticeTime=sec}
-const road=moonRoad(profile,save,resetInput);
+const road=moonRoad(profile,save,resetInput,()=>skyClock.read());
 // The forest is another set of streets in the village renderer.
 const woods=(()=>{
 const intro=[
@@ -792,6 +792,7 @@ if(journey)fieldGates[0].push({...fieldXY(.10,.77),kind:'castle',name:'月見城
 const skyClock=journey?.clock||WorldTime.create({start:9});
 skyClock.start();
 let daylight=skyClock.read();
+if(!profile.moonTrail)road.prepareTrail();
 let sound=journey?journey.sound:true, ac, samples={}, audioLoading=false, lastHitSound=-1,lastStep=-1,lastSwing=-1;
 // Streaming BGM: one media source per area, Web Audio gain for mobile volume control.
 const bgmTracks={map:{file:'bgm-field',level:.17},village:{file:'bgm-village',level:.20},battle:{file:'bgm-battle',level:.20}};
