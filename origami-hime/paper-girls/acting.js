@@ -5,22 +5,16 @@ const AshAct=(()=>{
  const ids='idle walk run turn crouch jump sit joy sad shock angry shy unsure cry nod no tilt fold think sigh offer'.split(' ');
  const clips=ids.map((id,i)=>({id,name:names[i],group:groups[Math.floor(i/7)],duration:[4,4/1.9,6/2.55,2,2.4,1.45,3.5,2.3,3,1.9,2.5,2.8,2.6,3.4,1.8,2,2.4,2.8,3.4,3,2.6][i]}));
  const smooth=n=>{n=Math.min(1,Math.max(0,n));return n*n*(3-2*n)};
- function paint(ctx,w,h,mood,t,level){
-  ctx.save();ctx.scale(w/514,h/680);ctx.globalAlpha*=level;
-  const oval=(x,y,a,b,color)=>{ctx.beginPath();ctx.ellipse(x,y,a,b,0,0,7);ctx.fillStyle=color;ctx.fill()};
-  const line=(x,y,a,b,u,v,color,width)=>{ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(a,b,u,v);ctx.stroke()};
-  const closed=['joy','cry','sigh','shy','blink'].includes(mood),down=['sad','cry','angry','unsure','sigh','shock'].includes(mood);
-  if(closed){
-   const g=ctx.createRadialGradient(443,256,21,443,256,46);
-   g.addColorStop(0,'#ffdbb8');g.addColorStop(.71,'#ffd6ad');g.addColorStop(1,'#ffd6ad00');
-   oval(443,256,35,45,g);line(424,264,443,mood==='joy'?234:285,464,259,'#43242a',7);
-  }
-  if(down){oval(463,322,18,9,'#ffd2a4');line(455,325,465,316,473,324,'#973c30',3)}
-  if(mood==='angry')line(425,208,444,209,464,226,'#672e25',8);
-  if(mood==='shock')oval(464,321,8,10,'#822f24');
-  if(['joy','shy'].includes(mood))oval(419,292,23,12,'#f1716688');
-  if(mood==='joy'){oval(464,321,12,9,'#9e3727');oval(464,325,8,4,'#fd9780')}
-  if(mood==='cry'||mood==='sad'){const y=286+(t*55%53);oval(431,y,5,8,'#a2e7ff');oval(430,y-3,2,3,'white')}
+ // Map the sheet to the original brow, lash and lip sockets in body space.
+ const faces=new Image();
+ faces.src=new URL('assets/adventurer/expressions.png',document.currentScript.src).href;
+ const cells={blink:1,sigh:1,joy:2,sad:3,shock:4,angry:5,shy:6,unsure:7,cry:8};
+ const mask=new Path2D('M432 202 Q443 186 448 181 L465 185 Q476 206 472 238 L471 249 Q475 276 489 286 L484 316 Q473 343 451 341 L411 323 L408 312 L416 302 Q391 280 395 239 Q420 228 432 202Z');
+ function paint(ctx,w,h,mood){
+  if(!faces.naturalWidth)return;
+  const i=cells[mood],sw=faces.naturalWidth/3,sh=faces.naturalHeight/3;
+  ctx.save();ctx.scale(w/514,h/680);ctx.clip(mask);
+  ctx.drawImage(faces,(i%3)*sw,Math.floor(i/3)*sh,sw,sh,329,181,168,176);
   ctx.restore()
  }
  function sample(id,t,actor='adventurer'){
@@ -58,9 +52,9 @@ const AshAct=(()=>{
   }
   if(actor==='adventurer'){
    o.headAngle=head*Math.PI/180;
-   if(['blink','sad','cry','joy','shy','sigh','angry','unsure','shock'].includes(mood))o.facePaint=(c,w,h)=>paint(c,w,h,mood,t,e)
+   if(mood in cells&&e>.12)o.facePaint=(c,w,h)=>paint(c,w,h,mood)
   }else o.bow+=head*.65;
   return o
  }
- return {clips,groups,sample}
+ return {clips,groups,sample,expression:mood=>mood in cells?(c,w,h)=>paint(c,w,h,mood):null}
 })();

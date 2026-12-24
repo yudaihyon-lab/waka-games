@@ -21,6 +21,7 @@ for(const name of groups){
 for(const c of PAPER_GIRLS)$('actor').add(new Option(c.id==='adventurer'?'アッシュ':c.name,c.id));
 async function change(){
  const id=actor=$('actor').value;
+ $('faceMenu').hidden=id!=='adventurer';
  $('note').textContent='読み込み中…';
  try{
   if(!rigs.has(id)){
@@ -64,6 +65,7 @@ function render(ms){
    ellipse(600,655,398,68,'#201b354d');ctx.stroke();ellipse(600,655,345,56,'#efc48510');ctx.stroke();
    ellipse(600,655,126-o.lift*.3,19,'#140f2480')
   }
+  if(actor==='adventurer'&&$('face').value!=='auto')o.facePaint=AshAct.expression($('face').value);
   PaperGirlsRig.draw(ctx,rig,{...o,x:600+dir*o.offset*s,y:y-o.lift*s,scale:s,dir:dir*o.facing})
  }
  requestAnimationFrame(render)
