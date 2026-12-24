@@ -55,8 +55,8 @@ const Opening=(()=>{
    plate.hidden=true;film.classList.add('moonLine');turn.textContent='月見城へ　›'
   }else{
    plate.setAttribute('aria-label',descriptions[index]);
-   plate.width=clamp(Math.round(innerWidth/innerHeight*792),1408,1950);plate.height=792;
-   plate.style.width='min(100vw,'+(plate.width/7.92)+'dvh)';plate.style.height='auto';PalaceShow.play(plate,index,next,caption);
+   const logicalWidth=clamp(Math.round(innerWidth/innerHeight*792),1408,1950);
+   plate.style.width='min(100vw,'+(logicalWidth/7.92)+'dvh)';plate.style.height='auto';PalaceShow.play(plate,index,next,caption,logicalWidth);
    plate.classList.add('lit')
   }
   if(index===4)timer=setTimeout(next,4400)

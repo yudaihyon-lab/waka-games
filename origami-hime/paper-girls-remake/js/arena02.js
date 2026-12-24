@@ -2329,7 +2329,8 @@ function setupGame(){
   requestAnimationFrame(frame);
   if(document.hidden||tracing){last=0;return}
   const delta=last?time-last:16.67;
-  if(delta<15)return;
+  const dialogue=paused&&interior&&$('moonRoad').open;
+  if(!dialogue&&delta<15)return;
   last=time;
   if(!paused&&!light&&screenMode==='自動'&&delta<200){
    total+=delta;
@@ -2339,7 +2340,7 @@ function setupGame(){
   if(!paused)skyClock.tick(dt);
   daylight=skyClock.read();update(dt);footAudio();
   if(paused&&!interior&&($('trainCanvas')||$('moonRoad').open))return;
-  if(paused&&time-lastPaint<(interior?50:210))return;
+  if(paused&&!dialogue&&time-lastPaint<(interior?50:210))return;
   lastPaint=time;render();
   if(time-hudClock>130){
    hudClock=time;hud();

@@ -15,6 +15,9 @@ const StageDirection=(()=>{
   return AshAct.sample(id,Math.min(clip.duration,Math.max(0,elapsed)),actor.config.id)
  }
  function place(c,r,x,y,size,dir,o){
+  // Skip the lighting layers for actors wholly outside a close-up.
+  const camera=c.getTransform(),screenX=camera.a*x+camera.e,pad=270*camera.a;
+  if(screenX+pad<0||screenX-pad>c.canvas.width)return;
   glow(c,x,y,108*size,22*size,'50,12,28',.7);
   SceneLight.actor(c,x,y,SceneLight.indoor(x,0,[-480,480]),c=>PaperGirlsRig.draw(c,r,{...o,x:x+dir*(o.offset||0),y:y-(o.lift||0)*size,dir:dir*(o.facing||1),scale:size}))
  }

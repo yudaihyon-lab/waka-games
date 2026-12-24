@@ -17,8 +17,15 @@ const PalaceShow=(()=>{
   else if(!hall.ended)hall.play().catch(()=>{})
  });
  function stop(){playingHall=false;hall.pause();cancelAnimationFrame(frame);hallSound.walking(false)}
- function play(canvas,index,done,caption){
+ function play(canvas,index,done,caption,logicalWidth=canvas.width){
   stop();
+  let quality;
+  try{quality=localStorage.getItem('origami-quality')}catch{}
+  const compact=quality==='軽量'||(quality!=='高画質'&&matchMedia('(pointer:coarse)').matches);
+  // Keep the camera and subtitle coordinates independent of the backing buffer.
+  const height=compact?540:792,width=Math.round(logicalWidth*height/792);
+  if(canvas.width!==width)canvas.width=width;
+  if(canvas.height!==height)canvas.height=height;
   if(index===0){playingHall=true;hall.currentTime=0;hall.volume=.75;hall.muted=!audioOn;hall.play().catch(()=>{})}
   const ctx=canvas.getContext('2d'),end=[27.8,8.7,7.6,9.2][index];
   let t=0,last=performance.now(),walk=false;
@@ -90,13 +97,13 @@ const PalaceShow=(()=>{
    if(document.hidden){last=now;hallSound.walking(false);frame=requestAnimationFrame(draw);return}
    // Drive the scene and subtitles from the same clock even on slow frames.
    const dt=Math.max(0,Math.min(.075,(now-last)/1000));last=now;
-   if(playingHall&&!hall.paused&&hall.currentTime>0&&!hall.ended){
-    t=Math.max(t,hall.currentTime)
-   }else t+=dt;
+   // Audio clocks can advance in chunks. Follow the display clock and correct drift gradually.
+   const drift=playingHall&&!hall.paused&&hall.currentTime>0&&!hall.ended?hall.currentTime-(t+dt):0;
+   t+=dt+Math.max(-dt*.10,Math.min(dt*.15,drift*.15));
    if(t>=end){stop();done();return}
    caption(t);
-   const w=canvas.width,mid=w/2;
-   walk=false;ctx.save();
+   const w=logicalWidth,mid=w/2;
+   walk=false;ctx.save();ctx.setTransform(width/w,0,0,height/792,0,0);
    if(index===0){
     hall.muted=!audioOn;
 
