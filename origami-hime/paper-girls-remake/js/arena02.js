@@ -1127,7 +1127,7 @@ function paintGate(a){
 // New paper enemies are drawn as layered cut-paper shapes, so no image asset is needed.
 function paperPoly(pts,fill,stroke='#5a4632'){c.beginPath();c.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)c.lineTo(pts[i][0],pts[i][1]);c.closePath();c.fillStyle=fill;c.fill();c.strokeStyle=stroke;c.lineWidth=2;c.stroke()}
 function paperBlob(cx,cy,rx,ry,n=28){const pts=[];for(let i=0;i<n;i++){const a=i/n*TAU;pts.push([cx+Math.cos(a)*rx,cy+Math.sin(a)*ry])}return pts}
-function drawPaperEnemy(e,u){
+function drawPaperEnemy(c,e,u){
  c.scale(e.dir*u,u);c.lineJoin='round';c.lineCap='round';
  if(e.kind==='hedgehog'){
   const rolling=Math.hypot(e.vx||0,e.vz||0)>200;c.save();if(rolling){c.translate(0,-30);c.rotate(t*15);c.translate(0,30)}const spikes=[];for(let i=0;i<24;i++){let a=i*TAU/24,r=i%2?34:46;spikes.push([Math.cos(a)*r, -36+Math.sin(a)*r*.83])}paperPoly(spikes,'#a76b49');paperPoly(paperBlob(13,-28,27,23),'#f4d7aa');ellipse(c,25,-35,4,5,'#302b29');ellipse(c,39,-25,5,4,'#49332b');ellipse(c,23,-22,5,3,'#e9a1a0');c.restore();
@@ -1188,6 +1188,7 @@ function drawEnemy(e){
  let x=sx(e.x),y=sy(e.z),s=sc(e.z),h=e.boss?200:e.kind==='golem'?150:83+(e.kind==='bat'?8:0),w=h,bob=e.kind==='wisp'||e.kind==='bat'||e.kind==='crane'||e.kind==='lantern'?19+8*Math.sin(t*8+e.seed):e.kind==='frog'?Math.abs(Math.sin(t*6+e.seed))*14:Math.abs(Math.sin(t*7+e.seed))*8;
  if(x<-200||x>W+200)return;ellipse(c,x,y,e.boss?63:e.kind==='golem'?47:26,e.boss?17:e.kind==='golem'?13:7,'#152d2449');
  if(e.wind>0&&e.action==='beam'){drawBeam(e.x,e.z,e.tx,e.tz,36,'#ffb071',true)}if(e.wind>0){c.strokeStyle='#ffb18f';c.lineWidth=3;c.beginPath();c.ellipse(x,y,e.boss?105:48,e.boss?42:22,0,0,TAU);c.stroke();ellipse(c,x,y,e.boss?105:48,e.boss?42:22,'#d46d4b27')}
+ SceneLight.actor(c,x,y,{...fieldLight(x,y),compact:true},c=>{
  c.save();c.globalAlpha=clamp(1-e.born/.3,0,1);c.translate(x,y-((e.kind==='frog'&&A.frogJump||e.kind==='golem')?0:bob));let hit=e.hit>0?Math.sin(e.hit*62)*.09:0;c.rotate(hit);c.scale(e.hit>0?1.13:1,e.wind>0?.9:1);
  let im=A[e.kind],zoom=s/.36;if(e.kind==='golem'&&A.golemWalk){const sheet=A.golemWalk,fw=sheet.width/6,fh=sheet.height,cycle=((t+e.seed)%1.45+1.45)%1.45,walking=!e.wind&&!e.stun&&Math.hypot(p.x-e.x,p.z-e.z)>115,frame=!walking?0:cycle<.20?0:cycle<.43?1:cycle<.70?2:cycle<.94?3:cycle<1.12?4:5,impact=walking&&cycle>=.94&&cycle<1.06?(cycle-.94):null,jitter=impact===null?0:Math.sin(impact*2*Math.PI*34)*8*(1-impact/.12)*zoom;let dw=h*zoom*.95,dh=dw*fh/fw;c.save();c.translate(jitter,0);c.scale(e.dir===-1?-1:1,1);c.drawImage(sheet,frame*fw,0,fw,fh,-dw/2,-dh+dh*12/fh,dw,dh);c.restore()}else if(e.kind==='frog'&&A.frogJump){const sheet=A.frogJump,fw=sheet.width/6,fh=sheet.height,cycle=((t*6+e.seed)%(Math.PI*2)+Math.PI*2)%(Math.PI*2),frame=e.wind>0?1:[2,3,3,4,5,0,0,1][Math.min(7,Math.floor(cycle/(Math.PI*2)*8))];let dw=h*zoom*1.42,dh=dw*fh/fw;c.save();c.scale(e.dir===-1?-1:1,1);c.drawImage(sheet,frame*fw,0,fw,fh,-dw/2,-dh+6,dw,dh);c.restore()}else if(im){
  const phase=t*7+e.seed,wind=e.wind>0,move=Math.hypot(e.vx,e.vz),rolling=e.kind==='hedgehog'&&move>200;
@@ -1200,7 +1201,8 @@ function drawEnemy(e){
  if(rolling){c.translate(0,-h*zoom*.48);c.rotate(t*16*(e.dir||1));c.translate(0,h*zoom*.48)}
  else c.rotate((wind?-(e.dir||1)*.12:step*(flying?.065:.035)));
  let aspect=im.width/im.height;w=h*aspect;c.drawImage(im,-w*zoom/2,-h*zoom,w*zoom,h*zoom);c.restore();
- }else drawPaperEnemy(e,zoom);c.restore();
+ }else drawPaperEnemy(c,e,zoom);c.restore();
+ });
  if(e.slow>0||e.burn>0){ellipse(c,x,y-6,26,5,e.slow>0?'#88e4ff88':'#ff933688')}let yy=y-h*s/.36-bob-9;if(enemyNames[e.kind])text(c,enemyNames[e.kind],x,yy-4,13);if(e.hp<e.max||e.boss){let ww=e.boss?132:44;c.fillStyle='#162b25dc';c.fillRect(x-ww/2,yy,ww,6);c.fillStyle=e.boss?'#f4ae7f':'#ead99b';c.fillRect(x-ww/2+1,yy+1,(ww-2)*e.hp/e.max,4);if(e.boss)text(c,'デカスライム',x,yy-6,15)}
 }
 function drawCharge(x,y){

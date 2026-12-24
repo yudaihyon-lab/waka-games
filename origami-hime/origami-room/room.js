@@ -291,7 +291,7 @@ function hallDraw(){
   c.fillStyle=beam;c.beginPath();c.moveTo(65,-94);c.lineTo(355,-44);c.quadraticCurveTo(384,16,355,70);c.lineTo(65,20);c.fill();
   glow(c,209,20,180,48,'255,190,70',.29);c.restore()
  }
- const hallLight=u=>SceneLight.indoor(u,u<1984?992:2976,[89,1895,2073,3879]);
+ const hallLight=SceneLight.hall(c,cam,W,time,[]);
  function ash(){
   if(hiddenAt!==null){
    glow(c,x,591,141,33,'254,215,127',.32);

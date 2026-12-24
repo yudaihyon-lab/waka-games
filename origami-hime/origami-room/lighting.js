@@ -1,6 +1,6 @@
 // Light positions and actor feet share world coordinates.
 const SceneLight=(()=>{
- let layer,beam,edge;
+ let full,small,beam,edge;
  function mk(width,height){
   return Object.assign(document.createElement('canvas'),{width,height})
  }
@@ -28,10 +28,11 @@ const SceneLight=(()=>{
   light.side+=light.moon*Math.tanh((window-x)/170);
   return light
  }
- function actor(ctx,x,y,{moon,warm,shade,side,day=0,dark,stretch=.19},paint,ground=y){
-  layer??=mk(520,368);
+ function actor(ctx,x,y,{moon,warm,shade,side,day=0,dark,stretch=.19,compact=false},paint,ground=y){
+  const layer=compact?(small??=mk(390,276)):(full??=mk(520,368));
+  const ratio=layer.width/520;
   const g=layer.getContext('2d');
-  g.clearRect(0,0,520,368);
+  g.setTransform(ratio,0,0,ratio,0,0);g.clearRect(0,0,520,368);
   g.save();g.translate(260-x,320-y);paint(g);g.restore();
   g.save();g.globalCompositeOperation='source-atop';
   g.fillStyle='rgba(20,23,65,'+(dark??(.24-.14*moon-.1*warm+.28*shade))+')';
@@ -46,7 +47,7 @@ const SceneLight=(()=>{
   g.fillStyle=grad;g.fillRect(0,0,520,368);
   g.restore();
   const rimPower=power+(dark==null ? 0 : .095*moon);
-  if(rimPower>.12){
+  if(rimPower>.12&&!compact){
    edge??=mk(520,368);
    const e=edge.getContext('2d');
    e.save();e.clearRect(0,0,520,368);e.drawImage(layer,0,0);
@@ -54,12 +55,12 @@ const SceneLight=(()=>{
    e.globalCompositeOperation='source-in';e.fillStyle='rgb('+rgb+')';e.fillRect(0,0,520,368);e.restore();
    g.save();g.globalAlpha=rimPower*1.5;g.globalCompositeOperation='source-atop';g.drawImage(edge,0,0);g.restore()
   }
-  ctx.drawImage(layer,x-260,y-320);
+  ctx.drawImage(layer,x-260,y-320,520,368);
   // Reuse the alpha silhouette for the cast shadow.
   g.save();g.globalCompositeOperation='source-in';g.fillStyle='#0a082b';g.fillRect(0,0,520,368);g.restore();
   ctx.save();ctx.translate(x,ground);ctx.transform(1,0,side*stretch*1.68,-stretch,0,0);
   ctx.globalAlpha*=(.12+.19*moon+.09*warm+.16*day)*(1-shade*.5);
-  ctx.drawImage(layer,-260,-320);ctx.restore();
+  ctx.drawImage(layer,-260,-320,520,368);ctx.restore();
   if(dark==null)glow(ctx,x,y,76,13,'10,8,35',.78)
  }
  function shafts(){
