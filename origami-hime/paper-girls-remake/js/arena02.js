@@ -81,7 +81,7 @@ const mpSame=()=>mp.paired&&mp.remote&&mp.remote.mode===mode&&(mode==='village'|
 const mpSend=m=>mp.relay?.send(m);
 function mpPlayer(){return {mode,field,stage,mission,wave:run?.wave||0,x:p.x,z:p.z,h:p.h,dir:p.dir,phase:p.phase,speed:p.speed,hp:p.hp,maxHp:p.maxHp,rank:profile.rank,melee:p.melee,combo:p.combo,meleeDir:p.meleeDir,slashPose:p.slashPose,slashFacing:p.slashFacing,dodge:p.dodge,inv:p.inv,charge:p.charge?.kind||'',shots:mode==='battle'&&mpGuest()?shots.filter(b=>b.owner==='player').slice(0,24).map(mpShot):[]}}
 function mpShot(b){return {owner:b.owner,type:b.type,x:b.x,z:b.z,h:b.h,vx:b.vx,vz:b.vz,r:b.r,color:b.color,light:b.light}}
-function mpRun(){return {wave:run.wave,intermission:run.intermission,toSpawn:run.toSpawn,kills:run.kills,elapsed:run.elapsed,lint:run.lint,material:run.material,bag:{...run.bag},done:run.done,won:run.won}}
+function mpRun(){return {wave:run.wave,intermission:run.intermission,toSpawn:run.toSpawn,kills:run.kills,xp:run.xp,elapsed:run.elapsed,lint:run.lint,material:run.material,bag:{...run.bag},done:run.done,won:run.won}}
 function mpWorld(){return {kind:'state',player:mpPlayer(),host:true,runId:mp.runId,difficulty,world:mode==='battle'&&run?{run:mpRun(),monsters:monsters.map(e=>({...e})),drops:drops.map(d=>({...d})),shots:shots.slice(-85).map(mpShot),beams:effects.filter(e=>e.type==='beam').map(e=>({...e}))}:null}}
 function mpStatus(){const b=$('online');if(b)b.textContent=mp.paired?'2人':mp.relay?.ready?'招待中':mp.connecting?'接続中':'協力';const badge=$('partyStatus');if(badge){badge.hidden=!mp.paired;badge.textContent=mp.paired?(mp.role==='host'?'1P':'2P')+' · '+(performance.now()-mp.last>4500?'通信待ち':'協力中'):''}}
 function mpStop(quiet=false){
@@ -216,6 +216,18 @@ const trainingNames={power:'道場',guard:'防御修練場',spirit:'滝行',agil
 const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tokyo'}).format(new Date());
 function daily(){if(profile.daily.date!==today()){profile.daily={date:today(),used:{}};save()}return profile.daily.used}
 const level=()=>1+Math.floor(profile.xp/50);
+const otsuLevel=2;
+const hasOtsu=()=>level()>=otsuLevel&&!mp.paired;
+function giveAshXp(amount){
+ if(amount<=0)return;
+ const before=level();
+ profile.xp+=amount;
+ if(level()===before)return;
+ const extra=maxHp()-p.maxHp;
+ p.maxHp=maxHp();
+ if(p.hp>0)p.hp+=extra;
+ notice('アッシュ Lv.'+level()+(before<otsuLevel?'　乙斬りを習得！':''),2.5)
+}
 const maxHp=()=>100+Math.min(60,(level()-1)*4);
 const TOWN_W=2250,TOWN_FOOT=632;
 const width=()=>mode==='village'?TOWN_W:mode==='map'?2350:2110;
@@ -373,7 +385,7 @@ const scenes={
   ['双子の堰・東の洞穴','crystalAlt',[[140,'中央','中央へ戻る'],[1090,'宝','水晶の箱'],[2050,'東堰','東の歯車']]]
  ];
  const state=profile.rootStory??={room:0,loot:{},down:{}};
- let room=-1,foes=[],axe=0,axeDir=1,smash=null;
+ let room=-1,forestBeads=[],foes=[],axe=0,axeDir=1,smash=null;
  const live=()=>room>=0&&mode==='village';
  const danger=()=>live()&&![0,2,6].includes(room);
  const sword=document.createElement('button');
@@ -383,10 +395,15 @@ const scenes={
  function say(lines,fn=()=>{}){
   paused=true;resetInput();road.rootScene(lines.map(l=>l.split('|')),()=>{close();fn();save();hud()})
  }
+ function settleBeads(){
+  if(forestBeads.length){giveAshXp(forestBeads.length);forestBeads=[];save()}
+ }
  function leave(){
+  settleBeads();
   room=-1;sword.hidden=true;document.body.classList.remove('inRoots');$('online').hidden=false;buddy=null;
  }
  function go(n,x=270){
+  settleBeads();
   room=n;state.room=n;state.x=x;save();resetInput();buddy=null;axe=0;smash=null;
   p.x=x;p.z=TOWN_FOOT;p.dir=x>1400?-1:1;p.melee=p.speed=0;p.inv=1;
   cam=clamp(x-W/2,0,laneWidth()-W);
@@ -459,6 +476,11 @@ const scenes={
  function tick(dt){
   if(!live())return;
   if(Math.abs(state.x-p.x)>95){state.x=p.x;save()}
+  if(forestBeads.length){
+   for(const bead of forestBeads)updateParticle(bead,dt);
+   forestBeads=forestBeads.filter(b=>b.life>0);
+   if(!forestBeads.length)save()
+  }
   if(smash&&(smash.life-=dt)<=0)smash=null;
   const before=axe;
   axe=Math.max(0,axe-dt);p.inv=Math.max(0,p.inv-dt);
@@ -488,9 +510,11 @@ const scenes={
    }
    if(e.hp<=0){
     foes.splice(foes.indexOf(e),1);
-    const clear=()=>{state.down[e.id]=true;profile.lint+=12;
+    const clear=()=>{state.down[e.id]=true;profile.lint+=20;
+     burst({x:e.x,z:200,kind:e.k,boss:e.boss},false,e.boss?25:10,forestBeads);
+     grantMaterial(e.boss?'core':'forest',1);
      const reward=earnSailXp(e.boss?25:10);
-     save();notice('討伐　＋12 リント　'+reward,2.5)};
+     save();notice('討伐　＋20 リント　'+reward,2.5)};
     if(e.boss)return say(scenes.G,()=>{state.boss=true;clear()});
     clear();continue
    }
@@ -685,7 +709,13 @@ function hud(){
  $('money').textContent='◆ '+(profile.lint+(run?.lint||0))+' リント';
  $('wave').textContent=mode==='map'?'ステージ '+profile.fieldClears[field].filter(Boolean).length+' / 2 クリア':mode!=='battle'?'':run?(run.intermission?'WAVE '+run.wave+' CLEAR　右へ進もう':'WAVE '+run.wave+' / 3　残り '+(monsters.length+run.toSpawn)):'';
  $('actions').hidden=mode!=='battle';if(mode!=='village')$('villageEnter').hidden=true;$('heal').disabled=!canHeal();$('healText').textContent='回復 ×'+p.heal+(profile.bread?'　パン ×'+profile.bread:'');
- if($('skill').querySelector('img').getAttribute('src')!==weaponArt(profile.rank))$('skill').querySelector('img').src=weaponArt(profile.rank);$('skill').disabled=p.skill>0;$('skillText').textContent=p.skill>0?Math.ceil(p.skill)+' 秒':mp.paired?'武器奥義':'奥義・乙';$('slash').disabled=p.slashCd>0;$('slashText').textContent=p.slashCd>0?Math.ceil(p.slashCd)+' 秒':'一閃';
+ if($('skill').querySelector('img').getAttribute('src')!==weaponArt(profile.rank))$('skill').querySelector('img').src=weaponArt(profile.rank);$('skill').disabled=p.skill>0;$('skillText').textContent=p.skill>0?Math.ceil(p.skill)+' 秒':'武器奥義';
+ const special=hasOtsu(),slash=$('slash'),move=special?'乙斬り':'一閃';
+ slash.classList.toggle('otsu-ready',special);
+ slash.querySelector('.slash-icon').textContent=special?'':'〆';
+ slash.setAttribute('aria-label',move+'（Iキー）');
+ slash.disabled=p.slashCd>0;
+ $('slashText').textContent=p.slashCd>0?Math.ceil(p.slashCd)+' 秒':move;
  $('combo').textContent=combo>1&&comboTime>0?combo+' HIT':'';
  $('tip').textContent=mode==='village'?'左右に移動　遠くまで引くと走る':mode!=='battle'?'左側で移動　遠くまで引くと走る':'左側で移動　右側で攻撃・技・ジャンプ・回避';
 }
@@ -728,7 +758,7 @@ function silenceBgm(){
  bgmActive=null;
  for(const n of Object.values(bgmNodes)){clearTimeout(n.timer);try{bgmFade(n,0,.18)}catch(_){}n.timer=setTimeout(()=>{if(!sound||document.hidden)n.el.pause()},200)}
 }
-function unlock(){if(!sound)return;try{ac??=new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume().catch(()=>{});bgmStarted=true;syncBgm();if(!audioLoading){audioLoading=true;for(let [k,file] of Object.entries({tan:'dojo-tan',step:'waraji-steps',swing:'sword-swings',hit:'physical-impacts',pop1:'se_wareru8',pop2:'se_garagara05',pop3:'se_smallgareki01'}))fetch('audio/'+file+'.mp3').then(r=>{if(!r.ok)throw Error(file);return r.arrayBuffer()}).then(a=>ac.decodeAudioData(a)).then(b=>samples[k]=b).catch(()=>{});}}catch(_){}}
+function unlock(){if(!sound)return;try{ac??=new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume().catch(()=>{});bgmStarted=true;syncBgm();if(!audioLoading){audioLoading=true;for(let [k,file] of Object.entries({poko:'poko',tan:'dojo-tan',step:'waraji-steps',swing:'sword-swings',hit:'physical-impacts',pop1:'se_wareru8',pop2:'se_garagara05',pop3:'se_smallgareki01'}))fetch('audio/'+file+'.mp3').then(r=>{if(!r.ok)throw Error(file);return r.arrayBuffer()}).then(a=>ac.decodeAudioData(a)).then(b=>samples[k]=b).catch(()=>{});}}catch(_){}}
 function tone(a,b,d=.1,v=.04,type='sine'){if(!sound||ac?.state!=='running')return;const time=ac.currentTime,o=ac.createOscillator(),n=ac.createGain();o.type=type;o.frequency.setValueAtTime(a,time);o.frequency.exponentialRampToValueAtTime(b,time+d);n.gain.setValueAtTime(v,time);n.gain.exponentialRampToValueAtTime(.001,time+d);o.connect(n).connect(ac.destination);o.start();o.stop(time+d+.01)}
 function sample(k,i,start,len,rate,vol){if(!sound||ac?.state!=='running')return;let b=samples[k];if(!b||start>=b.duration){if(k!=='step')tone(k==='swing'?560:180,65,.12,.06,'triangle');return}let n=ac.createBufferSource(),g=ac.createGain(),time=ac.currentTime;n.buffer=b;n.playbackRate.value=rate;g.gain.setValueAtTime(.001,time);g.gain.linearRampToValueAtTime(vol,time+.006);g.gain.exponentialRampToValueAtTime(.001,time+len/rate);n.connect(g).connect(ac.destination);n.start(time,start,Math.min(len,b.duration-start));}
 function play(k){if(k==='step'){let i=(lastStep+1+Math.floor(rand(0,27)))%28;lastStep=i;sample(k,i,i*.29,.23,1.2,mode==='map'?.16:.29)}else if(k==='swing'){let i=(lastSwing+1+Math.floor(rand(0,2)))%3;lastSwing=i;sample(k,i,i*.34,.28,p.combo===3?.95:1.18,.55)}else if(k==='hit'){let i=lastHitSound=lastHitSound===0?1:0;sample(k,i,i*.4,i===0?.35:.28,rand(.96,1.17),.47)}else if(k==='pop'){let key='pop'+(1+Math.floor(Math.random()*3));if(samples[key])sample(key,0,0,Math.min(1.5,samples[key].duration),rand(.98,1.12),.36);else tone(240,90,.075,.08,'triangle')}else if(k==='coin')tone(1100,1700,.09,.06,'triangle');else if(k==='skill'){tone(420,70,.25,.115,'sawtooth');tone(950,330,.22,.05)}else if(k==='charge'){tone(350,950,.145,.038,'sine');tone(680,1350,.13,.022,'triangle')}else if(k==='slash'){tone(1850,130,.19,.095,'triangle');tone(870,70,.13,.064,'sine');sample('swing',0,0,.22,1.65,.52)}else if(k==='win'){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,f,.24,.055,'triangle'),i*100))}}
@@ -787,7 +817,7 @@ function gate(g){
  }
  const i=field,j=g.kind==='mission1'?1:0,z=zones[i],m=missions[i][j];let d=0;
  if(!missionOpen(i,j)){notice('先に「'+missions[i][0].name+'」をクリアしよう',3);return}
- modal('<p class="eyebrow">'+z.name+' ・ ステージ '+(j+1)+'</p><h2>'+m.name+'</h2><p>'+(i===0&&j===0?'月見の丘への道。鉄の剣がおすすめ。初級で木の剣で敗れたら、初回のみ鍛冶支援あり。':m.sub+'。魔物を倒し、素材を集めよう。')+'</p><div class="choices"><button id="easy" class="selected">初級<br><small>推奨 Lv.'+([1,3,6][i]||1)+'</small></button><button id="hard">上級<br><small>報酬増量</small></button></div><p id="reward">報酬：リント・'+z.material+'</p><button id="enter">冒険に出発</button><button id="cancel">戻る</button>',z.bg);
+ modal('<p class="eyebrow">'+z.name+' ・ ステージ '+(j+1)+'</p><h2>'+m.name+'</h2><p>'+(i===0&&j===0?'月見の丘への道。ひとりで初級を3回クリアすると、鉄の剣の費用と素材がそろうよ！':m.sub+'。魔物を倒し、素材を集めよう。')+'</p><div class="choices"><button id="easy" class="selected">初級<br><small>推奨 Lv.'+([1,3,6][i]||1)+'</small></button><button id="hard">上級<br><small>報酬増量</small></button></div><p id="reward">報酬：リント・'+z.material+'</p><button id="enter">冒険に出発</button><button id="cancel">戻る</button>',z.bg);
  const choose=n=>{d=n;$('easy').classList.toggle('selected',!n);$('hard').classList.toggle('selected',!!n);$('reward').textContent=(n?'報酬増量：':'報酬：')+'リント・'+z.material};
  button('easy',()=>choose(0));button('hard',()=>choose(1));button('enter',()=>startBattle(i,d,j));button('cancel',close)
 }
@@ -994,7 +1024,7 @@ function startTraining(kind,practice){
  raf=requestAnimationFrame(loop)
 }
 
-function startBattle(i,d,j=0){if(!mp.sync&&!missionOpen(i,j))return;if(mpGuest()&&!mp.sync){notice('ホストが冒険先を選びます',2);return}if(!mpGuest())mp.runId++;stage=i;field=i;mission=j;difficulty=d;mode='battle';document.body.classList.remove('overworld','village');p=players[0]=player();p.x=width()*.42;p.z=235;p.maxHp=maxHp();restoreTeam();p.heal=profile.sail&&!mp.paired?3:2;cam=clamp(p.x-W*.5,0,width()-W);run={wave:1,intermission:false,bag:{},toSpawn:gladeEasy()?4:9+(d?4:0),spawnQueue:i?['lantern','snail']:['golem','frog','crane'],spawnTimer:.2,wait:0,lint:0,material:0,kills:0,elapsed:0,done:false};monsters=[];particles=[];drops=[];floaters=[];shots=[];effects=[];combo=0;comboTime=0;hitstop=0;shake=0;close();hud();notice('WAVE 1　魔物の群れ！',2);syncBgm()}
+function startBattle(i,d,j=0){if(!mp.sync&&!missionOpen(i,j))return;if(mpGuest()&&!mp.sync){notice('ホストが冒険先を選びます',2);return}if(!mpGuest())mp.runId++;stage=i;field=i;mission=j;difficulty=d;mode='battle';document.body.classList.remove('overworld','village');p=players[0]=player();p.x=width()*.42;p.z=235;p.maxHp=maxHp();restoreTeam();p.heal=profile.sail&&!mp.paired?3:2;cam=clamp(p.x-W*.5,0,width()-W);run={startLevel:level(),wave:1,intermission:false,bag:{},toSpawn:gladeEasy()?4:9+(d?4:0),spawnQueue:i?['lantern','snail']:['golem','frog','crane'],spawnTimer:.2,wait:0,lint:0,material:0,kills:0,xp:0,absorbed:0,elapsed:0,done:false};monsters=[];particles=[];drops=[];floaters=[];shots=[];effects=[];combo=0;comboTime=0;hitstop=0;shake=0;close();hud();notice('WAVE 1　魔物の群れ！',2);syncBgm()}
 // A first-clear memory follows the parcel across the six missions.
 const moonLetters=[
  ['水たまりに、月がひとつ。紙の耳をそっと映してみた。','風が吹いた。水の中のうさぎだけ、ぴょんと跳ねた。'],
@@ -1002,21 +1032,21 @@ const moonLetters=[
  ['祭りの笛がやむと、袋の中で、かさりと音がした。','「ねえ、月に着いたら、私も少し遊んでいっていい？」']
 ];
 function report(won){
- if(!run||run.done)return;if(mpGuest()&&!mp.sync)return;run.done=true;run.won=won;const r=run;const lint=won?r.lint+8+difficulty*5:Math.floor(r.lint*.5),material=grantMaterial(stage?'crystal':'forest',won?r.material:Math.floor(r.material*.5));profile.lint+=lint;const earned={};for(let [k,v] of Object.entries(r.bag))if(mats[k])earned[k]=grantMaterial(k,won?v:Math.floor(v*.5));const xp=r.kills+(won?17:0);
- profile.xp+=xp;
+ if(!run||run.done)return;if(mpGuest()&&!mp.sync)return;run.done=true;run.won=won;const r=run;const lint=won?r.lint+(gladeEasy()?5:15+difficulty*10):Math.floor(r.lint*.5),material=grantMaterial(stage?'crystal':'forest',won?r.material:Math.floor(r.material*.5));profile.lint+=lint;const earned={};for(let [k,v] of Object.entries(r.bag))if(mats[k])earned[k]=grantMaterial(k,won?v:Math.floor(v*.5));const xp=r.xp+(won?17:0);
+ giveAshXp(xp-r.absorbed);
+ const learned=r.startLevel<otsuLevel&&level()>=otsuLevel;
  const sailReward=earnSailXp(xp);
  const first=won&&!profile.fieldClears[stage][mission];if(won){profile.clears[stage]++;profile.fieldClears[stage][mission]=true}save();play(won?'win':'pop');
  const hill=won&&!stage&&!mission&&!profile.sawMoon&&!mp.paired;
  const support=!won&&gladeEasy()&&profile.rank===1&&!profile.ownedWeapons.includes(2)&&!profile.forgeAid;
  if(support){
   profile.forgeAid=true;
-  profile.lint=Math.max(profile.lint,weapons[2].cost);
-  for(const [k,v] of Object.entries(weapons[2].mat))profile[k]=Math.max(profile[k],v);
+  profile.lint+=5;
   save()
  }
- modal('<p class="eyebrow">'+zones[stage].name+'</p><h2>'+(won?'討伐クリア！':'力尽きた…')+'</h2><div class="result"><div>撃破数<b>'+r.kills+' 体</b></div><div>時間<b>'+Math.floor(r.elapsed)+' 秒</b></div><div>リント<b>＋'+lint+'</b></div><div>素材<b>＋'+(material+Object.values(earned).reduce((a,v)=>a+v,0))+'</b></div></div>'+(sailReward?'<p>'+sailReward+'</p>':'')+(first?'<p>✧　'+moonLetters[stage][mission]+'</p>':'')+'<p>'+Object.entries(earned).filter(([k,v])=>v>0).map(([k,v])=>mats[k]+' ＋'+v).join('　')+'</p><p>'+(first?(mission===0?'次のステージ「'+missions[stage][1].name+'」が解放！':stage===0?'青晶の洞窟への道が開いた！':stage===1?'宵祭りの里への道が開いた！':'宵祭りの里踏破！'):won?'手に入れた素材で剣を強化しよう！':'拾った報酬の一部を持ち帰った。')+'</p><button id="return">'+(hill?'月見の丘に登る':support?'鍛冶支援を受け取り、鉄の剣を作りに行く':'フィールドへ戻る')+'</button><button id="retry">もう一度挑戦</button>',zones[stage].bg);button('return',()=>{
+ modal('<p class="eyebrow">'+zones[stage].name+'</p><h2>'+(won?'討伐クリア！':'力尽きた…')+'</h2><div class="result"><div>撃破数<b>'+r.kills+' 体</b></div><div>時間<b>'+Math.floor(r.elapsed)+' 秒</b></div><div>リント<b>＋'+lint+'</b></div><div>素材<b>＋'+(material+Object.values(earned).reduce((a,v)=>a+v,0))+'</b></div></div><p>アッシュ　EXP ＋'+xp+'　Lv.'+level()+(learned?'　乙斬りを習得！':level()<otsuLevel?'　Lv.2で乙斬りを習得':'')+'</p>'+(sailReward?'<p>'+sailReward+'</p>':'')+(first?'<p>✧　'+moonLetters[stage][mission]+'</p>':'')+'<p>'+Object.entries(earned).filter(([k,v])=>v>0).map(([k,v])=>mats[k]+' ＋'+v).join('　')+'</p><p>'+(first?(mission===0?'次のステージ「'+missions[stage][1].name+'」が解放！':stage===0?'青晶の洞窟への道が開いた！':stage===1?'宵祭りの里への道が開いた！':'宵祭りの里踏破！'):won?'手に入れた素材で剣を強化しよう！':'拾った報酬の一部を持ち帰った。')+'</p><button id="return">'+(hill?'月見の丘に登る':support?'鍛冶支援 ＋5リントを受け取り、町へ':'フィールドへ戻る')+'</button><button id="retry">もう一度挑戦</button>',zones[stage].bg);button('return',()=>{
   if(hill){profile.moonTrail=true;openMap(0,'mission0');readRoad();return}
-  if(support){openVillage();shop('weapon',2);return}
+  if(support){openVillage();return}
   if(mpGuest()){close();notice('ホストの帰還を待っています',2)}else openMap(stage,'mission'+mission)});button('retry',()=>{if(mpGuest()){close();notice('ホストの再挑戦を待っています',2)}else startBattle(stage,difficulty,mission)})
 }
 function gladeEasy(){return stage===0&&mission===0&&!difficulty&&!mp.paired}
@@ -1028,7 +1058,20 @@ function spawn(boss=false){
  monsters.push({id:Math.random(),kind,boss,x,z,hp:health,max:health,dir:-side,vx:0,vz:0,hit:0,wind:0,cd:rand(1.0,2.4),slow:0,burn:0,stun:0,seed:rand(0,7),born:.3,r:boss?(stage===2?92:68):kind==='bat'||kind==='crane'||kind==='kingyo'?27:kind==='golem'?46:kind==='snail'?38:32})
 }
 function addDrop(x,z,kind,value){drops.push({x,z,h:rand(25,55),vy:rand(170,285),vx:rand(-155,155),vz:rand(-90,90),kind,value,age:0})}
-// Beads are cosmetic only; collectible material drops remain their own pixel sprites.
+// Each enemy bead carries exactly one EXP. The clear bonus stays on the results screen.
+const enemyXp=e=>e.boss?12:4;
+let lastPoko=-1;
+function collectBead(f){
+ f.life=0;
+ if(f.woods){giveAshXp(1)}
+ else if(run&&!run.done&&run.absorbed<run.xp){
+  run.absorbed++;giveAshXp(1);
+  if(run.absorbed===run.xp)save()
+ }
+ if(samples.poko&&t-lastPoko>.038){
+  sample('poko',0,0,.23,rand(.94,1.18),.8);lastPoko=t
+ }
+}
 const beadPalettes={
  slime:['#c6eb56','#9bd337','#5fac38','#e3ef8e','#f7f5bd'],
  mushroom:['#ee5b83','#ff9fb5','#ffb7a2','#ffe4bb','#f8dbeb'],
@@ -1042,16 +1085,26 @@ const beadPalettes={
  hedgehog:['#b98259','#e9c69a','#f8e3bd'],golem:['#82936d','#a8b68a','#777d79'],wisp:['#9bdedb','#c6b7ef','#fff4c5'],
  boss:['#3fb8d0','#88e8e0','#bdf4ea','#f8d36f','#fff0af']
 };
-function burst(e,heavy){
- const pal=beadPalettes[e.kind]||beadPalettes.slime,count=e.boss?96:heavy?62:46,dir=Math.sign(e.vx)||p.dir;
- for(let i=0;i<count;i++){const angle=rand(0,TAU),speed=rand(110,e.boss?520:380),size=rand(9,e.boss?19:16);
-  particles.push({bead:true,x:e.x+Math.cos(angle)*rand(3,14),z:e.z+Math.sin(angle)*rand(3,14),h:rand(12,e.boss?118:66),vx:Math.cos(angle)*speed+dir*35,vz:Math.sin(angle)*speed*.67,vy:rand(145,e.boss?525:360),a:rand(0,TAU),spin:0,size,color:pal[i%pal.length],life:rand(1.45,2.05),landed:false,roll:rand(0,TAU),bounces:0});
+function burst(e,heavy,count=enemyXp(e),pool=particles){
+ const pal=beadPalettes[e.kind]||beadPalettes.slime,dir=Math.sign(e.vx)||p.dir;
+ for(let i=0;i<count;i++){const angle=rand(0,TAU),speed=rand(110,e.boss?520:380),size=rand(22,29);
+  pool.push({bead:true,woods:pool!==particles,delay:.26+i*.075,x:e.x+Math.cos(angle)*rand(3,14),z:e.z+Math.sin(angle)*rand(3,14),h:rand(12,e.boss?118:66),vx:Math.cos(angle)*speed+dir*35,vz:Math.sin(angle)*speed*.67,vy:rand(145,e.boss?360:300),a:rand(0,TAU),spin:0,size,color:pal[i%pal.length],life:5,landed:false,roll:rand(0,TAU),bounces:0});
  }
- effects.push({type:'beadPop',x:e.x,z:e.z,h:e.boss?70:35,life:.32,max:.32,color:pal[1],boss:e.boss});
+ if(pool===particles)effects.push({type:'beadPop',x:e.x,z:e.z,h:e.boss?70:35,life:.32,max:.32,color:pal[1],boss:e.boss});
 }
 function updateParticle(f,dt){
  f.life-=dt;
  if(!f.bead){f.x+=f.vx*dt;f.z+=f.vz*dt;f.h+=f.vy*dt;f.vy-=1050*dt;f.a+=f.spin*dt;if(f.h<=0){f.h=0;f.vy=Math.abs(f.vy)*.31;f.vx*=.62;f.vz*=.62;f.spin*=.62}return}
+ if(f.landed&&(f.delay-=dt)<=0){
+  if(!f.origin)f.origin={x:f.x,z:f.z};
+  const u=Math.min(1,-f.delay/.39),k=u*u*(3-2*u);
+  f.x=f.origin.x+(p.x-f.origin.x)*k;
+  f.z=f.origin.z+((f.woods?200:p.z)-f.origin.z)*k;
+  f.h=(65+(p.h||0))*k+55*Math.sin(u*Math.PI);
+  f.roll+=dt*17;
+  if(u===1)collectBead(f);
+  return
+ }
  // The bead keeps its lateral momentum when it touches the ground, then actually rolls.
  f.x+=f.vx*dt;f.z+=f.vz*dt;let speed=Math.hypot(f.vx,f.vz);
  if(f.landed){const drag=Math.pow(.12,dt);f.vx*=drag;f.vz*=drag;f.roll+=speed*dt/Math.max(3,f.size*.5);if(speed<4)f.vx=f.vz=0}
@@ -1060,7 +1113,8 @@ function updateParticle(f,dt){
    if(impact>100&&run&&t-(run.lastBeadTick||-1)>.085){run.lastBeadTick=t;tone(rand(780,1400),rand(450,680),.045,.014,'sine')}
   }
  }
- if(f.x<12||f.x>width()-12){f.x=clamp(f.x,12,width()-12);f.vx*=-.38}
+ const edge=(f.woods?laneWidth():width())-12;
+ if(f.x<12||f.x>edge){f.x=clamp(f.x,12,edge);f.vx*=-.38}
  if(f.z<12||f.z>worldD-12){f.z=clamp(f.z,12,worldD-12);f.vz*=-.38}
 }
 // Illustrated resin craft beads, cut from a transparent original sprite sheet.
@@ -1084,10 +1138,11 @@ function makeBeadArt(){
  for(const [kind,colors] of Object.entries(beadPalettes))colors.forEach((color,i)=>art.beads[color]=sprites[(indices[kind]||[4,3,2,9,10])[i%5]]);
 }
 function drawParticle(f){
- c.save();let x=sx(f.x),y=sy(f.z);c.globalAlpha=Math.min(1,f.life*(f.bead?3.5:3));
+ c.save();let x=sx(f.x),y=f.woods?631+(f.z-200)*.18:sy(f.z);c.globalAlpha=Math.min(1,f.life*(f.bead?3.5:3));
  if(f.bead){let size=f.size*(.85+f.z/worldD*.24),r=size*.5;
   ellipse(c,x,y,r*.96,Math.max(1,r*.42),'#162b2355');
   c.translate(x,y-f.h-r);
+  if(f.origin){c.shadowColor="#ffe598";c.shadowBlur=10}
   // Rotate the actual bead illustration so the threading hole rolls with it.
   c.rotate(f.a+f.roll);
   const im=art.beads[f.color]||art.beadSprites[0];c.drawImage(im,-r,-r,size,size);
@@ -1108,11 +1163,12 @@ function damage(e,n,heavy=false,opts={}){
  floaters.push({x:e.x,z:e.z,h:e.boss?130:64,s:String(n),life:.63,heavy,color:opts.dot?'#ffab68':st.light});combo++;comboTime=2.2;
  if(!opts.dot){for(let i=0;i<(heavy?12:6);i++)particles.push({x:e.x,z:e.z,h:rand(20,70),vx:rand(-140,140),vz:rand(-75,75),vy:rand(70,160),a:rand(-3,3),spin:rand(-8,8),size:rand(3,7),color:i%2?st.color:st.light,life:rand(.22,.52)})}
  if(e.hp>0)return false;
- burst(e,e.boss||heavy);if(t-(run.lastPop||-1)>.045){play('pop');run.lastPop=t}run.kills++;
- if(e.boss||Math.random()<.20)addDrop(e.x,e.z,'coin',e.boss?4:1);
- if(!e.boss&&Math.random()<.15){const type=e.kind==='acorn'||e.kind==='mushroom'||e.kind==='frog'?'forest':e.kind==='thorn'||e.kind==='lantern'?'crystal':e.kind==='bat'||e.kind==='crane'?'fang':'ore';addDrop(e.x,e.z,type,1)}
- if(!e.boss&&Math.random()<.03)addDrop(e.x,e.z,stage?'flame':'fang',1);
- if(!e.boss&&Math.random()<.005)addDrop(e.x,e.z,'core',1);
+ run.xp+=enemyXp(e);burst(e,e.boss||heavy);if(t-(run.lastPop||-1)>.045){play('pop');run.lastPop=t}run.kills++;
+ addDrop(e.x,e.z,'coin',gladeEasy()?(e.boss?5:2):(e.boss?22:7+difficulty*2));
+ if(gladeEasy()&&[2,5,8].includes(run.kills))addDrop(e.x,e.z,run.kills===5?'forest':'ore',1);
+ if(!gladeEasy()&&!e.boss&&Math.random()<.48){const type=e.kind==='acorn'||e.kind==='mushroom'||e.kind==='frog'?'forest':e.kind==='thorn'||e.kind==='lantern'?'crystal':e.kind==='bat'||e.kind==='crane'?'fang':'ore';addDrop(e.x,e.z,type,1)}
+ if(!e.boss&&Math.random()<.09)addDrop(e.x,e.z,stage?'flame':'fang',1);
+ if(!e.boss&&Math.random()<.02)addDrop(e.x,e.z,'core',1);
  if(e.boss){addDrop(e.x,e.z,'core',1);if(stage===1&&difficulty)addDrop(e.x,e.z,'flame',1)}
  p.hp=Math.min(p.maxHp,p.hp+1);return true
 }
@@ -1172,7 +1228,7 @@ function meleeHit(){
 function aimDirection(){
  const [x,z]=readInput(),n=Math.hypot(x,z);return n>.08?{x:x/n,z:z/n}:{x:p.dir,z:0};
 }
-function actionRequest(name){if(paused||mode!=='battle'||p.hp<=0)return;const [x,z]=readInput();const dir=name==='jump'&&Math.hypot(x,z)<=.08?{x:0,z:0}:aimDirection();if(name==='slash'){startCharge('slash',dir);return}input[name]=dir}
+function actionRequest(name){if(paused||mode!=='battle'||p.hp<=0)return;const [x,z]=readInput();const dir=name==='jump'&&Math.hypot(x,z)<=.08?{x:0,z:0}:aimDirection();if(name==='slash'){cast(dir);return}input[name]=dir}
 function startCharge(kind,dir){
  if(paused||mode!=='battle'||p.hp<=0||p.charge||p.dash||(kind==='slash'?p.slashCd:p.skill)>0)return;
  const duration=kind==='slash'?.09:.20;
@@ -1183,8 +1239,8 @@ function startCharge(kind,dir){
 }
 let tracing=false;
 function cast(dir=aimDirection()){
- if(mp.paired){startCharge('skill',dir);return}
- if(paused||p.hp<=0||p.skill>0||p.charge||p.dash||run?.done)return;
+ if(!hasOtsu()){startCharge('slash',dir);return}
+ if(paused||p.hp<=0||p.slashCd>0||p.charge||p.dash||run?.done)return;
  tracing=paused=true;resetInput();
  p.melee=0;p.comboQueued=false;p.chain=0;
  traceOtsu(mult=>{
@@ -1192,8 +1248,8 @@ function cast(dir=aimDirection()){
    document.body.classList.remove('otsuActive');
    tracing=paused=false;resetInput();hud()
   }
-  if(!mult){p.skill=1.5;release();return}
-  p.skill=9;
+  if(!mult){p.slashCd=1.5;release();return}
+  p.slashCd=9;
   document.body.classList.add('otsuActive');
   const draw=otsuScene(dir);
   let start,hit=0,swing=0;
@@ -1428,7 +1484,7 @@ function update(dt){
  if(input.jump){const d=input.jump;input.jump=false;if(!p.h&&!p.jumpCd){p.vy=535;p.h=1;p.jumpCd=.85;p.airX=d.x;p.airZ=d.z;play('swing')}}
  p.jumpCd=Math.max(0,p.jumpCd-dt);p.land=Math.max(0,p.land-dt);
  if(p.h>0){p.h+=p.vy*dt;p.vy-=1420*dt;if(p.h<=0){p.h=0;p.land=.18;p.landSpeed=-p.vy;p.vy=0;play('step')}}
- if(input.skill){cast(input.skill);input.skill=false;if(tracing)return}if(input.slash){startCharge('slash',input.slash);input.slash=false}if(p.charge){p.charge.time-=dt;if(p.charge.time<=0){const q=p.charge;p.charge=null;if(q.kind==='slash')launchSlash(q.dir);else executeSkill(q.dir)}}
+ if(input.skill){startCharge('skill',input.skill);input.skill=false}if(input.slash){cast(input.slash);input.slash=false;if(tracing)return}if(p.charge){p.charge.time-=dt;if(p.charge.time<=0){const q=p.charge;p.charge=null;if(q.kind==='slash')launchSlash(q.dir);else executeSkill(q.dir)}}
  if(input.attack||keys.has('KeyJ'))beginAttack();
  if(p.melee){const s=ashCombos[p.combo],before=p.melee;p.melee=Math.max(0,p.melee-dt*equipped().speed);if(!p.hitDone&&s.duration-p.melee>=s.hit){p.hitDone=true;meleeHit()}if(!p.melee&&p.comboQueued){p.comboQueued=false;beginAttack()} }
  }
@@ -1471,11 +1527,11 @@ function update(dt){
  for(let f of particles)updateParticle(f,dt);
  particles=particles.filter(f=>f.life>0).slice(-580);
  for(let f of floaters){f.life-=dt;f.h+=dt*45}floaters=floaters.filter(f=>f.life>0);
- for(let d of drops){d.age+=dt;d.h+=d.vy*dt;d.vy-=950*dt;if(d.h<0){d.h=0;d.vy=Math.abs(d.vy)*.28;d.vx*=.64;d.vz*=.64}d.x+=d.vx*dt;d.z+=d.vz*dt;d.x=clamp(d.x,22,width()-22);d.z=clamp(d.z,14,worldD-14);let collector=mpHost()&&mpSame()&&mp.remote.hp>0&&hypot(mp.remote.x-d.x,mp.remote.z-d.z)<hypot(p.x-d.x,p.z-d.z)?mp.remote:p;let dx=collector.x-d.x,dz=collector.z-d.z,dis=hypot(dx,dz);if(d.age>.2&&(dis<85)){d.x+=dx/Math.max(1,dis)*Math.min(dis,540*dt);d.z+=dz/Math.max(1,dis)*Math.min(dis,540*dt)}if(dis<40&&d.age>.18){let accepted=d.value,k=d.kind==='material'?(stage?'crystal':'forest'):d.kind;if(d.kind==='coin')run.lint+=d.value;else{accepted=Math.max(0,Math.min(d.value,MAT_CAP-carried(k)));if(d.kind==='material')run.material+=accepted;else run.bag[k]=(run.bag[k]||0)+accepted}d.taken=true;floaters.push({x:p.x,z:p.z,h:70,s:d.kind==='coin'?'◆ リント +'+accepted:accepted?mats[k]+' +'+accepted:mats[k]+' 満杯',life:1.15,heavy:false,color:accepted?'#fff1a6':'#e1c6a1'});if(accepted)play('coin')}}
+ for(let d of drops){d.age+=dt;d.h+=d.vy*dt;d.vy-=950*dt;if(d.h<0){d.h=0;d.vy=Math.abs(d.vy)*.28;d.vx*=.64;d.vz*=.64}d.x+=d.vx*dt;d.z+=d.vz*dt;d.x=clamp(d.x,22,width()-22);d.z=clamp(d.z,14,worldD-14);let collector=mpHost()&&mpSame()&&mp.remote.hp>0&&hypot(mp.remote.x-d.x,mp.remote.z-d.z)<hypot(p.x-d.x,p.z-d.z)?mp.remote:p;let dx=collector.x-d.x,dz=collector.z-d.z,dis=hypot(dx,dz);if(d.age>.2&&(dis<155||d.age>.75)){d.x+=dx/Math.max(1,dis)*Math.min(dis,Math.max(640,dis*8)*dt);d.z+=dz/Math.max(1,dis)*Math.min(dis,Math.max(640,dis*8)*dt)}if(dis<40&&d.age>.18){let accepted=d.value,k=d.kind==='material'?(stage?'crystal':'forest'):d.kind;if(d.kind==='coin')run.lint+=d.value;else{accepted=Math.max(0,Math.min(d.value,MAT_CAP-carried(k)));if(d.kind==='material')run.material+=accepted;else run.bag[k]=(run.bag[k]||0)+accepted}d.taken=true;floaters.push({x:p.x,z:p.z,h:70,s:d.kind==='coin'?'◆ リント +'+accepted:accepted?mats[k]+' +'+accepted:mats[k]+' 満杯',life:1.15,heavy:false,color:accepted?'#fff1a6':'#e1c6a1'});if(accepted)play('coin')}}
  drops=drops.filter(d=>!d.taken);if(art.ring)art.ring.life-=dt;
  if(p.hp<=0&&(!mpHost()||!mpSame()||mp.remote.hp<=0)){report(false);return}
  if(!monsters.length&&!run.toSpawn){
-  run.wait+=dt;if(run.wait>1.0){
+  run.wait+=dt;if(run.wait>1.0&&!drops.length&&!particles.some(f=>f.bead)){
    if(!run.intermission){run.intermission=true;shots=[];effects=[];notice(run.wave===3?'討伐成功！ 右へ進んで帰還 →':'WAVE CLEAR！ 右へ進もう →',3);play('win')}
    else if(run.wave===3&&mpExitReached()){drops=[];report(true)}
    else if(run.wave<3&&mpExitReached()){run.intermission=false;run.wait=0;run.wave++;p.x=220;p.z=235;cam=0;p.inv=.6;if(mpHost()&&p.hp<=0)p.hp=Math.ceil(p.maxHp*.55);drops=[];shots=[];effects=[];particles=[];if(run.wave===2){run.toSpawn=gladeEasy()?5:17+difficulty*5;run.spawnQueue=stage?['snail','lantern','lantern','snail']:['golem','crane','frog','frog','crane'];run.spawnTimer=.1;notice('WAVE 2　魔物の群れ！',2)}else{spawn(true);run.toSpawn=gladeEasy()?1:6+difficulty*3;run.spawnQueue=stage?['lantern','snail']:['frog','crane'];run.spawnTimer=.5;notice('BOSS　デカスライム',2.5)}}

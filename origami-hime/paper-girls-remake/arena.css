@@ -227,3 +227,6 @@ body.indoors #moonRoad.live .page{background:linear-gradient(transparent 55%,#11
 #otsu.success svg{animation:otsu-burst .43s ease-out forwards}
 @keyframes otsu-burst{to{transform:scale(1.3);opacity:0;filter:brightness(3)}}
 body.otsuActive::after{content:"";position:fixed;inset:0;z-index:9999;touch-action:none}body.otsuActive :is(#hud,#notice,#combo,#actions,#tip,#partyStatus){visibility:hidden}
+#actions #slash.otsu-ready{background:#071d34;border-color:#ffe2a1;box-shadow:0 0 12px #3fcfffbb,0 3px #603918}
+#slash.otsu-ready .slash-icon{display:block;width:1.55em;height:1.55em;background:center/contain no-repeat url(art/otsu-seal.svg);font-size:clamp(20px,calc(26 * var(--u,1px)),32px)}
+#actions #slash.otsu-ready small{position:absolute;bottom:-.7em;white-space:nowrap;background:#102338e8;border-radius:1em;color:#fff1bd;padding:0 .4em}
