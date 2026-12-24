@@ -7,7 +7,7 @@ const castleSlash=(()=>{
  const {duration,hit}=renderer.ashCombos[1];
  let sheet;
  return {duration,hit,async load(){sheet=await img('../paper-girls-remake/art/ash-slash.webp')},
-  draw(blade,x,y,scale,elapsed){
+  draw(c,blade,x,y,scale,elapsed){
    renderer.drawArmoredSlash(c,sheet,blade,{combo:1,melee:duration-elapsed,meleeDir:face},x,y,scale)
   }}
 })();
@@ -115,9 +115,9 @@ const East=(()=>{
   const t=script.cue.pose==='stand'?clamp(script.age/.55,0,1):1;
   return t*t*(3-2*t)
  }
- function knight(){
+ function knight(c){
   const t=rise(),smile=pose==='smile'?Math.sin(Math.PI*script.age/.9):0;
-  c.save();c.translate(officer-13*t,foot-48+15*t);if(t<1) glow(c,65,-111,36,88,"13,9,32",.51*(1-t));glow(c,0,0,76,12,'18,12,33',.78);
+  c.save();c.translate(officer-13*t,foot-48+15*t);
   c.rotate(.048*(1-t));
   const scale=(246+9*t-4*smile)/700;
   c.scale(scale,scale);
@@ -165,13 +165,20 @@ const East=(()=>{
   if(W>1408){
    c.drawImage(corridor,3968,0,1984,H)
   }
-  knight();
+  const pillars=[535,1270,2020,2800,3320];
+  const lights=SceneLight.hall(c,cam,W,time,script?[]:pillars);
+  if(officer<cam+W+175){
+   const r=rise();
+   if(r<1)glow(c,officer+65,foot-159,36,88,"13,9,32",.51*(1-r));
+   SceneLight.actor(c,officer-13*r,foot-48+15*r,lights(officer),knight)
+  }
   if(script?.cue.practice||hits)dummy();
-  glow(c,x,foot+15,63,11,'11,8,27',.75);
-  if(swing>=0)castleSlash.draw(sword,x,foot+15,.55,swing);
+  SceneLight.actor(c,x,foot+15,lights(x),c=>{
+  if(swing>=0)castleSlash.draw(c,sword,x,foot+15,.55,swing);
   else R.draw(c,rig,{x,y:foot+15,scale:.55,dir:face,phase,mode:AshWalk.mode(speed),speed,idleTime:time,weapon:armed?sword:null,sheathed:carry.amount()});
+  });
   c.restore();
-  for(const p of [535,1270,2020,2800,3320])column(p);
+  for(const p of pillars)column(p);
   c.restore();
   const q=script?.cue;
   if(q?.say)bubble(q);
