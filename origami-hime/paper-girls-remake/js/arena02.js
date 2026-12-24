@@ -434,6 +434,7 @@ function resetInput(){keys.clear();input.attack=input.skill=input.dodge=input.ju
 function notice(s,sec=2){$('notice').textContent=s;noticeTime=sec}
 function hud(){
  $('hud').hidden=false;mpStatus();$('mode').textContent=mode==='village'?'育成・装備':mode==='map'?'フィールド '+(field+1)+' / '+zones.length:(difficulty===0?'初級':'上級')+' ・ ステージ '+(mission+1);
+ $('mode').textContent+='　'+daylight.label.replaceAll(' ','');
  $('name').textContent=mode==='village'?'リーフ村':mode==='map'?zones[field].name:missions[stage][mission].name;
  $('level').textContent='Lv.'+level();$('xp').style.width=(profile.xp%50*2)+'%';$('weapon').textContent=weapons[profile.rank].name;
  $('hp').style.width=clamp(p.hp/p.maxHp*100,0,100)+'%';$('hpText').textContent=Math.ceil(p.hp)+' / '+p.maxHp;
@@ -445,6 +446,10 @@ function hud(){
  $('tip').textContent=mode==='village'?'左右にスライドして歩く　お店の前で入る':mode!=='battle'?'左側をスライドして移動　入口に近づこう':'左側で移動　右側で攻撃・技・ジャンプ・回避';
 }
 const journey=window!==parent&&new URLSearchParams(location.search).get('via')==='town'?parent.Journey:null;
+// Town stops updating while the field owns the simulation.
+const skyClock=journey?.clock||WorldTime.create({start:9});
+skyClock.start();
+let daylight=skyClock.read();
 let sound=journey?journey.sound:true, ac, samples={}, audioLoading=false, lastHitSound=-1,lastStep=-1,lastSwing=-1;
 // Streaming BGM: one media source per area, Web Audio gain for mobile volume control.
 const bgmTracks={map:{file:'bgm-field',level:.17},village:{file:'bgm-village',level:.20},battle:{file:'bgm-battle',level:.20}};
@@ -1189,11 +1194,65 @@ function drawPartyRemote(){
  else R.draw(c,rig,{x,y,scale:sz,dir:a.dir,phase:a.phase,mode:a.speed>220?'run':a.speed>16?'walk':'idle',speed:a.speed,idleTime:t,weapon});
  c.restore();drawPartyTag(x,y-(map?76:sz*410),mp.role==='host'?'2P':'1P');
 }
+// Grade only the scenery. Keep enemy cues, loot and destination labels legible.
+function landLight(zone){
+ const {day,warm,hour}=daylight,night=1-day;
+ const battle=mode==='battle',cave=zone===1,forest=battle&&zone===0;
+ const strength=cave?.32:1;
+ const drift=Math.cos((hour-6)*Math.PI/12);
+ const source=W*(.5-.39*drift);
+ c.save();
+ if(night>.001){
+  const g=c.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#314d93');g.addColorStop(.53,'#433e83');g.addColorStop(1,'#192951');
+  c.globalCompositeOperation='multiply';c.globalAlpha=night*.91*strength;
+  c.fillStyle=g;c.fillRect(0,0,W,H);
+  c.globalCompositeOperation='source-over';c.globalAlpha=night*.28*strength;
+  c.fillStyle='#213877';c.fillRect(0,0,W,H)
+ }
+ if(warm>.001){
+  c.globalCompositeOperation='source-over';c.globalAlpha=warm*.32*strength;
+  c.fillStyle=hour<12?'#ff9b75':'#ce5052';c.fillRect(0,0,W,H)
+ }
+ c.globalCompositeOperation='screen';
+ const glow=c.createRadialGradient(source,0,0,source,0,740);
+ const tint=(a,b,d)=>Math.round((a*night+b*day)*(1-warm)+d*warm);
+ glow.addColorStop(0,'rgb('+tint(120,255,255)+','+tint(203,251,189)+','+tint(255,200,88)+')');
+ glow.addColorStop(1,'rgba(0,0,0,0)');
+ c.globalAlpha=(.09+.4*warm+.15*night)*strength;c.fillStyle=glow;c.fillRect(0,0,W,H);
+ if(forest){
+  // Soft pools on the floor follow the same swaying shafts as the canopy.
+  const hue=[tint(119,255,255),tint(204,230,175),tint(255,134,105)].join(',');
+  for(let j=0;j<5;j++){
+   const x=j*360-65-cam*.24+Math.sin(t*.48+j*19)*19;
+   const y=330+((j*131+mission*71)%265),slope=drift*.55+.17;
+   c.save();c.transform(1,0,slope,1,x,0);
+   const beam=c.createLinearGradient(-90,0,90,0);
+   for(const [u,a] of [[0,0],[.39,.09],[.47,.04],[.61,.13],[1,0]])beam.addColorStop(u,'rgba('+hue+','+a+')');
+   c.fillStyle=beam;c.globalAlpha=.72+.2*Math.sin(t*.67+j);
+   c.fillRect(-90,0,180,y);c.translate(0,y);c.scale(1,.28);
+   const pool=c.createRadialGradient(0,0,0,0,0,137);
+   pool.addColorStop(0,'rgba('+hue+',.33)');pool.addColorStop(1,'rgba('+hue+',0)');
+   c.fillStyle=pool;c.fillRect(-137,-137,274,274);c.restore()
+  }
+ }
+ if(night>.05&&!cave){
+  const halo=c.createRadialGradient(0,0,0,0,0,17);
+  halo.addColorStop(0,'#feffad');halo.addColorStop(.18,'#b7ed69aa');halo.addColorStop(1,'#9de85b00');
+  for(let j=0;j<24;j++){
+   const x=(j*197+W+45*Math.sin(t*.52+j)-cam*.38)%W;
+   const y=180+(j*109)%310+18*Math.cos(t*.8+j);
+   c.save();c.translate(x,y);c.globalAlpha=night*(.5+.49*Math.sin(t*1.7+j*4));
+   c.fillStyle=halo;c.fillRect(-17,-17,34,34);c.restore()
+  }
+ }
+ c.restore()
+}
 function paperAir(zone){
  c.save();
- const gold=zone===0?'255,240,160':zone===1?'158,224,255':'255,148,94';
+ const gold=daylight.day<.45?'153,205,255':zone===0?'255,240,160':zone===1?'158,224,255':'255,148,94';
  c.globalCompositeOperation='screen';
- for(let j=0;j<6;j++){
+ for(let j=0;j<(mode==='battle'&&zone===0?0:6);j++){
   const x=j*270+85*Math.sin(17*j+t*.15)-cam*.19;
   let grad=c.createLinearGradient(x,0,x+125,65);
   [0,.35,.65,1].forEach((u,i)=>grad.addColorStop(u,'rgba('+gold+','+[0,.045,.095,0][i]+')'));
@@ -1243,7 +1302,7 @@ function townBreeze(){
 
 function renderVillage(){
  c.clearRect(0,0,W,H);
- if(!diorama?.draw(c,"town",cam,t))c.drawImage(A.street3D,cam*2,0,W*2,H*2,0,0,W,H);paperAir(0);townBreeze();
+ if(!diorama?.draw(c,"town",cam,t))c.drawImage(A.street3D,cam*2,0,W*2,H*2,0,0,W,H);townBreeze();landLight(0);paperAir(0);
  // Local NPCs follow short routes. They are not online players.
  const walkers=villageNPCs.filter(n=>villageRigs[n.id%villageRigs.length]).map(n=>({...n,costume:villageRigs[n.id%villageRigs.length]}));
  const actors=[...walkers,{x:p.x,y:TOWN_FOOT,dir:p.dir,phase:p.phase,speed:p.speed,player:true,costume:rig}].sort((a,b)=>a.y-b.y);
@@ -1315,7 +1374,7 @@ function drawDestination(a){
  c.restore()
 }
 function renderMap(){
- c.clearRect(0,0,W,H);c.drawImage([A.fieldForest,A.fieldCrystal,A.festival][field],0,0,W,H);diorama?.draw(c,'map'+field,0,t);paperAir(field);
+ c.clearRect(0,0,W,H);c.drawImage([A.fieldForest,A.fieldCrystal,A.festival][field],0,0,W,H);diorama?.draw(c,'map'+field,0,t);landLight(field);paperAir(field);
  for(const a of activeGates())drawDestination(a);
  const scale=mode==='village'?.128:.15;ellipse(c,p.x,p.z,12,4,'#443a245a');
  R.draw(c,rig,{x:p.x,y:p.z,scale,dir:p.dir,phase:p.phase,mode:p.speed>35?'run':'idle',speed:p.speed,idleTime:t,weapon:heldWeapon(),sheathed:carrySword.amount()});
@@ -1327,10 +1386,12 @@ function render(){
  if(mode==='village'){renderVillage();return}
  if(mode!=='battle'){renderMap();return}
  let i=stage+1,sh=shake?rand(-shake,shake):0;
- c.fillStyle=stage?'#415d71':'#66834b';c.fillRect(0,0,W,H);c.save();c.translate(sh,sh*.3);if(!diorama?.draw(c,'fight'+(stage*2+mission),cam,t))c.drawImage(A['fight'+(stage*2+mission)],-clamp(cam*.12,0,205)-13,-10,W+256,H+20);
- paperAir(stage);drawDepthScenery(stage,mission,0);
+ c.fillStyle=stage?'#415d71':'#66834b';c.fillRect(0,0,W,H);c.save();c.translate(sh,sh*.3);if(stage===0)c.drawImage(mission?art.altBg[0]:art.bg[1],-clamp(cam*.14,0,230),-32);
+ else if(!diorama?.draw(c,'fight'+(stage*2+mission),cam,t))c.drawImage(A['fight'+(stage*2+mission)],-clamp(cam*.12,0,205)-13,-10,W+256,H+20);
+ drawDepthScenery(stage,mission,0);
  drawGround(i);
  drawDepthScenery(stage,mission,1);
+ landLight(stage);paperAir(stage);
  if(mission===1){c.fillStyle=stage?'#536eba22':'#496b3124';c.fillRect(0,0,W,H)}
  if(run?.intermission){const ex=sx(width()-100),ey=sy(220);if(ex<W+70){ellipse(c,ex,ey,48,16,'rgba(255,225,125,.32)');text(c,run.wave===3?'帰還 →':'次のWAVE →',ex,ey-36,24,'#fff2b0','#4b5335')}else{text(c,'次へ →',W-130,H*.53,26,'#fff2b0','#4b5335')}}
 
@@ -1349,17 +1410,26 @@ function render(){
  for(let f of floaters){c.save();c.globalAlpha=Math.min(1,f.life*4);text(c,f.s,sx(f.x),sy(f.z)-f.h,f.heavy?29:21,f.color||(f.heavy?'#ffdf75':'#fff9da'),'#9d5639','sans-serif');c.restore()}
  lightDust();c.restore();
  // Near-lens objects are actual illustrated leaves and mushrooms, softly defocused.
- drawForeground(stage,mission);c.drawImage(art.vignette,0,0);
+ drawForeground(stage,mission);
+ c.fillStyle="rgba(28,38,110,"+(.11*(1-daylight.day))+")";c.fillRect(0,0,W,H);c.drawImage(art.vignette,0,0);
  if(flash>0){c.fillStyle='rgba(255,238,191,'+Math.min(.16,flash*.7)+')';c.fillRect(0,0,W,H)}
 }
 async function phaser(){let r=await fetch('vendor/phaser.min.js.gz');if(!r.ok)throw Error('Phaser');let bytes=await r.arrayBuffer(),blob=new Blob([bytes]);if(new Uint8Array(bytes)[0]===31)blob=await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).blob();let url=URL.createObjectURL(new Blob([blob],{type:'text/javascript'}));await new Promise((ok,no)=>{let s=document.createElement('script');s.src=url;s.onload=ok;s.onerror=no;document.head.append(s)});URL.revokeObjectURL(url)}
+const sideWash=mk(96,54);
+sideWash.style.cssText='position:absolute;inset:-6%;width:112%;height:112%;filter:blur(16px) brightness(.62);pointer-events:none';
+$('game').before(sideWash);
 function setupGame(){game=new Phaser.Game({type:Phaser.CANVAS,width:W,height:H,parent:'game',backgroundColor:'#20382e',scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},fps:{target:60},scene:{create(){scene=this;canvasTex=this.textures.createCanvas('diorama',W,H);c=canvasTex.getContext();this.add.image(0,0,'diorama').setOrigin(0);openMap();
 if(journey){
  $('sound').textContent=sound?'♪':'消音';
  requestAnimationFrame(()=>requestAnimationFrame(()=>journey.ready(window)));
  return
 }
-paused=true;modal('<p class="eyebrow">おりがみ姫</p><h1>こもれびの冒険</h1><p>森の奥には、まだ見ぬ宝物。<br>アッシュと小さな世界へ旅立とう。</p><button id="begin">冒険へ</button><a href="../origami-room/">月見城へ戻る</a><a href="../../">ゲーム工房</a>','art/paperRoute0.webp');button('begin',async()=>{try{if(!document.fullscreenElement&&innerWidth>innerHeight)await document.documentElement.requestFullscreen()}catch(_){}openMap()})},update(time,delta){update(Math.min(delta/1000,.055));render();canvasTex.refresh();if(time-hudClock>130){hudClock=time;hud()}}}})}
+paused=true;modal('<p class="eyebrow">おりがみ姫</p><h1>こもれびの冒険</h1><p>森の奥には、まだ見ぬ宝物。<br>アッシュと小さな世界へ旅立とう。</p><button id="begin">冒険へ</button><a href="../origami-room/">月見城へ戻る</a><a href="../../">ゲーム工房</a>','art/paperRoute0.webp');button('begin',async()=>{try{if(!document.fullscreenElement&&innerWidth>innerHeight)await document.documentElement.requestFullscreen()}catch(_){}openMap()})},update(time,delta){
+ const dt=Math.min(delta/1000,.055);
+ if(!paused&&!document.hidden)skyClock.tick(dt);
+ daylight=skyClock.read();
+ update(dt);render();canvasTex.refresh();if(time-hudClock>130){hudClock=time;hud();
+ sideWash.hidden=mode!=='battle';if(!sideWash.hidden)sideWash.getContext('2d').drawImage(c.canvas,0,0,96,54)}}}})}
 const assets={street3D:'art/paperVillage.webp',...Object.fromEntries(Array.from({length:3},(_,i)=>['route'+i,'art/paperRoute'+i+'.webp'])),...Object.fromEntries(Array.from({length:6},(_,i)=>['fight'+i,'art/paperFight'+i+'.webp'])),festival:'art/festival-field.svg',golemWalk:'art/enemy-golem-walk.png?v=34',frogJump:'art/enemy-frog-jump.svg',guildStreet:'art/paperVillage.webp',villageForeground:'art/village-foreground.webp',bagTray:'art/bag-tray.webp',issen:'art/ash-issen.webp',beadAtlas:'art/beads09.webp',fieldForest:'art/field-forest.webp',fieldCrystal:'art/field-crystal.webp',forestAlt:'art/forest-deep.webp',crystalAlt:'art/crystal-deep.webp',overworld:'art/leaf-village-map.webp',village:'art/paperVillage.webp',house:'../paper-depth/house-textures.webp',forest:zones[0].bg,cave:zones[1].bg,town:camp+'town.webp',ground:'art/ground-materials.webp',props:'art/forest-props.webp',slash:'art/ash-slash.webp',sword:camp+'sword.webp',hp:camp+'hp.webp',mp:camp+'mp.webp',...Object.fromEntries(weapons.slice(2).map((w,i)=>['weapon'+(i+2),weaponArt(i+2)])),...Object.fromEntries(['slime','mushroom','acorn','thorn','bat','boss'].map(k=>[k,camp+'enemy_'+k+'.webp'])),...Object.fromEntries(['hedgehog','bat','frog','crane','lantern','mushroom','golem','snail','wisp'].map(k=>[k,'art/enemy-'+k+'.svg?v=1']))};
 Promise.all([phaser(),R.load([PAPER_GIRLS[0]],load,mk,base.slice(0,-1)),Promise.all(Object.entries(assets).filter(([k,v])=>!v.startsWith('art/enemy-')).map(async ([k,v])=>[k,await load(v).catch(e=>{throw Error('素材 '+v+': '+e.message)})]))]).then(([,r,a])=>{rig=AshArmor.wear(r[0],profile.armor);A=Object.fromEntries(a);createArt();setupGame();(async()=>{for(const [k,v] of Object.entries(assets)){if(v.startsWith('art/enemy-')){try{A[k]=await load(v)}catch(e){console.warn('Enemy image',v,e)}}}})();Promise.all([PAPER_GIRLS[2],PAPER_GIRLS[4],PAPER_GIRLS[5],PAPER_GIRLS[1]].map(cfg=>R.load([cfg],load,mk,base.slice(0,-1)).then(x=>x[0]).catch(()=>null))).then(rs=>villageRigs=rs.filter(Boolean))}).catch(e=>{if(journey){journey.fail(window);return}$('start').textContent='読み込み失敗・再読み込み';$('start').insertAdjacentElement('afterend',Object.assign(document.createElement('p'),{textContent:String(e?.message||e)}));$('start').disabled=false;$('start').onclick=()=>location.reload();console.error(e)});
 $('pad').onpointerdown=e=>{if(paused||stick)return;e.preventDefault();unlock();stick={id:e.pointerId,x:e.clientX,y:e.clientY};let b=$('base'),r=$('pad').getBoundingClientRect();b.style.display='block';b.style.left=e.clientX-r.left+'px';b.style.top=e.clientY-r.top+'px';b.firstElementChild.style.transform='translate(-50%,-50%)';$('pad').setPointerCapture(e.pointerId)};
