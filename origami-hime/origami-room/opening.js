@@ -106,6 +106,7 @@ const Opening=(()=>{
    finish();
    if(debugScene==='hall')enterHall();
    if(debugScene==='east')East.enter();
+   if(debugScene==='forestEntry')East.resumeTown({x:2090,hour:10});
    if(debugScene==='street')East.resumeTown({x:774,hour:10});
    return
   }

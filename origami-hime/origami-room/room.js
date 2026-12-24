@@ -50,7 +50,7 @@ onkeydown=e=>{
  if(Bakery.busy){e.preventDefault();if(e.code==='Escape')Bakery.close();else if(['Enter','Space','KeyE'].includes(e.code))Bakery.action();return}
  if(Descent.active&&e.code==='KeyJ'&&note.hidden){e.preventDefault();Descent.action(true);return}
  if(East.active&&East.key(e))return;
- if(e.code==='Escape'){if(!hall)note.hidden=true;return}
+ if(e.code==='Escape'){if(!hall&&!East.active)note.hidden=true;return}
  if(['KeyE','KeyJ','Space','Enter'].includes(e.code)){e.preventDefault(); if(!note.hidden&&!$('#next').hidden&&e.code==='Enter')$('#next').click();else interact();return}
  if(note.hidden)key.add(e.code)
 };

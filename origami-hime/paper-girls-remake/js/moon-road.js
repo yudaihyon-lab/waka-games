@@ -16,20 +16,23 @@ function moonRoad(profile,save,resetInput){
  page.onclick=()=>advance();
  function scene(place,lines,done){
   resetInput();
-  let i=0;
+  let i=0,closing=false;
   function show(){
    const [name,text,art=place]=lines[i];
    dialog.dataset.pose=art;
-   dialog.className=place==='guild'?'live':art;
+   dialog.className=place==='guild'||place==='hill'?'live':art;
    page.children[0].textContent=name;
    page.children[1].textContent=text;
    page.children[2].textContent=i+1===lines.length?place==='guild'?'席を立つ　◆':'進む　◆':'次へ　›'
   }
-  advance=()=>{
+  advance=async()=>{
+   if(closing||!dialog.open)return;
    if(++i<lines.length)return show();
+   closing=true;
+   await dialog.animate([{opacity:1},{opacity:0}],{duration:place==='trail'?800:350,easing:'ease-in-out'}).finished;
    dialog.close();resetInput();done()
   };
-  show();dialog.showModal()
+  show();dialog.showModal();dialog.animate([{opacity:0},{opacity:1}],{duration:1000,easing:"ease-out"})
  }
  return {
   rootScene(lines,done){scene('live',lines,done)},
@@ -48,9 +51,8 @@ function moonRoad(profile,save,resetInput){
     ['アッシュ','……あれ？'],
     ['アッシュ','お城の窓から見たのと、おんなじ大きさだ。'],
     ['アッシュ','月って……こんなに遠いんだ。'],
-    ['アッシュ','……どうしよう。届けるって、約束しちゃったのに。'],
-    ['リーフ村への帰り道','紙の耳が、風でぱたぱた鳴った。アッシュは両手でそっと包んだ。']
-   ],()=>{profile.sawMoon=true;save();done()})
+    ['アッシュ','……どうしよう。届けるって、約束しちゃったのに。']
+   ],done)
   },
   rest(done){
    scene('guild',[['隣の男','月見の丘かい？　森の広場を抜けた先だ。ここでひと息ついていきな。']],done)

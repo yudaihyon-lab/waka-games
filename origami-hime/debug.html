@@ -36,6 +36,7 @@ function group(title,keys,names,town=false){
  })
 }
 back.onclick=()=>{game.remove();game=null;back.hidden=true;main.inert=false;last.focus({preventScroll:true})};
+group('通しプレイ',['forestEntry'],'こもれびの森に入る直前　→　広場をクリアして月見の丘へ',true);
 group('月見城 ・ ムービー','film','姫たちの魔法 / 小さな折り鶴 / 部屋での練習 / 女の子と紙うさぎ',true);
 group('お城から城下町へ',['room','hall','east','street'],'アッシュの部屋 / 夜の廊下 / 東棟・剣の稽古 / パン屋通り',true);
 group('旅の始まり',['intro','hill','meet','guild'],'森の道しるべ / 月見の丘 / セイルとの出会い / ギルド');

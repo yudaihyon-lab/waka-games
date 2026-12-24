@@ -237,3 +237,7 @@ body.otsuActive::after{content:"";position:fixed;inset:0;z-index:9999;touch-acti
  #fitting{max-height:min(40dvh,200px)}
  .shop-panel .weapon-grid{min-height:52px}
 }
+.storyBlack{position:fixed;inset:0;z-index:99999;background:#000;display:grid;place-items:center;touch-action:none}
+.storyBlack p{white-space:pre-line;text-align:center;color:#f8eed5;letter-spacing:.09em;font:clamp(14px,2.7vw,31px)/2.3 serif}
+body:has(.storyBlack) #hud,body:has(.storyBlack) #notice{visibility:hidden}
+#moonRoad.trail::backdrop{background:transparent}

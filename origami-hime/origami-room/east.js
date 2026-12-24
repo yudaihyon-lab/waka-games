@@ -27,6 +27,7 @@ const East=(()=>{
   cv.addEventListener('click',()=>{if(active&&script&&!script.cue.practice)action()})
  }
  function enter(){
+  const still=new Image();still.src='farewell.webp';
   Journal.hideResume();carry.reset();active=true;script=null;pose='lean';armed=finished=backOff=connected=false;zoom=1;hits=shock=0;swing=-1;
   key.clear();release();hallSound.walking(false);note.hidden=true;hint.hidden=true;
   x=145;y=685;cam=0;speed=0;face=1;
@@ -43,14 +44,20 @@ const East=(()=>{
    $('footer').textContent=coarse?'スライドで移動　・　右のボタンで斬る':'A / D　移動　　 J　攻撃'
   }else $('footer').textContent=q.seconds?'':coarse?'タップで進む':'E / Enter　次へ';
   if(q.finish){
-   finished=true;note.classList.add('farewell');note.hidden=false;$('#note small').textContent='月見城　東回廊';
+   finished=true;note.classList.add('farewell');note.hidden=false;note.animate([{opacity:0},{opacity:1}],{duration:1000,easing:'ease-out'});$('#note small').textContent='月見城　東回廊';
    $('#note p').textContent='振り返ると、兵士長はまだ、そこにいた。';$('#note span').textContent='大階段へ';
    $('#next').hidden=true;$('footer').textContent=''
   }
  }
  function action(){
   if(!script)return;
-  if(finished){note.classList.remove('farewell');active=false;Descent.enter(sword,carry);return}
+  if(finished){
+   if(finished==='leaving'||note.getAnimations().length)return;
+   finished='leaving';
+   note.animate([{opacity:1},{opacity:0}],{duration:800,easing:'ease-in-out'}).finished.then(()=>{
+    note.classList.remove('farewell');active=false;Descent.enter(sword,carry)
+   });return
+  }
   if(script.cue.practice){
    if(swing<0&&!backOff){carry.ready();swing=0;connected=false}
   }else if(!script.cue.seconds&&script.age>.16)script.next()
