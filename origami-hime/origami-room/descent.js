@@ -1,5 +1,5 @@
 const Descent=(()=>{
- const town=new Image();town.src='moonstreet.png';
+ const town=new Image();town.src='moonstreet-fast.webp';
  const coarse=matchMedia('(pointer:coarse)').matches;
  let flight,street,scroll,fade,blade,carry,attack,active=false;
  const length=2376;
@@ -8,7 +8,7 @@ const Descent=(()=>{
   joined=enabled;guide=null;
   if(!enabled||guideArt||loadingGuide)return;
   loadingGuide=true;
-  Promise.all(['sail-rig.webp','sail-limbs.png','sail-grip.png'].map(name=>img('../paper-girls-remake/art/'+name)))
+  Promise.all(['sail-rig.webp','sail-limbs-fast.webp','sail-grip-fast.webp'].map(name=>img('../paper-girls-remake/art/'+name)))
    .then(parts=>guideArt=parts).catch(()=>{}).finally(()=>loadingGuide=false)
  }
  function label(){
@@ -94,7 +94,7 @@ const Descent=(()=>{
  }
  const roof=trace('M0 0H2172V95L2139 96 2139 54 2144 41 2135 40 2135 23 2100 23 2100 39 2093 40 2098 56 2098 97 2045 98 2001 49 1947 100 1879 96 1869 136 1817 205 1802 83 1778 83 1778 52 1783 40 1773 39 1773 21 1737 21 1737 40 1725 40 1730 52 1730 84 1648 84 1624 58 1599 83 1469 80 1457 166 1434 233 1445 244 1455 261 1455 495 800 503 798 356 874 355 887 319 855 298 857 266 797 262 797 227 825 224 802 161 792 91 768 92 768 50 771 39 761 38 761 16 732 16 732 38 721 39 724 94 690 91 644 29 636 29 568 118 427 114 414 217 402 217 377 71 279 73 232 4 179 73 100 71 100 46 104 35 94 33 94 13 56 13 56 33 45 34 46 48 46 71 0 71Z');
  const ridge=trace('M0 0H2172V296L1450 281 1433 278 1420 261 1411 251 1398 264 1398 238 1390 215 1384 239 1376 239 1376 211 1368 184 1362 205 1356 181 1334 181 1329 148 1323 169 1318 171 1313 153 1307 169 1304 170 1304 127 1295 92 1295 87 1324 95 1323 91 1295 80 1293 78 1293 91 1282 127 1284 145 1271 145 1260 120 1256 101 1245 101 1233 67 1233 61 1260 70 1259 65 1234 53 1232 50 1231 67 1219 98 1219 119 1212 119 1208 107 1200 106 1194 133 1190 111 1180 154 1172 154 1172 142 1166 120 1159 145 1162 176 1141 174 1133 195 1126 204 1119 183 1112 210 1096 213 1096 193 1085 164 1085 158 1112 163 1111 159 1084 151 1083 165 1071 194 1074 238 1063 237 1047 223 1040 240 1026 253 1019 234 1010 249 994 252 983 242 960 267 954 280 937 273 923 291 897 287 876 300 819 299 720 280 0 270Z');
- const skyArt=new Image();skyArt.src='sky.png';
+ const skyArt=new Image();skyArt.src='sky-fast.webp';
  const skyline={width:length,left:917,right:1570,peak:76,horizon:241,radius:48,art:skyArt};
  let backdrop;
  function prepareSky(){

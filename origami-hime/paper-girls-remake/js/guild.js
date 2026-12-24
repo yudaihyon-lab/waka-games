@@ -1,3 +1,5 @@
+const sailPortrait=new Image();
+sailPortrait.src=new URL('../art/sail-face-fast.webp',document.currentScript.src).href;
 // Sheet art faces left. The boot trajectory is evaluated in Ash's right-facing coordinates.
 const SailMotion=(()=>{
  const rig={config:PaperGirlsRig.makeConfig({id:'adventurer',walkStride:42,walkLift:18,bootW:81,bootPivot:[.37,.16]}),
@@ -85,7 +87,7 @@ const SailSkin={
   cape:[852,816,346,433,-53,-23,161,210]
  }
 };
-function sailSkeleton(time,phase,armed,laugh,elapsed,speed,skin=SailSkin){
+function sailSkeleton(time,phase,armed,laugh,elapsed,speed,skin=SailSkin,seated=false){
  const {at,joint,point}=PaperBones,{rig,pose}=SailMotion;
  const blend=PaperGirlsRig.ashGaitMix(rig.config,{speed}),move=1-blend.idle;
  const cycle=phase*Math.PI*2,breath=Math.sin(time*2.1);
@@ -104,6 +106,10 @@ function sailSkeleton(time,phase,armed,laugh,elapsed,speed,skin=SailSkin){
  const smooth=x=>{x=Math.max(0,Math.min(x,1));return x*x*(3-2*x)};
  const step=smooth((elapsed-.24)/.19),back=smooth((elapsed-1.10)/.30);
  function leg(far){
+  if(seated){
+   const root=at(hip,0,far?-17:14,-8),knee=at(root,0,-63,7),ankle=at(knee,0,-8,35);
+   return {root,knee,ankle,socket:at(ankle,0,0,21),r:0,cuff:0,flex:0}
+  }
   let x=0,y=0,r=0;
   for(const mode of ['idle','walk','run']){
    const w=blend[mode];if(!w)continue;
@@ -163,6 +169,10 @@ function sailSkeleton(time,phase,armed,laugh,elapsed,speed,skin=SailSkin){
    const wrist=at(hand,Math.atan2(elbow.x-hand.x,hand.y-elbow.y),0,-palm);
    return {root,elbow,hand,wrist,r}
 
+  }
+  if(seated){
+   const elbow=at(root,0,-9,60),r=1.68;
+   return {root,elbow,r,wrist:at(elbow,r,0,46),hand:at(elbow,r,0,62)}
   }
   const a=cycle+(far?Math.PI:0);
   const swing=-.68*Math.cos(a-.08)*blend.walk+run*(-.48-.87*Math.cos(a-.32));
@@ -225,9 +235,9 @@ function sailStroke(g,t){
  }
  g.restore()
 }
-function drawSail(g,img,limbs,hands,x,y,s,dir,time,phase=0,armed=false,laugh=false,elapsed=0,speed=0,debug=false,skin=SailSkin){
+function drawSail(g,img,limbs,hands,x,y,s,dir,time,phase=0,armed=false,laugh=false,elapsed=0,speed=0,debug=false,skin=SailSkin,seated=false){
  const {mount,at,bone}=PaperBones;
- const {hip,chest,neck,head,lean,waist,grip,angle,cape,pack,legs,arms}=sailSkeleton(time,phase,armed,laugh,elapsed,speed,skin);
+ const {hip,chest,neck,head,lean,waist,grip,angle,cape,pack,legs,arms}=sailSkeleton(time,phase,armed,laugh,elapsed,speed,skin,seated);
  g.save();g.translate(x,y);g.scale(-dir*s,s);
  if(armed&&!debug)sailStroke(g,elapsed);
  const slot=id=>g.drawImage(skin.sheets?.[id]||img,...skin.slots[id]);
@@ -270,14 +280,19 @@ function drawSail(g,img,limbs,hands,x,y,s,dir,time,phase=0,armed=false,laugh=fal
  }
  function glove({hand,r},far=false){
   mount(g,hand,r,()=>{
-   if(!armed){slot('glove');return}
+   if(!armed){
+    // Mirror the off-hand thumb around the wrist, keeping the wrist socket fixed.
+    if(far){g.scale(-.91,.94);g.filter='brightness(.78)'}
+    slot('glove');return
+   }
    const u=far?1013:218;
    // Show the wrapping thumb and fingers over the shaft, leaving its upper rim visible.
-   g.beginPath();
    if(far){
-    g.moveTo(-32,-1);g.lineTo(-18,-1);g.bezierCurveTo(-16,-14,-3,-13,2,-3);
-    g.quadraticCurveTo(20,-5,32,1);g.lineTo(32,26);g.lineTo(-32,26);g.closePath()
-   }else g.roundRect(-32,-22,64,48,17);
+    // The sleeve and cuff are behind the shaft. Keep the complete knuckle silhouette.
+    g.drawImage(hands,u,374,550,409,-32,-23,64,48);return
+   }
+   g.beginPath();
+   g.roundRect(-32,-22,64,48,17);
    g.clip();
    g.drawImage(hands,u,374,550,409,-32,-23,64,48)
   })
@@ -305,13 +320,17 @@ function drawSail(g,img,limbs,hands,x,y,s,dir,time,phase=0,armed=false,laugh=fal
    g.translate(0,height/3+(i?0:top))
   }
  });
- if(!armed)mount(g,at(chest,lean,111,24),lean-.22+pack,axe);
+ if(!armed&&!seated)mount(g,at(chest,lean,111,24),lean-.22+pack,axe);
  g.save();g.filter='brightness(.80)';leg(legs[0]);g.restore();leg(legs[1]);
 
  g.save();if(debug)g.globalAlpha*=.23;
  mount(g,chest,lean,()=>slot('coat'));
  mount(g,hip,waist,()=>slot('belt'));
  mount(g,neck,head,()=>{
+  if(sailPortrait.naturalWidth&&skin===SailSkin){
+   g.drawImage(sailPortrait,laugh?887:0,0,887,887,-126,-191,231,231);
+   return
+  }
   // Keep the face intact. Only the upper tuft trails the head.
   const u=laugh?430:21,scale=240/410;
   const lag=SailMotion.pose(Math.max(0,elapsed-.09))[5]+lean;
@@ -340,72 +359,83 @@ function drawSail(g,img,limbs,hands,x,y,s,dir,time,phase=0,armed=false,laugh=fal
  g.restore()
 }
 
-function enterGuild({A,R,rig,profile,road,exit,board}){
- const room=document.createElement('dialog');
- room.id='guildRoom';
- room.innerHTML='<canvas width="1280" height="720"></canvas><nav><button>村へ戻る</button><button>掲示板</button><button></button></nav>';
- document.body.append(room);
- const canvas=room.firstChild,g=canvas.getContext('2d');
- const [leave,quests,seat]=room.querySelectorAll('button');
- let guide=null;
- let x=160,target=x,dir=1,key=0,sitting=false,pending=false,phase=0,last=performance.now(),frame;
- const story=document.getElementById('moonRoad');
- seat.textContent=profile.sail?'セイルとの出会いを回想':'カウンターに座る';
- function finish(next){
-  cancelAnimationFrame(frame);room.close();room.remove();next()
+// Room data and painting only. Input, walking, gates, updates and camera belong to the street.
+function guildInterior({profile,road,story,leave,board,seat}){
+ const gates=[
+  {x:112,kind:'door',name:'村へ戻る',use:leave},
+  {x:360,kind:'board',name:'掲示板',use:board},
+  {x:758,kind:'seat',name:profile.sail?'出会いを回想':'隣に座る',use:()=>seat(profile.sawMoon?road.guild:road.rest)}
+ ];
+ const oval=(g,x,y,w,h,color)=>{g.fillStyle=color;g.beginPath();g.ellipse(x,y,w,h,0,0,Math.PI*2);g.fill()};
+ function stool(g,x,y,s){
+  g.save();g.translate(x,y);g.scale(s,s);
+  oval(g,0,0,54,10,'#24111288');
+  for(const i of [-1,1]){
+   g.fillStyle='#482020';g.fillRect(i*24-6,-92,12,92);
+   g.fillStyle='#c18141';g.fillRect(i*24-5,-14,10,7)
+  }
+  g.fillStyle='#a86a37';g.fillRect(-25,-39,50,5);
+  for(const [dy,color] of [[-84,'#471821'],[-90,'#df9e4f'],[-94,'#83322b'],[-99,'#bb5540']])oval(g,0,dy,47,12,color);
+  g.restore()
  }
- leave.onclick=()=>finish(exit);
- quests.onclick=()=>finish(board);
- room.oncancel=e=>{e.preventDefault();finish(exit)};
- function approach(){pending=true;target=680;key=0}
- seat.onclick=approach;
- canvas.onpointerdown=e=>{
-  const rect=canvas.getBoundingClientRect();
-  const dest=(e.clientX-rect.left)*1280/rect.width;
-  if(Math.abs(dest-680)<85||Math.abs(dest-930)<85)return approach();
-  pending=false;target=Math.max(75,Math.min(1195,dest))
- };
- room.onkeydown=e=>{
-  e.stopPropagation();
-  if(['ArrowLeft','KeyA','ArrowRight','KeyD'].includes(e.code)){
-   pending=false;key=['ArrowLeft','KeyA'].includes(e.code)?-1:1
-  }else if(['KeyE','Enter','Space'].includes(e.code)&&e.target.tagName!=='BUTTON'){
-   e.preventDefault();if(!e.repeat)approach()
+ let backdrop;
+ function counter(g,t){
+  const poly=(color,...pts)=>{g.fillStyle=color;g.beginPath();for(let i=0;i<pts.length;i+=2)g.lineTo(pts[i],pts[i+1]);g.closePath();g.fill()};
+  poly('#2613188c',455,534,823,660,1280,660,1280,502);
+  const wood=g.createLinearGradient(0,453,0,655);
+  wood.addColorStop(0,'#52211b');wood.addColorStop(.5,'#8b4225');wood.addColorStop(1,'#31141a');
+  poly(wood,460,390,846,478,1280,478,1280,650,846,650,460,525);
+  for(let i=0;i<16;i++){
+   const x=460+24*i;
+   poly('#351119aa',x,395+i*5.5,x+3,395+i*5.5,x+3,525+i*7.8,x,525+i*7.8)
   }
- };
- room.onkeyup=()=>{key=0};
- room.onblur=()=>{key=0};
- function stool(cx){
-  g.fillStyle='#482419';g.fillRect(cx-40,433,14,91);g.fillRect(cx+26,433,14,91);
-  g.fillStyle='#be8546';g.fillRect(cx-38,473,76,8);
-  for(const [h,color] of [[441,'#663421'],[433,'#efb856'],[428,'#903e29']]){
-   g.fillStyle=color;g.beginPath();g.ellipse(cx,h,58,14,0,0,7);g.fill()
+  for(let i=0;i<3;i++){
+   const x=862+i*143;g.fillStyle='#492020';g.fillRect(x,512,127,119);
+   g.strokeStyle='#c08342';g.lineWidth=2;g.strokeRect(x+6,518,115,106);
+   poly('#bb8042',x+64,538,x+81,571,x+64,603,x+47,571);
+   poly('#763b26',x+64,547,x+73,571,x+64,594,x+55,571)
   }
+  poly('#f0b768',460,379,846,465,1280,465,1280,486,846,486,460,398);
+  poly('#693021',460,377,846,463,1280,463,1280,479,846,479,460,393);
+  const surface=g.createLinearGradient(0,377,0,464);
+  surface.addColorStop(0,'#aa5527');surface.addColorStop(.37,'#e39c51');surface.addColorStop(1,'#944721');
+  poly(surface,460,377,1280,377,1280,464,846,464);
+  g.fillStyle='#53250965';
+  for(let i=0;i<155;i++){
+   const y=378+(i*31)%84,x=470+4.5*(y-377)+i*127%700;
+   g.fillRect(x,y,8+i*41%100,.65)
+  }
+  for(let i=1;i<6;i++)g.fillRect(460+i*64,377+i*14,820,1);
+  for(const [x,y] of [[658,404],[865,443]]){
+   oval(g,x,y,27,6,'#62301f88');
+   g.strokeStyle='#a9572a';g.lineWidth=6;g.beginPath();g.arc(x+16,y-17,10,0,7);g.stroke();
+   g.fillStyle='#82412b';g.fillRect(x-15,y-33,31,33);
+   for(let j=-12;j<16;j+=6){g.fillStyle='#542216';g.fillRect(x+j,y-31,1,29)}
+   g.fillStyle='#ffc678';g.fillRect(x-15,y-7,31,4);oval(g,x,y-33,16,5,'#fff0c1')
+  }
+  poly('#fff0b7',945,396,1082,396,1156,446,996,446);
+  for(let j=0;j<3;j++)poly(j===1?'#c5a477':'#dfbd85',995+j*35,396,999+j*35,396,1055+j*40,446,1049+j*40,446);
+  g.strokeStyle='#93623b';g.lineWidth=2;g.setLineDash([4,4]);g.beginPath();g.moveTo(981,408);g.bezierCurveTo(1001,442,1060,393,1110,433);g.stroke();g.setLineDash([]);
+  const glow=g.createRadialGradient(1190,350,2,1190,350,97+3*Math.sin(t*5));
+  glow.addColorStop(0,'#fffed0');glow.addColorStop(.3,'#ffd45390');glow.addColorStop(1,'#ffad2800');
+  g.fillStyle='#572315';g.fillRect(1168,312,44,85);g.fillStyle='#ffdd75';g.fillRect(1174,319,32,63);g.fillStyle=glow;g.fillRect(1080,240,220,220);
  }
- function tick(now){
-  const dt=Math.min(.05,(now-last)/1000),t=now/1000;last=now;
-  if(key)target=Math.max(75,Math.min(1195,x+key*390*dt));
-  const dx=Math.sign(target-x)*Math.min(Math.abs(target-x),390*dt);
-  x+=dx;phase+=Math.abs(dx)/90;if(dx)dir=Math.sign(dx);
-  if(pending&&x===680){
-   pending=false;dir=1;sitting=true;room.lastChild.hidden=true;
-   const stand=()=>{sitting=false;room.lastChild.hidden=false;canvas.focus()};
-   if(profile.sawMoon)road.guild(stand);
-   else road.rest(stand)
-  }
-  g.drawImage(A.guildRoom,0,0,1280,720);
-  stool(680);
-  if(profile.sail&&!sitting){
-   guide=SailMotion.escort(guide,dt,x,dir,177,80,1200);
-   drawSail(g,A.sailRig,A.sailLimbs,A.sailHands,guide.x,540,.63,guide.dir,t,guide.phase,false,false,0,guide.speed)
-  }else{
-   guide={x:930,z:0,dir:-1,phase:0,speed:0};
-   drawSail(g,A.sailRig,A.sailLimbs,A.sailHands,930,520,.63,-1,t,0,false,sitting&&story.dataset.pose==='laugh')
-  }
-  const y=sitting?501:559;
-  g.fillStyle='#33171877';g.beginPath();g.ellipse(x,558,59,11,0,0,7);g.fill();
-  R.draw(g,rig,{x,y,scale:.64,dir,phase,mode:dx?'walk':'idle',speed:dx?180:0,idleTime:t,weapon:null,seat:sitting?1:0});
-  frame=requestAnimationFrame(tick)
- }
- canvas.tabIndex=0;room.showModal();canvas.focus();tick(last)
+ return {name:'リーフ村・冒険者ギルド',width:1280,gates,start:216,seated:false,
+  draw(g,A,R,rig,p,buddy,t){
+   // Reuse the room and woodwork while the actors keep moving.
+   if(!backdrop){
+    backdrop=Object.assign(document.createElement('canvas'),{width:1280,height:720});
+    const bg=backdrop.getContext('2d');
+    bg.drawImage(A.guildRoom,0,0,1280,720);counter(bg,0);stool(bg,558,540,.93)
+   }
+   g.save();g.drawImage(backdrop,0,0);
+   const sitting=this.seated,pose=story.dataset.pose;
+
+   if(!profile.sail||sitting)drawSail(g,A.sailRig,A.sailLimbs,A.sailHands,558,495,.445,1,t,0,false,sitting&&pose==='laugh',0,0,false,SailSkin,true);
+   stool(g,758,579,1.04);
+   if(!sitting&&profile.sail&&buddy)drawSail(g,A.sailRig,A.sailLimbs,A.sailHands,buddy.x,632,.42,buddy.dir,t,buddy.phase,false,false,0,buddy.speed);
+   if(!sitting)oval(g,p.x,651,37,8,'#25121477');
+   R.draw(g,rig,{x:sitting?758:p.x,y:sitting?536:650,scale:sitting?.47:.42,dir:sitting?1:p.dir,phase:sitting?0:p.phase,mode:sitting?'idle':AshWalk.mode(p.speed),speed:sitting?0:p.speed,idleTime:t,weapon:null,seat:sitting?1:0});
+   g.restore()
+  }}
 }

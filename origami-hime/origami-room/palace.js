@@ -2,7 +2,7 @@
 const PalaceShow=(()=>{
  let scenery,cast,frame,loaded;
  function load(){
-  return loaded??=Promise.all([img('palace.png'),R.load(PAPER_GIRLS.slice(1),img,mk,'../paper-girls/assets'),img('ember.png')]).then(([art,list,ember])=>{
+  return loaded??=Promise.all([img('palace-fast.webp'),R.load(PAPER_GIRLS.slice(1),img,mk,'../paper-girls/assets'),img('ember-fast.webp')]).then(([art,list,ember])=>{
    scenery=art;cast=Object.fromEntries(list.map(r=>[r.config.id,r]));
    const base=cast.water;
    cast.ember={...base,config:{...base.config,id:'ember',name:'炎の姫',shoulder:[.65,.545],farShoulder:[.815,.55],hip:[.74,.87]},images:{...cast.chef.images,body:{img:ember,dark:ember}}}

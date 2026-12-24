@@ -22,7 +22,7 @@ const East=(()=>{
   return p
  }
  async function load(){
-  [commander,sword]=await Promise.all(['commander.png','../paper-girls/assets/campaign/sword.webp'].map(img).concat(castleSlash.load()));
+  [commander,sword]=await Promise.all(['commander-fast.webp','../paper-girls/assets/campaign/sword.webp'].map(img).concat(castleSlash.load()));
   paper=makePaper();
   cv.addEventListener('click',()=>{if(active&&script&&!script.cue.practice)action()})
  }

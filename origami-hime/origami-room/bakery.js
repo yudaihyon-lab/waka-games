@@ -27,7 +27,7 @@ const Bakery=(()=>{
  const art=new Image(),door=774,price=5,saveKey='origami-hime-arena-v1';
  let inside=false,menu='',fade=0,msg='',notice=0,guest;
  const open=()=>{const h=adventureTime.read().hour;return h>=4&&h<19};
- function load(){art.src='bakery.png'}
+ function load(){art.src='bakery-fast.webp'}
  function wallet(){
   try{return JSON.parse(localStorage.getItem(saveKey))||{lint:0,clears:[0,0]}}catch{return null}
  }

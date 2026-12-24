@@ -23,7 +23,7 @@
 #sideAsh{width:17cqw;height:14.57cqw}
 .kit b{display:block}
 #fightInfo,#growth{font-size:1.35cqw}
-#journal i{display:block;flex:none;width:4.5cqw;height:4.5cqw;background:url(items.png) 0 0/400% 200%;filter:drop-shadow(0 2px 1px #703d2433)}
+#journal i{display:block;flex:none;width:4.5cqw;height:4.5cqw;background:url(items-fast.webp) 0 0/400% 200%;filter:drop-shadow(0 2px 1px #703d2433)}
 .stock,#supplies span{gap:1cqw}
 .stock em{margin-left:auto}
 #supplies{border-block:1px solid #b58858;margin:.55cqw 0;padding:.55cqw 0;font-size:1.4cqw}

@@ -20,7 +20,7 @@ function moonRoad(profile,save,resetInput){
   function show(){
    const [name,text,art=place]=lines[i];
    dialog.dataset.pose=art;
-   dialog.className=place==='guild'&&['guild','laugh'].includes(art)?'live':art;
+   dialog.className=place==='guild'?'live':art;
    page.children[0].textContent=name;
    page.children[1].textContent=text;
    page.children[2].textContent=i+1===lines.length?place==='guild'?'席を立つ　◆':'進む　◆':'次へ　›'
@@ -32,6 +32,7 @@ function moonRoad(profile,save,resetInput){
   show();dialog.showModal()
  }
  return {
+  rootScene(lines,done){scene('live',lines,done)},
   intro(done){
    scene('trail',[
     ['アッシュ','……とは言ったものの。月って、どうやって行けばいいんだろう？'],

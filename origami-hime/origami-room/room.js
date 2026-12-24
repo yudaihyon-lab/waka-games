@@ -147,6 +147,14 @@ function glow(ctx,x,y,w,h,rgb,alpha){
  ctx.save();ctx.translate(x,y);ctx.scale(w,h);let f=ctx.createRadialGradient(0,0,0,0,0,1);
  f.addColorStop(0,'rgba('+rgb+','+alpha+')');f.addColorStop(1,'rgba('+rgb+',0)');ctx.fillStyle=f;ctx.fillRect(-1,-1,2,2);ctx.restore()
 }
+let simpleRoom=false;
+function roomQuality(){
+ let setting;
+ try{setting=localStorage.getItem('origami-quality')}catch{}
+ simpleRoom=setting==='軽量'||(setting!=='高画質'&&matchMedia('(pointer:coarse)').matches);
+ SceneLight.setCompact(simpleRoom)
+}
+roomQuality();
 function draw(){
  if(Descent.active){Descent.draw();return}
  if(East.active){East.draw();return}
@@ -173,18 +181,18 @@ function draw(){
  R.draw(g,rig,{x:240,y:400,dir:face,scale:s,phase,mode:AshWalk.mode(speed),speed,idleTime:time});
  let src=act, moon=Math.exp(-(((x-1040)/197)**2)),lamp=x<650?97:1544,fire=pulse*Math.exp(-(((x-lamp)/196)**2));
  let dx=(x-1040)*moon+(x-lamp)*fire;
- c.save();c.translate(x,y);c.transform(1,0,-dx*.003,-.19-.18*moon,0,0);c.globalAlpha=.21+.17*moon;c.filter='brightness(0) blur(5px)';c.drawImage(src,-240,-400);c.restore();
+ c.save();c.translate(x,y);c.transform(1,0,-dx*.003,-.19-.18*moon,0,0);c.globalAlpha=.21+.17*moon;c.filter=simpleRoom?'brightness(0)':'brightness(0) blur(5px)';c.drawImage(src,-240,-400);c.restore();
  glow(c,x,y,78,13,'41,14,27',.63);
- edge.clearRect(0,0,480,420);
+ if(!simpleRoom){edge.clearRect(0,0,480,420);
  edge.globalCompositeOperation='source-over';edge.drawImage(act,0,0);
  edge.globalCompositeOperation='destination-out';edge.drawImage(act,dx*.06,6);
- edge.globalCompositeOperation='source-in';edge.fillStyle=moon>fire?'#ceeaff':'#ffbd64';edge.fillRect(0,0,480,420);
+ edge.globalCompositeOperation='source-in';edge.fillStyle=moon>fire?'#ceeaff':'#ffbd64';edge.fillRect(0,0,480,420)}
  g.save();g.globalCompositeOperation='source-atop';g.fillStyle='rgba(26,23,71,.16)';g.fillRect(0,0,480,420);
  glow(g,240,183,190,223,cool,.22*moon);glow(g,240+(lamp-x)*.53,255,160,187,warm,.31*fire);g.restore();
- c.save();c.globalCompositeOperation='lighter';c.globalAlpha=.36*moon+.22*fire;
- c.filter='brightness(1.65) blur(2px)';c.drawImage(act,x-240-dx*.035,y-404);c.restore();
+ if(!simpleRoom){c.save();c.globalCompositeOperation='lighter';c.globalAlpha=.36*moon+.22*fire;
+ c.filter='brightness(1.65) blur(2px)';c.drawImage(act,x-240-dx*.035,y-404);c.restore()}
  c.drawImage(act,x-240,y-400);
- c.globalCompositeOperation='lighter';c.globalAlpha=.58*moon+.67*fire;c.drawImage(rim,x-240,y-400);c.globalAlpha=1;
+ if(!simpleRoom){c.globalCompositeOperation='lighter';c.globalAlpha=.58*moon+.67*fire;c.drawImage(rim,x-240,y-400);c.globalAlpha=1}
  // Pools of moonlight continue through the dust in front of the character.
  for(const [a,b,w] of [[920,765,109],[1022,955,133],[1136,1153,65]]){
   c.save();c.transform(1,0,(b-a)/407,1,a,234);
@@ -215,11 +223,16 @@ function foreground(){
   }
  }
 }
-Promise.all([East.load(),img('room.png'),img('hall.png'),img('guard.png'),img('captain.png'),img('rookie.png'),R.load([PAPER_GIRLS[0]],img,mk,'../paper-girls/assets')]).then(([,b,hallArt,guardArt,cap,rook,list])=>{
+Promise.all([East.load(),img('room-fast.webp'),img('hall-fast.webp'),img('guard-fast.webp'),img('captain-fast.webp'),img('rookie-fast.webp'),R.load([PAPER_GIRLS[0]],img,mk,'../paper-girls/assets')]).then(([,b,hallArt,guardArt,cap,rook,list])=>{
  Watch.portrait('captain',cap);Watch.portrait('rookie',rook);
  corridor=hallArt;guard=guardArt;
  bg=b;rig=list[0];foreground();if(window.journalLoaded)Journal.ready();if(location.hash==="#east")East.enter();Opening.ready();let last=performance.now();
- function frame(now){let dt=clamp((now-last)/1000,0,.05);last=now;if(!Opening.active&&!window.Journey?.active){update(dt);draw()}requestAnimationFrame(frame)}
+ let wasAway=false;
+ function frame(now){
+  if(document.hidden||window.Journey?.active){wasAway=true;last=now;requestAnimationFrame(frame);return}
+  if(wasAway){roomQuality();wasAway=false}
+  if(now-last<15){requestAnimationFrame(frame);return}
+  let dt=clamp((now-last)/1000,0,.05);last=now;if(!Opening.active&&!window.Journey?.active){update(dt);draw()}requestAnimationFrame(frame)}
  requestAnimationFrame(frame)
 }).catch(e=>{Opening.error();$('footer').textContent='読み込みエラー '+e.message})
 let hall=false,corridor,guard,guards=[],hiddenAt=null,caught=null,deadline=0,cleared=false;

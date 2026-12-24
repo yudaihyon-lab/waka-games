@@ -1,5 +1,6 @@
 // Light positions and actor feet share world coordinates.
 const SceneLight=(()=>{
+ let low=false;
  let full,small,beam,edge;
  function mk(width,height){
   return Object.assign(document.createElement('canvas'),{width,height})
@@ -29,6 +30,7 @@ const SceneLight=(()=>{
   return light
  }
  function actor(ctx,x,y,{moon,warm,shade,side,day=0,dark,stretch=.19,compact=false},paint,ground=y){
+  compact=compact||low;
   const layer=compact?(small??=mk(390,276)):(full??=mk(520,368));
   const ratio=layer.width/520;
   const g=layer.getContext('2d');
@@ -116,5 +118,5 @@ const SceneLight=(()=>{
    return {moon,warm,shade,side:side/(total+.03)}
   }
  }
- return {actor,hall,sample,indoor}
+ return {actor,hall,sample,indoor,setCompact:value=>{low=value}}
 })();
