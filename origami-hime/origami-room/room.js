@@ -25,13 +25,19 @@ function interact(){
  let [id,label,line]=current;
  if(id===1462)read=true;
  let leave=id===1823&&read;
- if(leave){enterHall();return}
+ if(leave){
+  if(Journey.home){East.resumeTown({x:95,hour:adventureTime.read().hour});return}
+  enterHall();return
+ }
  $('#note small').textContent=label;$('#note p').innerHTML=line;
  $('#next').hidden=true;$('#note span').textContent='閉じる';note.hidden=false;key.clear();release()
 }
 hint.onclick=()=>{if(!Journal.busy&&note.hidden)interact()};note.onclick=e=>{if(!e.target.closest('a'))interact()};
 onkeydown=e=>{
- if(window.Journey?.active)return;
+ if(window.Journey?.active){
+  if(Journal.busy&&['KeyI','Escape'].includes(e.code)&&!e.repeat)Journal.open();
+  return
+ }
  if(e.repeat)return;
  if(e.code==='KeyI'||Journal.busy&&e.code==='Escape'){e.preventDefault();Journal.open();return}
  if(Journal.busy)return;

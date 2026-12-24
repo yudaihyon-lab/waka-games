@@ -11,8 +11,27 @@ const Journal=(()=>{
   let rank=p.rank||1;if(!p.economy&&[2,3].includes(rank))rank++;
   if(rank>1&&townGear.weapons[rank-1])img('../paper-girls-remake/art/weapons/weapon-'+rank+'.webp').then(Descent.equip).catch(console.warn)
  }
- resume.onclick=()=>{const p=read(checkpoint);if(valid(p))East.resumeTown(p)};
- function close(){book.hidden=true;key.clear();release();button.blur()}
+ resume.onclick=()=>{const p=read(checkpoint);if(valid(p)){if(p.room){adventureTime.restore(p.hour);Journey.bedroom()}else East.resumeTown(p)}};
+ let trip=null;
+ function field(label,done){
+  const layer=document.createElement('div');
+  layer.style.cssText='position:fixed;inset:0;z-index:10002;display:grid;place-items:center;background:#170f2299';
+  const page=document.createElement('div');
+  page.style.cssText='position:relative;container-type:inline-size;width:min(100vw,177.77dvh);aspect-ratio:16/9';
+  trip={layer,done,parent:book.parentNode};
+  document.body.append(layer);layer.append(page);page.append(book);
+  open();
+  $('#record').textContent=label+'　'+adventureTime.read().label;
+  $('#recordBtn').textContent='バッグ・その他';
+  $('#closeBook').focus({preventScroll:true})
+ }
+ function close(more=false){
+  book.hidden=true;key.clear();release();button.blur();
+  if(trip){
+   const prev=trip;trip=null;prev.parent.append(book);prev.layer.remove();
+   $('#recordBtn').textContent='ここにしおり';prev.done(more===true)
+  }
+ }
  function open(){
   if(button.hidden||!note.hidden||StreetLife.busy||Bakery.busy)return;
   if(!book.hidden){close();return}
@@ -61,16 +80,17 @@ const Journal=(()=>{
    icon.style.backgroundPosition=(n%4*100/3)+'% '+(n<4?0:100)+'%';
    row.append(icon,v+' × '+(p[k]||0));return row
   }));
-  $('#record').textContent='パン屋通り　'+adventureTime.read().label+(Bakery.inside?'　店先に記録します':'');
+  $('#record').textContent=(Descent.active?'パン屋通り　':'アッシュの部屋　')+adventureTime.read().label+(Bakery.inside?'　店先に記録します':'');
   book.hidden=false
  }
  $('#recordBtn').onclick=()=>{
+  if(trip)return close(true);
   const state=adventureTime.read();
-  try{localStorage.setItem(checkpoint,JSON.stringify({hour:state.hour,x:Bakery.inside?774:x}));$('#record').textContent='しおりを挟んだ。　パン屋通り　'+state.label}
+  try{localStorage.setItem(checkpoint,JSON.stringify({room:!Descent.active,hour:state.hour,x:Bakery.inside?774:x}));$('#record').textContent='しおりを挟んだ。　'+(Descent.active?'パン屋通り　':'アッシュの部屋　')+state.label}
   catch{$('#record').textContent='記録できませんでした。'}
  };
  $('#closeBook').onclick=close;button.onclick=open;
- return {open,ready,hideResume,showTown,get busy(){return !book.hidden}}
+ return {field,open,ready,hideResume,showTown,get busy(){return !book.hidden}}
 })();
 window.journalLoaded=true;if(rig&&!East.active&&!hall)Journal.ready();
 

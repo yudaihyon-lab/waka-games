@@ -140,7 +140,7 @@ const Descent=(()=>{
   street=true;Journal.showTown();adventureTime.restore(p.hour);x=p.x;y=710;scroll=clamp(x-W*.42,0,length-W);
   hint.style.left='88%';hint.style.bottom='12%';label()
  }
- return {reframe(){if(street&&!Bakery.inside)scroll=clamp(x-W*.42,0,length-W)},get street(){return street},get focus(){
+ return {leave(){active=street=false},reframe(){if(street&&!Bakery.inside)scroll=clamp(x-W*.42,0,length-W)},get street(){return street},get focus(){
   if(!street)return null;
   if(Bakery.inside)return x<295?[100,435]:[904,392];
   if(!StreetLife.busy&&Math.abs(x-774)<=70)return [774-scroll,445];
