@@ -7,17 +7,17 @@ const SailMotion=(()=>{
  const beats=[
   [0,-94,-151,-.78,0,0,0],
   [.13,-82,-187,-.64,11,9,-.06],
-  [.32,-136,-263,.065,14,-6,-.11],
-  [.36,-148,-262,.15,6,-7,-.06],
-  [.41,-168,-222,-.32,-14,4,.08],
-  [impact,-155,-136,-1.54,-19,16,.19],
-  [.515,-145,-133,-1.68,-22,22,.25],
-  [.61,-143,-136,-1.66,-21,19,.22],
-  [.73,-121,-136,-1.69,-14,21,.18],
+  [.32,-115,-308,.56,18,-9,-.21],
+  [.36,-130,-315,.65,6,-8,-.11],
+  [.41,-176,-242,-.22,-14,3,.12],
+  [impact,-178,-148,-1.49,-30,17,.31],
+  [.515,-170,-134,-1.68,-39,27,.44],
+  [.61,-166,-136,-1.66,-38,23,.39],
+  [.73,-136,-136,-1.69,-25,24,.32],
   [.83,-146,-171,-1.60,-12,7,.08],
   [.93,-168,-246,-.49,-8,-8,-.04],
-  [1.04,-137,-269,.07,10,-9,-.105],
-  [1.12,-126,-260,.12,13,-4,-.09],
+  [1.04,-134,-293,.27,10,-9,-.13],
+  [1.12,-125,-282,.34,13,-4,-.10],
   [1.34,-95,-150,-.85,0,4,.02],
   [1.5,-94,-151,-.78,0,0,0]
  ];
@@ -37,73 +37,121 @@ const SailMotion=(()=>{
  }
  return {rig,period,impact,pose}
 })();
-function drawSail(g,img,x,y,s,dir,time,phase=0,armed=false,laugh=false,elapsed=0,speed=0){
- const {rig,pose}=SailMotion,blend=PaperGirlsRig.ashGaitMix(rig.config,{speed});
- const move=1-blend.idle,cycle=phase*Math.PI*2;
+// Sheet coordinates, rendered width and sockets. Both sides share the same full limb art.
+const SailSkin={
+ thigh:[180,43,263,549,68,117,445],shin:[825,40,226,552,46,115,484],
+ upper:[178,664,267,535,74,120,447],fore:[822,663,221,534,43,102,464],
+ arm:[83,86],leg:[54,53],grip:60,
+ // Source rectangle and socket-relative destination. Optional sheets override individual slots.
+ slots:{
+  axe:[942,428,221,369,-30,-211,158,264],
+  boot:[486,907,247,230,-51,-12,81,75.43],
+  glove:[518,517,188,245,-30,-41,60,78],
+  coat:[864,44,347,247,-92,-135,177,126],
+  belt:[864,265,347,144,-92,-54,177,74],
+  cape:[852,816,346,433,-53,-23,161,210]
+ }
+};
+function sailSkeleton(time,phase,armed,laugh,elapsed,speed,skin=SailSkin){
+ const {at,joint,point}=PaperBones,{rig,pose}=SailMotion;
+ const blend=PaperGirlsRig.ashGaitMix(rig.config,{speed}),move=1-blend.idle;
+ const cycle=phase*Math.PI*2,breath=Math.sin(time*2.1);
  const [hx,hy,angle,shift,sink,tilt]=pose(elapsed);
- const bob=2*Math.sin(time*2.1)*blend.idle+3*Math.cos(cycle*2-.4)*move;
- const lean=-tilt-.13*move,bodyY=sink+bob,ax=hx+Math.sin(cycle)*3*move,ay=hy+bob;
- g.save();g.translate(x,y);g.scale(-dir*s,s);
- function piece(u,v,w,h,a,b,width,height){g.drawImage(img,u,v,w,h,a,b,width,height)}
- function joint(x,y,r,fn){g.save();g.translate(x,y);g.rotate(r);fn();g.restore()}
+ const bob=2*breath*blend.idle+3*Math.cos(cycle*2-.4)*move;
+ const lean=-tilt-.13*move,waist=lean*.32;
+ const hip=point(shift,-111+sink+bob),chest=at(hip,waist,0,-32),neck=at(chest,lean,-6,-108);
+ const head=lean*.55+(laugh?.12+.08*Math.sin(time*19):.025*Math.sin(time*3));
+ const smooth=x=>{x=Math.max(0,Math.min(x,1));return x*x*(3-2*x)};
+ const step=smooth((elapsed-.24)/.19),back=smooth((elapsed-1.03)/.32);
  function leg(far){
-  let u=0,v=0,r=0;
+  let x=0,y=0,r=0;
   for(const mode of ['idle','walk','run']){
    const w=blend[mode];if(!w)continue;
    const a=PaperGirlsRig.gait(rig,phase+(far?.5:0),0,0,mode,far);
-   u-=a.x*w;v+=a.y*w;r-=a.a*w
+   x-=a.x*w;y+=a.y*w;r-=a.a*w
   }
-  u+=(far?-1:1)*(armed?38:21)*blend.idle;
-  g.save();if(far)g.filter='brightness(.8)';
-  g.strokeStyle='#623627';g.lineWidth=34;g.lineCap='round';
-  g.beginPath();g.moveTo(shift+(far?-17:17),-112+bodyY);g.lineTo(u,v+9);g.stroke();
-  joint(u,v,r,()=>piece(486,907,247,230,-51,-12,81,75.43));g.restore()
+  x+=(far?-1:1)*(armed?38:21)*blend.idle;
+  if(far){x-=36*(step-back);y-=18*Math.abs(Math.sin(Math.PI*(step+back)))}
+  const ankle=point(x,y),root=at(hip,waist,far?-19:19,-10);
+  const socket=at(ankle,r,0,11);
+  const knee=joint(root,socket,...skin.leg,1);
+  return {root,knee,socket,ankle,r}
  }
- // The axe sprite's shaft centre is at source x=984, not the left sprite edge.
- function axe(){piece(942,428,221,369,-30,-211,158,264)}
- function sleeve(sx,sy,tx,ty){
-  const dx=tx-sx,dy=ty-sy,len=Math.hypot(dx,dy);
-  joint(sx,sy,Math.atan2(-dx,dy)-.045,()=>piece(132,490,181,271,-35,-27,70,len+48))
- }
- function fist(x,y,r){joint(x,y,r,()=>piece(518,517,188,245,-30,-41,60,78))}
- function freeArm(far){
+ const grip=point(hx+Math.sin(cycle)*3*move,hy+bob);
+ function arm(far){
+  const root=at(chest,lean,far?-51:14,-78);
+  if(armed){
+   const hand=at(grip,angle,0,far?-skin.grip:0);
+   // The shoulder follows a long reach. The wrist is inside the glove.
+   const dx=hand.x-root.x,dy=hand.y-root.y,d=Math.max(1,Math.hypot(dx,dy));
+   const palm=16,reach=skin.arm[0]+skin.arm[1]+palm-2;
+   const extra=Math.max(0,d-reach);
+   root.x+=extra*dx/d;root.y+=extra*dy/d;
+   const elbow=joint(root,hand,skin.arm[0],skin.arm[1]+palm,-1);
+   const r=Math.atan2(elbow.x-hand.x,hand.y-elbow.y);
+   return {root,elbow,hand,wrist:at(hand,r,0,-palm),r}
+  }
   const a=cycle+(far?Math.PI:0),swing=-.68*Math.cos(a-.08)*move;
-  const sx=far?-48:31,sy=-222,ex=sx-60*Math.sin(swing),ey=sy+60*Math.cos(swing);
-  sleeve(sx,sy,ex,ey);
-  const b=swing+.3+.12*Math.sin(a)*move;
-  fist(ex-34*Math.sin(b),ey+34*Math.cos(b),b)
+  const elbow=at(root,swing,0,59),r=swing+.32+.12*Math.sin(a)*move;
+  return {root,elbow,wrist:at(elbow,r,0,39),hand:at(elbow,r,0,55),r}
  }
- function arm(far,hand){
-  const distance=far?62:0;
-  const tx=ax+distance*Math.sin(angle),ty=ay-distance*Math.cos(angle);
-  const sx=shift+(far?-56:17)+122*Math.sin(lean),sy=-220+bodyY;
-  const dx=tx-sx,dy=ty-sy,L=Math.max(1,Math.hypot(dx,dy));
-  const bend=Math.sqrt(Math.max(0,74**2-L*L*.25));
-  const ex=sx+dx*.5+dy/L*bend,ey=sy+dy*.5-dx/L*bend;
-  if(hand){fist(tx,ty,Math.atan2(ex-tx,ty-ey));return}
-  sleeve(sx,sy,ex,ey);
-  g.lineCap='round';g.strokeStyle='#a6603e';g.lineWidth=38;
-  g.beginPath();g.moveTo(ex,ey);g.lineTo(tx,ty);g.stroke();
-  g.strokeStyle='#ebac78';g.lineWidth=32;g.stroke()
+ const lag=d=>pose(Math.max(0,elapsed-d))[5];
+ const cape=[0,.06,.13].map((d,i)=>-.06-.17*move+.055*Math.sin(time*3-i*.55)+1.25*(lag(d)-tilt)-.18*lag(d));
+ return {hip,chest,neck,head,lean,waist,grip,angle,cape,legs:[leg(true),leg(false)],arms:[arm(true),arm(false)]}
+}
+function drawSail(g,img,limbs,x,y,s,dir,time,phase=0,armed=false,laugh=false,elapsed=0,speed=0,debug=false,skin=SailSkin){
+ const {mount,at,bone}=PaperBones;
+ const {hip,chest,neck,head,lean,waist,grip,angle,cape,legs,arms}=sailSkeleton(time,phase,armed,laugh,elapsed,speed,skin);
+ g.save();g.translate(x,y);g.scale(-dir*s,s);
+ const slot=id=>g.drawImage(skin.sheets?.[id]||img,...skin.slots[id]);
+ function axe(){slot('axe')}
+ function leg({root,knee,socket,ankle,r}){
+  bone(g,limbs,skin.shin,knee,socket);
+  bone(g,limbs,skin.thigh,root,knee);
+  mount(g,ankle,r,()=>slot('boot'))
  }
- leg(true);leg(false);
- if(armed)arm(true,false);
- joint(shift,-101+bodyY,lean,()=>{
-  joint(45,-146,-.08+.05*Math.sin(time*3)-move*.15,()=>piece(852,816,346,433,-53,-23,161,210));
-  if(!armed)joint(114,-18,-.22,axe);
-  if(!armed)joint(0,101,0,()=>freeArm(true));
-  piece(64,910,314,225,-64,-34,128,87);
-  piece(864,44,347,365,-92,-177,177,186);
-  joint(-6,-150,laugh?.12+.08*Math.sin(time*19):.025*Math.sin(time*3)-lean*.45,()=>{
-   piece(laugh?430:21,0,405,410,-123,-200,237,240)
-  });
-  if(!armed)joint(0,101,0,()=>freeArm(false))
+ function arm({root,elbow,wrist}){
+  bone(g,limbs,skin.upper,root,elbow);
+  bone(g,limbs,skin.fore,elbow,wrist)
+ }
+ function glove({hand,r}){mount(g,hand,r,()=>slot('glove'))}
+ // A continuous bend keeps the trim intact as the cloak follows the chest.
+ mount(g,at(chest,lean,45,-104),lean,()=>{
+  const [u,v,w,h,left,top,width,height]=skin.slots.cape;
+  for(let i=0;i<3;i++){
+   g.transform(1,0,-Math.tan(cape[i])+ (i?Math.tan(cape[i-1]):0),1,0,0);
+   g.drawImage(skin.sheets?.cape||img,u,v+h*i/3,w,h/3,left,i?0:top,width,height/3+.5);
+   g.translate(0,height/3+(i?0:top))
+  }
  });
+ if(!armed)mount(g,at(chest,lean,111,24),lean-.22,axe);
+ g.save();g.filter='brightness(.80)';leg(legs[0]);g.restore();leg(legs[1]);
+ arm(arms[0]);if(!armed)glove(arms[0]);
+ g.save();if(debug)g.globalAlpha*=.23;
+ mount(g,chest,lean,()=>slot('coat'));
+ mount(g,hip,waist,()=>slot('belt'));
+ mount(g,neck,head,()=>{
+  // Keep the face intact. Only the upper tuft trails the head.
+  const u=laugh?430:21,scale=240/410;
+  const lag=SailMotion.pose(Math.max(0,elapsed-.09))[5]+lean;
+  const sway=.025*Math.sin(time*3)+.36*lag;
+  g.drawImage(img,u,90,405,320,-123,-200+90*scale,237,320*scale);
+  g.translate(0,-200+90*scale);g.transform(1,0,sway,1,0,0);
+  g.drawImage(img,u,0,405,91,-123,-90*scale,237,91*scale)
+ });
+ g.restore();
+ arm(arms[1]);
  if(armed){
-  arm(false,false);
-  joint(ax,ay,angle,()=>{g.scale(-1,1);axe()});
-  arm(true,true);arm(false,true)
+  mount(g,grip,angle,()=>{g.scale(-1,1);axe()});
+  glove(arms[0])
  }
+ glove(arms[1]);
+ if(debug)PaperBones.debug(g,[
+  [hip,chest,neck,at(neck,head,0,-96)],
+  ...legs.map(l=>[hip,l.root,l.knee,l.socket,l.ankle,at(l.ankle,l.r,-33,53)]),
+  ...arms.map(a=>[chest,a.root,a.elbow,a.wrist,a.hand]),
+  ...(armed?[[grip,arms[0].hand,at(grip,angle,0,-158)]]:[])
+ ]);
  g.restore()
 }
 
@@ -161,7 +209,7 @@ function enterGuild({A,R,rig,profile,road,exit,board}){
   }
   g.drawImage(A.guildRoom,0,0,1280,720);
   stool(680);
-  drawSail(g,A.sailRig,930,520,.63,-1,t,0,false,sitting&&story.dataset.pose==='laugh');
+  drawSail(g,A.sailRig,A.sailLimbs,930,520,.63,-1,t,0,false,sitting&&story.dataset.pose==='laugh');
   const y=sitting?501:559;
   g.fillStyle='#33171877';g.beginPath();g.ellipse(x,558,59,11,0,0,7);g.fill();
   R.draw(g,rig,{x,y,scale:.64,dir,phase,mode:dx?'walk':'idle',speed:dx?180:0,idleTime:t,weapon:null,seat:sitting?1:0});
