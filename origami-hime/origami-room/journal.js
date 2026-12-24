@@ -103,10 +103,11 @@ const Journal=(()=>{
   blade.src=rank>1?'../paper-girls-remake/art/weapons/weapon-'+rank+'.webp':'../paper-girls/assets/campaign/sword.webp';
   $('#growth').textContent=['力','守り','精神','俊敏'].map((k,i)=>k+' '+(s[['power','guard','spirit','agility'][i]]||0)).join('　');
   $('#coins').textContent=(p.lint||0)+' リント';
-  $('#rolls').textContent='くるみパン　× '+(p.bread||0);
-  $('#supplies').replaceChildren(...Object.entries(townGear.mats).map(([k,v],j)=>{
+  $('#rolls').textContent='くるみパン ×'+(p.bread||0);
+  $('#supplies').replaceChildren(...Object.entries({...townGear.mats,herb:'薬草'}).map(([k,v],j)=>{
    const row=document.createElement('span'),icon=document.createElement('i'),n=j+2;
    icon.style.backgroundPosition=(n%4*100/3)+'% '+(n<4?0:100)+'%';
+   if(k==='herb'){icon.style.background='none';icon.textContent='🌿'}
    row.append(icon,v+' × '+(p[k]||0));return row
   }));
   $('#record').textContent=(Descent.active?'パン屋通り　':'アッシュの部屋　')+adventureTime.read().label+(Bakery.inside?'　店先に記録します':'');

@@ -49,6 +49,7 @@ const Bakery=(()=>{
   if(menu!=='buy')return;
   const p=wallet();
   if(!p||!Number.isFinite(p.lint)||!Array.isArray(p.clears)){close();say('持ち物を読み込めませんでした');return}
+  if(p.bread>=99){close();say('くるみパンは99個まで持てるよ。');return}
   const cost=p.minaGift?price:0;
   if(p.lint<cost){close();say('リントが足りないみたい。');return}
   p.lint-=cost;p.bread=(p.bread||0)+1;p.minaGift=true;
@@ -69,7 +70,7 @@ const Bakery=(()=>{
    if(!open()){say('今日はおしまい。また朝に来てね。');return true}
    const p=wallet();if(!p){say('持ち物を読み込めませんでした');return true}
    menu='buy';prompt(p.minaGift?'くるみパン　◆ 5 リント':'うさぎは紙でも、運ぶ子はお腹がすくでしょ？',
-    '戦闘中に HP 40 回復　／　所持 '+(p.bread||0)+' 個　／　'+p.lint+' リント',p.minaGift?'買う':'受け取る')
+    '戦闘中に全員 HP 20 回復　／　所持 '+(p.bread||0)+' 個　／　'+p.lint+' リント',p.minaGift?'買う':'受け取る')
   }
   return true
  }

@@ -447,7 +447,7 @@ const scenes={
   if(k==='宿'){restoreTeam();return hint('ひと休みした。体力全快！')}
   if(k==='宝'){
    if(state.loot[room])return hint('空の宝箱');
-   state.loot[room]=true;profile.lint+=25;restoreTeam();save();return hint('25 リントと薬草！　体力全快')
+   state.loot[room]=true;profile.lint+=25;recoverParty(remedies.herb.hp);save();return hint('25 リントと薬草！　HP ＋30')
   }
   if(k==='鍵'){state.key=true;save();return hint('水門の鍵を入手。左の抜け道も開いた！')}
   if(k==='舟')return say(scenes.B,()=>state.boat=true);
@@ -676,7 +676,7 @@ function hurtSail(n){
  }
 }
 function canHeal(){
- return p.hp>0&&(p.heal>0||profile.bread>0)&&(p.hp<p.maxHp||withSail()&&p.sailHp<sailStats(profile).maxHp)
+ return p.hp>0&&(p.heal>0||stock("bread")||stock("herb"))&&(p.hp<p.maxHp||withSail()&&p.sailHp<sailStats(profile).maxHp)
 }
 function partnerHud(){
  const row=$('partner'),remote=mp.paired&&mp.remote;
@@ -710,7 +710,7 @@ function hud(){
  $('hp').style.width=clamp(p.hp/p.maxHp*100,0,100)+'%';$('hpText').textContent=Math.ceil(p.hp)+' / '+p.maxHp;
  $('money').textContent='◆ '+(profile.lint+(run?.lint||0))+' リント';
  $('wave').textContent=mode==='map'?'ステージ '+profile.fieldClears[field].filter(Boolean).length+' / 2 クリア':mode!=='battle'?'':run?(run.intermission?'WAVE '+run.wave+' CLEAR　右へ進もう':'WAVE '+run.wave+' / 3　残り '+(monsters.length+run.toSpawn)):'';
- $('actions').hidden=mode!=='battle';if(mode!=='village')$('villageEnter').hidden=true;$('heal').disabled=!canHeal();$('healText').textContent='回復 ×'+p.heal+(profile.bread?'　パン ×'+profile.bread:'');
+ $('actions').hidden=mode!=='battle';if(mode!=='village')$('villageEnter').hidden=true;$('heal').disabled=!canHeal();$('healText').textContent='回復 ×'+(p.heal+stock('bread')+stock('herb'));
  if($('skill').querySelector('img').getAttribute('src')!==weaponArt(profile.rank))$('skill').querySelector('img').src=weaponArt(profile.rank);$('skill').disabled=p.skill>0;$('skillText').textContent=p.skill>0?Math.ceil(p.skill)+' 秒':'武器奥義';
  const special=hasOtsu(),slash=$('slash'),move=special?'乙斬り':'一閃';
  slash.classList.toggle('otsu-ready',special);
@@ -841,7 +841,7 @@ function shop(tab='weapon',selected,inventory=false,sail=false){
   return '<button class="weapon-card '+(selected===n?'active':'')+'" data-weapon="'+n+'">'+(!sail&&!armor?'<img src="'+weaponArt(n)+'" alt="">':'')+'<span><b>'+item.name+'</b><small>'+label+' '+(sail?'+':'')+item[stat]+'　'+(current===n?'装備中':owned(n)?'所持済':item.cost+' リント')+'</small></span></button>'
  }).join('');
  const action=armor?'forge':'forgeWeapon';
- const tabs=[['ashTab','アッシュ',!sail],...(profile.sail?[['sailTab','セイル',sail]]:[]),['weaponTab','武器',!armor],['armorTab','防具',armor]];
+ const tabs=[['ashTab','アッシュ',!sail],...(profile.sail?[['sailTab','セイル',sail]]:[]),['weaponTab','武器',!armor],['armorTab','防具',armor],...(!inventory&&mode==='village'?[['itemsTab','道具',false]]:[])];
  const desc=armor?(selected===1?'軽い革と小さな留め具で身を守る':'') :w.desc;
  modal('<div class="shop-head"><div><p class="eyebrow">'+(inventory?'冒険の手帳':'ミーナの鍛冶屋')+'</p><h2>'+(sail?'セイル':'アッシュ')+'の'+(armor?'防具':'武器')+'</h2></div><b>◆ '+profile.lint+' リント</b></div>'+
  '<div class="choices">'+tabs.map(([id,name,on])=>'<button id="'+id+'" class="'+(on?'selected':'')+'">'+name+'</button>').join('')+'</div>'+
@@ -854,6 +854,7 @@ function shop(tab='weapon',selected,inventory=false,sail=false){
  const ctx=$('fitting').getContext('2d'),preview={...profile,[key]:selected};
  if(sail)drawSail(ctx,A.sailRig,A.sailLimbs,A.sailHands,194,377,.86,1,1,0,true,false,0,0,false,SailSkin,false,preview);
  else R.draw(ctx,AshArmor.wear(rig,preview.armor),{x:183,y:370,dir:1,scale:.86,mode:'idle',idleTime:1,phase:0,speed:0,weapon:A['weapon'+preview.rank]||A.sword});
+ if($('itemsTab'))button('itemsTab',supplies);
  button('ashTab',()=>shop(tab,undefined,inventory,false));
  if(profile.sail)button('sailTab',()=>shop(tab,undefined,inventory,true));
  button('weaponTab',()=>shop('weapon',undefined,inventory,sail));
@@ -1377,7 +1378,43 @@ function tickSlash(x0,z0,dt){
  if(d.ghost<=0){addGhost(d);d.ghost=.023}
  d.time-=dt;if(d.time<=0){p.dash=null;p.speed=405}
 }
-function heal(){if(!paused&&mode==='battle'&&canHeal()){if(p.heal>0)p.heal--;else{profile.bread--;save()}p.hp=Math.min(p.maxHp,p.hp+40);if(withSail()){if(!p.sailHp)p.sailInv=1;p.sailHp=Math.min(sailStats(profile).maxHp,p.sailHp+40)}play('coin');notice('HP 回復！',1);hud()}}
+const remedies={
+ bread:{name:'くるみパン',hp:20,price:5},
+ herb:{name:'薬草',hp:30,price:18}
+};
+const stock=k=>profile[k]||0;
+function supplies(){
+ const rows=Object.entries(remedies).map(([k,item])=>{
+  const buttons=[1,5,10].map(n=>'<button data-item="'+k+'" data-count="'+n+'" '+(stock(k)+n>99||profile.lint<n*item.price?'disabled':'')+'>'+n+'個　◆'+n*item.price+'</button>').join('');
+  return '<h3>'+item.name+'　'+stock(k)+' / 99</h3><p>仲間全員のHPを'+item.hp+'回復</p><div class="choices">'+buttons+'</div>'
+ }).join('');
+ modal('<p class="eyebrow">村の道具屋</p><h2>回復アイテム</h2><p>◆ '+profile.lint+' リント</p>'+rows+'<p>戦闘では支給品 → くるみパン → 薬草の順に使うよ。</p><button id="cancel">戻る</button>',camp+'shop.webp');
+ for(const el of $('content').querySelectorAll('[data-item]'))buttonForPurchase(el);
+ button('cancel',close)
+}
+function buttonForPurchase(el){
+ el.onclick=()=>{
+  const k=el.dataset.item,n=Number(el.dataset.count),price=n*remedies[k].price;
+  if(mode!=='village'||profile.lint<price||stock(k)+n>99)return;
+  profile.lint-=price;profile[k]=stock(k)+n;
+  save();play('coin');hud();supplies()
+ }
+}
+function recoverParty(amount){
+ p.hp=Math.min(p.maxHp,p.hp+amount);
+ if(withSail()){
+  if(!p.sailHp)p.sailInv=1;
+  p.sailHp=Math.min(sailStats(profile).maxHp,p.sailHp+amount)
+ }
+}
+function heal(){
+ if(paused||mode!=='battle'||!canHeal())return;
+ const k=p.heal>0?null:stock('bread')?'bread':'herb';
+ const item=k?remedies[k]:{name:'支給品',hp:20};
+ if(k){profile[k]--;save()}else p.heal--;
+ recoverParty(item.hp);play('coin');notice(item.name+'　HP ＋'+item.hp,1);hud()
+}
+
 function movement(){
  return AshWalk.input(keys,stick?{a:input.x,b:input.z}:null,mode==='village')
 }
@@ -2494,7 +2531,7 @@ function menu(force=false){
    if(more)menu(true);else close()
   });return
  }
- modal('<p class="eyebrow">冒険の手帳</p><h2>アッシュ　Lv.'+level()+'</h2><p>◆ '+profile.lint+' リント</p><p>攻撃力 '+atk()+'　守り '+def()+'　精神 '+profile.stats.spirit+'　俊敏 '+profile.stats.agility+'　討伐 '+profile.clears.reduce((a,b)=>a+b,0)+' 回　EXP '+profile.xp%150+'/150</p>'+sailRecord()+'<button id="bagOpen">▣ バッグを開く</button><button id="resume">冒険を続ける</button>'+(mode==='battle'?'<button id="abandon">冒険を中断して街へ</button>':'<button id="shop">所持武器を装備</button><button id="resetOptions">設定・リセット</button>'+ (mode==='village'?'<button id="forgeShop">鍛冶屋</button>':''))+(journey?(mode==='battle'||mp.paired?'':'<button id="toTown">パン屋通りに戻る</button>'):'<a href="../../">ゲーム工房</a><a href="../origami-room/">月見城へ戻る</a>'),camp+'portrait_0.webp');const qualityButton=document.createElement('button');
+ modal('<p class="eyebrow">冒険の手帳</p><h2>アッシュ　Lv.'+level()+'</h2><p>◆ '+profile.lint+' リント</p><p>攻撃力 '+atk()+'　守り '+def()+'　精神 '+profile.stats.spirit+'　俊敏 '+profile.stats.agility+'　討伐 '+profile.clears.reduce((a,b)=>a+b,0)+' 回　EXP '+profile.xp%150+'/150</p>'+sailRecord()+'<p>くるみパン ×'+stock('bread')+'　薬草 ×'+stock('herb')+'</p><button id="bagOpen">▣ バッグを開く</button><button id="resume">冒険を続ける</button>'+(mode==='battle'?'<button id="abandon">冒険を中断して街へ</button>':'<button id="shop">所持武器を装備</button><button id="resetOptions">設定・リセット</button>'+ (mode==='village'?'<button id="supplies">道具屋で回復アイテムを買う</button><button id="forgeShop">鍛冶屋</button>':''))+(journey?(mode==='battle'||mp.paired?'':'<button id="toTown">パン屋通りに戻る</button>'):'<a href="../../">ゲーム工房</a><a href="../origami-room/">月見城へ戻る</a>'),camp+'portrait_0.webp');const qualityButton=document.createElement('button');
  qualityButton.textContent='画質　'+screenMode;
  qualityButton.onclick=()=>{
   screenMode=({'自動':'軽量','軽量':'高画質','高画質':'自動'})[screenMode]||'自動';
@@ -2502,7 +2539,7 @@ function menu(force=false){
   quality();qualityButton.textContent='画質　'+screenMode;
  };
  $('resume').before(qualityButton);
- button('bagOpen',()=>openBag());button('resume',close);if($('toTown'))button('toTown',()=>{silenceBgm();journey.back(window,sound)});if($('abandon'))button('abandon',()=>{if(mpGuest()){close();notice('ホストが帰還を選びます',2)}else openMap(stage,'mission'+mission)});if($('shop'))button('shop',()=>shop('weapon',profile.rank,true));if($('forgeShop'))button('forgeShop',()=>shop());if($('resetOptions'))button('resetOptions',()=>{if(mp.paired){close();notice('協力中はリセットできません',2)}else resetOptions()})}
+ button('bagOpen',()=>openBag());button('resume',close);if($('toTown'))button('toTown',()=>{silenceBgm();journey.back(window,sound)});if($('abandon'))button('abandon',()=>{if(mpGuest()){close();notice('ホストが帰還を選びます',2)}else openMap(stage,'mission'+mission)});if($('shop'))button('shop',()=>shop('weapon',profile.rank,true));if($('supplies'))button('supplies',supplies);if($('forgeShop'))button('forgeShop',()=>shop());if($('resetOptions'))button('resetOptions',()=>{if(mp.paired){close();notice('協力中はリセットできません',2)}else resetOptions()})}
 $('online').onclick=partyMenu;$('menu').onclick=()=>menu();$('villageEnter').onclick=enterVillageGate;
 addEventListener('keydown',e=>{if(mode==='village'&&['KeyE','Enter'].includes(e.code)){if(!e.repeat){e.preventDefault();enterVillageGate()}return}if(!['ShiftLeft','ShiftRight','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','Space','KeyJ','KeyK','KeyH','KeyL','KeyI','Escape'].includes(e.code))return;e.preventDefault();if(paused)return;unlock();keys.add(e.code);if(e.code==='KeyJ'&&!e.repeat)beginAttack();if(e.code==='KeyH'&&!e.repeat)heal();if(!e.repeat){if(e.code==='KeyL')actionRequest('jump');if(e.code==='Space')actionRequest('dodge');if(e.code==='KeyK')actionRequest('skill');if(e.code==='KeyI'){if(journey&&mode!=='battle')menu();else actionRequest('slash')}}if(e.code==='Escape'&&!e.repeat)interior?exitInterior():menu()});addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',resetInput);document.addEventListener('visibilitychange',()=>{resetInput();if(document.hidden)silenceBgm();else if(sound&&bgmStarted){if(ac?.state==='suspended')ac.resume().catch(()=>{});syncBgm()}});
 })();
