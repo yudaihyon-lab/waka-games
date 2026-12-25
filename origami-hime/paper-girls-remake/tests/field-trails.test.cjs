@@ -8,7 +8,7 @@ function trails(field, cleared=true) {
     section('const fieldXY=', 'let changingScene=') +
     section('const fieldTrails=', 'const gateLocked=') +
     '({fieldStep,onFieldTrail,paths:fieldTrails[field],gates:fieldGates[field].concat(field===0?[hillGate]:[])})',
-    {field, clearedGlade:()=>cleared, W:1280, H:720, missions:Array(3).fill([{},{}]), clamp:(x,a,b)=>Math.max(a,Math.min(b,x))}
+    {field, inTree:false, clearedGlade:()=>cleared, W:1280, H:720, missions:Array(3).fill([{},{}]), clamp:(x,a,b)=>Math.max(a,Math.min(b,x))}
   );
 }
 
@@ -50,4 +50,14 @@ test('forest shortcut stays closed and the full glade width requires victory', (
       assert.equal(onFieldTrail(x,z-1),cleared);
     }
   }
+});
+
+test('tree entrances, return points and all branches stay on the walking trails',()=>{
+ const tree=require('node:fs').readFileSync(require.resolve('../js/tree-kingdom.js'),'utf8');
+ const {paths,gates,step}=vm.runInNewContext(tree+section('const fieldTrails=', 'const gateLocked=')+';({...TreeKingdom,step:fieldStep})',
+  {inTree:true,field:0,W:1280,H:720,fieldXY:(x,z)=>({x,z}),clamp:(x,a,b)=>Math.max(a,Math.min(b,x))});
+ for(const {x,z,name} of gates)assert.ok(step(x,z,0,0),name);
+ for(const [x,z] of [[513,1390],[302,1112],[630,752],[724,1264]])assert.ok(step(x,z,0,0));
+ for(const path of paths)for(const a of path)assert.ok(step(a.x,a.z,0,0));
+ assert.equal(step(0,0,0,0),null)
 });

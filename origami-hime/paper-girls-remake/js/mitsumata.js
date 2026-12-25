@@ -1,7 +1,7 @@
 // Street coordinates are shared by the doors, actor lighting and return trips.
 const Mitsumata=(()=>{
  const width=5120,workshop=2140,inn=3550,fork=4740;
- const gates=[[115,'帰','こもれびの森'],[1050,'弟','チコ'],[workshop,'職','職人トワ'],[2600,'輪','水車'],[2920,'釣','川釣り'],[inn,'宿','宿で休む'],[fork,'辻','三叉路']];
+ const gates=[[115,'帰','大樹の王国'],[1050,'弟','チコ'],[workshop,'職','職人トワ'],[2600,'輪','水車'],[2920,'釣','川釣り'],[inn,'宿','宿で休む'],[fork,'辻','三叉路']];
  const lanterns=[1510,3110,4160,4940];
  const lamps=[315,505,2020,2380,3430,3650,...lanterns];
  // The rope, clips and timber frame stay fixed. Each sheet swings about its pinned edge.

@@ -327,3 +327,4 @@ body.overworld:not(.village) #notice{top:auto;bottom:13%;text-shadow:0 1px 5px #
 @media(max-height:315px){
  #panel.supply-panel #content>p{display:none}
 }
+body.overworld.treeMap:not(.village) #notice{top:14%;bottom:auto}

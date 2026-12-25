@@ -134,7 +134,7 @@ function mpTick(){
 }
 function mpHurtRemote(n,x,z){if(mpHost()&&mpSame()&&mp.remote.hp>0)mpSend({kind:'hurt',n,x,z})}
 function mpExitReached(){return p.x>width()-175||mpHost()&&mpSame()&&mp.remote.hp>0&&mp.remote.x>width()-175}
-function partyMenu(){if(interior||woods.live())return;
+function partyMenu(){if(inTree||interior||woods.live())return;
  if(mode==='battle'&&!mp.relay){notice('協力ルームは村かフィールドで作成できます',2.5);return}
  // Menu intentionally does not expose chat, public discovery, or account data.
  const current=mp.relay,active=mp.paired;
@@ -251,7 +251,7 @@ const fieldXY=(x,y)=>({x:x*W,z:y*H});
 const fieldGates=[
  [{...fieldXY(.69,.64),kind:'village',name:'リーフ村',sub:'ギルド・鍛冶屋・修行'},
   {...fieldXY(.36,.49),kind:'mission0',name:missions[0][0].name,sub:'ステージ 1'},
-  {...fieldXY(.68,.32),kind:'tree',name:'ミツマタ',sub:'大樹の王国'},
+  {...fieldXY(.68,.32),kind:'tree',name:'大樹の王国',sub:'根元から入る'},
   {...fieldXY(.91,.50),kind:'nextField',name:'青晶の洞窟へ',sub:'次のフィールド'}],
  [{...fieldXY(.07,.52),kind:'prevField',name:'こもれびの森へ',sub:'前のフィールド'},
   {...fieldXY(.30,.76),kind:'mission0',name:missions[1][0].name,sub:'ステージ 1'},
@@ -319,6 +319,7 @@ function summitStory(){
 }
 const gateDefs=fieldGates[0];
 // Each illustrated map has its own traced walkable trail and varying corridor width.
+let inTree=false;
 const fieldTrails=[
  [
   [[.08,.77,25],[.14,.74,26],[.23,.74,33],[.30,.69,26],[.34,.64,26],[.35,.57,25],[.36,.49,25],[.40,.41,29],[.47,.37,31],[.50,.42,22]],
@@ -341,11 +342,11 @@ const fieldTrails=[
 function fieldStep(x,z,dx,dz){
  const nx=x+dx;
  // Span the full width of the glade, including the sliding margins.
- const blocked=field===0&&!clearedGlade()&&nx>W*.29&&nx<W*.43;
+ const blocked=!inTree&&field===0&&!clearedGlade()&&nx>W*.29&&nx<W*.43;
  const nz=blocked?Math.max(z+dz,fieldGates[0][1].z):z+dz;
  if(blocked&&z<fieldGates[0][1].z)return null;
  let best=null,error=Infinity;
- for(const path of fieldTrails[field])for(let i=1;i<path.length;i++){
+ for(const path of (inTree?TreeKingdom.paths:fieldTrails[field]))for(let i=1;i<path.length;i++){
   const a=path[i-1],b=path[i],vx=b.x-a.x,vz=b.z-a.z;
   const u=clamp(((nx-a.x)*vx+(nz-a.z)*vz)/(vx*vx+vz*vz),0,1);
   const rx=nx-a.x-u*vx,rz=nz-a.z-u*vz;
@@ -362,7 +363,7 @@ function fieldStep(x,z,dx,dz){
 }
 function onFieldTrail(x,z){return !!fieldStep(x,z,0,0)}
 const treeOpen=()=>profile.sail&&(profile.rootStory.treeOpen||profile.rootStory.intro)&&!mp.paired;
-const gateLocked=a=>a.kind==='tree'?!treeOpen():a.kind==='mission1'?!missionOpen(field,1):a.kind==='nextField'?!fieldOpen(field+1):a.kind==='endField'?true:false;
+const gateLocked=a=>a.kind==='canopyTown'?!profile.rootStory.visitedCanopy:a.kind==='springGate'?!profile.rootStory.boss:a.kind==='tree'?!treeOpen():a.kind==='mission1'?!missionOpen(field,1):a.kind==='nextField'?!fieldOpen(field+1):a.kind==='endField'?true:false;
 const gateDone=a=>a.kind==='hill'?profile.sawMoon:a.kind==='mission0'?profile.fieldClears[field][0]:a.kind==='mission1'?profile.fieldClears[field][1]:false;
 // A side-on village has one walking lane, with entrances anchored to the art.
 const villageGates=[
@@ -386,7 +387,7 @@ function takeSeat(scene){
  paused=true;resetInput();room.seated=true;$('villageEnter').hidden=true;
  scene(()=>{room.seated=false;buddy=null;close();hud()})
 }
-const activeGates=()=>mode==='village'?(interior?.gates??villageGates):field===0&&clearedGlade()&&!mp.paired?[...fieldGates[0],hillGate]:fieldGates[field];
+const activeGates=()=>inTree?TreeKingdom.gates:mode==='village'?(interior?.gates??villageGates):field===0&&clearedGlade()&&!mp.paired?[...fieldGates[0],hillGate]:fieldGates[field];
 const nearestVillageGate=()=>{
  const nearby=()=>activeGates().find(g=>Math.abs(g.x-p.x)<98);
  if(interior)return nearby();
@@ -469,6 +470,7 @@ const scenes={
  ]])-1;
  const state=profile.rootStory??={room:0,loot:{},down:{}};
  let room=-1,forestBeads=[],foes=[],axe=0,axeDir=1,smash=null;
+ if(state.quest||state.room===2)state.visitedCanopy=true;
  if(state.room===circus){state.room=0;state.x=270}
  const live=()=>room>=0&&mode==='village';
  const danger=()=>live()&&![0,2,6,circus].includes(room);
@@ -487,6 +489,7 @@ const scenes={
  }
  function go(n,x=270){
   settleBeads();
+  if(n===2)state.visitedCanopy=true;
   room=n;if(n!==circus){state.room=n;state.x=x;save()}resetInput();buddy=null;axe=0;smash=null;
   p.x=x;p.z=TOWN_FOOT;p.dir=x>1400?-1:1;p.melee=p.speed=0;p.inv=1;
   cam=clamp(x-W/2,0,laneWidth()-W);
@@ -502,7 +505,7 @@ const scenes={
   sword.hidden=!danger();$('villageEnter').hidden=true;hud();notice(rooms[n][0],2)
  }
  function start(){
-  const launch=()=>{openVillage();go(state.room,state.x||270)};
+  const launch=()=>{openVillage();go(0,state.room===0?state.x||270:270)};
   if(state.intro)return launch();
   const tutorial=['森の姫と水の地図','左右に歩き、灯りの下で調べよう。剣はＪ、出入りはＥ。'];
   // Older saves can have Sail without having seen the map conversation.
@@ -527,12 +530,12 @@ const scenes={
    button('millLane',()=>blackout(()=>go(0,Mitsumata.workshop)));
    button('cancel',close);return
   }
-  if(k==='戻')return blackout(()=>openMap(0,'tree'));
+  if(k==='戻')return blackout(()=>enterKingdom('bigTop'));
   if(k==='的')return galleryMenu();
   if(k==='券')return circusCounter();
   if(k==='団')return circusShow();
   if(k==='鼓')return say(['アッシュ|うわっ、おっきい！　これを思いっきり叩いたら……','キツネ団長|去年は木の実がぜんぶ落っこちたよ。リスたちは大喜びさ！']);
-  if(k==='帰')return blackout(()=>openMap(0,'tree'));
+  if(k==='帰')return blackout(()=>enterKingdom('paperTown'));
   if(k==='東'){
    const lock=[!state.town&&'トワと話そう',false,!state.quest&&'森の姫と話そう',!state.key&&'下層の倉庫に鍵がある',!state.east&&'二つの堰を開こう',!state.boss&&'番人の泥を落とそう'][room];
    return lock?hint(lock):go(room+1)
@@ -848,10 +851,10 @@ function hud(){
  $('inkFill').style.width=(100*p.mp/Ink.max)+'%';
  hudText($('inkText'),'インク '+p.mp+'/'+Ink.max);
  partnerHud();
- $('hud').hidden=false;mpStatus();hudText($('mode'),interior?.summit?'山道':woods.live()?'森の姫':mode==='village'?'育成・装備':mode==='map'?'フィールド '+(field+1)+' / '+zones.length:(difficulty===0?'初級':'上級')+' ・ ステージ '+(mission+1));
+ $('hud').hidden=false;mpStatus();hudText($('mode'),inTree&&mode==='map'?'フィールド':interior?.summit?'山道':woods.live()?'森の姫':mode==='village'?'育成・装備':mode==='map'?'フィールド '+(field+1)+' / '+zones.length:(difficulty===0?'初級':'上級')+' ・ ステージ '+(mission+1));
  $('hud').classList.toggle('fieldMap',mode==='map');
  hudText($('clock'),daylight.label.replaceAll(' ',''));
- hudText($('name'),interior?interior.name:woods.live()?woods.name():mode==='village'?'リーフ村':mode==='map'?zones[field].name:missions[stage][mission].name);
+ hudText($('name'),inTree&&mode==='map'?'大樹の王国':interior?interior.name:woods.live()?woods.name():mode==='village'?'リーフ村':mode==='map'?zones[field].name:missions[stage][mission].name);
  hudText($('level'),'Lv.'+level());$('xp').style.width=(profile.xp%150/1.5)+'%';hudText($('weapon'),weapons[profile.rank].name);
  $('hp').style.width=clamp(p.hp/p.maxHp*100,0,100)+'%';hudText($('hpText'),Math.ceil(p.hp)+' / '+p.maxHp);
  hudText($('money'),'◆ '+(profile.lint+(run?.lint||0))+' リント');
@@ -923,7 +926,15 @@ function modal(html,im=camp+'forest_stage.webp'){ stopBag();$('panel').classList
  $('overlay').hidden=false}
 function close(){stopBag();$('panel').classList.remove('shop-panel','supply-panel','with-back');$('panelBack')?.remove();paused=false;$('overlay').hidden=true;resetInput()}
 function button(id,fn){$(id).onclick=()=>{unlock();fn()}}
-function openMap(which=0,spot='start'){interior=null;document.body.classList.remove('indoors');woods.leave();
+function enterKingdom(from){
+ openMap(0,'tree');inTree=true;document.body.classList.add('treeMap');$('online').hidden=true;
+ const [x,z]=({paperTown:[302,1112],bigTop:[630,752],mission1:[724,1264]})[from]||[513,1390];
+ p.x=x;p.z=z;buddy=null;hud();
+ if(!from)notice('幹を登って左へ　ミツマタ ↑',2.5)
+}
+function openMap(which=0,spot='start'){
+ if(inTree&&which===0&&spot==='mission1')return enterKingdom('mission1');
+ inTree=false;document.body.classList.remove('treeMap');interior=null;document.body.classList.remove('indoors');woods.leave();
  // Legacy call sites default to the forest; explicit field travel stays in the selected map.
  field=zones[which]&&(fieldOpen(which)||mp.sync)?which:0;
  mode='map';document.body.classList.add('overworld');document.body.classList.remove('village');
@@ -946,10 +957,24 @@ function gate(g){
  if(g.kind==='hill')return promptHill();
  if(g.kind==='tree'){
   if(!treeOpen())return notice(mp.paired?'協力プレイ中は入れません':'大樹への道はまだ閉ざされている',3);
-  modal('<h2>大樹の王国　ミツマタ</h2><button id="paperTown">紙すきの町</button><button id="bigTop">木の実大サーカス</button><button id="oldTree">古樹の奥地　討伐</button><button id="cancel">戻る</button>','art/mitsu-valley.webp');
-  button('paperTown',()=>{close();woods.start()});
-  button('bigTop',()=>blackout(()=>{openVillage();woods.go(woods.circus)}));
-  button('oldTree',()=>gate({kind:'mission1'}));button('cancel',close);return
+  return blackout(()=>enterKingdom())
+ }
+ if(inTree&&g.kind!=='mission1'){
+  if(gateLocked(g))return notice(g.kind==='canopyTown'?'霧笛の街道からコノハを訪れると開通します':'大樹の心臓に水が戻ると開通します',2);
+  const resume=g.kind==='paperTown'&&profile.rootStory.room>0;
+  modal('<h2>'+g.name+'</h2>'+(resume?'<button id="resumeRoad">前回の冒険地点から再開</button>':'')+'<button id="treeTravel">'+(g.kind==='forestExit'?'森へ戻る':'入る')+'</button><button id="cancel">戻る</button>','art/tree-kingdom.webp');
+  button('cancel',close);
+  if(resume)button('resumeRoad',()=>blackout(()=>{
+   openVillage();woods.go(profile.rootStory.room,profile.rootStory.x||270)
+  }));
+  button('treeTravel',()=>{
+   if(g.kind==='paperTown'&&!profile.rootStory.intro){close();return woods.start()}
+   blackout(()=>{
+    if(g.kind==='forestExit')return openMap(0,'tree');
+    if(g.kind==='paperTown')return woods.start();
+    openVillage();woods.go(g.kind==='bigTop'?woods.circus:g.kind==='canopyTown'?2:6)
+   })
+  });return
  }
  if(mpGuest()&&!['shop','dojo','spirit','power','guard','agility'].includes(g.kind)){notice('ホストが行き先を選びます',1.5);return}
  if(g.kind==='castle'){
@@ -2642,8 +2667,8 @@ const destinations=[
  {prevField:3,mission0:6,mission1:7,endField:8}
 ];
 function drawDestination(a){
- const locked=gateLocked(a),done=gateDone(a),near=Math.hypot(a.x-p.x,a.z-p.z)<85;
- const index=destinations[field][a.kind],size=near?94:81;
+ const locked=gateLocked(a),done=gateDone(a),near=Math.hypot(a.x-p.x,a.z-p.z)<(inTree?60:85);
+ const index=a.icon??destinations[field][a.kind],size=near?94:81;
  const low=a.z<150&&a.kind!=='hill';
  const u=a.x,v=low?a.z+size+32:a.z-10,side=landmarkSheet.naturalWidth/3;
  c.save();
@@ -2692,12 +2717,15 @@ function drawDestination(a){
  c.restore()
 }
 function renderMap(){
- c.clearRect(0,0,W,H);c.drawImage(A[fieldImages[field]],0,0,W,H);!light&&diorama?.draw(c,'map'+field,0,t);landLight(field);paperAir(field);
+ c.save();
+ if(inTree)TreeKingdom.backdrop(c,A.kingdom,p);
+ else{c.clearRect(0,0,W,H);c.drawImage(A[fieldImages[field]],0,0,W,H);!light&&diorama?.draw(c,'map'+field,0,t);landLight(field);paperAir(field)}
+ if(inTree){c.save();c.setTransform(c.canvas.width/W,0,0,c.canvas.height/H,0,0);landLight(0);c.restore()}
  for(const a of activeGates())drawDestination(a);
  paintBuddy();
  const scale=mode==='village'?.128:.15;ellipse(c,p.x,p.z,12,4,'#443a245a');
  SceneLight.actor(c,p.x,p.z,fieldLight(p.x,p.z),c=>R.draw(c,rig,{x:p.x,y:p.z,scale,dir:p.dir,phase:p.phase,mode:AshWalk.mode(p.speed),speed:p.speed,idleTime:t,weapon:heldWeapon(),sheathed:carrySword.amount()}));
- if(!light)diorama?.foreground(c,p);if(mpSame()){drawPartyRemote();drawPartyTag(p.x,p.z-76,mp.role==='host'?'1P':'2P')}
+ c.restore();if(!inTree&&!light)diorama?.foreground(c,p);if(mpSame()){drawPartyRemote();drawPartyTag(p.x,p.z-76,mp.role==='host'?'1P':'2P')}
  // Fine airborne motes, kept out of the way of the beautifully painted map.
  for(let j=0;j<18;j++){let x=(j*139+Math.sin(t*.55+j)*13)%W,y=(j*73+Math.sin(t*.8+j)*8+H)%H;ellipse(c,x,y,1.2,1.2,'rgba(255,244,183,'+(.2+.18*Math.sin(t+j))+')')}
 }
@@ -2782,6 +2810,10 @@ function jumpToScene(id){
   button('beginTrial',()=>{close();notice('右の「技」から朱印を選ぼう',3)});
   return
  }
+ if(id==='treeRoot'){
+  profile.sail=true;Object.assign(profile.rootStory,{treeOpen:true,paperTalk:true});
+  return openMap(0,'tree')
+ }
  if(id==='hill')return enterHill();
  if(id==='intro')return readRoad();
  if(battle){
@@ -2854,7 +2886,7 @@ if(journey){
  return
 }
 paused=true;modal('<p class="eyebrow">おりがみ姫</p><h1>こもれびの冒険</h1><p>森の奥には、まだ見ぬ宝物。<br>アッシュと小さな世界へ旅立とう。</p><button id="begin">冒険へ</button><a href="../origami-room/">月見城へ戻る</a><a href="../../">ゲーム工房</a>','art/paperRoute0.webp');button('begin',async()=>{try{if(!document.fullscreenElement&&innerWidth>innerHeight)await document.documentElement.requestFullscreen()}catch(_){}openMap();if(!profile.moonTrail)readRoad()})}
-const assets={mitsuProps:'art/mitsu-props.webp',mitsuValley:'art/mitsu-valley.webp',mitsuHouses:'art/mitsu-houses.webp',mitsuRoad:'art/mitsu-road.webp',circus:'art/acorn-circus.webp',valley:'art/hill-valley.webp',moonWindow:'../origami-room/moon.webp',ame:"art/ame.webp",yama:"art/yama.webp",enemyHurt:'art/enemy-hurt.webp',otsuCut:'art/otsu-cut.webp',canopy:'art/training-village.webp',spring:'art/spring-grotto.webp',guildRoom:'art/guild-room.webp',guildFurniture:'art/guild-furniture.webp',sailRig:'art/sail-rig.webp',sailLimbs:'art/sail-limbs-fast.webp',sailHands:'art/sail-grip-fast.webp',leaf:'art/leaf-art.webp',...Object.fromEntries([2,3,4,5].map(i=>['fight'+i,'art/paperFight'+i+'.webp'])),festival:'art/festival-field.svg',golemWalk:'art/enemy-golem-walk-fast.webp?v=34',frogJump:'art/enemy-frog-jump.svg',villageForeground:'art/village-foreground.webp',bagTray:'art/bag-tray.webp',issen:'art/ash-issen.webp',beadAtlas:'art/beads09.webp',fieldForest:'art/field-forest.webp?v=closed1',fieldCrystal:'art/field-crystal.webp',forestAlt:'art/forest-deep.webp',crystalAlt:'art/crystal-deep.webp',forest:zones[0].bg,ground:'art/ground-materials.webp',props:'art/forest-props.webp',slash:'art/ash-slash.webp',sword:camp+'sword.webp',...Object.fromEntries(weapons.slice(2).map((w,i)=>['weapon'+(i+2),weaponArt(i+2)])),...Object.fromEntries(['slime','mushroom','acorn','thorn','bat','boss'].map(k=>[k,camp+'enemy_'+k+'.webp'])),...Object.fromEntries(['hedgehog','bat','frog','crane','lantern','mushroom','golem','snail','wisp'].map(k=>[k,'art/enemy-'+k+'.svg?v=1']))};
+const assets={kingdom:'art/tree-kingdom.webp',mitsuProps:'art/mitsu-props.webp',mitsuValley:'art/mitsu-valley.webp',mitsuHouses:'art/mitsu-houses.webp',mitsuRoad:'art/mitsu-road.webp',circus:'art/acorn-circus.webp',valley:'art/hill-valley.webp',moonWindow:'../origami-room/moon.webp',ame:"art/ame.webp",yama:"art/yama.webp",enemyHurt:'art/enemy-hurt.webp',otsuCut:'art/otsu-cut.webp',canopy:'art/training-village.webp',spring:'art/spring-grotto.webp',guildRoom:'art/guild-room.webp',guildFurniture:'art/guild-furniture.webp',sailRig:'art/sail-rig.webp',sailLimbs:'art/sail-limbs-fast.webp',sailHands:'art/sail-grip-fast.webp',leaf:'art/leaf-art.webp',...Object.fromEntries([2,3,4,5].map(i=>['fight'+i,'art/paperFight'+i+'.webp'])),festival:'art/festival-field.svg',golemWalk:'art/enemy-golem-walk-fast.webp?v=34',frogJump:'art/enemy-frog-jump.svg',villageForeground:'art/village-foreground.webp',bagTray:'art/bag-tray.webp',issen:'art/ash-issen.webp',beadAtlas:'art/beads09.webp',fieldForest:'art/field-forest.webp?v=closed1',fieldCrystal:'art/field-crystal.webp',forestAlt:'art/forest-deep.webp',crystalAlt:'art/crystal-deep.webp',forest:zones[0].bg,ground:'art/ground-materials.webp',props:'art/forest-props.webp',slash:'art/ash-slash.webp',sword:camp+'sword.webp',...Object.fromEntries(weapons.slice(2).map((w,i)=>['weapon'+(i+2),weaponArt(i+2)])),...Object.fromEntries(['slime','mushroom','acorn','thorn','bat','boss'].map(k=>[k,camp+'enemy_'+k+'.webp'])),...Object.fromEntries(['hedgehog','bat','frog','crane','lantern','mushroom','golem','snail','wisp'].map(k=>[k,'art/enemy-'+k+'.svg?v=1']))};
 // Shared requests are keyed by asset, even when several scenes use the same image.
 const loadingLabel=document.createElement('div');
 loadingLabel.hidden=true;
@@ -2891,7 +2923,7 @@ const combatKeys=['enemyHurt','slash','slime','acorn','thorn','boss',...Object.k
 const battleArt=bundle([...combatKeys,'ground','props','forest','forestAlt','crystalAlt','ame','yama','otsuCut','issen'],createBattleArt);
 const streetArt=bundle(['villageForeground'],createVillageArt);
 const images={
- leaf:bundle(['leaf']),guild:bundle(['guildRoom','guildFurniture']),hill:bundle(['valley','moonWindow','ground','props']),
+ kingdom:bundle(['kingdom']),leaf:bundle(['leaf']),guild:bundle(['guildRoom','guildFurniture']),hill:bundle(['valley','moonWindow','ground','props']),
  mill:bundle(['mitsuHouses','mitsuRoad','mitsuValley','mitsuProps']),
  circus:bundle(['circus','props'])
 };
@@ -2903,7 +2935,7 @@ function battleAssets(zone,index){
  return common||background
 }
 function sceneAssets(){
- if(mode==='map')return images[fieldImages[field]]();
+ if(mode==='map')return images[inTree?'kingdom':fieldImages[field]]();
  if(mode==='battle'){
   return battleAssets(stage,mission)
  }
