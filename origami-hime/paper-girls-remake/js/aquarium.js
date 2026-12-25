@@ -70,7 +70,7 @@ const SharedAquarium=(()=>{
    a.x=640+570*u*(1+.13*u*u);
    a.y=[190,285,389,324][i]+Math.sin(t*2.3+i)*37+46*u*u;
    a.size=[140,172,136,213][i]*(.64+.42*depth)*(1+.19*u*u);
-   a.turn=Math.tanh(5*Math.cos(t));
+   a.turn=Math.cos(t)<0?-1:1;
   }
   const fin=document.createElement('canvas'),brush=fin.getContext('2d');
   fin.width=336;fin.height=400;
@@ -79,7 +79,7 @@ const SharedAquarium=(()=>{
    const beat=time*[5.4,4.3,6.1,3.1][a.i]+a.i;
    g.save();g.translate(a.x,a.y);g.rotate(.07*Math.sin(beat*.5)+.13*(a.x-640)/600*a.turn);
    g.globalAlpha=.68+.32*a.depth;
-   g.scale(s*(a.turn<0?-1:1)*Math.hypot(.32,.947*a.turn),s);
+   g.scale(s*a.turn,s);
    // Bending is concentrated in the tail. The face retains its shape.
    const n=56,H=336*h/w;
    brush.clearRect(0,0,336,400);
