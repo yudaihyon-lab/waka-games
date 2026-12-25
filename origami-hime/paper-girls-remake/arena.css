@@ -157,7 +157,6 @@ body.village #game:before{display:none}
 @media(max-width:560px){#panel:has(#trainStart) #art{display:none}#content #trainAction{font-size:14px}#panel:has(.lesson) #trainCanvas{width:100%}}
 
 /* Moon hill chapter */
-#moonGoal{position:absolute;top:19%;left:1.6%;padding:.5em .9em;font-size:clamp(12px,1.6vw,18px);background:#152339e8;color:#ffe4a1;border:1px solid #d2a65b;border-radius:2em;z-index:3}
 #moonRoad{position:fixed;inset:0;margin:auto;padding:0;width:100vw;height:100dvh;max-width:none;max-height:none;border:0;background:#121522 center/cover no-repeat;color:#fff9df}
 #moonRoad::backdrop{background:#10132a}
 #moonRoad.trail{width:100%;height:100%;inset:0;margin:0;transform:none;box-sizing:border-box;background-image:linear-gradient(rgba(255,135,62,var(--trail-warm)),transparent 80%),var(--trail-art);background-position:40% 8%}
@@ -174,7 +173,6 @@ body.village #game:before{display:none}
 @media(orientation:portrait){
  #moonRoad.guild,#moonRoad.hill{background-size:100% auto;background-position:center 32%}
  #moonRoad.laugh,#moonRoad.kind{background-size:contain;background-position:center 25%}
- #moonGoal{top:25%}
 }
 #moonRoad.live,#moonRoad.live::backdrop{background:transparent}
 body.indoors #online,body.indoors #hud:has(~ #moonRoad[open]){display:none}
@@ -190,13 +188,11 @@ body.indoors #moonRoad.live .page{background:linear-gradient(transparent 55%,#11
 #partnerHp{background:linear-gradient(#8ae0ce,#267c73)}
 #partner.down .portrait{filter:grayscale(1)}
 #partner.down b{color:#ffb699}
-#team #moonGoal{top:calc(100% + 6px);left:0;pointer-events:auto;white-space:nowrap}
 @media(max-height:540px),(max-width:760px){
  #team .player{padding:3px 5px;gap:4px;font-size:11px}
  #team .portrait{width:42px;height:42px}
  #team .player>div{min-width:78px}
  #team .meter{margin:1px 0}
- #team #moonGoal{font-size:11px}
 }
 #team{flex:none}
 #team .player b{white-space:nowrap}

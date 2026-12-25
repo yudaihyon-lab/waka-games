@@ -409,19 +409,6 @@ function notice(s,sec=2){$('notice').textContent=s;noticeTime=sec}
 const road=moonRoad(profile,save,resetInput,()=>skyClock.read());
 // The forest is another set of streets in the village renderer.
 const woods=(()=>{
-const intro=[
- 'セイル|47回も折るとありゃ、大分デカくねえとなあ。',
- 'アッシュ|でも私、そんな紙持ってないよ。',
- 'セイル|紙って何から作るか知ってるか？　お嬢。',
- 'アッシュ|木でしょ。',
- 'セイル|だな。じゃあよ、でけえ木がありゃあ、でけえ紙も作れるんじゃねえか？',
- 'アッシュ|え？　そういうもん？',
- 'セイル|そういうもんだろ？',
- 'リーフ村　夜更けのギルド|二人の紙はカウンターの端まで来た。セイルは裏に地図を描き、ビールの染みをぐるっと囲んだ。',
- 'セイル|こいつが森の大樹だ。まずは、ふもとの紙すきの町へ行こうや。',
- 'アッシュ|……ちょっと待って。染み、大きくなってるよ！',
- '森の姫と水の地図|左右に歩き、灯りの下で調べよう。剣はＪ、出入りはＥ。'
-];
 const scenes={
  n:['紙すき職人 トワ|その紙、どこで手に入れたの？　うちの水車、もう七日も止まっててね。最後の一枚は、今朝、弟が鼻をかんだよ。',
  'アッシュ|私たち、すっごく大きな紙が欲しくて。大樹の木を少しだけ……。',
@@ -482,7 +469,6 @@ const scenes={
  const sword=document.createElement('button');
  sword.id='rootSword';sword.textContent='斬';sword.hidden=true;document.body.append(sword);
  sword.onpointerdown=e=>{e.stopPropagation();e.preventDefault();strike()};
- const goalText=()=>room===circus?'★ 受付・射的・舞台・大太鼓':state.end?'大樹の紙　◆　旅を続ける':state.paper?'トワに樹皮を届ける':state.boss?'泉でリネと話す':state.east?'番人の泥を落とす':state.west?'東の歯車を回す':state.boat?'西の歯車を回す':state.key?'中央水路で舟を折る':state.quest?'下層の倉庫で鍵を探す':state.town?'樹上の都へ':'トワに会う';
  function say(lines,fn=()=>{}){
   paused=true;resetInput();road.rootScene(lines.map(l=>l.split('|')),()=>{close();fn();save();hud()})
  }
@@ -512,7 +498,11 @@ const scenes={
  function start(){
   const launch=()=>{openVillage();go(state.room,state.x||270)};
   if(state.intro)return launch();
-  say(intro,()=>{state.intro=true;launch()})
+  const tutorial=['森の姫と水の地図','左右に歩き、灯りの下で調べよう。剣はＪ、出入りはＥ。'];
+  // Older saves can have Sail without having seen the map conversation.
+  const pages=state.paperTalk?[tutorial]:[...road.paperTalk,tutorial];
+  paused=true;resetInput();
+  road.rootScene(pages,()=>{state.intro=true;state.paperTalk=true;launch();save()})
  }
  function near(){
   if(!live())return profile.sail&&!mp.paired&&p.x>750&&p.x<950?{kind:'roots',name:'森の姫への道',x:850}:null;
@@ -781,25 +771,15 @@ const scenes={
   for(let j=0;j<32;j++){const x=(j*113+Math.sin(t+j)*16+2*W-cam*1.12)%W,y=175+(j*71)%400+Math.sin(t+j)*20;glow(x,y,7,'#ffed7b99')}
   c.restore()
  }
- return {background:()=>room===circus?'circus':rooms[room][1],mainStreet:()=>live()&&room===0,circus,go,live,danger,near,use,start,leave,strike,tick,backLayer,front,goalText,name:()=>rooms[room][0],armed:()=>axe>1.1,elapsed:()=>1.6-axe}
+ return {background:()=>room===circus?'circus':rooms[room][1],mainStreet:()=>live()&&room===0,circus,go,live,danger,near,use,start,leave,strike,tick,backLayer,front,name:()=>rooms[room][0],armed:()=>axe>1.1,elapsed:()=>1.6-axe}
 })();
 
-const goal=$('moonGoal');
 const clearedGlade=()=>profile.fieldClears[0][0];
 function readRoad(){
- if(interior||paused||mp.paired||mode==='battle')return;
+ if(profile.moonTrail||interior||paused||mp.paired||mode==='battle')return;
  paused=true;
- const resume=()=>{close();hud()};
- if(woods.live()){resume();notice(woods.goalText(),3);return}if(profile.sail)return woods.start();
- if(!profile.moonTrail)return road.intro(resume);
- if(!clearedGlade())return gate({kind:'mission0'});
- if(!profile.sawMoon){
-  close();if(mode!=='map')openMap(0,'cleared');
-  notice('森の奥の月印まで歩こう　月見の丘へ ↑',3);return
- }
- openVillage();notice('右へ進んで、冒険者ギルドのカウンターへ',4)
+ road.intro(()=>{close();hud()})
 }
-goal.onclick=readRoad;
 // Health belongs to the adventure, not the movement rig rebuilt each wave.
 const withSail=()=>profile.sail&&!mp.paired;
 function earnSailXp(amount){
@@ -862,8 +842,6 @@ function hud(){
  $('inkFill').style.width=(100*p.mp/Ink.max)+'%';
  hudText($('inkText'),'インク '+p.mp+'/'+Ink.max);
  partnerHud();
- goal.hidden=!!interior||paused||mp.paired||mode==='battle'||field!==0;
- hudText(goal,woods.live()?woods.goalText():profile.sail?'✦ 森の姫へ':!profile.moonTrail?'☾ 月へ行くには？':profile.sawMoon?'☾ ギルドへ →':clearedGlade()?'☾ 月見の丘への道':'☾ 木漏れ日の広場へ');
  $('hud').hidden=false;mpStatus();hudText($('mode'),interior?.summit?'山道':woods.live()?'森の姫':mode==='village'?'育成・装備':mode==='map'?'フィールド '+(field+1)+' / '+zones.length:(difficulty===0?'初級':'上級')+' ・ ステージ '+(mission+1));
  $('hud').classList.toggle('fieldMap',mode==='map');
  hudText($('clock'),daylight.label.replaceAll(' ',''));

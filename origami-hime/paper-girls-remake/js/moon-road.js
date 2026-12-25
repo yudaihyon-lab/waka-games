@@ -1,5 +1,17 @@
 // Story beats are committed only after the last line. Reloading can replay an unfinished scene.
 function moonRoad(profile,save,resetInput,readTime){
+ const paperTalk=[
+  ['セイル','47回も折るとありゃ、大分デカくねえとなあ。'],
+  ['アッシュ','でも私、そんな紙持ってないよ。'],
+  ['セイル','紙って何から作るか知ってるか？　お嬢。'],
+  ['アッシュ','木でしょ。'],
+  ['セイル','だな。じゃあよ、でけえ木がありゃあ、でけえ紙も作れるんじゃねえか？'],
+  ['アッシュ','え？　そういうもん？'],
+  ['セイル','そういうもんだろ？'],
+  ['リーフ村　夜更けのギルド','二人の紙はカウンターの端まで来た。セイルは裏に地図を描き、ビールの染みをぐるっと囲んだ。'],
+  ['セイル','こいつが森の大樹だ。まずは、ふもとの紙すきの町へ行こうや。'],
+  ['アッシュ','……ちょっと待って。染み、大きくなってるよ！'],
+ ];
  const trailArt=new Image();
  function prepareTrail(){
   const {hour,warm}=readTime(),night=hour>=18||hour<6;
@@ -43,6 +55,7 @@ function moonRoad(profile,save,resetInput,readTime){
   show();dialog.showModal();dialog.animate([{opacity:0},{opacity:1}],{duration:1000,easing:"ease-out"})
  }
  return {
+  paperTalk,
   rootScene(lines,done){scene('live',lines,done)},
   prepareTrail,
   intro(done){
@@ -91,11 +104,12 @@ function moonRoad(profile,save,resetInput,readTime){
     ['アッシュ','……月まで？'],
     ['セイル','おう。セイルだ。地図なら任せな。……まず、このカウンター、端まで何枚分だ？'],
     ['アッシュ','ふふっ。……紙、広げていい？'],
-    ['仲間になった！','旅の案内人　セイル　◆　ソロ冒険で同行し、近くの魔物と斧で戦う。毎戦、回復薬も１個追加。','sail']
-   ],()=>{profile.sail=true;save();done()})
+    ['仲間になった！','旅の案内人　セイル　◆　ひとりで遊ぶときはセイルが同行し、近くの魔物と斧で戦う。毎戦、回復薬も１個追加。','sail'],
+    ...paperTalk
+   ],()=>{profile.sail=true;profile.rootStory.paperTalk=true;save();done()})
   },
   companion(done){
-   scene('sail',[['旅の案内人　セイル','「でかい紙だって？　つなぎゃいいだろ。地図だってそうするぜ」　◆　ソロで同行・自動戦闘・回復薬＋１']],done)
+   scene('sail',[['旅の案内人　セイル','「でかい紙だって？　つなぎゃいいだろ。地図だってそうするぜ」　◆　ひとりで遊ぶときに同行・自動戦闘・回復薬＋１']],done)
   }
  }
 }
