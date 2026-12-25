@@ -1663,6 +1663,10 @@ const moonLetters=[
  ['水晶の壁に、百匹のうさぎ。どの子も右耳が少し短い。','短い耳を直しかけて、やめた。あの子が笑ったのは、この顔だ。'],
  ['祭りの笛がやむと、袋の中で、かさりと音がした。','「ねえ、月に着いたら、私も少し遊んでいっていい？」']
 ];
+function mistExit(won){
+ button('return',()=>{close();blackout(()=>woods.backFromMist(won))});
+ if(!won)button('retry',woods.mistBattle);
+}
 function report(won){
  if(!run||run.done)return;if(mpGuest()&&!mp.sync)return;run.done=true;run.won=won;const r=run;const lint=won?r.lint+(gladeEasy()?5:15+difficulty*10):Math.floor(r.lint*.5),material=grantMaterial(stage?'crystal':'forest',won?r.material:Math.floor(r.material*.5));profile.lint+=lint;const earned={};for(let [k,v] of Object.entries(r.bag))if(mats[k])earned[k]=grantMaterial(k,won?v:Math.floor(v*.5));const xp=r.xp+(won?17:0);
  giveAshXp(xp-r.absorbed);
@@ -1671,8 +1675,7 @@ function report(won){
  if(r.mist){
   save();play(won?'win':'pop');
   modal('<p class="eyebrow">霧笛の街道</p><h2>'+(won?'霧が晴れた！':'霧に包まれた……')+'</h2><p>撃破 '+r.kills+' 体　◆ ＋'+lint+' リント　EXP ＋'+xp+'</p><p>'+(won?'橋の向こうに古い宝箱が見える。':'三叉路で体勢を立て直そう。')+'</p><button id="return">'+(won?'木霊の木道へ':'三叉路へ')+'</button>'+(won?'':'<button id="retry">もう一度挑む</button>'),'art/fork-shops.webp');
-  button('return',()=>{close();blackout(()=>woods.backFromMist(won))});
-  if(!won)button('retry',woods.mistBattle);
+  mistExit(won);
   return
  }
  const first=won&&!profile.fieldClears[stage][mission];if(won){profile.clears[stage]++;profile.fieldClears[stage][mission]=true}save();play(won?'win':'pop');
@@ -3302,6 +3305,12 @@ function jumpToScene(id){
   modal('<p class="eyebrow">おりがみ姫　・　アッシュ Lv.6</p><h1>六技の稽古</h1><p>左で移動、右の「技」で時間が止まるよ。<br>朱印を選んで、金の点からなぞってみよう。</p><p>全6技解放　・　セーブなし<br>インク100で開始。通常攻撃の命中で＋10</p><button id="beginTrial">稽古を始める</button>');
   button('beginTrial',()=>{close();notice('右の「技」から朱印を選ぼう',3)});
   return
+ }
+ if(id==='afterBaku'){
+  profile.sail=true;
+  Object.assign(profile.rootStory,{intro:true,town:true,treeOpen:true,paperTalk:true});
+  modal('<p class="eyebrow">霧笛の街道</p><h2>霧が晴れた！</h2><p>橋の向こうに古い宝箱が見える。</p><button id="return">木霊の木道へ</button>','art/fork-shops.webp');
+  return mistExit(true)
  }
  if(id==='treeRoot'){
   profile.sail=true;Object.assign(profile.rootStory,{treeOpen:true,paperTalk:true});
