@@ -616,7 +616,7 @@ const scenes={
  function near(){
   if(!live())return null;
   const v=rooms[room][2].find(([x])=>Math.abs(p.x-x)<109);
-  return v&&{kind:'root'+room+v[1],x:v[0],name:v[2],key:v[1]}
+  return v&&{kind:'root'+room+v[1],x:v[0],name:room===1&&v[1]==='宝'&&state.loot[1]?'手紙を読む':v[2],key:v[1]}
  }
  function use(k){
   const hint=m=>notice(m,2.3);
@@ -645,9 +645,29 @@ const scenes={
   if(k==='中央')return go(4,room===8?720:1460);
   if(k==='宿'){restoreTeam();return hint('ひと休みした。体力全快！')}
   if(k==='宝'){
+   if(room===1){
+    for(const src of ['art/letter-seal.webp','art/letter-open.webp'])new Image().src=src;
+    const first=!state.loot[1];
+    if(first){
+     state.loot[1]=true;delete $('villageEnter').dataset.kind;profile.lint+=25;recoverParty(remedies.herb.hp);save()
+    }
+    const pages=[
+     ['アッシュ','……鐘が、ふたつ。',,'tilt',,'seal'],
+     ['アッシュ','鐘が二度鳴ったら、\n子どもたちを高い枝へ。',,'shock',,'letter']
+    ];
+    if(first){
+     pages.unshift('古い宝箱|25リントと薬草を見つけた。蓋の裏に、濡れた手紙が一通。');
+     if(state.mistEcho&&!state.quest)pages.push(['アッシュ','セイル……さっき、何回鳴った？',,'unsure'],
+      ['セイル','……二度だ。',,'worry']);
+     pages.push(
+      ['セイル','見ろ。あんな高い枝に、川藻が引っかかってる。',,'shock'],
+      ['アッシュ','あそこまで、水が……？',,'shock'])
+    }
+    return say(pages)
+   }
    if(state.loot[room])return hint('空の宝箱');
    state.loot[room]=true;profile.lint+=25;recoverParty(remedies.herb.hp);save();
-   if(room===1)return say(['古い宝箱|25リントと薬草を見つけた。濡れた紙切れが、蓋の裏に貼りついている。','アッシュ|「鐘が二度鳴ったら、子どもたちを高い枝へ」……？','セイル|……見ろ、お嬢。あんな高い枝に、川藻が引っかかってる。','アッシュ|ここまで水が来たの？　下の町には、一滴も流れてないのに……。']);
+
    return hint('25 リントと薬草！　HP ＋30')
   }
   if(k==='鍵'){state.key=true;save();return hint('水門の鍵を入手。左の抜け道も開いた！')}
@@ -666,7 +686,7 @@ const scenes={
   if(k==='姫'&&!state.quest){
    const lines=scenes.P.slice();
    if(state.mistEcho){
-    const question=state.loot[1]?'木道の箱に、子どもたちを高い枝へって。さっきの鐘、リネが鳴らしたの？':'霧笛のあと、鐘が二度聞こえたよ。リネが鳴らしたの？';
+    const question=state.loot[1]?'木道の箱の手紙、読んだよ。さっきの鐘、リネが鳴らしたの？':'霧笛のあと、鐘が二度聞こえたよ。リネが鳴らしたの？';
     lines.splice(1,1,['セイル','おっと。……そっと、だな。',,'worry'],['アッシュ',question,,'tilt'],...scenes.warning,
      ['セイル','木道の下と同じ音だ。……おい、この根っこの古い杭は？',,'think'])
    }
@@ -927,7 +947,7 @@ const scenes={
    if(x< -110||x>W+110)continue;
    const done=key==='宝'&&state.loot[1];
    if(!done)glow(x,495,64+8*Math.sin(t*3),'#ffe39576');
-   if(!conversation)text(c,done?'開封済み':key==='枝'&&!state.key?'抜け道・施錠中':label,x,404,22,'#fff4cd','#3e2819')
+   if(!conversation)text(c,done?'手紙を読む':key==='枝'&&!state.key?'抜け道・施錠中':label,x,404,22,'#fff4cd','#3e2819')
   }
  }
  function backLayer(){

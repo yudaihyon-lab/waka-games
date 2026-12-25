@@ -49,3 +49,18 @@ test('木道の鐘は街道クリア後に一度だけ。リネの話は宝箱�
  assert.equal(state.quest,true);
  assert.equal(princess(),undefined);
 });
+
+test('木道の手紙は封と本文を読み返せる。報酬と鐘の会話は初回のみ',()=>{
+ const state={loot:{},mistEcho:true},profile={lint:0};
+ let heals=0;
+ const read=vm.runInNewContext('()=>{'+code.slice(code.indexOf("  if(k==='宝'){"),code.indexOf("  if(k==='鍵'){"))+'}',{
+  k:'宝',room:1,state,profile,Image:class{},$:()=>({dataset:{}}),save(){},
+  remedies:{herb:{hp:30}},recoverParty:()=>heals++,say:lines=>lines
+ });
+ const first=read(),again=read();
+ assert.match(JSON.stringify(first),/……二度だ/);
+ assert.deepEqual(Array.from(again,line=>line[5]),['seal','letter']);
+ assert.match(again[1][1],/高い枝へ/);
+ assert.equal(profile.lint,25);
+ assert.equal(heals,1);
+});

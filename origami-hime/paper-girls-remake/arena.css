@@ -401,3 +401,23 @@ body:has(#overlay:not([hidden])) #mistRoutes,body:has(dialog[open]) #mistRoutes{
 
 #content #kitten{display:block;margin:0 auto;width:auto;height:min(19dvh,96px)}
 #panel:has(#kitten) #art{background-position:right center}
+
+/* The two seals and the warning share the same composition. */
+#moonRoad.speech[data-plate=seal] .page{--letter-image:url(art/letter-seal.webp)}
+#moonRoad.speech[data-plate=letter] .page{--letter-image:url(art/letter-open.webp)}
+#moonRoad.speech:is([data-plate=seal],[data-plate=letter]) .page::after{
+ background-image:linear-gradient(90deg,#03141fc9,transparent 58%),
+ linear-gradient(115deg,rgba(14,24,84,calc(.67 * var(--letter-night))),rgba(12,24,79,calc(.25 * var(--letter-night)))),
+ linear-gradient(0deg,rgba(244,115,36,calc(.19 * var(--letter-dusk))),transparent),var(--letter-image)
+}
+#moonRoad.speech:is([data-cut=seal],[data-cut=letter]) .page::after{opacity:1}
+#moonRoad.speech:is([data-cut=seal],[data-cut=letter]) .paper{
+ left:4cqw;bottom:17cqw;width:45cqw;padding:0;background:none;border:0;box-shadow:none;
+ color:#fff6db;text-align:left;white-space:pre-line;font:700 3.3cqw/1.75 "Yu Mincho",serif;text-shadow:0 .12em .35em #03111e
+}
+#moonRoad.speech:is([data-cut=seal],[data-cut=letter]) .paper::after{display:none}
+#moonRoad.speech:is([data-cut=seal],[data-cut=letter]) .paper b{display:none}
+#moonRoad.speech:is([data-cut=seal],[data-cut=letter]) .paper small{left:0;bottom:-5cqw;color:#ffe29e;font-size:2cqw}
+@media(prefers-reduced-motion:no-preference){
+ #moonRoad[data-cut=letter] .paper span{animation:arrivalFade .75s ease both}
+}
