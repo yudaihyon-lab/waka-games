@@ -1,16 +1,16 @@
 // Story beats are committed only after the last line. Reloading can replay an unfinished scene.
 function moonRoad(profile,save,resetInput,readTime){
  const paperTalk=[
-  ['セイル','47回も折るとありゃ、大分デカくねえとなあ。'],
-  ['アッシュ','でも私、そんな紙持ってないよ。'],
-  ['セイル','紙って何から作るか知ってるか？　お嬢。'],
+  ['セイル','47回も折るとありゃ、大分デカくねえとなあ。',undefined,'think'],
+  ['アッシュ','でも私、そんな紙持ってないよ。',undefined,'unsure'],
+  ['セイル','紙って何から作るか知ってるか？　お嬢。',undefined,'kind'],
   ['アッシュ','木でしょ。'],
-  ['セイル','だな。じゃあよ、でけえ木がありゃあ、でけえ紙も作れるんじゃねえか？'],
-  ['アッシュ','え？　そういうもん？'],
-  ['セイル','そういうもんだろ？'],
+  ['セイル','だな。じゃあよ、でけえ木がありゃあ、でけえ紙も作れるんじゃねえか？',undefined,'grin'],
+  ['アッシュ','え？　そういうもん？',undefined,'unsure'],
+  ['セイル','そういうもんだろ？',undefined,'grin'],
   ['セイル','村を出るとデケェ木が見える。城から見えてたろ？'],
-  ['セイル','そこに行きゃあ何かわかるんじゃねえか？'],
-  ['アッシュ','そうだね、行ってみよう']
+  ['セイル','そこに行きゃあ何かわかるんじゃねえか？',undefined,'kind'],
+  ['アッシュ','そうだね、行ってみよう',undefined,'joy']
  ];
  const trailArt=new Image();
  function prepareTrail(){
@@ -22,9 +22,37 @@ function moonRoad(profile,save,resetInput,readTime){
  }
  const dialog=document.createElement('dialog');
  dialog.id='moonRoad';
- dialog.innerHTML='<button class="page"><b></b><span></span><small></small></button>';
+ dialog.innerHTML='<button class="page"><span class="paper"><b></b><span></span><small></small></span></button>';
  document.body.append(dialog);
  const page=dialog.firstChild;
+ // Keep the native dialogue button for touch, keyboard and screen readers.
+ // The speaker's renderer supplies the same stage anchor as its character.
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ let expression=null,sailFace='normal';
+ let speaker='',motion='',started=0,anchor='';
+ function actor(g,role,x,y,height){
+  if(!dialog.open||speaker!==role)return;
+  const key=x+':'+y;
+  if(anchor!==key){
+   anchor=key;
+   page.style.setProperty('--tip',(x/12.8-Math.min(42,Math.max(2,x/12.8-28))-2.5)+'cqw');
+   page.style.setProperty('--ax',x/12.8+'%');
+   page.style.setProperty('--ay',(y-height)/7.2+'%');
+  }
+  if(role==='fox')return;
+  if(role==='ash'){
+   const sec=(performance.now()-started)/1000;
+   const pose=reduced.matches?{}:AshAct.sample(motion,Math.min(sec,2.9));
+   const lift=pose.lift||0;
+   g.translate(0,(pose.sink||0)-(dialog.dataset.place==='guild'?0:lift*.41));
+   return {...pose,facePaint:expression||pose.facePaint}
+  }
+  const u=(performance.now()-started)/620;
+  if(reduced.matches||u>=1)return;
+  const pulse=Math.sin(Math.PI*u),jump=motion==='jump'?19*pulse:motion==='laugh'?9*Math.abs(Math.sin(3*Math.PI*u)):0;
+  const tilt=motion==='think'?.065*pulse:motion==='nod'?.035*Math.sin(2*Math.PI*u):0;
+  g.translate(x,y-jump);g.rotate(tilt);g.scale(1,1-(motion==='nod'?.04:motion==='think'?.018:0)*pulse);g.translate(-x,-y)
+ }
  let advance;
  dialog.oncancel=e=>e.preventDefault();
  dialog.onkeydown=e=>{
@@ -36,14 +64,31 @@ function moonRoad(profile,save,resetInput,readTime){
  page.onclick=()=>advance();
  function scene(place,lines,done){
   resetInput();
+  if(place==='guild'||place==='live')SailFaces.prepare();
   let i=0,closing=false;
   function show(){
    const [name,text,art=place]=lines[i];
-   dialog.dataset.pose=art;
+   dialog.dataset.place=place;dialog.dataset.pose=art;
    dialog.className=place==='guild'||place==='hill'?'live':art;
-   page.children[0].textContent=name;
-   page.children[1].textContent=text;
-   page.children[2].textContent=i+1===lines.length?place==='guild'?'席を立つ　◆':'進む　◆':'次へ　›'
+   speaker=name==='アッシュ'?'ash':/^(隣の男|セイル)$/.test(name)?'sail':
+    name==='キツネ団長'?'fox':name==='魔術師ミナモ'?'minamo':
+    /(?:トワ|リネ|チコ|ニコ)$/.test(name)?'npc':'';
+   dialog.classList.toggle('speech',!!speaker&&place!=='trail');
+   dialog.dataset.who=speaker;
+   started=performance.now();anchor='';
+   motion=art==='laugh'||/ふふっ|ガハハ/.test(text)?'laugh':
+    /えっ|！？|うわっ|動いた！|おかえり！/.test(text)?'jump':
+    /…|？/.test(text)?'think':'nod';
+   // The optional fifth cue lets Sail react while another character speaks.
+   sailFace=lines[i][4]||(speaker==='sail'?(lines[i][3]||({laugh:'laugh',kind:'kind'})[art]||'normal'):'normal');
+   if(speaker==='sail'&&sailFace==='shock')motion='jump';
+   if(speaker==='ash'){
+    motion=lines[i][3]||({jump:'shock',laugh:'joy',think:'tilt'})[motion]||motion;
+    expression=AshAct.expression(motion)
+   }
+   page.firstChild.children[0].textContent=name;
+   page.firstChild.children[1].textContent=text;
+   page.firstChild.children[2].textContent=i+1===lines.length?place==='guild'?'席を立つ　◆':'進む　◆':'次へ　›'
   }
   advance=async()=>{
    if(closing||!dialog.open)return;
@@ -55,7 +100,10 @@ function moonRoad(profile,save,resetInput,readTime){
   show();dialog.showModal();dialog.animate([{opacity:0},{opacity:1}],{duration:1000,easing:"ease-out"})
  }
  return {
-  paperTalk,
+  actor,paperTalk,
+  get npcTalking(){return dialog.open&&speaker==='npc'},
+  get sailFace(){return dialog.open?sailFace:'normal'},
+  minamo(done){scene('minamo',[['魔術師ミナモ','ひひっ。どの川の扉をくぐっても、行き着く水槽はひとつ。おぬしが釣った魚どもが待っておるぞ']],done)},
   rootScene(lines,done){scene('live',lines,done)},
   prepareTrail,
   intro(done){
@@ -71,38 +119,38 @@ function moonRoad(profile,save,resetInput,readTime){
    scene('hill',[
     ['月見の丘　夜','雲の下で、月見城の灯りが針の先ほどに揺れている。'],
     ['アッシュ','はぁ、はぁ……。着いたよ。ほら、お月さま……'],
-    ['アッシュ','……あれ？'],
+    ['アッシュ','……あれ？',undefined,'shock'],
     ['アッシュ','お城の窓から見たのと、おんなじ大きさだ。'],
-    ['アッシュ','月って……こんなに遠いんだ。'],
-    ['アッシュ','……どうしよう。届けるって、約束しちゃったのに。']
+    ['アッシュ','月って……こんなに遠いんだ。',undefined,'sad'],
+    ['アッシュ','……どうしよう。届けるって、約束しちゃったのに。',undefined,'unsure']
    ],done)
   },
   rest(done){
-   scene('guild',[['隣の男','月見の丘かい？　森の広場を抜けた先だ。ここでひと息ついていきな。']],done)
+   scene('guild',[['隣の男','月見の丘かい？　森の広場を抜けた先だ。ここでひと息ついていきな。',undefined,'kind']],done)
   },
   guild(done){
    if(!profile.sawMoon)return;
    scene('guild',[
     ['リーフ村　冒険者ギルド','カウンターに腰掛けて、冷めたスープをもう何周もかき回していた。'],
-    ['隣の男','どーした、ねえちゃん！　さっきから芋が目ぇ回してるぞ。'],
-    ['アッシュ','……月に行きたくて。'],
+    ['隣の男','どーした、ねえちゃん！　さっきから芋が目ぇ回してるぞ。',undefined,'grin'],
+    ['アッシュ','……月に行きたくて。',undefined,'shy','shock'],
     ['隣の男','月！？　ガハハハ！','laugh'],
-    ['隣の男','あんな遠くまで行くのか！？　どうやって！'],
-    ['アッシュ','紙をね、47回折ると届くんだって。'],
-    ['隣の男','はあ！　そりゃあ、相当でかい紙が要るわなあ！'],
+    ['隣の男','あんな遠くまで行くのか！？　どうやって！',undefined,'shock'],
+    ['アッシュ','紙をね、47回折ると届くんだって。',undefined,'offer'],
+    ['隣の男','はあ！　そりゃあ、相当でかい紙が要るわなあ！',undefined,'grin'],
     ['アッシュ','……そうだね。'],
     ['リーフ村　冒険者ギルド','男がジョッキを置いた。しばらく、薪のはぜる音だけがした。'],
-    ['隣の男','……ねえちゃん、月見城の姫さんだろ？'],
-    ['アッシュ','えっ！？　知ってたの！？'],
+    ['隣の男','……ねえちゃん、月見城の姫さんだろ？',undefined,'think'],
+    ['アッシュ','えっ！？　知ってたの！？',undefined,'shock','grin'],
     ['隣の男','紙しか折れねえボンクラ姫って、有名さ。'],
-    ['アッシュ','…………。'],
-    ['隣の男','でもよ、こうして話してみると、分かるもんだな。'],
+    ['アッシュ','…………。',undefined,'sad','worry'],
+    ['隣の男','でもよ、こうして話してみると、分かるもんだな。',undefined,'think'],
     ['アッシュ','……なにが？'],
     ['隣の男','まっすぐな目してやがる。','kind'],
     ['アッシュ','え？'],
-    ['隣の男','おっちゃんが協力してやるよ。'],
+    ['隣の男','おっちゃんが協力してやるよ。',undefined,'grin'],
     ['アッシュ','……月まで？'],
-    ['セイル','おう。セイルだ。地図なら任せな。……まず、このカウンター、端まで何枚分だ？'],
+    ['セイル','おう。セイルだ。地図なら任せな。……まず、このカウンター、端まで何枚分だ？',undefined,'grin'],
     ['アッシュ','ふふっ。……紙、広げていい？'],
     ['仲間になった！','旅の案内人　セイル　◆　ひとりで遊ぶときはセイルが同行し、近くの魔物と斧で戦う。毎戦、回復薬も１個追加。','sail'],
     ...paperTalk

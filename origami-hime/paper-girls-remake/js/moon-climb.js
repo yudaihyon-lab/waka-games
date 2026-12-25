@@ -1,5 +1,5 @@
 // World-space slope. Camera height follows the climb, not the time of day.
-function moonClimb({leave,arrive,prop,view}){
+function moonClimb({road,leave,arrive,prop,view}){
  const summit=3970, width=4810;
  const rise=x=>.235*Math.min(x,3640)+22*Math.sin(Math.min(x,3640)/230);
  const ground=x=>-rise(x)+7*Math.sin(x/111);
@@ -80,13 +80,15 @@ function moonClimb({leave,arrive,prop,view}){
   g.lineTo(1310,730);g.lineTo(-20,730);g.fill();
   const px=p.x-cam,py=foot(p.x);
   g.fillStyle='#17122266';g.beginPath();g.ellipse(px,py,48,9,-.12,0,Math.PI*2);g.fill();
+  g.save();const acting=holding?road.actor(g,"ash",px,py,214):null;
   R.draw(g,rig,{x:px,y:py,scale:.46,dir:p.dir,phase:p.phase,mode:AshWalk.mode(p.speed),speed:p.speed,idleTime:time,
-   headAngle:holding?-.14:0,nearArm:holding?[.7,2,1]:null,farArm:holding?[.5,1.9,1]:null,weapon:null});
+   headAngle:holding?-.14:0,...acting,nearArm:holding?[.7,2,1]:null,farArm:holding?[.5,1.9,1]:null,weapon:null});
   if(holding){
    g.save();g.translate(px+29,py-70);g.rotate(Math.sin(time*4)*.045);
    g.fillStyle='#fff5e2';g.fill(new Path2D('M-12 4L-8 -6L2 -5L-2 -25L7 -11L16 -25L13 -3L17 3L9 8L-10 9Z'));
    g.fillStyle='#f5b1b1';g.fill(new Path2D('M-11 7L-3 -4L7 7ZM4 -6L0 -19L7 -10Z'));dot(11,-1,1.5,'#633e47');g.restore()
   }
+  g.restore();
   grass(true);
   for(let i=0;i<45;i++){
    const u=(i*397+time*14+5000-cam*.6)%1310;

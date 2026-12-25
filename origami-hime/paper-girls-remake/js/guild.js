@@ -1,5 +1,21 @@
 const sailPortrait=new Image();
 sailPortrait.src=new URL('../art/sail-face-fast.webp',document.currentScript.src).href;
+// Two rows of three heads, registered to the same neck as the original pair.
+const SailFaces=(()=>{
+ const cells={shock:0,worry:1,angry:2,kind:3,think:4,grin:5};
+ const url=new URL('../art/sail-expressions.webp',document.currentScript.src);
+ const sheet=new Image();
+ return {
+  prepare(){if(!sheet.src)sheet.src=url.href},
+  draw(g,face){
+   const cell=cells[face];
+   if(!Number.isInteger(cell)||!sheet.naturalWidth)return false;
+   const size=sheet.naturalWidth/3;
+   g.drawImage(sheet,cell%3*size,Math.floor(cell/3)*size,size,size,-126,-191,231,231);
+   return true
+  }
+ }
+})();
 // Sheet art faces left. The boot trajectory is evaluated in Ash's right-facing coordinates.
 const SailMotion=(()=>{
  const rig={config:PaperGirlsRig.makeConfig({id:'adventurer',walkStride:42,walkLift:18,bootW:81,bootPivot:[.37,.16]}),
@@ -275,8 +291,9 @@ function sailLeather(g){
  g.strokeStyle='#bb8652';g.lineWidth=9;g.stroke(new Path2D('M-51 -91L30 -23M50 -93L-31 -22'));
  g.fillStyle='#e2b465';g.fillRect(-9,-64,18,17);g.restore()
 }
-function drawSail(g,img,limbs,hands,x,y,s,dir,time,phase=0,armed=false,laugh=false,elapsed=0,speed=0,debug=false,skin=SailSkin,seated=false,gear={}){
+function drawSail(g,img,limbs,hands,x,y,s,dir,time,phase=0,armed=false,face=false,elapsed=0,speed=0,debug=false,skin=SailSkin,seated=false,gear={}){
  const {mount,at,bone}=PaperBones;
+ const laugh=face===true||face==='laugh';
  const {hip,chest,neck,head,lean,waist,grip,angle,cape,pack,legs,arms}=sailSkeleton(time,phase,armed,laugh,elapsed,speed,skin,seated);
  g.save();g.translate(x,y);g.scale(-dir*s,s);
  if(armed&&!debug)sailStroke(g,elapsed);
@@ -367,6 +384,7 @@ function drawSail(g,img,limbs,hands,x,y,s,dir,time,phase=0,armed=false,laugh=fal
  mount(g,chest,lean,()=>{slot('coat');if(gear.sailArmor)sailLeather(g)});
  mount(g,hip,waist,()=>slot('belt'));
  mount(g,neck,head,()=>{
+  if(face&&skin===SailSkin&&SailFaces.draw(g,face))return;
   if(sailPortrait.naturalWidth&&skin===SailSkin){
    g.drawImage(sailPortrait,laugh?887:0,0,887,887,-126,-191,231,231);
    return
@@ -400,7 +418,7 @@ function drawSail(g,img,limbs,hands,x,y,s,dir,time,phase=0,armed=false,laugh=fal
 }
 
 // Room data and painting only. Input, walking, gates, updates and camera belong to the street.
-function guildInterior({profile,road,story,leave,board,seat}){
+function guildInterior({profile,road,leave,board,seat}){
  const gates=[
   {x:112,kind:'door',name:'村へ戻る',use:leave},
   {x:360,kind:'board',name:'掲示板',use:board},
@@ -442,13 +460,16 @@ function guildInterior({profile,road,story,leave,board,seat}){
     bg.drawImage(A.guildRoom,0,0,1280,720);counter(bg,A.guildFurniture);stool(bg,A.guildFurniture,548,555,.98)
    }
    g.save();g.drawImage(backdrop,0,0);
-   const sitting=this.seated,pose=story.dataset.pose;
+   const sitting=this.seated;
 
-   if(!profile.sail||sitting)drawSail(g,A.sailRig,A.sailLimbs,A.sailHands,558,495,.445,1,t,0,false,sitting&&pose==='laugh',0,0,false,SailSkin,true,profile);
+   g.save();if(sitting)road.actor(g,"sail",558,495,199);
+   if(!profile.sail||sitting)drawSail(g,A.sailRig,A.sailLimbs,A.sailHands,558,495,.445,1,t,0,false,sitting&&road.sailFace,0,0,false,SailSkin,true,profile);
+   g.restore();
    stool(g,A.guildFurniture,741,604,1.08);
    if(!sitting&&profile.sail&&buddy)drawSail(g,A.sailRig,A.sailLimbs,A.sailHands,buddy.x,632,.42,buddy.dir,t,buddy.phase,false,false,0,buddy.speed,false,SailSkin,false,profile);
    if(!sitting)oval(g,p.x,651,37,8,'#25121477');
-   R.draw(g,rig,{x:sitting?758:p.x,y:sitting?536:650,scale:sitting?.47:.42,dir:sitting?1:p.dir,phase:sitting?0:p.phase,mode:sitting?'idle':AshWalk.mode(p.speed),speed:sitting?0:p.speed,idleTime:t,weapon:null,seat:sitting?1:0});
+   const acting=sitting?road.actor(g,"ash",758,536,202):null;
+   R.draw(g,rig,{x:sitting?758:p.x,y:sitting?536:650,scale:sitting?.47:.42,dir:sitting?-1:p.dir,phase:sitting?0:p.phase,mode:sitting?'idle':AshWalk.mode(p.speed),speed:sitting?0:p.speed,idleTime:t,weapon:null,...acting,seat:sitting?1:0});
    g.restore()
   }}
 }
