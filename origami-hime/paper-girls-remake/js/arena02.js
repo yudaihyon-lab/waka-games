@@ -994,9 +994,16 @@ function socketMenu(rank,back){
 }
 function fishingMenu(){
  const records=profile.riverRecords??={};
- const list=RiverFishing.species.map(([name],i)=>records[i]?name+'　'+records[i]+' cm':'？？？').join('<br>');
- modal(`<h2>ミツマタの清流</h2><p>上にスワイプして投げよう。浮きが少し揺れても待って、完全に沈んだらタップ！</p><p>魚が引いたら左手で竿を同じ方向へ。止まったら右手を上下に動かして巻こう！</p><p>最高記録<br>${list}</p><button id="castLine">釣りを始める</button><button id="cancel">町に戻る</button>`,'art/fishing.webp');
+ modal(`<h2>ミツマタの清流</h2><p>釣り場の主人　魔術師ミナモ</p><p>「ひひっ。どの川の扉をくぐっても、行き着く水槽はひとつ。おぬしが釣った魚どもが待っておるぞ」</p><button id="castLine">釣りを始める</button><button id="tankDoor">不思議な共有水槽</button><button id="cancel">町に戻る</button>`,'art/minamo.webp');
  button('cancel',close);
+ button('tankDoor',async()=>{
+  const btn=$('tankDoor');btn.disabled=true;
+  const images=await Promise.all(['aquarium','river-fish'].map(n=>load('art/'+n+'.webp'))).catch(()=>null);
+  if(!btn.isConnected||$('overlay').hidden)return;
+  if(!images){btn.disabled=false;btn.textContent='読み込み失敗　再試行';return}
+  $('overlay').hidden=true;
+  SharedAquarium.open(...images,records,rig,fishingMenu)
+ });
  button('castLine',async()=>{
   const btn=$('castLine');btn.disabled=true;
   const images=await Promise.all(['river-bank','river-fish','angler-right-reel','reel'].map(n=>load('art/'+n+'.webp'))).catch(()=>null);
