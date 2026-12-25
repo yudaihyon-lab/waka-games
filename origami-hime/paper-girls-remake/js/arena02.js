@@ -2613,7 +2613,14 @@ function renderVillage(){
   if(a.player&&woods.live()&&p.melee){drawArmoredSlash(c,A.slash,heldWeapon(),p,x,a.y,.41);continue}
   const sz=a.player?.41:.35+(a.id%3)*.018;
   ellipse(c,x,a.y+3,a.player?31:23,a.player?8:6,'#5b432d54');
-  c.save();if(!a.player&&a.y>=TOWN_FOOT)c.globalAlpha=1-.38*clamp((65-Math.abs(a.x-p.x))/45,0,1);SceneLight.actor(c,x,a.y,fieldLight(x,a.y),c=>R.draw(c,a.costume,{x,y:a.y,scale:sz,dir:a.dir,phase:a.phase,mode:a.player?AshWalk.mode(a.speed):(a.wait>0?'idle':'walk'),speed:a.player?a.speed:(a.wait>0?0:a.speed),idleTime:t,weapon:a.player?(woods.danger()?heldWeapon():null):undefined}));c.restore();
+  c.save();
+  if(!a.player&&a.y>=TOWN_FOOT)c.globalAlpha=1-.38*clamp((65-Math.abs(a.x-p.x))/45,0,1);
+  const pose={x,y:a.y,scale:sz,dir:a.dir,phase:a.phase,mode:a.player?AshWalk.mode(a.speed):(a.wait>0?'idle':'walk'),speed:a.player?a.speed:(a.wait>0?0:a.speed),idleTime:t,weapon:a.player?(woods.danger()?heldWeapon():null):undefined};
+  // In light mode the ground ellipse already anchors each passer-by.
+  // Skip the extra lighting buffer and projected shadow for background NPCs.
+  if(light&&!a.player)R.draw(c,a.costume,pose);
+  else SceneLight.actor(c,x,a.y,fieldLight(x,a.y),ctx=>R.draw(ctx,a.costume,pose));
+  c.restore();
  }
  if(mpSame()){drawPartyRemote();drawPartyTag(p.x-cam,TOWN_FOOT-170,mp.role==='host'?'1P':'2P')}
  if(woods.live())woods.front();else leafTown.foreground();
