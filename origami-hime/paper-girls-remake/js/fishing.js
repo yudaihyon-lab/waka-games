@@ -5,6 +5,69 @@ const RiverFishing=(()=>{
   ['ぷんすか提灯フグ',0,612,600,642,10,2.6,1.8],
   ['大樹のヌシ・松翁',604,606,650,648,16,2.2,1.5]
  ];
+ // Render only the river strip. Coordinates below follow the 1280 x 720 bank art.
+ function riverLayer(bg){
+  const layer=document.createElement('canvas');
+  layer.width=1280;layer.height=400;
+  const gl=layer.getContext('webgl',{alpha:false,antialias:false,depth:false});
+  if(!gl)return null;
+  const program=gl.createProgram();
+  function attach(type,source){
+   const shader=gl.createShader(type);
+   gl.shaderSource(shader,source);gl.compileShader(shader);
+   gl.attachShader(program,shader);gl.deleteShader(shader)
+  }
+  attach(gl.VERTEX_SHADER,`
+   attribute vec2 pos;
+   void main(){gl_Position=vec4(pos,0.,1.);}
+  `);
+  attach(gl.FRAGMENT_SHADER,`
+   precision highp float;
+   uniform sampler2D bank;
+   uniform float t;
+   uniform vec4 ripple;
+   void main(){
+    vec2 p=vec2(gl_FragCoord.x,650.-gl_FragCoord.y);
+    float d=clamp((p.y-250.)/400.,0.,1.);
+    // Compress distant waves towards the opposite bank.
+    vec2 q=vec2(p.x*.031,log(1.+d*3.)*46.);
+    float a=sin(q.x+q.y*.93-t*2.2+sin(q.y*.6+t));
+    float b=sin(q.y*2.3-q.x*.72+t*2.6+.7*a);
+    float c=sin(q.y*4.1+q.x*1.8-t*3.5+b);
+    float crest=.46*a+.34*b+.2*c;
+    vec2 offset=vec2(2.8*a+1.7*b+c,2.6*crest+.6*b)*(.55+.68*d);
+    vec2 delta=(p-ripple.xy)*vec2(1.,3.5);
+    float dist=length(delta);
+    float wave=sin(dist*.26-t*8.)*ripple.z*(1.-smoothstep(6.,ripple.w,dist));
+    offset+=delta/max(1.,dist)*wave*4.;
+    vec3 color=texture2D(bank,(p+offset)/vec2(1280.,720.)).rgb;
+    float glint=smoothstep(.74,.99,crest);
+    float shine=glint*(.24+.19*sin(q.x*.44+t))+.19*max(wave,0.);
+    color+=vec3(.81,1.,.98)*shine+vec3(.025,.047,.05)*crest;
+    gl_FragColor=vec4(color,1.);
+   }
+  `);
+  gl.linkProgram(program);
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS))return null;
+  gl.useProgram(program);
+  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+  const pos=gl.getAttribLocation(program,'pos');
+  gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0);
+  gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+  for(const key of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,key,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,bg);
+  const clock=gl.getUniformLocation(program,'t'),ring=gl.getUniformLocation(program,'ripple');
+  return {
+   draw(g,time,u,v,strength,radius){
+    if(gl.isContextLost())return false;
+    gl.uniform1f(clock,time);gl.uniform4f(ring,u,v,strength,radius);
+    gl.drawArrays(gl.TRIANGLES,0,3);g.drawImage(layer,0,250);return true
+   },
+   close(){gl.getExtension('WEBGL_lose_context')?.loseContext()}
+  }
+ }
  function play(bg,fish,ash,spool,clock,records,done,sound){
   const cv=document.createElement('canvas'),g=cv.getContext('2d'),events=new AbortController();
   cv.id='river';cv.width=1280;cv.height=720;
@@ -59,7 +122,7 @@ const RiverFishing=(()=>{
   const on=(el,k,f)=>el.addEventListener(k,f,{capture:true,signal:events.signal});
   function exit(){
    if(events.signal.aborted)return;
-   events.abort();cancelAnimationFrame(raf);cv.remove();done()
+   water?.close();events.abort();cancelAnimationFrame(raf);cv.remove();done()
   }
   function change(next){
    phase=next;age=0;
@@ -403,6 +466,44 @@ const RiverFishing=(()=>{
    if(phase==='miss')label('…',target,depth-34,42);
    panel(1127,22,130,67);label('戻る',1192,56)
   }
+  const water=riverLayer(bg);
+  const channel=new Path2D('M40 272 L382 261 L448 254 L805 258 L1256 269 L1280 276 V405 L1230 434 L1200 484 L1115 512 L1076 591 L1113 617 L1072 641 L1060 589 L968 588 L966 641 H268 L264 589 L182 584 L160 596 L221 570 L157 535 L104 475 L58 430 L73 367 L0 342 V307 Z');
+  function river(y){
+   g.drawImage(bg,0,0,1280,720);
+   if(phase==='won')return;
+   g.save();g.clip(channel);
+   const wet=['wait','nibble','bite','hook'].includes(phase);
+   const power=fighting()?(.5+tension*.55):phase==='land'?clamp(1-age):
+    wet?(phase==='wait'?.22+.68*clamp(1-age):.72):0;
+   if(!water?.draw(g,time,wet?target:x,wet?depth:y,power,fighting()?127:98)){
+    // Canvas-only devices still get moving reflections.
+    for(let row=254;row<642;row+=3){
+     const dx=2.7*Math.sin(row*.21-time*2)+1.5*Math.sin(row*.35+time*3);
+     const dy=1.5*Math.sin(row*.17+time*2.5);
+     g.drawImage(bg,0,(row+dy)*bg.height/720,bg.width,bg.height/240,dx,row,1280,3)
+    }
+   }
+   g.lineCap='round';
+   for(let j=0;j<105;j++){
+    const u=(j*317+time*17)%1280,v=266+(j*137)%368;
+    const light=Math.max(0,Math.sin(j*13+time*2.6));
+    if(!light)continue;
+    g.strokeStyle='rgba(223,255,244,'+light*.52+')';g.lineWidth=1+light;
+    g.beginPath();g.moveTo(u,v);g.quadraticCurveTo(u+6,v-2,u+light*18,v);g.stroke()
+   }
+   g.restore()
+  }
+  function wake(y){
+   g.save();g.clip(channel);
+   shadow(x,y,-dir,.63);
+   g.lineCap='round';
+   for(let j=0;j<4;j++){
+    const t=(time*1.5+j*.25)%1;
+    g.strokeStyle='rgba(208,255,250,'+(.6*(1-t))+')';g.lineWidth=2.4-t;
+    g.beginPath();g.ellipse(x-dir*58*t*tension,y+4,20+t*65,5+t*16,0,.23+j*.9,4.9+j*.9);g.stroke()
+   }
+   g.restore()
+  }
   function frame(now){
    const dt=Math.min(.08,(now-last)/1000);last=now;time+=dt;age+=dt;
    const light=clock();
@@ -413,16 +514,14 @@ const RiverFishing=(()=>{
     if(!hp)change('lost');
     else if(age>pull||x-bank<135||x-bank>458)change('rest')
    }else if(phase==='rest'&&age>rest)change('pull');
-   g.drawImage(bg,0,0,1280,720);
    const y=depth+(start-dist)*6+Math.sin(time*5)*3;
+   river(y);
+   if(fighting())wake(y);
    angler(dt,phase==='pull',y);
    if(['wait','nibble','bite','hook'].includes(phase))surface();
    g.fillStyle='rgba(237,113,26,'+light.warm*.22+')';g.fillRect(0,0,1280,720);
    g.fillStyle='rgba(6,16,62,'+(1-light.day)*.68+')';g.fillRect(0,0,1280,720);
-   for(let i=0;i<45;i++){
-    g.fillStyle='rgba(220,255,249,'+(.26+.25*Math.sin(i+time*3))+')';
-    g.fillRect(85+i*197%1100+7*Math.sin(time+i),274+i*37%83,9,2)
-   }
+
    if(phase==='won'||phase==='lost'){
     if(phase==='won')reveal();
     else{
@@ -438,9 +537,7 @@ const RiverFishing=(()=>{
     cv.dataset.phase=phase;raf=requestAnimationFrame(frame);return
    }
    const active=phase==='pull',match=rod*dir>=.35;
-   g.strokeStyle='#e4ffff';g.lineWidth=2;
-   g.beginPath();g.ellipse(x,y+24,66+6*Math.sin(time*5),12,0,0,Math.PI*2);g.stroke();
-   shadow(x,y,-dir,.72);
+
    panel(22,22,330,67);label('糸の耐久　'+Math.ceil(hp)+'%',187,47,23);
    g.fillStyle=hp>30?'#91e7ba':'#ff8665';g.fillRect(46,68,282*hp/100,8);
    if(active)label(dir>0?'→':'←',640,64,65,match?'#92ffce':'#fff2b2');
