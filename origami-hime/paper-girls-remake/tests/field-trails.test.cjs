@@ -3,12 +3,12 @@ const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const source = require('node:fs').readFileSync(require.resolve('../js/arena02.js'), 'utf8');
 const section = (from, to) => source.slice(source.indexOf(from), source.indexOf(to));
-function trails(field) {
+function trails(field, cleared=true) {
   return vm.runInNewContext(
     section('const fieldXY=', 'let changingScene=') +
     section('const fieldTrails=', 'const gateLocked=') +
     '({fieldStep,onFieldTrail,paths:fieldTrails[field],gates:fieldGates[field].concat(field===0?[hillGate]:[])})',
-    {field, W:1280, H:720, missions:Array(3).fill([{},{}]), clamp:(x,a,b)=>Math.max(a,Math.min(b,x))}
+    {field, clearedGlade:()=>cleared, W:1280, H:720, missions:Array(3).fill([{},{}]), clamp:(x,a,b)=>Math.max(a,Math.min(b,x))}
   );
 }
 
@@ -38,4 +38,16 @@ test('diagonal movement slides along the lower forest edge without leaving the t
     p=q;
   }
   assert.ok(p.x<210);
+});
+
+test('forest shortcut stays closed and the full glade width requires victory', () => {
+  for (const cleared of [true,false]) {
+    const {fieldStep,onFieldTrail}=trails(0,cleared);
+    assert.equal(onFieldTrail(0.54*1280,0.46*720),false);
+    for(const offset of [-22,0,22]){
+      const x=0.36*1280+offset,z=0.49*720;
+      assert.equal(fieldStep(x,z+2,0,-5).z,cleared?z-3:z);
+      assert.equal(onFieldTrail(x,z-1),cleared);
+    }
+  }
 });
