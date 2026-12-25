@@ -87,10 +87,14 @@ const TreeKingdom=(()=>{
  function fenceArt(img,fence){
   const [l,t,w,h,line,lights]=fence;
   const sprite=cut(img,l,t,w,h,(g,stroke)=>{
-   stroke(7,line);
-   g.save();g.translate(0,11);stroke(10,line);g.restore();
+   // Trace the two narrow rails and the lamp silhouette without the
+   // surrounding pavement, which would otherwise be painted over actors.
+   stroke(4,line);
+   g.save();g.translate(0,12);stroke(4,line);g.restore();
    for(const [u,v] of lights){
-    g.fillRect(u-9,v,18,22);g.fillRect(u-8,v+22,16,23)
+    g.save();g.translate(u,v);
+    g.fill(new Path2D('M-1 0H1L2 4Q10 6 8 11L6 22L9 24V27H7V47H-7V27H-9V24L-6 22L-8 11Q-9 6 -2 4Z'));
+    g.restore()
    }
   });
   // Record where each column meets the floor once. The rail then goes
@@ -123,12 +127,12 @@ const TreeKingdom=(()=>{
   })
  }
  const fences=[
-  [251,166,237,91,'M258 174 Q275 217 478 231',[[317,181],[477,206]]],
-  [566,167,199,90,'M574 236 Q746 209 754 179',[[620,201],[696,183]]],
-  [5,375,151,66,'M14 387 Q31 422 147 412',[[67,393]]],
+  [251,166,237,91,'M258 174 Q275 217 478 231',[[317,180],[477,204]]],
+  [566,167,199,90,'M574 236 Q746 209 754 179',[[620,201],[697,183]]],
+  [5,375,151,66,'M14 387 Q31 422 147 412',[[67,394]]],
   [868,568,151,77,'M883 625 Q991 620 1006 581',[[968,591]]],
-  [235,750,202,128,'M244 765 Q267 832 427 848',[[293,789],[427,815]]],
-  [555,745,205,130,'M566 847 Q739 826 747 765',[[566,813],[700,787]]],
+  [235,750,202,128,'M245 768 C248 822 346 841 427 849',[[293,789],[427,817]]],
+  [555,745,205,130,'M566 852 C658 842 745 822 748 765',[[566,819],[700,790]]],
   [9,1074,149,71,'M18 1088 Q48 1123 150 1117',[[67,1097]]],
   [563,1216,151,99,'M569 1291 Q620 1241 699 1231',[[569,1250],[699,1219]]],
   [311,1246,92,153,'M321 1367 Q387 1326 386 1278',[[321,1325],[385,1250]]]

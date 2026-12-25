@@ -2837,7 +2837,8 @@ function drawDestination(a){
  const label=(done?'✓  ':'')+a.name;
  c.font='bold 17px "Yu Gothic",sans-serif';
  const w=Math.ceil(c.measureText(label).width)+24;
- const x=clamp(u,w/2+5,W-w/2-5),y=v+14+(Math.abs(p.x-u)<w/2+28&&p.z>v-3&&p.z<v+97?Math.min(64,p.z-v+10):0);
+ const crowding=inTree&&[p,buddy].some(a=>a&&Math.abs(a.x-u)<w/2+38&&a.z>v-10&&a.z<v+115);
+ const x=clamp(u,w/2+5,W-w/2-5),y=crowding&&!low?v-size-18:v+14+(Math.abs(p.x-u)<w/2+28&&p.z>v-3&&p.z<v+97?Math.min(64,p.z-v+10):0);
  c.fillStyle=near?'#fff0c7':locked?'#383043eb':done?'#245237f5':'#21382ef0';
  c.strokeStyle=near?'#af7036':'#ffdf97';c.lineWidth=1.7;
  c.beginPath();c.roundRect(x-w/2,y-15,w,30,6);c.fill();c.stroke();
