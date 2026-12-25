@@ -428,10 +428,30 @@ const road=moonRoad(profile,save,resetInput,()=>skyClock.read());
 // The forest is another set of streets in the village renderer.
 const woods=(()=>{
 const scenes={
- n:['紙すき職人 トワ|紙を買いに来たのかい？　悪いね。うちの水車、もう七日も止まっててね。最後の一枚は、今朝、弟が鼻をかんだよ。',
- 'アッシュ|私たち、すっごく大きな紙が欲しくて。大樹の木を少しだけ……。',
- 'トワ|大樹の皮なら毎年、川を下ってくるよ。森の姫が、春に剥がれたのを流してくれるの。今年は水まで来ないけど。',
- ['セイル','川を上ってみるか。おっと、橋の向こうじゃ魔物も出るぞ。',undefined,'grin']],
+ n:[
+ ['紙すき職人 トワ','こんのぉぉぉ！！',,,, 'hammer'],
+ ['アッシュ','ひゃっ！',,'shock','shock'],
+ ['セイル','……ありゃあ、何してんだ？',,'think'],
+ ['トワ','動けっつってんのよ！！',,,, 'wheel'],
+ ['セイル','……おい、姉ちゃん。',,'worry',,'wheel'],
+ ['トワ','ああん！？',,,, 'wheel'],
+ ['セイル','水、流れてねえぞ。',,'normal',,'wheel'],
+ ['トワ','知ってるわよ！！！！',,,, 'retort'],
+ ['トワ','はぁ〜……。もう七日よ、七日。',,,, 'sink'],
+ ['アッシュ','あの……ここ、紙を作ってるお店ですよね？',,'tilt'],
+ 'トワ|作ってた、ね。……どのくらい要るんだい？',
+ ['アッシュ','ええと、これくらいの……',,'spread'],
+ ['アッシュ','何万倍？',,'tilt','shock'],
+ ['セイル','俺に聞くな。',,'worry'],
+ 'トワ|……ふふっ。向こう岸まで干しても、足りないね。',
+ ['トワ','昔はね、春になると、川いっぱいに大樹の皮が流れてきたんだ。',,,, 'memory'],
+ ['トワ','朝から水車が回ってさ。夕方には、町じゅう真っ白。',,,, 'memory'],
+ ['トワ','干した紙の下でかくれんぼして、よく叱られたっけ。',,,, 'memory'],
+ ['トワ','……昔ならね、作れたかもしれないわね。',,,, 'memory'],
+ 'アッシュ|その皮、誰が流してくれるんですか？',
+ 'トワ|上流のコノハにいる森の姫、リネさ。今年は皮どころか、水まで来やしない。',
+ ['アッシュ','じゃあ、会いに行こう。リネさんも困ってるかもしれない。',,'nod'],
+ ['セイル','右の三叉路から霧笛の街道だ。橋の向こうじゃ魔物も出るぞ。',,'grin']],
  P:['森の姫 リネ|斧を置いて。……この子、今は足音だけでも痛がるの。',
  ['セイル','そいつは悪かった。……おい、根っこに、ずいぶん古い杭が打ってあるぞ。',undefined,'angry'],
  'リネ|おばあさまの作った堰よ。先週の大雨で、町が沈みそうで……私、両方閉めたの。もう、開かない。',
@@ -513,9 +533,15 @@ const scenes={
   const key=near()?.key;
   const person=villageNPCs.find(n=>n.key===key);
   conversation={person,guest:lines===scenes.G};
+  if(lines===scenes.n){
+   conversation.mill={cam,hits:0};
+   cam=1600;
+   for(const src of ['art/mill0.webp','art/mill1.webp'])new Image().src=src
+  }
   notice('',0);
   paused=true;resetInput();
   road.rootScene(lines.map(l=>Array.isArray(l)?l:l.split('|')),()=>{
+   if(conversation.mill)cam=conversation.mill.cam;
    conversation=null;close();fn();save();hud();
    const goal=objective();
    if(goal)notice(goal,4)
@@ -2715,7 +2741,14 @@ function renderVillage(){
  c.clearRect(0,0,W,H);
  if(woods.live())woods.backLayer();else{leafTown.backdrop();paperAir(0);townBreeze()}
  const talk=woods.conversation;
- const ashX=talk?clamp(p.x-cam,260,1000):p.x-cam;
+ const mill=talk?.mill, beat=road.beat;
+ const hammer=mill&&beat==='hammer';
+ const age=road.seconds;
+ if(hammer){
+  const hits=Number(age>=Towa.strike)+Number(age>=Towa.strike+1.18);
+  if(hits>mill.hits){mill.hits=hits;tone(208,69,.16,.17,'triangle');tone(820,310,.055,.035,'square')}
+ }
+ const ashX=mill?526:talk?clamp(p.x-cam,260,1000):p.x-cam;
  if(talk&&withSail()){
   const x=ashX-164,y=TOWN_FOOT-6;
   ellipse(c,x,y,34,7,'#28162366');
@@ -2726,7 +2759,7 @@ function renderVillage(){
  const locals=talk?.guest?[...villageNPCs,{id:1,y:616,dir:-1,phase:0,wait:1,speed:0,guest:true}]:villageNPCs;
  const walkers=locals.map(n=>{
   const speaking=talk&&(n===talk.person||n.guest);
-  return {...n,speaking,x:speaking?cam+ashX+174:n.x,costume:n.key==='職'?A.towa:villageRigs[n.id%villageRigs.length]}
+  return {...n,speaking,x:speaking?mill?cam+777:cam+ashX+174:n.x,costume:n.key==='職'?A.towa:villageRigs[n.id%villageRigs.length]}
  }).filter(a=>a.costume);
  const actors=[...walkers,{x:cam+ashX,y:TOWN_FOOT,dir:talk?(talk.person||talk.guest?1:-1):p.dir,phase:p.phase,speed:talk?0:p.speed,player:true,costume:rig}].sort((a,b)=>a.y-b.y);
  for(const a of actors){
@@ -2737,7 +2770,12 @@ function renderVillage(){
   c.save();
   const acting=talk&&(a.player||a.speaking)?road.actor(c,a.player?'ash':'npc',x,a.y,a.player?211:a.key==='職'?202:181):null;
   if(a.key==='職'){
-   SceneLight.actor(c,x,a.y,fieldLight(x,a.y),ctx=>Towa.draw(ctx,A.towa,x,a.y,a.dir,t,a.speaking&&road.npcTalking?'talk':'idle'));
+   const atWheel=mill&&!mill.turned&&a.speaking;
+   if(mill&&beat==='sink')mill.turned=true;
+   const swing=hammer&&age<2.36;
+   const rest=mill&&a.speaking?(beat==='sink'?Math.min(1,age*2.3):mill.rest?Math.max(0,1-age*2.5):0):0;
+   if(mill&&a.speaking)mill.rest=rest>0||beat==='sink';
+   SceneLight.actor(c,x,a.y,fieldLight(x,a.y),ctx=>Towa.draw(ctx,A.towa,x,a.y,atWheel&&!rest?1:a.dir,t,swing?'strike':a.speaking&&road.npcTalking?'talk':'idle',age%1.18,false,rest));
    c.restore();continue
   }
   if(!a.player&&a.y>=TOWN_FOOT)c.globalAlpha=1-.38*clamp((65-Math.abs(a.x-p.x))/45,0,1);

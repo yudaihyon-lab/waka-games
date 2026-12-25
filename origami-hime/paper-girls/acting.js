@@ -4,6 +4,7 @@ const AshAct=(()=>{
  const names='待機 歩く 走る 振り向く しゃがむ ジャンプ 座る 喜ぶ 悲しむ 驚く 怒る 照れる 困る 泣く うなずく 首を振る 首をかしげる 腕を組む 考え込む ため息 手を差し出す'.split(' ');
  const ids='idle walk run turn crouch jump sit joy sad shock angry shy unsure cry nod no tilt fold think sigh offer'.split(' ');
  const clips=ids.map((id,i)=>({id,name:names[i],group:groups[Math.floor(i/7)],duration:[4,4/1.9,6/2.55,2,2.4,1.45,3.5,2.3,3,1.9,2.5,2.8,2.6,3.4,1.8,2,2.4,2.8,3.4,3,2.6][i]}));
+ clips.push({id:'spread',name:'両手を広げる',group:groups[2],duration:3});
  const smooth=n=>{n=Math.min(1,Math.max(0,n));return n*n*(3-2*n)};
  // Map the sheet to the original brow, lash and lip sockets in body space.
  const faces=new Image();
@@ -35,6 +36,7 @@ const AshAct=(()=>{
     break
    }
    case 'sit':o.seat=e;o.sink=46*e;head=6*e;arms(.61,1);break;
+   case 'spread':arms(1.55,1.58,-1.55,-1.58);break;
    case 'joy':o.lift=75*Math.max(0,sin((t-.25)*9))*e;arms(2.58,2.95,-2.48,-2.9);head=-6*e;break;
    case 'sad':head=12*e;o.bow=8*e;o.sink=6*e;break;
    case 'shock':o.lift=48*Math.max(0,1-((t-.38)/.22)**2);o.bow=-12*e;arms(-1.1,-1.42,1.35,2.1);break;

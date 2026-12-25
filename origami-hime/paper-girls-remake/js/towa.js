@@ -8,14 +8,14 @@ const Towa=(()=>{
  const strike=.57;
  const clamp=u=>Math.max(0,Math.min(1,u));
  function smooth(u){u=clamp(u);return u*u*(3-2*u)}
- function pose(t,action='idle',age=0){
+ function pose(t,action='idle',age=0,rest=0){
   const hit=action==='strike',talk=action==='talk';
   const raise=hit?smooth(age/.4)*(1-smooth((age-.4)/.17)):0;
   const follow=hit?smooth((age-.4)/.17)*(1-smooth((age-.67)/.51)):0;
   const breath=1.35*Math.sin(3*t);
   const sway=talk?Math.sin(6*t):0;
-  const hip=point(3*raise-4*follow,-47+4*follow);
-  const lean=.025+.14*raise-.16*follow+.022*sway;
+  const hip=point(3*raise-4*follow+6*rest,-47+4*follow+19*rest);
+  const lean=.025+.14*raise-.16*follow+.022*sway-.24*rest;
   const neck=at(hip,lean,0,-53+breath);
   const angle=-1.04+.35*raise-.64*follow+.035*Math.sin(t*3);
   const near=at(neck,lean,15-10*follow-12*raise,16);
@@ -29,8 +29,8 @@ const Towa=(()=>{
   });
   return {hip,neck,lean,arms,legs,grip,angle,head:lean*.55+.04*sway,shout:hit&&age>.25&&age<.73}
  }
- function draw(g,img,x,y,dir,t,action='idle',age=0,debug=false){
-  const {hip,neck,lean,arms,legs,grip,angle,head,shout}=pose(t,action,age);
+ function draw(g,img,x,y,dir,t,action='idle',age=0,debug=false,rest=0){
+  const {hip,neck,lean,arms,legs,grip,angle,head,shout}=pose(t,action,age,rest);
   g.save();g.translate(x,y);g.scale(-dir,1);
   const arm=([a,b,h],reverse=false)=>{
    const wrist=reverse?at(h,angle,-5,3):at(h,Math.atan2(b.x-h.x,h.y-b.y),0,-7);

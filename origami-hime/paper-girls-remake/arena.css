@@ -375,3 +375,19 @@ body:has(#moonRoad[open].live) :is(#hud,#pad,#villageEnter,#rootSword,#notice,#a
 #moonRoad.minamo{background:#23172d url(art/minamo.webp) left center/auto 100% no-repeat}
 #moonRoad.minamo .paper{left:40cqw;bottom:14cqw;width:56cqw}
 #moonRoad.minamo .paper::after{top:38%;left:-3.2cqw;width:3.3cqw;height:4cqw;clip-path:polygon(100% 0,100% 100%,0 43%)}
+
+/* Illustrated dialogue stays inside the same stage as the paper bubbles. */
+#moonRoad.speech[data-cut] .page::after{
+ content:"";position:absolute;inset:0;pointer-events:none;opacity:0;
+ background:center/cover no-repeat;transition:opacity .42s ease;
+}
+#moonRoad.speech[data-plate=wheel] .page::after{background-image:url(art/mill0.webp);opacity:1}
+#moonRoad.speech[data-plate=memory] .page::after{background-image:url(art/mill1.webp);opacity:1}
+#moonRoad.speech[data-cut] .paper{z-index:1}
+#moonRoad.speech[data-cut=memory] .paper::after{top:auto;bottom:99%;transform:rotate(180deg)}
+#moonRoad[data-beat=retort] .paper{animation:millReply .84s both}
+@keyframes millReply{0%,72%{opacity:0;transform:scale(.85)}85%{opacity:1;transform:scale(1.06)}100%{opacity:1;transform:none}}
+
+#moonRoad.speech[data-cut=""] .page::after{opacity:0}
+#moonRoad.speech[data-cut=wheel][data-who=sail] .paper::after{left:-3.3cqw;top:40%;transform:rotate(90deg)}
+#moonRoad.speech[data-cut=wheel][data-who=npc] .paper::after{left:1.6cqw}

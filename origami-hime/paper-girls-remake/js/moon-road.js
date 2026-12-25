@@ -29,9 +29,9 @@ function moonRoad(profile,save,resetInput,readTime){
  // The speaker's renderer supplies the same stage anchor as its character.
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  let expression=null,sailFace='normal';
- let speaker='',motion='',started=0,anchor='';
+ let beat='',speaker='',motion='',started=0,anchor='';
  function actor(g,role,x,y,height){
-  if(!dialog.open||speaker!==role)return;
+  if(!dialog.open||speaker!==role||dialog.dataset.cut)return;
   const key=x+':'+y;
   if(anchor!==key){
    anchor=key;
@@ -68,6 +68,16 @@ function moonRoad(profile,save,resetInput,readTime){
   let i=0,closing=false;
   function show(){
    const [name,text,art=place]=lines[i];
+   beat=lines[i][5]||'';
+   dialog.dataset.cut=beat==='memory'?'memory':['wheel','retort'].includes(beat)?'wheel':'';
+   dialog.dataset.beat=beat;
+   if(dialog.dataset.cut){
+    dialog.dataset.plate=dialog.dataset.cut;
+    const left=name==='セイル';
+    page.style.setProperty('--ax',left?'9%':'70%');
+    page.style.setProperty('--tip',left?'5cqw':'9cqw');
+    page.style.setProperty('--ay',left||beat==='memory'?'94%':'46%')
+   }
    dialog.dataset.place=place;dialog.dataset.pose=art;
    dialog.className=place==='guild'||place==='hill'?'live':art;
    speaker=name==='アッシュ'?'ash':/^(隣の男|セイル)$/.test(name)?'sail':
@@ -92,15 +102,19 @@ function moonRoad(profile,save,resetInput,readTime){
   }
   advance=async()=>{
    if(closing||!dialog.open)return;
+   const delay={hammer:2100,retort:1150,sink:550}[beat]||0;
+   if(performance.now()-started<delay)return;
    if(++i<lines.length)return show();
    closing=true;
    await dialog.animate([{opacity:1},{opacity:0}],{duration:place==='trail'?800:350,easing:'ease-in-out'}).finished;
-   dialog.close();resetInput();done()
+   dialog.close();delete dialog.dataset.plate;resetInput();done()
   };
   show();dialog.showModal();dialog.animate([{opacity:0},{opacity:1}],{duration:1000,easing:"ease-out"})
  }
  return {
   actor,paperTalk,
+  get beat(){return dialog.open?beat:''},
+  get seconds(){return (performance.now()-started)/1000},
   get npcTalking(){return dialog.open&&speaker==='npc'},
   get sailFace(){return dialog.open?sailFace:'normal'},
   minamo(done){scene('minamo',[['魔術師ミナモ','ひひっ。どの川の扉をくぐっても、行き着く水槽はひとつ。おぬしが釣った魚どもが待っておるぞ']],done)},
