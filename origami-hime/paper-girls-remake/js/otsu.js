@@ -2,7 +2,8 @@ const glyphMoves=[
  {level:2,id:'乙',name:'乙斬り',desc:'前方に集中'},
  {level:3,id:'回',name:'回斬り',desc:'周囲を二重に斬る'},
  {level:4,id:'閃',name:'閃',desc:'画面を横切る居合斬り'},
- {level:5,id:'山',name:'山',desc:'三峰で敵を打ち上げる'}
+ {level:5,id:'山',name:'山',desc:'三峰で敵を打ち上げる'},
+ {level:6,id:'雨',name:'雨',desc:'紙剣の雨と巨大な一撃'}
 ];
 function chooseGlyph(level,select){
  const veil=document.createElement('div');
@@ -14,11 +15,35 @@ function chooseGlyph(level,select){
   veil.remove();select(moves[i]?.id)
  })
 }
+const traceGuides={
+ 乙:{limit:2000,preview:false,
+  hints:["金の点から速く正確になぞると威力アップ！"],
+  paths:["M72 62 L232 53 C164 117 67 173 64 207 Q62 229 112 229 L223 228 Q255 228 256 181"],
+  arrows:["M124 48 l14 10 -13 12 M153 105 l-5 15 17 -1 M153 218 l14 11 -14 11"],
+ },
+ 回:{limit:3400,preview:false,
+  hints:["外枠を時計回りに一周して指を離す","続けて内枠も時計回りに一周！"],
+  paths:["M78 58 H242 V222 H78 Z","M122 102 H198 V178 H122 Z"],
+  arrows:["M143 47 l14 11 -14 11 M253 135 l-11 14 -11 -14","M153 91 l14 11 -14 11"],
+ },
+ 閃:{limit:4800,preview:true,
+  hints:["左の門を下からなぞって離す","右の門を内側からなぞって離す","「人」の左払い","最後に右払い！"],
+  paths:["M78 222 V57 H139 V107 H78","M242 107 H181 V57 H242 V222 L226 217","M161 127 Q160 171 111 199","M158 153 Q171 182 208 199"],
+  arrows:["M68 163 l10 -14 10 14","M232 155 l10 14 10 -14","M130 161 l3 15 15 -3","M177 195 l14 -3 -2 -14"],
+ },
+ 山:{limit:3700,preview:true,
+  hints:["中央をまっすぐ下へ","左を下へ、折り返して右へ","右を下に払って完成！"],
+  paths:["M160 45 V208","M77 92 V208 H243","M243 89 V218"],
+  arrows:["M148 118 l12 15 12 -15","M66 137 l11 15 11 -15 M122 197 l15 11 -15 11","M232 137 l11 15 11 -15"],
+ },
+ 雨:{limit:4800,preview:true,
+  hints:["一画目は左から右へ","左の縦線を下へ","右へ進んで下にはねる","真ん中を下へ、雨を呼べ！"],
+  paths:["M79 57 H241","M81 101 V221","M81 101 H239 V221 L222 214","M160 57 V219"],
+  arrows:["M143 46 l14 11 -14 11","M70 149 l11 15 11 -15","M181 90 l14 11 -14 11 M228 149 l11 15 11 -15","M149 142 l11 15 11 -15"],
+ },
+};
 function traceGlyph(glyph,resolve){
- const kai=glyph==='回',yama=glyph==='山',sen=glyph==='閃'||yama,limit=yama?3700:sen?4800:kai?3400:2000;
- const hints=yama?['中央をまっすぐ下へ','左を下へ、折り返して右へ','右を下に払って完成！']:['左の門を下からなぞって離す','右の門を内側からなぞって離す','「人」の左払い','最後に右払い！'];
- const paths=yama?['M160 45 V208','M77 92 V208 H243','M243 89 V218']:sen?['M78 222 V57 H139 V107 H78','M242 107 H181 V57 H242 V222 L226 217','M161 127 Q160 171 111 199','M158 153 Q171 182 208 199']:kai?['M78 58 H242 V222 H78 Z','M122 102 H198 V178 H122 Z']:['M72 62 L232 53 C164 117 67 173 64 207 Q62 229 112 229 L223 228 Q255 228 256 181'];
- const arrows=yama?['M148 118 l12 15 12 -15','M66 137 l11 15 11 -15 M122 197 l15 11 -15 11','M232 137 l11 15 11 -15']:sen?['M68 163 l10 -14 10 14','M232 155 l10 14 10 -14','M130 161 l3 15 15 -3','M177 195 l14 -3 -2 -14']:['M143 47 l14 11 -14 11 M253 135 l-11 14 -11 -14','M153 91 l14 11 -14 11'];
+ const {paths,arrows,hints,preview,limit}=traceGuides[glyph];
  const veil=document.createElement('div');
  veil.id='otsu';
  veil.innerHTML=`<strong>奥義　${glyph}</strong>
@@ -26,16 +51,17 @@ function traceGlyph(glyph,resolve){
   <circle cx="160" cy="140" r="132" stroke="#d7a353" stroke-opacity=".55" fill="#0a1924aa"/>
   <circle cx="160" cy="140" r="124" stroke="#fff2b4" stroke-dasharray="1 9" fill="none"/>
   <g fill="none" stroke-linejoin="round" stroke-linecap="round">
-   ${sen?'<path d="'+paths.join(' ')+'" stroke="#fff0c455" stroke-width="10"/>':''}
-   <path id="otsuLine"  d="${paths[0]}" stroke="#f8e7b044" stroke-width="33"/>
+   ${preview?'<path d="'+paths.join(' ')+'" stroke="#fff0c455" stroke-width="10"/>':''}
+   ${glyph==='雨'?'<path id="rainDots" d="M108 133 l19 12 M108 174 l19 12 M190 133 l19 12 M190 174 l19 12" stroke="#94eaff" stroke-width="11"/>':''}
+   <path id="otsuLine"   d="${paths[0]}" stroke="#f8e7b044" stroke-width="33"/>
    <use href="#otsuLine" stroke="#ffedb0" stroke-width="3" stroke-dasharray="6 9"/>
    <path id="ink" stroke="#ffe077" stroke-width="18" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1"/>
-   <path id="arrows" d="${kai||sen?arrows[0]:'M124 48 l14 10 -13 12 M153 105 l-5 15 17 -1 M153 218 l14 11 -14 11'}" stroke="#ffe49b" stroke-width="4"/>
+   <path id="arrows" d="${arrows[0]}" stroke="#ffe49b" stroke-width="4"/>
   </g>
-  <circle opacity="${kai||sen?0:1}" cx="256" cy="181" r="8" fill="#ffeaba"/>
+  <circle opacity="${paths.length>1?0:1}" cx="256" cy="181" r="8" fill="#ffeaba"/>
   <circle id="nib" cx="72" cy="62" r="14" fill="#ffba36" stroke="white" stroke-width="3"/>
  </svg>
- <b>${sen?hints[0]:kai?'外枠を時計回りに一周して指を離す':'金の点から速く正確になぞると威力アップ！'}</b><progress max="1" value="1"></progress>`;
+ <b>${hints[0]}</b><progress max="1" value="1"></progress>`;
  document.body.append(veil);
  const svg=veil.querySelector('svg'),line=veil.querySelector('#otsuLine'),ink=veil.querySelector('#ink');
  const nib=veil.querySelector('#nib'),bar=veil.querySelector('progress'),hint=veil.querySelector('b');
@@ -103,7 +129,7 @@ function traceGlyph(glyph,resolve){
    const outer=ink.cloneNode();outer.removeAttribute('id');ink.before(outer);
    pointer=null;index=0;stroke++;prepare();
    veil.querySelector('#arrows').setAttribute('d',arrows[stroke]);
-   hint.textContent=sen?hints[stroke]:'続けて内枠も時計回りに一周！'}};
+   hint.textContent=hints[stroke]}};
  svg.onpointercancel=e=>{if(e.pointerId===pointer)end()};
  veil.oncontextmenu=e=>e.preventDefault();
  tick()

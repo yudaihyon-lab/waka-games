@@ -238,3 +238,6 @@ body.otsuActive::after{content:"";position:fixed;inset:0;z-index:9999;touch-acti
  .shop-panel .weapon-grid{min-height:52px}
 }
 #otsu button{width:min(80vw,320px);padding:12px;margin:4px;background:linear-gradient(110deg,#12384b,#09182b);color:#ffedb0;border:1px solid #d7a353;font:bold 18px serif;border-radius:8px}
+#otsu:has(>button){overflow-y:auto;justify-content:safe center}
+@media(max-height:470px){#otsu>button{padding:clamp(4px,1.6dvh,8px);margin:0;font-size:clamp(14px,4.5dvh,18px)}}
+#otsu.success #rainDots{stroke:#ffe077}

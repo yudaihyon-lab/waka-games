@@ -1291,6 +1291,41 @@ function startCharge(kind,dir){
  play('charge');
 }
 let tracing=false;
+function createAme(dir,mult){
+ const facing=Math.sign(dir.x)||p.dir;
+ const targets=monsters.filter(e=>e.hp>0&&sx(e.x)>=0&&sx(e.x)<=W)
+  .map(e=>({e,x:sx(e.x),y:sy(e.z)}));
+ const hand={x:sx(p.x)+55*facing,y:sy(p.z)-128};
+ const power=skillPower()*mult;
+ let index=0,opened=false,charging=false;
+ return {
+  name:'雨',duration:Ame.duration,impact:0,dark:.58,
+  paint(g,t){
+   const raise=Ame.unit((t-.61)/.18)*Ame.unit((3.47-t)/.4);
+   R.draw(g,rig,{x:sx(p.x),y:sy(p.z),dir:facing,mode:'idle',scale:.42,
+    stance:34,bow:-14*raise,nearArm:[.54+1.7*raise,.85+1.89*raise,1],farArm:[-.68,-.27,1]});
+   Ame.paint(g,t,A.ame,hand,targets)
+  },
+  update(t){
+   if(!opened&&t>=.72){opened=true;tone(330,1650,.49,.07);play('swing')}
+   if(!charging&&t>=2.57){charging=true;tone(1400,90,.34,.1,'triangle')}
+   while(index<Ame.hits.length&&t>=Ame.hits[index]){
+    const big=Ame.hits[index]===Ame.final;
+    if(big){play('slash');tone(120,26,.55,.24,'triangle')}
+    sample('tan',0,0,big?.5:.17,big?.62:1.15+index*.14,big?.95:.46);
+    for(const {e} of targets)if(e.hp>0){
+     damage(e,Math.round(power*(big?.63:.13)),big,{dir:Math.sign(sx(e.x)-640)||facing})
+    }
+    index++
+   }
+   this.impact=index?Ame.unit(1-(t-Ame.hits[index-1])/.28)*(index===Ame.hits.length?1:.16):0
+  },
+  finish(){
+   p.inv=Math.max(p.inv,.36);
+   notice('雨　威力 '+Math.round(mult*100)+'%　'+(targets.length?targets.length+'体に命中':'範囲外'),1.45)
+  }
+ }
+}
 function createYama(dir,mult){
  const facing=Math.sign(dir.x)||p.dir,foot=sy(p.z);
  const peaks=Yama.peaks(clamp(sx(p.x)+facing*65,425,W-425),facing);
@@ -1399,7 +1434,7 @@ function cast(dir=aimDirection()){
    }
    p.slashCd=9;
    document.body.classList.add('otsuActive');
-   const scene=glyph==='閃'?createSen(dir,mult):glyph==='山'?createYama(dir,mult):null;
+   const scene=glyph==="雨"?createAme(dir,mult):glyph==='閃'?createSen(dir,mult):glyph==='山'?createYama(dir,mult):null;
    const draw=otsuScene(dir,kai,scene);
    let start,hit=0,swing=0,recoil=0;
    function tick(now){
@@ -2539,7 +2574,7 @@ if(journey){
  return
 }
 paused=true;modal('<p class="eyebrow">おりがみ姫</p><h1>こもれびの冒険</h1><p>森の奥には、まだ見ぬ宝物。<br>アッシュと小さな世界へ旅立とう。</p><button id="begin">冒険へ</button><a href="../origami-room/">月見城へ戻る</a><a href="../../">ゲーム工房</a>','art/paperRoute0.webp');button('begin',async()=>{try{if(!document.fullscreenElement&&innerWidth>innerHeight)await document.documentElement.requestFullscreen()}catch(_){}openMap();if(!profile.moonTrail)readRoad()})}
-const assets={yama:"art/yama.webp",enemyHurt:'art/enemy-hurt.webp',otsuCut:'art/otsu-cut.webp',mill:'art/guild-street.webp',canopy:'art/training-village.webp',spring:'art/spring-grotto.webp',guildRoom:'art/guild-room.webp',guildFurniture:'art/guild-furniture.webp',sailRig:'art/sail-rig.webp',sailLimbs:'art/sail-limbs-fast.webp',sailHands:'art/sail-grip-fast.webp',leaf:'art/leaf-art.webp',...Object.fromEntries([2,3,4,5].map(i=>['fight'+i,'art/paperFight'+i+'.webp'])),festival:'art/festival-field.svg',golemWalk:'art/enemy-golem-walk-fast.webp?v=34',frogJump:'art/enemy-frog-jump.svg',villageForeground:'art/village-foreground.webp',bagTray:'art/bag-tray.webp',issen:'art/ash-issen.webp',beadAtlas:'art/beads09.webp',fieldForest:'art/field-forest.webp',fieldCrystal:'art/field-crystal.webp',forestAlt:'art/forest-deep.webp',crystalAlt:'art/crystal-deep.webp',forest:zones[0].bg,ground:'art/ground-materials.webp',props:'art/forest-props.webp',slash:'art/ash-slash.webp',sword:camp+'sword.webp',hp:camp+'hp.webp',mp:camp+'mp.webp',...Object.fromEntries(weapons.slice(2).map((w,i)=>['weapon'+(i+2),weaponArt(i+2)])),...Object.fromEntries(['slime','mushroom','acorn','thorn','bat','boss'].map(k=>[k,camp+'enemy_'+k+'.webp'])),...Object.fromEntries(['hedgehog','bat','frog','crane','lantern','mushroom','golem','snail','wisp'].map(k=>[k,'art/enemy-'+k+'.svg?v=1']))};
+const assets={ame:"art/ame.webp",yama:"art/yama.webp",enemyHurt:'art/enemy-hurt.webp',otsuCut:'art/otsu-cut.webp',mill:'art/guild-street.webp',canopy:'art/training-village.webp',spring:'art/spring-grotto.webp',guildRoom:'art/guild-room.webp',guildFurniture:'art/guild-furniture.webp',sailRig:'art/sail-rig.webp',sailLimbs:'art/sail-limbs-fast.webp',sailHands:'art/sail-grip-fast.webp',leaf:'art/leaf-art.webp',...Object.fromEntries([2,3,4,5].map(i=>['fight'+i,'art/paperFight'+i+'.webp'])),festival:'art/festival-field.svg',golemWalk:'art/enemy-golem-walk-fast.webp?v=34',frogJump:'art/enemy-frog-jump.svg',villageForeground:'art/village-foreground.webp',bagTray:'art/bag-tray.webp',issen:'art/ash-issen.webp',beadAtlas:'art/beads09.webp',fieldForest:'art/field-forest.webp',fieldCrystal:'art/field-crystal.webp',forestAlt:'art/forest-deep.webp',crystalAlt:'art/crystal-deep.webp',forest:zones[0].bg,ground:'art/ground-materials.webp',props:'art/forest-props.webp',slash:'art/ash-slash.webp',sword:camp+'sword.webp',hp:camp+'hp.webp',mp:camp+'mp.webp',...Object.fromEntries(weapons.slice(2).map((w,i)=>['weapon'+(i+2),weaponArt(i+2)])),...Object.fromEntries(['slime','mushroom','acorn','thorn','bat','boss'].map(k=>[k,camp+'enemy_'+k+'.webp'])),...Object.fromEntries(['hedgehog','bat','frog','crane','lantern','mushroom','golem','snail','wisp'].map(k=>[k,'art/enemy-'+k+'.svg?v=1']))};
 Promise.all([R.load([PAPER_GIRLS[0]],load,mk,base.slice(0,-1)),Promise.all(Object.entries(assets).filter(([k,v])=>!v.startsWith('art/enemy-')).map(async ([k,v])=>[k,await load(v).catch(e=>{throw Error('素材 '+v+': '+e.message)})]))]).then(([r,a])=>{rig=AshArmor.wear(r[0],profile.armor);A=Object.fromEntries(a);createArt();setupGame();(async()=>{for(const [k,v] of Object.entries(assets)){if(v.startsWith('art/enemy-')){try{A[k]=await load(v)}catch(e){console.warn('Enemy image',v,e)}}}})();Promise.all([PAPER_GIRLS[2],PAPER_GIRLS[4],PAPER_GIRLS[5],PAPER_GIRLS[1]].map(cfg=>R.load([cfg],load,mk,base.slice(0,-1)).then(x=>x[0]).catch(()=>null))).then(rs=>villageRigs=rs.filter(Boolean))}).catch(e=>{if(journey){journey.fail(window);return}$('start').textContent='読み込み失敗・再読み込み';$('start').insertAdjacentElement('afterend',Object.assign(document.createElement('p'),{textContent:String(e?.message||e)}));$('start').disabled=false;$('start').onclick=()=>location.reload();console.error(e)});
 $('pad').onpointerdown=e=>{if(paused||stick)return;e.preventDefault();unlock();stick={id:e.pointerId,x:e.clientX,y:e.clientY};let b=$('base'),r=$('pad').getBoundingClientRect();b.style.display='block';b.style.left=e.clientX-r.left+'px';b.style.top=e.clientY-r.top+'px';b.firstElementChild.style.transform='translate(-50%,-50%)';$('pad').setPointerCapture(e.pointerId)};
 $('pad').onpointermove=e=>{if(stick?.id!==e.pointerId)return;const dx=e.clientX-stick.x,dz=e.clientY-stick.y,r=AshWalk.radius(journey?.moveWidth||document.querySelector('#game canvas').clientWidth),m=Math.max(r,Math.hypot(dx,dz));input.x=dx/r;input.z=dz/r;$('base').firstElementChild.style.transform='translate(calc(-50% + '+dx/m*36+'px),calc(-50% + '+dz/m*36+'px))'};
