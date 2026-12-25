@@ -2,8 +2,9 @@
 // All sockets and source rectangles refer to the original 1254px sheet.
 const Towa=(()=>{
  const {at,point,joint,mount,bone}=PaperBones;
- const sleeve=[124,472,184,307,25,76,263];
- const forearm=[523,482,153,304,21,39,239];
+ const height=192,spacing=19;
+ const sleeve=[124,472,184,272,23,76,234];
+ const forearm=[523,482,153,183,18,42,154];
  const strike=.57;
  const clamp=u=>Math.max(0,Math.min(1,u));
  function smooth(u){u=clamp(u);return u*u*(3-2*u)}
@@ -14,15 +15,14 @@ const Towa=(()=>{
   const breath=1.35*Math.sin(3*t);
   const sway=talk?Math.sin(6*t):0;
   const hip=point(3*raise-4*follow,-47+4*follow);
-  const lean=.025-.19*raise+.29*follow+.022*sway;
+  const lean=.025+.14*raise-.16*follow+.022*sway;
   const neck=at(hip,lean,0,-53+breath);
-  const grip=at(hip,0,-20-6*raise-32*follow,-8-67*raise-21*follow+breath-4*sway);
-  const angle=-2.15+1.92*raise+.50*follow+.05*Math.sin(t*3);
-  const arms=[-1,1].map(side=>{
-   const shoulder=at(neck,lean,side*17-(side===1?13*follow:0),16);
-   const hand=side===1?grip:at(neck,lean,-34-9*raise,66-11*follow);
-   return [shoulder,joint(shoulder,hand,34,35,side===1?-1:1),hand]
-  });
+  const angle=-1.04+.35*raise-.64*follow+.035*Math.sin(t*3);
+  const near=at(neck,lean,15-10*follow-12*raise,16);
+  const far=at(neck,lean,-16-6*follow-7*raise,16);
+  const target=at(hip,0,-19-16*raise-25*follow,-16-33*raise-11*follow+breath-3*sway);
+  const grip=PaperBones.toolGrip(near,far,target,angle,spacing,height);
+  const arms=[PaperBones.arm(far,at(grip,angle,0,-spacing),height),PaperBones.arm(near,grip,height)];
   const legs=[-1,1].map(side=>{
    const thigh=at(hip,0,side*15,0),ankle=point(side*21,-11);
    return [thigh,joint(thigh,ankle,21,20,1),ankle]
@@ -32,18 +32,39 @@ const Towa=(()=>{
  function draw(g,img,x,y,dir,t,action='idle',age=0,debug=false){
   const {hip,neck,lean,arms,legs,grip,angle,head,shout}=pose(t,action,age);
   g.save();g.translate(x,y);g.scale(-dir,1);
-  const arm=([a,b,h])=>{bone(g,img,sleeve,a,b);bone(g,img,forearm,b,h)};
+  const arm=([a,b,h])=>{
+   const wrist=at(h,Math.atan2(b.x-h.x,h.y-b.y),0,-7);
+   bone(g,img,forearm,b,wrist);bone(g,img,sleeve,a,b)
+  };
+  const fist=(hand,far)=>mount(g,hand,angle+Math.PI/2,()=>{
+   if(far)g.scale(-1,1);
+   g.drawImage(img,522,659,150,124,-10,-8.5,20,17)
+  });
   for(const [a,b,f] of legs){
    bone(g,img,[49,899,165,245,28,45,196],a,b);
    mount(g,f,0,()=>g.drawImage(img,464,878,268,326,-22,-31,35,42))
   }
-  arm(arms[0]);
+
   mount(g,at(hip,lean,32,-18),-.48+.1*Math.sin(t*4),()=>g.drawImage(img,860,872,380,360,-13,-13,51,47));
-  mount(g,neck,lean,()=>g.drawImage(img,858,38,342,372,-40,-10,80,87));
+  // Mask the two printed cuffs so only the articulated sleeves show.
+  mount(g,neck,lean,()=>{
+   g.beginPath();g.moveTo(-17,-10);g.lineTo(17,-10);g.lineTo(21,29);
+   g.lineTo(40,53);g.lineTo(40,77);g.lineTo(-40,77);g.lineTo(-40,51);
+   g.lineTo(-21,30);g.closePath();g.clip();
+   g.drawImage(img,858,38,342,372,-40,-10,80,87)
+  });
   mount(g,neck,head,()=>g.drawImage(img,shout?418:0,0,418,404,-61,-96,112,108));
-  mount(g,grip,angle,()=>g.drawImage(img,885,421,268,407,-25,-66,57,86));
+  g.save();g.filter="brightness(.88)";arm(arms[0]);g.restore();
+  mount(g,grip,angle,()=>{
+   // The centre of the haft is at source x=1008, not the head centre.
+   g.drawImage(img,885,421,268,156,-24,-77,52,30);
+   g.drawImage(img,969,576,78,244,-7.6,-48,15.2,63)
+  });
+  fist(arms[0][2],true);
   arm(arms[1]);
-  if(debug)PaperBones.debug(g,[[hip,neck],...legs,...arms,[grip,at(grip,angle,0,-46)]]);
+  mount(g,grip,angle,()=>g.drawImage(img,969,770,78,50,-7.6,7,15.2,12));
+  fist(grip,false);
+  if(debug)PaperBones.debug(g,[[hip,neck],...legs,...arms,[grip,at(grip,angle,0,-60)]]);
   g.restore()
  }
  return {pose,draw,strike}

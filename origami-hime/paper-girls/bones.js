@@ -39,5 +39,24 @@ const PaperBones=(()=>{
   }
   g.restore()
  }
- return {point,at,joint,mount,bone,debug}
+ // SD proportions are measured from shoulder to fist centre against standing
+ // height, not the dimensions of a limb sprite. Grip both ends of one rigid
+ // segment. Its midpoint must fit inside both shoulder reach circles.
+ function toolGrip(near,far,target,angle,spacing,height){
+  const half=at(point(0,0),angle,0,spacing/2);
+  const a=point(near.x-half.x,near.y-half.y),b=point(far.x+half.x,far.y+half.y);
+  const mid=point((a.x+b.x)/2,(a.y+b.y)/2);
+  const dx=target.x-half.x-mid.x,dy=target.y-half.y-mid.y;
+  const r=height*.21,dist=Math.hypot(dx,dy);
+  const x=a.x-mid.x,y=a.y-mid.y;
+  const along=Math.abs(x*dx+y*dy)/(dist||1);
+  const limit=Math.sqrt(Math.max(0,r*r-x*x-y*y+along*along))-along;
+  const u=Math.max(0,Math.min(1,limit/(dist||1)));
+  return point(mid.x+dx*u+half.x,mid.y+dy*u+half.y)
+ }
+ function arm(root,hand,height){
+  const length=height*.106;
+  return [root,joint(root,hand,length,length,-1),hand]
+ }
+ return {point,at,joint,mount,bone,debug,arm,toolGrip}
 })();

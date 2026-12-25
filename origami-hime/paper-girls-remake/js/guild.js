@@ -25,9 +25,9 @@ const SailMotion=(()=>{
  const beats=[
   [0,-4,-94,-1.21,5,7,.06],
   [.14,-33,-156,-.94,15,15,-.04],
-  [.30,-112,-305,.51,19,-6,-.20],
-  [.35,-122,-316,.71,7,-7,-.13],
-  [.395,-166,-281,.30,-15,5,.12],
+  [.30,-112,-305,-.32,19,-6,-.20],
+  [.35,-122,-316,-.17,7,-7,-.13],
+  [.395,-166,-281,-.41,-15,5,.12],
   [.435,-197,-201,-.78,-32,17,.32],
   [impact,-185,-135,-1.68,-41,27,.46],
   [.50,-185,-135,-1.68,-45,36,.56],
@@ -37,9 +37,9 @@ const SailMotion=(()=>{
   [.84,-143,-135,-1.68,-27,35,.37],
   [.89,-159,-144,-1.65,-34,17,.20],
   [uppercut,-199,-222,-1.06,-31,-1,.04],
-  [.998,-153,-310,.19,-6,-10,-.16],
-  [1.07,-117,-315,.63,12,-7,-.22],
-  [1.16,-113,-302,.58,15,-3,-.18],
+  [.998,-153,-310,-.42,-6,-10,-.16],
+  [1.07,-117,-315,-.17,12,-7,-.22],
+  [1.16,-113,-302,-.21,15,-3,-.18],
   [1.29,-80,-208,-.28,8,4,-.03],
   [1.41,1,-94,-1.27,1,13,.10],
   [1.5,-4,-94,-1.21,5,7,.06]
@@ -97,17 +97,31 @@ const SailMotion=(()=>{
 const SailSkin={
  thigh:[180,43,263,549,68,117,445],shin:[825,40,226,552,46,115,484],
  upper:[178,664,267,535,74,120,447],fore:[822,663,221,534,43,102,464],
- arm:[83,86],leg:[54,53],grip:119,extension:54,
+ height:442,leg:[54,53],grip:84,extension:54,
  // Source rectangle and socket-relative destination. Optional sheets override individual slots.
  slots:{
   axe:[942,428,221,369,-30,-211,158,264],
   boot:[486,907,247,230,-51,-12,81,75.43],
-  glove:[518,517,188,245,-30,-41,60,78],
+  glove:[518,517,188,245,-26,-35,52,67],
   coat:[864,44,347,247,-92,-135,177,126],
   belt:[864,265,347,144,-92,-54,177,74],
   cape:[852,816,346,433,-53,-23,161,210]
  }
 };
+// Shared by the character and the axe trail. Neither shoulder may stretch
+// to compensate for an out-of-reach keyframe.
+function sailReach(chest,lean,elapsed,hx,hy,angle,skin,bob=0,cycle=0,move=0,run=0){
+ const {at,point}=PaperBones,beat=cycle*2;
+ const smooth=x=>{x=Math.max(0,Math.min(x,1));return x*x*(3-2*x)};
+ // Let the guiding hand slide toward the rear hand on the downstroke.
+ const lift=smooth((elapsed-.09)/.19)*(1-smooth((elapsed-1.17)/.24));
+ const slide=smooth((elapsed-.34)/.13)*(1-smooth((elapsed-.90)/.27));
+ const spacing=skin.grip-26*slide;
+ const target=at(point(hx+Math.sin(cycle)*3*move-run*38,hy+bob-run*(14+6*Math.cos(beat-2.7))),angle,0,lift*skin.extension);
+ const near=at(chest,lean,14-32*lift,-78),farRoot=at(chest,lean,-51,-78);
+ const grip=PaperBones.toolGrip(near,farRoot,target,angle,spacing,skin.height);
+ return {near,farRoot,grip,spacing}
+}
 function sailSkeleton(time,phase,armed,laugh,elapsed,speed,skin=SailSkin,seated=false){
  const {at,joint,point}=PaperBones,{rig,pose}=SailMotion;
  const blend=SailMotion.gaitMix(speed),move=1-blend.idle;
@@ -170,36 +184,20 @@ function sailSkeleton(time,phase,armed,laugh,elapsed,speed,skin=SailSkin,seated=
   const collar=at(socket,r+cuff,0,-28);
   return {root,knee,socket,ankle,r,ball,tip,flex,cuff,collar,heel:at(ankle,r,24,sole)}
  }
- // Let the guiding hand slide toward the rear hand on the downstroke.
- const lift=smooth((elapsed-.09)/.19)*(1-smooth((elapsed-1.17)/.24));
- const slide=smooth((elapsed-.34)/.13)*(1-smooth((elapsed-.90)/.27));
- const spacing=skin.grip-38*slide;
- const grip=at(point(hx+Math.sin(cycle)*3*move-run*38,hy+bob-run*(14+6*Math.cos(beat-2.7))),angle,0,lift*skin.extension);
+ const {near,farRoot,grip,spacing}=sailReach(chest,lean,elapsed,hx,hy,angle,skin,bob,cycle,move,run);
  function arm(far){
-  const root=at(chest,lean,far?-51:14,-78);
+  const root=far?farRoot:near;
   if(armed){
    const hand=at(grip,angle,0,far?-spacing:0);
-   // Grip axis follows the haft; the wrist socket is behind the cuff.
-   const r=angle+Math.PI/2;
-   const dx=hand.x-root.x,dy=hand.y-root.y,d=Math.max(1,Math.hypot(dx,dy));
-   const palm=22,reach=skin.arm[0]+skin.arm[1]+palm-2;
-   const extra=Math.max(0,d-reach);
-   root.x+=extra*dx/d;root.y+=extra*dy/d;
-   const scale=.60+.40*smooth((d-64)/118);
-   const elbow=joint(root,hand,skin.arm[0]*scale,skin.arm[1]*scale+palm,-1);
-   const wrist=at(hand,Math.atan2(elbow.x-hand.x,hand.y-elbow.y),0,-palm);
-   return {root,elbow,hand,wrist,r}
-
-  }
-  if(seated){
-   const elbow=at(root,0,-9,60),r=1.68;
-   return {root,elbow,r,wrist:at(elbow,r,0,46),hand:at(elbow,r,0,62)}
+   const [,elbow]=PaperBones.arm(root,hand,skin.height);
+   const wrist=at(hand,Math.atan2(elbow.x-hand.x,hand.y-elbow.y),0,-17);
+   return {root,elbow,hand,wrist,r:angle+Math.PI/2}
   }
   const a=cycle+(far?Math.PI:0);
-  const swing=-.68*Math.cos(a-.08)*blend.walk+run*(-.48-.87*Math.cos(a-.32));
-  const elbow=at(root,swing,0,59+run*9);
-  const r=swing+.32+.12*Math.sin(a)*move+run*(1.05+.12*Math.sin(a-.64));
-  return {root,elbow,wrist:at(elbow,r,0,39+run*10),hand:at(elbow,r,0,55+run*10),r}
+  const swing=seated?.12:-.68*Math.cos(a-.08)*blend.walk+run*(-.48-.87*Math.cos(a-.32));
+  const elbow=at(root,swing,0,skin.height*.092);
+  const r=seated?1.68:swing+.36+.12*Math.sin(a)*move+run*(1.05+.12*Math.sin(a-.64));
+  return {root,elbow,wrist:at(elbow,r,0,25),hand:at(elbow,r,0,skin.height*.094),r}
  }
  const lag=d=>pose(Math.max(0,elapsed-d))[5];
  const cape=[0,.06,.13].map((d,i)=>-.06-.17*move+.055*Math.sin(time*3-i*.55)+1.25*(lag(d)-tilt)-.18*lag(d)+run*(.14+.095*Math.cos(beat-2.35-i*.62)));
@@ -222,8 +220,10 @@ function sailElbow(atlas){
 // Lowest point of the curved blade in the 221 x 249 head sprite at impact.
 // The mirrored haft and the grip extension cancel in the planted pose.
 function sailEdge(elapsed){
- const [x,y,a]=SailMotion.pose(elapsed);
- return PaperBones.at({x,y},a,30-201*158/221,-211+107*179/249)
+ const [x,y,a,shift,sink,tilt]=SailMotion.pose(elapsed);
+ const chest=PaperBones.at({x:shift,y:-111+sink},-tilt*.32,0,-32);
+ const {grip}=sailReach(chest,-tilt,elapsed,x,y,a,SailSkin);
+ return PaperBones.at(grip,a,30-201*158/221,-211-SailSkin.extension+107*179/249)
 }
 function sailLanding(actor,scale){
  const edge=sailEdge(SailMotion.impact);
