@@ -218,9 +218,14 @@ const trainingNames={power:'道場',guard:'防御修練場',spirit:'滝行',agil
 const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tokyo'}).format(new Date());
 function daily(){if(profile.daily.date!==today()){profile.daily={date:today(),used:{}};save()}return profile.daily.used}
 const level=()=>1+Math.floor(profile.xp/150);
-const otsuLevel=2,kaiLevel=3;
+const [otsuLevel,kaiLevel]=glyphMoves.map(m=>m.level);
 function learnedMoves(before){
- return [[otsuLevel,'乙'],[kaiLevel,'回']].filter(([lv])=>before<lv&&level()>=lv).map(([,glyph])=>'　'+glyph+'斬りを習得！').join('')
+ return glyphMoves.filter(m=>before<m.level&&level()>=m.level).map(m=>'　'+m.name+'を習得！').join('')
+}
+function nextMove(){
+ const m=glyphMoves.find(m=>level()<m.level);
+ return m?'　Lv.'+m.level+'で'+m.name+'を習得':''
+
 }
 const hasOtsu=()=>level()>=otsuLevel&&!mp.paired;
 function giveAshXp(amount){
@@ -716,7 +721,7 @@ function hud(){
  $('wave').textContent=mode==='map'?'ステージ '+profile.fieldClears[field].filter(Boolean).length+' / 2 クリア':mode!=='battle'?'':run?(run.intermission?'WAVE '+run.wave+' CLEAR　右へ進もう':'WAVE '+run.wave+' / 3　残り '+(monsters.length+run.toSpawn)):'';
  $('actions').hidden=mode!=='battle';if(mode!=='village')$('villageEnter').hidden=true;$('heal').disabled=!canHeal();$('healText').textContent='回復 ×'+(p.heal+stock('bread')+stock('herb'));
  if($('skill').querySelector('img').getAttribute('src')!==weaponArt(profile.rank))$('skill').querySelector('img').src=weaponArt(profile.rank);$('skill').disabled=p.skill>0;$('skillText').textContent=p.skill>0?Math.ceil(p.skill)+' 秒':'武器奥義';
- const special=hasOtsu(),slash=$('slash'),move=!special?'一閃':level()>=kaiLevel?'乙・回':'乙斬り';
+ const special=hasOtsu(),slash=$('slash'),move=!special?'一閃':level()>=4?'乙・回・閃':level()>=kaiLevel?'乙・回':'乙斬り';
  slash.classList.toggle('otsu-ready',special);
  slash.querySelector('.slash-icon').textContent=special?'':'〆';
  slash.setAttribute('aria-label',move+'（Iキー）');
@@ -1081,7 +1086,7 @@ function report(won){
   profile.lint+=5;
   save()
  }
- modal('<p class="eyebrow">'+zones[stage].name+'</p><h2>'+(won?'討伐クリア！':'力尽きた…')+'</h2><div class="result"><div>撃破数<b>'+r.kills+' 体</b></div><div>時間<b>'+Math.floor(r.elapsed)+' 秒</b></div><div>リント<b>＋'+lint+'</b></div><div>素材<b>＋'+(material+Object.values(earned).reduce((a,v)=>a+v,0))+'</b></div></div><p>アッシュ　EXP ＋'+xp+'　Lv.'+level()+(learned||(level()<otsuLevel?'　Lv.2で乙斬りを習得':level()<kaiLevel?'　Lv.3で回斬りを習得':''))+'</p>'+(sailReward?'<p>'+sailReward+'</p>':'')+(first?'<p>✧　'+moonLetters[stage][mission]+'</p>':'')+'<p>'+Object.entries(earned).filter(([k,v])=>v>0).map(([k,v])=>mats[k]+' ＋'+v).join('　')+'</p><p>'+(first?(mission===0?'次のステージ「'+missions[stage][1].name+'」が解放！':stage===0?'青晶の洞窟への道が開いた！':stage===1?'宵祭りの里への道が開いた！':'宵祭りの里踏破！'):won?'手に入れた素材で剣を強化しよう！':'拾った報酬の一部を持ち帰った。')+'</p><button id="return">'+(hill?'月見の丘に登る':support?'鍛冶支援 ＋5リントを受け取り、町へ':'フィールドへ戻る')+'</button><button id="retry">もう一度挑戦</button>',zones[stage].bg);button('return',()=>{
+ modal('<p class="eyebrow">'+zones[stage].name+'</p><h2>'+(won?'討伐クリア！':'力尽きた…')+'</h2><div class="result"><div>撃破数<b>'+r.kills+' 体</b></div><div>時間<b>'+Math.floor(r.elapsed)+' 秒</b></div><div>リント<b>＋'+lint+'</b></div><div>素材<b>＋'+(material+Object.values(earned).reduce((a,v)=>a+v,0))+'</b></div></div><p>アッシュ　EXP ＋'+xp+'　Lv.'+level()+(learned||nextMove())+'</p>'+(sailReward?'<p>'+sailReward+'</p>':'')+(first?'<p>✧　'+moonLetters[stage][mission]+'</p>':'')+'<p>'+Object.entries(earned).filter(([k,v])=>v>0).map(([k,v])=>mats[k]+' ＋'+v).join('　')+'</p><p>'+(first?(mission===0?'次のステージ「'+missions[stage][1].name+'」が解放！':stage===0?'青晶の洞窟への道が開いた！':stage===1?'宵祭りの里への道が開いた！':'宵祭りの里踏破！'):won?'手に入れた素材で剣を強化しよう！':'拾った報酬の一部を持ち帰った。')+'</p><button id="return">'+(hill?'月見の丘に登る':support?'鍛冶支援 ＋5リントを受け取り、町へ':'フィールドへ戻る')+'</button><button id="retry">もう一度挑戦</button>',zones[stage].bg);button('return',()=>{
   if(hill){profile.moonTrail=true;openMap(0,'mission0');readRoad();return}
   if(support){openVillage();return}
   if(mpGuest()){close();notice('ホストの帰還を待っています',2)}else openMap(stage,'mission'+mission)});button('retry',()=>{if(mpGuest()){close();notice('ホストの再挑戦を待っています',2)}else startBattle(stage,difficulty,mission)})
@@ -1286,6 +1291,57 @@ function startCharge(kind,dir){
  play('charge');
 }
 let tracing=false;
+function createSen(dir,mult){
+ const facing=Math.sign(dir.x)||p.dir,foot=sy(p.z);
+ const power=Math.round(skillPower()*mult*.94);
+ const targets=monsters.filter(e=>e.hp>0&&sx(e.x)>=0&&sx(e.x)<=W&&Math.abs(e.z-p.z)<=150+e.r)
+  .map(e=>({e,at:Sen.hitAt(sx(e.x),facing),elapsed:0,hit:false})).sort((a,b)=>a.at-b.at);
+ const music=bgmNodes.battle;
+ let dashed=false,cut=false,count=0;
+ const pose=(x,landed)=>{
+  if(!landed)drawIssenPose(c,x,0,.43,1);
+  else R.draw(c,rig,{x,y:0,dir:1,mode:'idle',scale:.43,weapon:heldWeapon(),stance:40,sink:15,bow:16,
+   nearArm:[1.14,2.27,1],farArm:[-.84,-.46,1]})
+ };
+ return {
+  impact:0,dark:.66,
+  paint(g,t){Sen.paint(g,t,facing,foot,pose)},
+  update(t){
+   if(!dashed&&t>=Sen.start){
+    dashed=true;
+    if(music)bgmFade(music,0,.12);
+    sample('swing',0,0,.19,1.55,.9);tone(1700,150,.15,.06)
+   }
+   const age=t-Sen.impact;
+   this.impact=age<0?0:Sen.unit(1-age/.46);
+   this.dark=age<0?.68:.24;
+   if(!cut&&age>=0){
+    cut=true;play('slash');sample('tan',0,0,.42,.73,1);tone(140,35,.4,.2,'triangle')
+   }
+   for(const target of targets){
+    const {e,at}=target;
+    if(t<at)break;
+    if(!target.hit){
+     target.hit=true;count++;
+     damage(e,power,true,{dir:facing});
+     sample('tan',0,0,.16,1+count*.05,.45)
+    }
+    const elapsed=Math.min(.23,(t-at)*.4),dt=elapsed-target.elapsed;
+    if(dt>0){
+     advanceImpulse(e,dt);
+     e.x=clamp(e.x,40,width()-40);e.z=clamp(e.z,25,worldD-17);
+     e.hit=Math.max(.04,e.hit-dt);target.elapsed=elapsed
+    }
+   }
+  },
+  finish(){
+   if(music&&sound&&bgmActive==='battle')bgmFade(music,bgmTracks.battle.level,.35);
+   p.dir=facing;p.x=clamp(cam+(facing>0?W-125:125),50,width()-50);
+   p.kx=p.kz=p.dodge=0;p.inv=Math.max(p.inv,.45);
+   notice('閃　威力 '+Math.round(mult*100)+'%　'+(count?count+'体に命中':'範囲外'),1.45)
+  }
+ }
+}
 function cast(dir=aimDirection()){
  if(!hasOtsu()){startCharge('slash',dir);return}
  if(paused||p.hp<=0||p.slashCd>0||p.charge||p.dash||run?.done)return;
@@ -1301,11 +1357,19 @@ function cast(dir=aimDirection()){
    }
    p.slashCd=9;
    document.body.classList.add('otsuActive');
-   const draw=otsuScene(dir,kai);
+   const sen=glyph==='閃'?createSen(dir,mult):null;
+   const draw=otsuScene(dir,kai,sen);
    let start,hit=0,swing=0,recoil=0;
    function tick(now){
     start??=now;
     const sec=(now-start)/1000;
+    if(sen){
+     sen.update(sec);
+     draw(Math.min(sec,Sen.duration));
+     if(sec<Sen.duration)requestAnimationFrame(tick);
+     else{sen.finish();release()}
+     return
+    }
     while(swing<hits.length&&sec>=hits[swing]-.105){
      if(samples.swing)sample('swing',swing,swing*.34,.28,swing===2?.93:1.4,.77);
      swing++
@@ -1334,9 +1398,9 @@ function cast(dir=aimDirection()){
    requestAnimationFrame(tick)
   })
  }
- if(level()>=kaiLevel)chooseGlyph(begin);else begin('乙')
+ if(level()>=kaiLevel)chooseGlyph(level(),begin);else begin('乙')
 }
-function otsuScene(dir,kai){
+function otsuScene(dir,kai,sen){
  render(true,true);
  const field=mk(c.canvas.width,c.canvas.height);
  field.getContext('2d').drawImage(c.canvas,0,0);
@@ -1353,7 +1417,7 @@ function otsuScene(dir,kai){
  // Keep the background cached. Only the enemy layer reacts during time stop.
  const actors=monsters.slice().sort((a,b)=>a.z-b.z);
  const drawActors=()=>{for(const e of actors)drawEnemy(e)};
- return sec=>paintOtsu(c,field,A.otsuCut,pose,cx,cy,sec,kai,drawActors)
+ return sec=>paintOtsu(c,field,A.otsuCut,pose,cx,cy,sec,kai,drawActors,sen)
 }
 function drawOtsuMark(e){
  const u=1-e.life/e.max;
@@ -1376,13 +1440,14 @@ function drawOtsuMark(e){
  }
  c.restore()
 }
+function skillPower(){return (48+Math.round((equipped().atk-20)*1.2)+profile.stats.spirit*2)}
 function executeSkill(dir,mult=1,otsu=false,ring=null){
  const kai=ring!==null;
  const radius=kaiRadii[ring];
  if(Math.abs(dir.x)>.08)p.dir=dir.x>0?1:-1;
  if(!ring)play('skill');
  let n=0,cx=kai?p.x:p.x+dir.x*100,cz=kai?p.z:p.z+dir.z*72;
- const power=Math.round(mult*(kai ? .6 : 1)*(48+Math.round((equipped().atk-20)*1.2)+profile.stats.spirit*2));
+ const power=Math.round(mult*(kai ? .6 : 1)*skillPower());
  for(let e of monsters)if(e.hp>0&&(kai?Math.max(Math.abs(e.x-cx),Math.abs(e.z-cz))<=radius:hypot(e.x-cx,e.z-cz)<240)){
   damage(e,power,true,{dir:Math.sign(kai?e.x-p.x:dir.x)||p.dir});n++;
   if(otsu)effects.push({type:'otsuMark',x:e.x,z:e.z,h:e.boss?78:34,life:.86,max:.86})

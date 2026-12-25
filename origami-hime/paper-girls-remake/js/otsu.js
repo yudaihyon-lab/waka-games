@@ -1,16 +1,23 @@
-function chooseGlyph(select){
+const glyphMoves=[
+ {level:2,id:'乙',name:'乙斬り',desc:'前方に集中'},
+ {level:3,id:'回',name:'回斬り',desc:'周囲を二重に斬る'},
+ {level:4,id:'閃',name:'閃',desc:'画面を横切る居合斬り'}
+];
+function chooseGlyph(level,select){
  const veil=document.createElement('div');
  veil.id='otsu';
- veil.innerHTML='<strong>奥義を選ぶ</strong><button>乙斬り　前方に集中</button><button>回斬り　周囲を二重に斬る</button><button>戻る</button>';
+ const moves=glyphMoves.filter(m=>m.level<=level);
+ veil.innerHTML='<strong>奥義を選ぶ</strong>'+moves.map(m=>`<button>${m.name}　${m.desc}</button>`).join('')+'<button>戻る</button>';
  document.body.append(veil);
  veil.querySelectorAll('button').forEach((btn,i)=>btn.onclick=()=>{
-  veil.remove();select(['乙','回',null][i])
+  veil.remove();select(moves[i]?.id)
  })
 }
 function traceGlyph(glyph,resolve){
- const kai=glyph==='回',limit=kai?3400:2000;
- const paths=kai?['M78 58 H242 V222 H78 Z','M122 102 H198 V178 H122 Z']:['M72 62 L232 53 C164 117 67 173 64 207 Q62 229 112 229 L223 228 Q255 228 256 181'];
- const kaiArrows=['M143 47 l14 11 -14 11 M253 135 l-11 14 -11 -14','M153 91 l14 11 -14 11'];
+ const kai=glyph==='回',sen=glyph==='閃',limit=sen?4800:kai?3400:2000;
+ const hints=['左の門を下からなぞって離す','右の門を内側からなぞって離す','「人」の左払い','最後に右払い！'];
+ const paths=sen?['M78 222 V57 H139 V107 H78','M242 107 H181 V57 H242 V222 L226 217','M161 127 Q160 171 111 199','M158 153 Q171 182 208 199']:kai?['M78 58 H242 V222 H78 Z','M122 102 H198 V178 H122 Z']:['M72 62 L232 53 C164 117 67 173 64 207 Q62 229 112 229 L223 228 Q255 228 256 181'];
+ const arrows=sen?['M68 163 l10 -14 10 14','M232 155 l10 14 10 -14','M130 161 l3 15 15 -3','M177 195 l14 -3 -2 -14']:['M143 47 l14 11 -14 11 M253 135 l-11 14 -11 -14','M153 91 l14 11 -14 11'];
  const veil=document.createElement('div');
  veil.id='otsu';
  veil.innerHTML=`<strong>奥義　${glyph}</strong>
@@ -18,17 +25,18 @@ function traceGlyph(glyph,resolve){
   <circle cx="160" cy="140" r="132" stroke="#d7a353" stroke-opacity=".55" fill="#0a1924aa"/>
   <circle cx="160" cy="140" r="124" stroke="#fff2b4" stroke-dasharray="1 9" fill="none"/>
   <g fill="none" stroke-linejoin="round" stroke-linecap="round">
-   <path id="otsuLine" d="${paths[0]}" stroke="#f8e7b044" stroke-width="33"/>
+   ${sen?'<path d="'+paths.join(' ')+'" stroke="#fff0c455" stroke-width="10"/>':''}
+   <path id="otsuLine"  d="${paths[0]}" stroke="#f8e7b044" stroke-width="33"/>
    <use href="#otsuLine" stroke="#ffedb0" stroke-width="3" stroke-dasharray="6 9"/>
    <path id="ink" stroke="#ffe077" stroke-width="18" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1"/>
-   <path id="arrows" d="${kai?kaiArrows[0]:'M124 48 l14 10 -13 12 M153 105 l-5 15 17 -1 M153 218 l14 11 -14 11'}" stroke="#ffe49b" stroke-width="4"/>
+   <path id="arrows" d="${kai||sen?arrows[0]:'M124 48 l14 10 -13 12 M153 105 l-5 15 17 -1 M153 218 l14 11 -14 11'}" stroke="#ffe49b" stroke-width="4"/>
   </g>
-  <circle opacity="${kai?0:1}" cx="256" cy="181" r="8" fill="#ffeaba"/>
+  <circle opacity="${kai||sen?0:1}" cx="256" cy="181" r="8" fill="#ffeaba"/>
   <circle id="nib" cx="72" cy="62" r="14" fill="#ffba36" stroke="white" stroke-width="3"/>
  </svg>
- <b>${kai?'外枠を時計回りに一周して指を離す':'金の点から速く正確になぞると威力アップ！'}</b><progress max="1" value="1"></progress>`;
+ <b>${sen?hints[0]:kai?'外枠を時計回りに一周して指を離す':'金の点から速く正確になぞると威力アップ！'}</b><progress max="1" value="1"></progress>`;
  document.body.append(veil);
- const svg=veil.querySelector('svg'),line=veil.querySelector('path'),ink=veil.querySelector('#ink');
+ const svg=veil.querySelector('svg'),line=veil.querySelector('#otsuLine'),ink=veil.querySelector('#ink');
  const nib=veil.querySelector('#nib'),bar=veil.querySelector('progress'),hint=veil.querySelector('b');
  let stroke=0,count,guide;
  function prepare(){
@@ -93,8 +101,8 @@ function traceGlyph(glyph,resolve){
    if(index<count||stroke===paths.length-1)return end();
    const outer=ink.cloneNode();outer.removeAttribute('id');ink.before(outer);
    pointer=null;index=0;stroke++;prepare();
-   veil.querySelector('#arrows').setAttribute('d',kaiArrows[stroke]);
-   hint.textContent='続けて内枠も時計回りに一周！'}};
+   veil.querySelector('#arrows').setAttribute('d',arrows[stroke]);
+   hint.textContent=sen?hints[stroke]:'続けて内枠も時計回りに一周！'}};
  svg.onpointercancel=e=>{if(e.pointerId===pointer)end()};
  veil.oncontextmenu=e=>e.preventDefault();
  tick()
@@ -140,12 +148,19 @@ function paintKai(g,pose,cx,cy,sec){
  if(sec>=kaiHits[1])pose(0,15,1,2,1,.2);
  g.restore()
 }
-function paintOtsu(g,field,cut,pose,cx,cy,sec,kai,drawActors){
+function paintOtsu(g,field,cut,pose,cx,cy,sec,kai,drawActors,sen){
  const unit=x=>Math.max(0,Math.min(1,x)),ease=x=>1-(1-unit(x))**3;
  g.save();
- g.drawImage(field,0,0,1280,720);
+ const impact=sen?sen.impact:0;
+ const shift=impact*12*Math.sin(sec*143);
+ g.translate(shift,impact*7*Math.cos(sec*117));
+ if(impact){
+  const split=Math.round(field.height*.5);
+  g.drawImage(field,0,0,field.width,split,-shift-12,-9,1304,369);
+  g.drawImage(field,0,split,field.width,field.height-split,shift-12,360,1304,369)
+ }else g.drawImage(field,0,0,1280,720);
  drawActors();
- g.fillStyle='rgba(6,10,28,'+(.64*unit((otsuDuration-sec)/.28))+')';g.fillRect(0,0,1280,720);
+ g.fillStyle='rgba(6,10,28,'+((sen?.dark??.64)*unit(((sen?Sen.duration:otsuDuration)-sec)/.28))+')';g.fillRect(0,0,1280,720);
  if(sec<otsuCutEnd){
   const k=Math.min(ease(sec/.065),unit((otsuCutEnd-sec)/.055));
   g.save();g.beginPath();
@@ -153,10 +168,11 @@ function paintOtsu(g,field,cut,pose,cx,cy,sec,kai,drawActors){
   g.strokeStyle='#ffca60';g.lineWidth=11;g.stroke();g.clip();
   g.drawImage(cut,-150+140*sec/otsuCutEnd,105,1536,512);
   g.textAlign='center';g.font='bold 106px serif';g.lineWidth=12;g.strokeStyle='#411510';g.fillStyle='#fff2bd';
-  const name=kai?'回斬り':'乙斬り';g.strokeText(name,1030,425);g.fillText(name,1030,425);
+  const name=sen?'閃':kai?'回斬り':'乙斬り';g.strokeText(name,1030,425);g.fillText(name,1030,425);
   g.restore()
  }
- if(kai&&sec>=otsuStart)paintKai(g,pose,cx,cy,sec);
+ if(sen){if(sec>=otsuStart)sen.paint(g,sec)}
+ else if(kai&&sec>=otsuStart)paintKai(g,pose,cx,cy,sec);
  else if(sec>=otsuStart){
   const x=cx-248,y=cy-125;
   const start=[otsuStart,otsuHits[0],otsuHits[1]],end=[otsuHits[0],otsuHits[1],otsuHits[2]-.11];
