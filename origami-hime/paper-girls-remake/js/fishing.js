@@ -104,17 +104,21 @@ const RiverFishing=(()=>{
    }
    g.lineWidth=2;g.strokeStyle=hp<25||active&&rod*dir<.35?'#ffad84':'#fffdfa';
    g.beginPath();g.moveTo(tip,ty);g.quadraticCurveTo((tip+x)/2,ty+80*(1-tension),x,y);g.stroke();
-   // A sleeve spans its projected elbow and wrist, with the cuff anchored to the glove.
+   // Pin the painted cuff and elbow centers, excluding transparent atlas padding.
    function sleeve(ex,ey,wx,wy){
-    const dx=wx-ex,dy=ey-wy;
-    g.save();g.translate(wx,wy);g.rotate(Math.atan2(dx,dy)-.39);
-    g.drawImage(ash,867,715,318,450,-72,-12,94,Math.hypot(dx,dy)*1.29);g.restore()
+    const dx=ex-wx,dy=ey-wy;
+    g.save();g.translate(wx,wy);
+    g.rotate(Math.atan2(dy,dx));
+    g.scale(Math.hypot(dx,dy)/Math.hypot(154,313),.31);
+    g.rotate(-Math.atan2(313,-154));
+    g.drawImage(ash,867,715,318,450,-243,-40,318,450);g.restore()
    }
    const rx=hx-43,ry=hy-6;
    const knobX=rx-24+15*Math.cos(crank),knobY=ry+25*Math.sin(crank);
-   sleeve(602+shift,530+bob,knobX-17,knobY+32);
+   sleeve(538+shift,509+bob,knobX-27,knobY+38);
    g.drawImage(ash,0,50,865,1070,395+shift,309+bob,342,423);
-   sleeve(701+shift,523+bob,hx-39*Math.sin(angle),hy+33);
+   const a=angle-.09;
+   sleeve(713+shift,507+bob,hx-8*Math.cos(a)-33*Math.sin(a),hy-8*Math.sin(a)+33*Math.cos(a));
    // Reel foot, brass spool and rotating crank.
    g.strokeStyle='#462615';g.lineWidth=10;g.beginPath();g.moveTo(baseX,baseY+11);g.lineTo(rx,ry);g.stroke();
    g.save();g.translate(rx,ry);g.scale(.86,1);g.rotate(crank);
@@ -123,7 +127,7 @@ const RiverFishing=(()=>{
     g.lineWidth=w;g.strokeStyle=col;g.beginPath();g.moveTo(rx,ry);g.lineTo(knobX,knobY);g.stroke()
    }
    g.drawImage(ash,934,419,208,263,knobX-51,knobY-22,54,68);
-   g.translate(hx,hy);g.rotate(angle-.09);
+   g.translate(hx,hy);g.rotate(a);
    g.drawImage(ash,968,25,180,350,-24,-49,51,99);
    g.restore()
   }
