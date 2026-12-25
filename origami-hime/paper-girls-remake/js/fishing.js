@@ -36,8 +36,12 @@ const RiverFishing=(()=>{
    }else if(phase==='wait'||phase==='nibble')fail()
   }
   function fail(){change('miss');sound('tan')}
-  function advance(){
+  function advance(dtFrame){
    switch(phase){
+    case 'land':
+     if(age>=1.18)change('won');
+     else if(age>=.2&&age-dtFrame<.2)sound('poko');
+     break;
     case 'swing':if(age>.36){change('flight');sound('swing')}break;
     case 'flight':if(age>.68){x=target;change('wait');sound('poko')}break;
     case 'wait':if(age>wait){change('nibble');sound('poko')}break;
@@ -63,16 +67,20 @@ const RiverFishing=(()=>{
     dir=x-bank>360?-1:x-bank<225?1:Math.random()<.5?-1:1;
     sound('poko')
    }
+   if(next==='land'){
+    records[index]=Math.max(records[index]||0,cm);
+    pending=0;rod=0;left=right=null;sound('swing')
+   }
    if(next==='won'||next==='lost'){
-    if(next==='won')records[index]=Math.max(records[index]||0,cm);
     sound(next==='won'?'pop1':'tan')
    }
   }
   function reel(amount){
+   if(!fighting())return;
    if(phase==='pull')hp=Math.max(0,hp-amount*.09);
    if(phase==='rest')dist=Math.max(0,dist-amount*.006);
    if(phase==='rest'||phase==='pull')pending=Math.min(6.4,pending+amount/30);
-   if(!hp)change('lost');else if(!dist)change('won')
+   if(!hp)change('lost');else if(!dist)change('land')
   }
   function point(e){
    const r=cv.getBoundingClientRect();
@@ -208,6 +216,10 @@ const RiverFishing=(()=>{
    const swing=phase==='swing'?Math.sin(Math.PI*age/.36):0;
    const flight=phase==='flight'?clamp(age/.68):0;
    const lift=phase==='hook'?Math.sin(Math.PI*age/.42):0;
+   const landing=phase==='land';
+   const rise=landing?clamp((age-.1)/.42):0;
+   const heave=rise*rise*(3-2*rise);
+   const load=landing?Math.sin(Math.PI*clamp(age/.28)):0;
    const stance=fighting()?rod:side*(.55-.18*swing);
    lean+=(stance-lean)*(1-Math.exp(-14*dt));
    tension+=((active?1:0)-tension)*(1-Math.exp(-10*dt));
@@ -225,11 +237,20 @@ const RiverFishing=(()=>{
    const tug=tension*(1+index*.12)*(1+.13*Math.sin(time*17));
    const pump=effort*Math.sin(crank);
    const left=636+effort*4*Math.cos(crank)+lean*14-pose.waist*scale;
-   const top=729+17*swing-7*lift-826*scale+7*tug+2*Math.sin(time*2)+3*Math.sin(crank)+effort*10+5*pump;
-   const baseX=left+pose.grip*scale,baseY=top+pose.top*scale;
+   const top=729+14*load+17*swing-7*lift-826*scale+7*tug+2*Math.sin(time*2)+3*Math.sin(crank)+effort*10+5*pump;
+   // Pivot around the waist. Project the handle through the same transform.
+   const turn=-side*.29*heave;
+   const pivotX=left+pose.waist*scale,pivotY=top+826*scale;
+   const dx=(pose.grip-pose.waist)*scale,dy=(pose.top-826)*scale;
+   const baseX=pivotX+dx*Math.cos(turn)-dy*Math.sin(turn);
+   const baseY=pivotY+dx*Math.sin(turn)+dy*Math.cos(turn);
+   const air=landing?clamp((age-.2)/.98):0;
+   const arc=1-(1-clamp(air/.62))**2;
+   const mouthX=x+(640+side*300-x)*arc+side*32*Math.sin(air*6);
+   const mouthY=y+(153-y)*arc+26*Math.sin(air*9)*arc;
    const angle=-side*.48*swing+lean*.19+tug*dir*.08;
-   const tip=640+lean*236+tug*dir*42-side*(290*swing+90*lift);
-   const ty=136+12*pump+54*tug+Math.sin(time*4)*5+75*swing-35*lift+70*flight*(1-flight);
+   const tip=640+side*135*heave+lean*236+tug*dir*42-side*(290*swing+90*lift);
+   const ty=136-81*heave+90*load+12*pump+54*tug+Math.sin(time*4)*5+75*swing-35*lift+70*flight*(1-flight);
    g.save();g.lineCap='round';
    for(const [color,w] of [['#46220f',7],['#cd8838',4],['#ffe7a1',1.6]]){
     g.strokeStyle=color;g.lineWidth=w;g.beginPath();g.moveTo(baseX,baseY);
@@ -240,9 +261,10 @@ const RiverFishing=(()=>{
    const travel=held?0:phase==='flight'?flight:1;
    const u=tip+side*58+(target-tip-side*58)*travel;
    const v=(ty+100)*(1-travel)+depth*travel-460*travel*(1-travel);
-   const endX=fighting()?x:u,endY=fighting()?y:v;
+   const endX=landing?mouthX:fighting()?x:u,endY=landing?mouthY:fighting()?y:v;
    g.beginPath();g.moveTo(tip,ty);
-   g.quadraticCurveTo((tip+endX)/2,ty+80*(1-tension),endX,endY);g.stroke();
+   if(landing)g.lineTo(endX,endY);
+   else g.quadraticCurveTo((tip+endX)/2,ty+80*(1-tension),endX,endY);g.stroke();
    if(travel<1)floatAt(u,v);
    if(effort>.28){
     // Sweat beads spring away from the temple opposite the rod.
@@ -257,8 +279,27 @@ const RiverFishing=(()=>{
     }
     g.restore()
    }
-   g.translate(baseX,top+380*scale);g.scale(scale,scale);drawPose(facing+1);
+   if(landing)landFish(mouthX,mouthY,y,side,air);
+   g.translate(baseX,baseY);g.rotate(turn);g.translate(0,(380-pose.top)*scale);g.scale(scale,scale);drawPose(facing+1);
    g.restore()
+  }
+  function landFish(u,v,water,side,t){
+   if(age<.2){shadow(x,water,-dir,.72);return}
+   const spray=clamp(t/.72);
+   g.save();g.translate(x,water);
+   g.globalAlpha=1-spray;g.strokeStyle='#ddffff';g.lineWidth=3;
+   g.beginPath();g.ellipse(0,0,32+120*spray,7+24*spray,0,0,Math.PI*2);g.stroke();
+   for(let j=0;j<26;j++){
+    g.fillStyle=j%2?'#edffff':'#7cf2ff';
+    g.beginPath();g.ellipse((j-12.5)*10*spray,-(230+j*83%425)*spray*(1-spray),3,8,j*.2,0,Math.PI*2);g.fill()
+   }
+   g.restore();
+   // Keep the mouth pinned to the line as the tail swings down.
+   const w=(150+index*15)*(.72+.28*clamp(t*3));
+   g.save();g.beginPath();g.rect(0,0,1280,water+6);g.clip();
+   g.translate(u,v);g.scale(-side,1);
+   g.rotate(-1.14+.26*Math.sin(17*t)+.08*Math.sin(40*t));
+   sprite(-w*.38,0,w,1);g.restore()
   }
   function floatAt(u,v,wet=false){
    g.save();g.translate(u,v);
@@ -365,7 +406,7 @@ const RiverFishing=(()=>{
   function frame(now){
    const dt=Math.min(.08,(now-last)/1000);last=now;time+=dt;age+=dt;
    const light=clock();
-   advance();
+   advance(dt);
    if(phase==='pull'){
     x+=dir*dt*(index===1?168:90);
     if(age>.45&&rod*dir<.35)hp=Math.max(0,hp-21*dt);
@@ -393,7 +434,8 @@ const RiverFishing=(()=>{
     raf=requestAnimationFrame(frame);return
    }
    if(!fighting()){
-    castingUI();cv.dataset.phase=phase;raf=requestAnimationFrame(frame);return
+    if(phase!=='land')castingUI();
+    cv.dataset.phase=phase;raf=requestAnimationFrame(frame);return
    }
    const active=phase==='pull',match=rod*dir>=.35;
    g.strokeStyle='#e4ffff';g.lineWidth=2;
