@@ -220,12 +220,12 @@ function daily(){if(profile.daily.date!==today()){profile.daily={date:today(),us
 const level=()=>1+Math.floor(profile.xp/150);
 const trial=debugScene==='skills';
 if(trial)document.body.classList.add('trial');
-const canChooseGlyph=()=>!mp.paired&&level()>=glyphMoves[1].level;
+
 function learnedMoves(before){
- return glyphMoves.filter(m=>before<m.level&&level()>=m.level).map(m=>'　'+m.name+'を習得！').join('')
+ return glyphMoves.filter(m=>!m.weapon&&before<m.level&&level()>=m.level).map(m=>'　'+m.name+'を習得！').join('')
 }
 function nextMove(){
- const m=glyphMoves.find(m=>level()<m.level);
+ const m=glyphMoves.find(m=>!m.weapon&&level()<m.level);
  return m?'　Lv.'+m.level+'で'+m.name+'を習得':''
 
 }
@@ -729,7 +729,7 @@ function hud(){
  $('wave').textContent=mode==='map'?'ステージ '+profile.fieldClears[field].filter(Boolean).length+' / 2 クリア':mode!=='battle'?'':run?(run.intermission?'WAVE '+run.wave+' CLEAR　右へ進もう':'WAVE '+run.wave+' / 3　残り '+(monsters.length+run.toSpawn)):'';
  $('actions').hidden=mode!=='battle';if(mode!=='village')$('villageEnter').hidden=true;$('heal').disabled=!canHeal();$('healText').textContent='回復 ×'+(p.heal+stock('bread')+stock('herb'));
  if($('skill').querySelector('img').getAttribute('src')!==weaponArt(profile.rank))$('skill').querySelector('img').src=weaponArt(profile.rank);$('skill').disabled=p.skill>0;$('skillText').textContent=p.skill>0?Math.ceil(p.skill)+' 秒':'武器奥義 '+Ink.weapon;
- const slash=$('slash'),move=canChooseGlyph()?'奥義':glyphMoves[0].name+' '+glyphMoves[0].cost;
+ const slash=$('slash'),move=mp.paired?glyphMoves[0].name+' '+glyphMoves[0].cost:'技の巻';
  if(trial)slash.querySelector('.slash-icon').textContent='技';
  slash.setAttribute('aria-label',(trial?'技':move)+'（Iキー）');
  slash.disabled=p.slashCd>0;
@@ -849,6 +849,7 @@ function shop(tab='weapon',selected,inventory=false,sail=false){
  // Only starter recipes are sold here. Older saves retain access to every crafted item.
  const ids=catalog.map((w,n)=>n).filter(n=>catalog[n]&&(owned(n)||(!inventory&&n<=(armor?1:sail?2:3))));
  if(!ids.includes(selected))selected=inventory?current:ids.find(n=>!owned(n))??current;
+ const uniqueMove=glyphMoves.find(m=>m.weapon===selected);
  const w=catalog[selected],wearing=current===selected,crafted=owned(selected);
  const diff=w[stat]-catalog[current][stat];
  const needs=Object.entries(w.mat).map(([k,v])=>'<span class="material-chip '+(profile[k]>=v?'enough':'lack')+'">'+lootIcon(k)+mats[k]+' '+profile[k]+'/'+v+'</span>').join(' ');
@@ -862,7 +863,7 @@ function shop(tab='weapon',selected,inventory=false,sail=false){
  modal('<div class="shop-head"><div><p class="eyebrow">'+(inventory?'冒険の手帳':'ミーナの鍛冶屋')+'</p><h2>'+(sail?'セイル':'アッシュ')+'の'+(armor?'防具':'武器')+'</h2></div><b>◆ '+profile.lint+' リント</b></div>'+
  '<div class="choices">'+tabs.map(([id,name,on])=>'<button id="'+id+'" class="'+(on?'selected':'')+'">'+name+'</button>').join('')+'</div>'+
  '<div class="weapon-detail"><canvas width="460" height="400" id="fitting"></canvas><div><h3>'+w.name+'</h3><p>'+desc+'</p><p>'+label+'力 '+(sail?'+':'')+w[stat]+' <span class="'+(diff>=0?'enough':'lack')+'">('+(diff>=0?'+':'')+diff+')</span></p>'+
- (!sail&&!armor?'<p>'+styles[selected].label+'　速度 '+Math.round(w.speed*100)+'%　間合い '+Math.round(w.range*100)+'%</p>':'')+
+ (!sail&&!armor?'<p>'+styles[selected].label+(uniqueMove?'　固有技「'+uniqueMove.id+'」':'')+'　速度 '+Math.round(w.speed*100)+'%　間合い '+Math.round(w.range*100)+'%</p>':'')+
  (crafted?'':'<p class="material-list">◆ '+w.cost+' リント　'+needs+'</p>')+
  '<button id="'+action+'" '+(wearing||(!crafted&&!canForge(w))?'disabled':'')+'>'+(wearing?'装備中':crafted?'装備する':'製作して装備')+'</button></div></div>'+
  '<div class="weapon-grid" id="weaponGrid">'+items+'</div><button id="cancel">戻る</button>',camp+'shop.webp');
@@ -1487,8 +1488,10 @@ function cast(dir=aimDirection()){
  if(paused||p.hp<=0||p.slashCd>0||p.charge||p.dash||run?.done)return;
  tracing=paused=true;resetInput();
  p.melee=0;p.comboQueued=false;p.chain=0;
+ const moves=availableGlyphs(level(),profile.rank,trial);
  function begin(glyph,origin){
-  if(!glyph||!spendInk(glyphMoves.find(m=>m.id===glyph).cost)){tracing=paused=false;resetInput();hud();return}
+  const move=moves.find(m=>m.id===glyph);
+  if(!move||!spendInk(move.cost)){tracing=paused=false;resetInput();hud();return}
   const kai=glyph==='回',hits=kai?kaiHits:otsuHits;
   traceGlyph(glyph,mult=>{
    function release(){
@@ -1538,8 +1541,7 @@ function cast(dir=aimDirection()){
    requestAnimationFrame(tick)
   },origin)
  }
- if(trial)return trialMenu(level(),begin,()=>{sample('poko',0,0,.23,.88,.95);tone(220,60,.11,.12)},p.mp);
- if(canChooseGlyph())chooseGlyph(level(),begin,p.mp);else begin(glyphMoves[0].id)
+ glyphMenu(moves,begin,()=>{sample('poko',0,0,.23,.88,.95);tone(220,60,.11,.12)},p.mp);
 }
 function otsuScene(dir,kai,scene){
  render(true,true);
@@ -2518,7 +2520,7 @@ function jumpToScene(id){
  const forest=/^root[0-9]$/.test(id),battle=/^(fight|boss)([0-5])$/.exec(id);
  const lv=Number(sceneParams.get('level'));
  Object.assign(profile,{
-  xp:(trial?5:Number.isInteger(lv)&&lv>=1&&lv<=8?lv-1:1)*150,sailXp:150,
+  xp:(trial?5:Number.isInteger(lv)&&lv>=1&&lv<=12?lv-1:1)*150,sailXp:150,
   sail:forest||(!['meet','intro','hill'].includes(id)&&sceneParams.get('ally')==='1'),
   moonTrail:id!=='intro',sawMoon:!['intro','hill'].includes(id),
   lint:1000,bread:10,herb:10,ore:40,forest:40,core:12
@@ -2601,7 +2603,7 @@ $('attack').onpointerdown=e=>{e.preventDefault();unlock();input.attack=true;$('a
 // Pointer-down fires immediately without releasing the other thumb's captured movement pointer.
 function bindAction(id,fn){
  const el=$(id);
- if(trial&&id==='slash'){el.addEventListener('click',()=>{unlock();fn()});return}
+ if(id==='slash'){el.addEventListener('click',()=>{unlock();fn()});return}
  el.addEventListener('pointerdown',e=>{if(el.disabled)return;e.preventDefault();e.stopPropagation();unlock();fn()});
  el.addEventListener('click',e=>{if(e.detail===0&&!el.disabled){unlock();fn()}});
 }
