@@ -838,7 +838,7 @@ const scenes={
   c.restore()
  }
  function front(){
-  if(room===0)return Mitsumata.front(c,art,cam,t,daylight,p.x);
+  if(room===0)return Mitsumata.front(c,A.mitsuDetails,cam,t,daylight,p.x);
   if(room===circus)return circusFront();
   if(smash)drawSailSmash(smash,TOWN_FOOT-6);
   c.save();
@@ -1000,7 +1000,7 @@ function close(){stopBag();$('panel').classList.remove('shop-panel','supply-pane
 function button(id,fn){$(id).onclick=()=>{unlock();fn()}}
 function enterKingdom(from){
  openMap(0,'tree');inTree=true;document.body.classList.add('treeMap');$('online').hidden=true;
- const [x,z]=({paperTown:[139,1090],bigTop:[574,770],mission1:[724,1264]})[from]||[513,1390];
+ const [x,z]=({paperTown:[139,1090],bigTop:[675,770],mission1:[724,1264]})[from]||[513,1390];
  p.x=x;p.z=z;buddy=null;hud();
  if(!from)notice('幹を登って左へ　ミツマタ ↑',2.5)
 }
@@ -2148,7 +2148,7 @@ function update(dt){
   const next=step&&fieldStep(p.x,p.z,motion.x*step,motion.z*step);
   if(next){p.x=next.x;p.z=next.z}
   walkPlayer(dt,motion,Math.hypot(p.x-oldX,p.z-oldZ));
-  let near=activeGates().find(a=>Math.hypot(a.x-p.x,a.z-p.z)<(field===0&&a.kind==='mission0'?39:33));
+  let near=activeGates().find(a=>Math.hypot(a.x-p.x,a.z-p.z)<(field===0&&a.kind==='mission0'?39:(a.radius||33)));
   if(!near)modalGate=null;else if(!mpGuest()&&modalGate!==near.kind)gate(near);
   return;
  }
@@ -2807,7 +2807,7 @@ const destinations=[
 ];
 function drawDestination(a){
  const locked=gateLocked(a),done=gateDone(a),near=Math.hypot(a.x-p.x,a.z-p.z)<(inTree?60:85);
- const index=a.icon??destinations[field][a.kind],size=near?94:81;
+ const index=a.icon??destinations[field][a.kind],size=near?114:99;
  const low=a.z<150&&a.kind!=='hill';
  const u=a.x,v=low?a.z+size+32:a.z-10,side=landmarkSheet.naturalWidth/3;
  c.save();
@@ -2827,7 +2827,8 @@ function drawDestination(a){
   c.save();c.shadowBlur=near?16:6;c.shadowColor=near?'#ffdf80':'#261b37';c.shadowOffsetY=4;
   c.drawImage(castleArt,u-size*.65,v-size*1.3,size*1.3,size*1.3);c.restore()
  }
- if(side&&index!=null&&a.kind!=='bigTop'){
+ if(inTree||a.kind==='tree')TreeKingdom.landmark(c,A.treeIcons,a,t,near);
+ else if(side&&index!=null){
   c.save();c.shadowColor=near?'#ffea93':'#21172799';c.shadowBlur=near?14:5;c.shadowOffsetY=4;
   if(locked)c.globalAlpha=.76;
   const col=index%3,row=Math.floor(index/3);
@@ -2838,7 +2839,7 @@ function drawDestination(a){
  c.font='bold 17px "Yu Gothic",sans-serif';
  const w=Math.ceil(c.measureText(label).width)+24;
  const crowding=inTree&&[p,buddy].some(a=>a&&Math.abs(a.x-u)<w/2+38&&a.z>v-10&&a.z<v+115);
- const x=clamp(u,w/2+5,W-w/2-5),y=crowding&&!low?v-size-18:v+14+(Math.abs(p.x-u)<w/2+28&&p.z>v-3&&p.z<v+97?Math.min(64,p.z-v+10):0);
+ const x=clamp(u+(a.kind==='bigTop'?62:0),w/2+5,W-w/2-5),y=a.kind==='bigTop'?a.z+73:crowding&&!low?v-144:v+14+(Math.abs(p.x-u)<w/2+28&&p.z>v-3&&p.z<v+97?Math.min(64,p.z-v+10):0);
  c.fillStyle=near?'#fff0c7':locked?'#383043eb':done?'#245237f5':'#21382ef0';
  c.strokeStyle=near?'#af7036':'#ffdf97';c.lineWidth=1.7;
  c.beginPath();c.roundRect(x-w/2,y-15,w,30,6);c.fill();c.stroke();
@@ -3036,7 +3037,7 @@ if(journey){
  return
 }
 paused=true;modal('<p class="eyebrow">おりがみ姫</p><h1>こもれびの冒険</h1><p>森の奥には、まだ見ぬ宝物。<br>アッシュと小さな世界へ旅立とう。</p><button id="begin">冒険へ</button><a href="../origami-room/">月見城へ戻る</a><a href="../../">ゲーム工房</a>','art/paperRoute0.webp');button('begin',async()=>{try{if(!document.fullscreenElement&&innerWidth>innerHeight)await document.documentElement.requestFullscreen()}catch(_){}openMap();if(!profile.moonTrail)readRoad()})}
-const assets={towa:'art/towa.webp',kingdom:'art/canopy-garden.webp',mitsuProps:'art/mitsu-props.webp',mitsuValley:'art/mitsu-valley.webp',mitsuHouses:'art/mitsu-houses.webp',mitsuRoad:'art/mitsu-road.webp',circus:'art/acorn-circus.webp',valley:'art/hill-valley.webp',moonWindow:'../origami-room/moon.webp',ame:"art/ame.webp",yama:"art/yama.webp",enemyHurt:'art/enemy-hurt.webp',otsuCut:'art/otsu-cut.webp',canopy:'art/training-village.webp',spring:'art/spring-grotto.webp',guildRoom:'art/guild-room.webp',guildFurniture:'art/guild-furniture.webp',sailRig:'art/sail-rig.webp',sailLimbs:'art/sail-limbs-fast.webp',sailHands:'art/sail-grip-fast.webp',leaf:'art/leaf-art.webp',...Object.fromEntries([2,3,4,5].map(i=>['fight'+i,'art/paperFight'+i+'.webp'])),festival:'art/festival-field.svg',golemWalk:'art/enemy-golem-walk-fast.webp?v=34',frogJump:'art/enemy-frog-jump.svg',villageForeground:'art/village-foreground.webp',bagTray:'art/bag-tray.webp',issen:'art/ash-issen.webp',beadAtlas:'art/beads09.webp',fieldForest:'art/field-forest.webp?v=closed1',fieldCrystal:'art/field-crystal.webp',forestAlt:'art/forest-deep.webp',crystalAlt:'art/crystal-deep.webp',forest:zones[0].bg,ground:'art/ground-materials.webp',props:'art/forest-props.webp',slash:'art/ash-slash.webp',sword:camp+'sword.webp',...Object.fromEntries(weapons.slice(2).map((w,i)=>['weapon'+(i+2),weaponArt(i+2)])),...Object.fromEntries(['slime','mushroom','acorn','thorn','bat','boss'].map(k=>[k,camp+'enemy_'+k+'.webp'])),...Object.fromEntries(['hedgehog','bat','frog','crane','lantern','mushroom','golem','snail','wisp'].map(k=>[k,'art/enemy-'+k+'.svg?v=1']))};
+const assets={towa:'art/towa.webp',kingdom:'art/canopy-garden.webp',treeIcons:'art/canopy-icons.webp',mitsuDetails:'art/mitsu-details.webp',mitsuProps:'art/mitsu-props.webp',mitsuValley:'art/mitsu-valley.webp',mitsuHouses:'art/mitsu-houses.webp',mitsuRoad:'art/mitsu-road.webp',circus:'art/acorn-circus.webp',valley:'art/hill-valley.webp',moonWindow:'../origami-room/moon.webp',ame:"art/ame.webp",yama:"art/yama.webp",enemyHurt:'art/enemy-hurt.webp',otsuCut:'art/otsu-cut.webp',canopy:'art/training-village.webp',spring:'art/spring-grotto.webp',guildRoom:'art/guild-room.webp',guildFurniture:'art/guild-furniture.webp',sailRig:'art/sail-rig.webp',sailLimbs:'art/sail-limbs-fast.webp',sailHands:'art/sail-grip-fast.webp',leaf:'art/leaf-art.webp',...Object.fromEntries([2,3,4,5].map(i=>['fight'+i,'art/paperFight'+i+'.webp'])),festival:'art/festival-field.svg',golemWalk:'art/enemy-golem-walk-fast.webp?v=34',frogJump:'art/enemy-frog-jump.svg',villageForeground:'art/village-foreground.webp',bagTray:'art/bag-tray.webp',issen:'art/ash-issen.webp',beadAtlas:'art/beads09.webp',fieldForest:'art/field-forest.webp?v=closed1',fieldCrystal:'art/field-crystal.webp',forestAlt:'art/forest-deep.webp',crystalAlt:'art/crystal-deep.webp',forest:zones[0].bg,ground:'art/ground-materials.webp',props:'art/forest-props.webp',slash:'art/ash-slash.webp',sword:camp+'sword.webp',...Object.fromEntries(weapons.slice(2).map((w,i)=>['weapon'+(i+2),weaponArt(i+2)])),...Object.fromEntries(['slime','mushroom','acorn','thorn','bat','boss'].map(k=>[k,camp+'enemy_'+k+'.webp'])),...Object.fromEntries(['hedgehog','bat','frog','crane','lantern','mushroom','golem','snail','wisp'].map(k=>[k,'art/enemy-'+k+'.svg?v=1']))};
 // Shared requests are keyed by asset, even when several scenes use the same image.
 const loadingLabel=document.createElement('div');
 loadingLabel.hidden=true;
@@ -3073,12 +3074,12 @@ const combatKeys=['enemyHurt','slash','slime','acorn','thorn','boss',...Object.k
 const battleArt=bundle([...combatKeys,'ground','props','forest','forestAlt','crystalAlt','ame','yama','otsuCut','issen'],createBattleArt);
 const streetArt=bundle(['villageForeground'],createVillageArt);
 const images={
- kingdom:bundle(['kingdom']),leaf:bundle(['leaf']),guild:bundle(['guildRoom','guildFurniture']),hill:bundle(['valley','moonWindow','ground','props']),
- mill:bundle(['towa','mitsuHouses','mitsuRoad','mitsuValley','mitsuProps']),
+ kingdom:bundle(['kingdom','treeIcons']),leaf:bundle(['leaf']),guild:bundle(['guildRoom','guildFurniture']),hill:bundle(['valley','moonWindow','ground','props']),
+ mill:bundle(['mitsuDetails','towa','mitsuHouses','mitsuRoad','mitsuValley','mitsuProps']),
  circus:bundle(['circus','props'])
 };
 for(const key of ['canopy','spring','forestAlt','crystalAlt'])images[key]=bundle([key,'ground','props',...combatKeys]);
-for(const key of [...fieldImages,'fight2','fight3','fight4','fight5'])images[key]=bundle([key]);
+for(const key of [...fieldImages,'fight2','fight3','fight4','fight5'])images[key]=bundle(key===fieldImages[0]?[key,'treeIcons']:[key]);
 let villagersStarted=false;
 function battleAssets(zone,index){
  const common=battleArt(),background=zone?images['fight'+(zone*2+index)]():null;
@@ -3091,7 +3092,7 @@ function sceneAssets(){
  }
  if(interior)return interior.summit?images.hill():images.guild();
  const key=woods.live()?woods.background():'leaf';
- const scene=images[key](),street=(key==='leaf'||key==='canopy'||key==='mill')&&streetArt();
+ const scene=images[key](),street=(key==='leaf'||key==='canopy')&&streetArt();
  if(!villagersStarted&&(villageNPCs.length||woods.conversation?.guest)){
   villagersStarted=true;
   Promise.all([2,4,5,1].map(i=>R.load([PAPER_GIRLS[i]],load,mk,base.slice(0,-1)).then(x=>x[0]).catch(()=>null))).then(rs=>villageRigs=rs.filter(Boolean))

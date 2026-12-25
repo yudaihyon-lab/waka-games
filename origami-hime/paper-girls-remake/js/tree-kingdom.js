@@ -3,7 +3,7 @@ const TreeKingdom=(()=>{
  const paths=[
   [[514,1474,105],[513,1390,99],[510,1335,80],[451,1270,55],[472,1220,34],[536,1171,30],[531,1134,29],[490,1086,28],[490,1046,28],[574,979,32],[583,945,35],[544,912,30],[491,872,35],[493,771,79],[500,687,35],[480,612,29],[449,577,29],[466,538,25],[541,488,27],[547,458,24],[470,399,25],[475,375,24],[578,326,22],[572,289,24],[519,235,26],[513,182,39]],
   [[510,1335,60],[618,1334,39],[664,1295,29],[724,1264,21],[794,1238,26]],
-  [[278,770,30],[363,767,61],[493,771,75],[616,766,63],[698,766,32]],
+  [[278,770,30],[363,767,61],[493,771,75],[616,766,63],[698,766,32],[733,782,13]],
   [[297,174,20],[413,177,38],[513,182,39],[633,174,34],[717,178,18]]
  ].map(path=>path.map(([x,z,r])=>({x,z,r})));
  // Each reusable bridge needs only its endpoints and sag.
@@ -66,11 +66,41 @@ const TreeKingdom=(()=>{
   }
   return true
  }
+ const icons={tree:1,paperTown:0,canopyTown:1,mission1:2,bigTop:3,springGate:4,forestExit:5};
+ function landmark(c,img,a,t,near){
+  const circus=a.kind==='bigTop',side=img.width/3,id=icons[a.kind];
+  const size=circus?176:near?136:121;
+  const x=a.x+(circus?62:0),y=a.z+(circus?52:-5);
+  c.save();c.translate(x,y);
+  c.shadowColor=near||circus?'#ffb23b':'#3e210fc0';c.shadowBlur=near?17:7;c.shadowOffsetY=4;
+  c.drawImage(img,id%3*side+1,Math.floor(id/3)*side+1,side-2,side-2,-size/2,-size,size,size);
+  if(circus){
+   c.shadowOffsetY=0;c.shadowBlur=8;c.shadowColor='#ffe049';
+   // Chase lights follow the scalloped eaves, with sparks at the door.
+   for(let i=0;i<=16;i++){
+    const u=i/16;
+    c.fillStyle=(i+Math.floor(t*6))%4===0?'#ff913f':'#fff9ab';
+    c.beginPath();c.arc(-71+142*u,-86+7*Math.sin(u*4*Math.PI)**2,2.5,0,Math.PI*2);c.fill()
+   }
+   for(let i=0;i<9;i++){
+    const f=(t*.48+i*.381)%1;
+    c.globalAlpha=Math.sin(f*Math.PI);
+    c.fillStyle='#fff4a0';c.font='bold 14px serif';c.fillText('✦',-63+i*7,-24-f*60)
+   }
+   c.globalAlpha=1;
+   for(const d of [-1,1]){
+    c.save();c.translate(d*61,-120);c.scale(d,1);c.rotate(.13*Math.sin(4*t+d));
+    c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(13,-6,31,3);c.lineTo(6,11);c.lineTo(0,11);c.closePath();
+    c.fillStyle='#c93225';c.fill();c.strokeStyle='#ffce69';c.lineWidth=1.6;c.stroke();c.restore()
+   }
+  }
+  c.restore()
+ }
  const gates=[
   {x:514,z:1474,kind:'forestExit',icon:1,name:'こもれびの森',sub:'根元から森に戻る'},
   {x:88,z:1087,kind:'paperTown',icon:0,name:'ミツマタ',sub:'紙すきの町'},
   {x:794,z:1238,kind:'mission1',icon:2,name:'古樹の奥地',sub:'討伐'},
-  {x:657,z:766,kind:'bigTop',icon:6,name:'木の実大サーカス',sub:'入場する'},
+  {x:733,z:782,radius:29,kind:'bigTop',icon:6,name:'木の実大サーカス',sub:'入場する'},
   {x:923,z:587,kind:'canopyTown',icon:0,name:'コノハ',sub:'樹上の都'},
   {x:513,z:169,kind:'springGate',icon:8,name:'水鏡の泉',sub:'リネに会う'}
  ];
@@ -232,5 +262,5 @@ const TreeKingdom=(()=>{
     await dialog.animate([{opacity:1},{opacity:0}],{duration:400,fill:'forwards'}).finished
   }finally{dialog.close();dialog.remove()}
  }
- return {paths,gates,backdrop,foreground,bridgeStep,onDeck,arrival}
+ return {paths,gates,landmark,backdrop,foreground,bridgeStep,onDeck,arrival}
 })();
