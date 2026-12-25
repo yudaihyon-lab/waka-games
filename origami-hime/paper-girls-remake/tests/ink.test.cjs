@@ -1,0 +1,17 @@
+const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
+const {Ink,glyphMoves}=vm.runInNewContext(fs.readFileSync(__dirname+'/../js/otsu.js','utf8')+';({Ink,glyphMoves})');
+test('全技に消費設定があり、残量不足は消費せず同額なら発動',()=>{
+ for(const {cost} of glyphMoves){
+  assert.ok(cost>0&&cost<=Ink.max);
+  const p={mp:cost-1};
+  assert.equal(Ink.spend(p,cost),false);assert.equal(p.mp,cost-1);
+  p.mp=cost;assert.ok(Ink.spend(p,cost));assert.equal(p.mp,0)
+ }
+});
+test('インクは満タンを超えず、雨の連発には補充が必要',()=>{
+ const p={mp:Ink.max},rain=glyphMoves.find(m=>m.id==='雨');
+ Ink.recover(p);assert.equal(p.mp,100);
+ for(let i=0;i<2;i++)assert.ok(Ink.spend(p,rain.cost));
+ assert.equal(Ink.spend(p,rain.cost),false);
+ Ink.recover(p);Ink.recover(p);assert.ok(Ink.spend(p,rain.cost));assert.equal(p.mp,0)
+});

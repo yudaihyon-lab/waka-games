@@ -1,36 +1,132 @@
-function traceOtsu(resolve){
+const glyphMoves=[
+ {level:1,cost:10,id:'乙',name:'乙斬り',desc:'前方に集中'},
+ {level:3,cost:15,id:'回',name:'回斬り',desc:'周囲を二重に斬る'},
+ {level:7,cost:20,id:'塵',name:'塵',desc:'前方へ怒涛の二十五連突き'},
+ {level:12,cost:25,id:'閃',name:'閃',desc:'画面を横切る居合斬り'},
+ {weapon:7,cost:30,id:'山',name:'山',desc:'三峰で敵を打ち上げる'},
+ {weapon:4,cost:40,id:'雨',name:'雨',desc:'紙剣の雨と巨大な一撃'},
+];
+const Ink={
+ max:100,refill:10,weapon:20,
+ spend(actor,cost){
+  if(!(actor.mp>=cost))return false;
+  actor.mp-=cost;
+  return true
+ },
+ recover(actor){actor.mp=Math.min(this.max,actor.mp+this.refill)}
+};
+function availableGlyphs(level,rank,practice=false){
+ return glyphMoves.filter(m=>practice||(m.weapon?m.weapon===rank:level>=m.level))
+}
+function glyphMenu(moves,select,stampSound,mp){
+ const veil=document.createElement('div');
+ veil.id='otsu';veil.className='trialMenu';
+ veil.innerHTML=`<section class="scrollSheet">
+ <header><span>技の巻　<b>インク ${mp} / ${Ink.max}</b></span><button aria-label="戦闘に戻る">戻る</button></header>
+ <nav><button>剣技</button><button>武器固有技</button></nav>
+ <div class="sealGrid"></div><footer>通常攻撃が当たるとインク ＋${Ink.refill}</footer></section>`;
+ document.body.append(veil);
+ const grid=veil.querySelector('.sealGrid'),tabs=veil.querySelectorAll('nav button');
+ tabs[1].hidden=!moves.some(m=>m.weapon);
+ let busy=false;
+ function show(weapon){
+  tabs.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===weapon)));
+  grid.replaceChildren();
+  for(const move of moves.filter(m=>Number(!!m.weapon)===weapon)){
+   const b=document.createElement('button');
+   b.disabled=mp<move.cost;
+   b.innerHTML=`<span>${move.id}</span><em>${b.disabled?'不足 ・ ':''}消費 ${move.cost}</em><small>${move.desc}</small>`;
+   grid.append(b);
+   b.onclick=()=>{
+    if(busy||b.disabled)return;
+    busy=true;stampSound();
+    const r=b.querySelector('span').getBoundingClientRect();
+    const origin=(r.left+r.width/2)+'px '+(r.top+r.height/2)+'px';
+    b.classList.add('press');veil.classList.add('stamped');
+    setTimeout(()=>{veil.remove();select(move.id,origin)},370)
+   }
+  }
+ }
+ tabs.forEach((b,i)=>b.onclick=()=>{if(!busy)show(i)});
+ veil.querySelector('header button').onclick=()=>{if(!busy){veil.remove();select(null)}};
+ show(0)
+}
+const traceGuides={
+ 塵:{limit:5300,preview:true,
+  hints:['上の横線を右へ','左側を下に払う','中段を右・下・左へ','土の縦線を下へ','最後は右へ突き抜けろ！'],
+  paths:['M90 64 H236','M90 64 Q93 165 61 210','M92 95 H226 V124 H91','M163 166 V228','M97 228 H230'],
+  arrows:['M150 53 l14 11 -14 11','M75 138 l10 15 12 -11','M173 85 l12 10 -12 10 M153 114 l-12 10 12 10','M152 188 l11 14 11 -14','M188 217 l14 11 -14 11'],
+ },
+ 乙:{limit:2000,preview:false,
+  hints:["金の点から速く正確になぞると威力アップ！"],
+  paths:["M72 62 L232 53 C164 117 67 173 64 207 Q62 229 112 229 L223 228 Q255 228 256 181"],
+  arrows:["M124 48 l14 10 -13 12 M153 105 l-5 15 17 -1 M153 218 l14 11 -14 11"],
+ },
+ 回:{limit:3400,preview:false,
+  hints:["外枠を時計回りに一周して指を離す","続けて内枠も時計回りに一周！"],
+  paths:["M78 58 H242 V222 H78 Z","M122 102 H198 V178 H122 Z"],
+  arrows:["M143 47 l14 11 -14 11 M253 135 l-11 14 -11 -14","M153 91 l14 11 -14 11"],
+ },
+ 閃:{limit:4800,preview:true,
+  hints:["左の門を下からなぞって離す","右の門を内側からなぞって離す","「人」の左払い","最後に右払い！"],
+  paths:["M78 222 V57 H139 V107 H78","M242 107 H181 V57 H242 V222 L226 217","M161 127 Q160 171 111 199","M158 153 Q171 182 208 199"],
+  arrows:["M68 163 l10 -14 10 14","M232 155 l10 14 10 -14","M130 161 l3 15 15 -3","M177 195 l14 -3 -2 -14"],
+ },
+ 山:{limit:3700,preview:true,
+  hints:["中央をまっすぐ下へ","左を下へ、折り返して右へ","右を下に払って完成！"],
+  paths:["M160 45 V208","M77 92 V208 H243","M243 89 V218"],
+  arrows:["M148 118 l12 15 12 -15","M66 137 l11 15 11 -15 M122 197 l15 11 -15 11","M232 137 l11 15 11 -15"],
+ },
+ 雨:{limit:4800,preview:true,
+  hints:["一画目は左から右へ","左の縦線を下へ","右へ進んで下にはねる","真ん中を下へ、雨を呼べ！"],
+  paths:["M79 57 H241","M81 101 V221","M81 101 H239 V221 L222 214","M160 57 V219"],
+  arrows:["M143 46 l14 11 -14 11","M70 149 l11 15 11 -15","M181 90 l14 11 -14 11 M228 149 l11 15 11 -15","M149 142 l11 15 11 -15"],
+ },
+};
+function traceGlyph(glyph,resolve,origin){
+ const {paths,arrows,hints,preview,limit}=traceGuides[glyph];
  const veil=document.createElement('div');
  veil.id='otsu';
- veil.innerHTML=`<strong>奥義　乙</strong>
- <svg viewBox="0 0 320 280" aria-label="左上の金の点から乙を一筆でなぞる">
+ veil.innerHTML=`<strong>奥義　${glyph}</strong>
+ <svg viewBox="0 0 320 280" aria-label="金の点から${glyph}をなぞる">
   <circle cx="160" cy="140" r="132" stroke="#d7a353" stroke-opacity=".55" fill="#0a1924aa"/>
   <circle cx="160" cy="140" r="124" stroke="#fff2b4" stroke-dasharray="1 9" fill="none"/>
   <g fill="none" stroke-linejoin="round" stroke-linecap="round">
-   <path id="otsuLine" d="M72 62 L232 53 C164 117 67 173 64 207 Q62 229 112 229 L223 228 Q255 228 256 181" stroke="#f8e7b044" stroke-width="33"/>
+   ${glyph==='塵'?'<path d="M155 37 L169 51 M137 65 V123 M181 65 V123 M116 128 V164 L151 151 M118 142 H144 M178 128 V155 Q178 164 219 159 L225 149 M179 143 L211 132 M119 195 H208" stroke="#ffc775" stroke-width="8"/>':''}
+   ${preview?'<path d="'+paths.join(' ')+'" stroke="#fff0c455" stroke-width="10"/>':''}
+   ${glyph==='雨'?'<path id="rainDots" d="M108 133 l19 12 M108 174 l19 12 M190 133 l19 12 M190 174 l19 12" stroke="#94eaff" stroke-width="11"/>':''}
+   <path id="otsuLine"   d="${paths[0]}" stroke="#f8e7b044" stroke-width="33"/>
    <use href="#otsuLine" stroke="#ffedb0" stroke-width="3" stroke-dasharray="6 9"/>
    <path id="ink" stroke="#ffe077" stroke-width="18" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1"/>
-   <path d="M124 48 l14 10 -13 12 M153 105 l-5 15 17 -1 M153 218 l14 11 -14 11" stroke="#ffe49b" stroke-width="4"/>
+   <path id="arrows" d="${arrows[0]}" stroke="#ffe49b" stroke-width="4"/>
   </g>
-  <circle cx="256" cy="181" r="8" fill="#ffeaba"/>
+  <circle opacity="${paths.length>1?0:1}" cx="256" cy="181" r="8" fill="#ffeaba"/>
   <circle id="nib" cx="72" cy="62" r="14" fill="#ffba36" stroke="white" stroke-width="3"/>
  </svg>
- <b>金の点から速く正確になぞると威力アップ！</b><progress max="1" value="1"></progress>`;
+ <b>${hints[0]}</b><progress max="1" value="1"></progress>`;
  document.body.append(veil);
- const svg=veil.querySelector('svg'),line=veil.querySelector('path'),ink=veil.querySelector('#ink');
+ if(origin)veil.animate([{transform:'scale(.12)',opacity:.25},{transform:'scale(1)',opacity:1}],{duration:210,easing:'ease-out'}),veil.style.transformOrigin=origin;
+ const svg=veil.querySelector('svg'),line=veil.querySelector('#otsuLine'),ink=veil.querySelector('#ink');
  const nib=veil.querySelector('#nib'),bar=veil.querySelector('progress'),hint=veil.querySelector('b');
- ink.setAttribute('d',line.getAttribute('d'));
- const length=line.getTotalLength(),count=Math.ceil(length/4);
- const guide=Array.from({length:count+1},(_,i)=>line.getPointAtLength(length*i/count));
+ let stroke=0,count,guide;
+ function prepare(){
+  line.setAttribute('d',paths[stroke]);
+  ink.setAttribute('d',paths[stroke]);ink.setAttribute('stroke-dashoffset',1);
+  const length=line.getTotalLength();count=Math.ceil(length/4);
+  guide=Array.from({length:count+1},(_,i)=>line.getPointAtLength(length*i/count));
+  nib.setAttribute('cx',guide[0].x);nib.setAttribute('cy',guide[0].y)
+ }
+ prepare();
  const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
  let index=0,last,started,travel=0,error=0,pointer=null,done=false,raf;
  const open=performance.now();
  function end(){
   if(done)return;
   done=true;cancelAnimationFrame(raf);
-  const coverage=index/count;
+  const coverage=(stroke+index/count)/paths.length;
   const ms=performance.now()-(started??open);
   const precision=Math.max(0,1-error/Math.max(1,travel)/36);
-  const speed=Math.min(1,Math.max(0,(2000-ms)/1650));
+  const speed=Math.min(1,Math.max(0,(limit-ms)/(limit-350)));
   const aim=Math.round(60*coverage*precision),fast=Math.round(40*coverage*coverage*speed);
   const power=1+(aim+fast)/100;
   hint.textContent='基本100%　正確さ＋'+aim+'%　速さ＋'+fast+'%';
@@ -38,7 +134,7 @@ function traceOtsu(resolve){
   setTimeout(()=>{veil.remove();resolve(power)},470)
  }
  function tick(){
-  const left=1-(performance.now()-(started??open))/(started?2000:3000);
+  const left=1-(performance.now()-(started??open))/(started?limit:3000);
   if(left<=0)return end();
   bar.value=left;raf=requestAnimationFrame(tick)
  }
@@ -47,13 +143,13 @@ function traceOtsu(resolve){
   if(done||pointer!==null)return;
   e.preventDefault();last=pos(e);
 
-  started=performance.now();pointer=e.pointerId;svg.setPointerCapture(pointer)
+  started??=performance.now();pointer=e.pointerId;svg.setPointerCapture(pointer)
  };
  function move(e){
   if(done||e.pointerId!==pointer)return;
   const p=pos(e),d=dist(last,p),steps=Math.ceil(d/4);
   travel+=d;
-  if(performance.now()-started>2000)return end();
+  if(performance.now()-started>limit)return end();
   for(let i=1;i<=steps;i++){
    const q={x:last.x+(p.x-last.x)*i/steps,y:last.y+(p.y-last.y)*i/steps};
    let best=index;
@@ -67,10 +163,16 @@ function traceOtsu(resolve){
   const complete=dist(p,guide[count])<20&&index>=count-5;
   ink.setAttribute('stroke-dashoffset',complete?0:1-index/count);
   nib.setAttribute('cx',guide[index].x);nib.setAttribute('cy',guide[index].y);
-  if(complete){index=count;end()}
+  if(complete){index=count;if(stroke===paths.length-1)end()}
  }
  svg.onpointermove=move;
- svg.onpointerup=e=>{if(e.pointerId===pointer){move(e);end()}};
+ svg.onpointerup=e=>{if(e.pointerId===pointer){move(e);
+   if(done)return;
+   if(index<count||stroke===paths.length-1)return end();
+   const outer=ink.cloneNode();outer.removeAttribute('id');ink.before(outer);
+   pointer=null;index=0;stroke++;prepare();
+   veil.querySelector('#arrows').setAttribute('d',arrows[stroke]);
+   hint.textContent=hints[stroke]}};
  svg.onpointercancel=e=>{if(e.pointerId===pointer)end()};
  veil.oncontextmenu=e=>e.preventDefault();
  tick()
@@ -79,11 +181,57 @@ function traceOtsu(resolve){
 // Draw over a snapshot of the paused field. The three cuts share one damage roll.
 const otsuCutEnd=.65,otsuStart=otsuCutEnd-.04;
 const otsuHits=[.115,.29,.525].map(t=>otsuStart+t),otsuDuration=otsuStart+1.04;
-function paintOtsu(g,field,cut,pose,cx,cy,sec){
+const kaiRadii=[260,126];
+const kaiHits=[otsuStart+.43,otsuStart+.76];
+function paintKai(g,pose,cx,cy,sec){
+ const fade=Math.min(1,(otsuDuration-sec)/.21);
+ g.save();g.translate(cx,cy);g.globalAlpha=fade;
+ for(const [i,r] of kaiRadii.entries()){
+  const from=i?kaiHits[0]:otsuStart;
+  if(sec<from)continue;
+  const t=Math.min(1,(sec-from)/(kaiHits[i]-from));
+  const corners=[[-r,-r],[r,-r],[r,r],[-r,r],[-r,-r]];
+  const k=Math.min(3,Math.floor(t*4)),u=t*4-k;
+  const [x,y]=corners[k].map((v,j)=>v+(corners[k+1][j]-v)*u);
+  g.beginPath();g.moveTo(-r,-r*.59);
+  for(let j=1;j<=k;j++)g.lineTo(corners[j][0],corners[j][1]*.59);
+  g.lineTo(x,y*.59);g.lineJoin='round';
+  for(const [width,color] of [[32,'#42ddff40'],[12,i?'#ffba46':'#53dbff'],[4,'#fffde8']]){
+   g.strokeStyle=color;g.lineWidth=width;g.stroke()
+  }
+  // Flecks of folded paper follow the blade and scatter at each corner.
+  g.save();g.globalCompositeOperation='lighter';
+  for(let j=0;j<48;j++){
+   const age=t-j/48;
+   if(age<0||age>.65)continue;
+   const side=Math.floor(j/12),v=j%12/12;
+   const [px,py]=corners[side].map((a,b)=>a+(corners[side+1][b]-a)*v);
+   const spin=j*2.4+age*5,size=(1-age/.65)*(j%3+2);
+   g.save();g.translate(px+age*85*Math.cos(spin),py*.59-age*100);
+   g.rotate(spin);g.fillStyle=i?'#ffc55d':'#75eaff';
+   g.beginPath();g.moveTo(-size*3,0);g.lineTo(size,-size);g.lineTo(0,size);g.fill();
+   g.restore()
+  }
+  g.restore();
+  if(t<1)pose(x,y*.59,k<2?1:-1,i,u,0)
+ }
+ if(sec>=kaiHits[1])pose(0,15,1,2,1,.2);
+ g.restore()
+}
+function paintOtsu(g,field,cut,pose,cx,cy,sec,kai,drawActors,scene){
  const unit=x=>Math.max(0,Math.min(1,x)),ease=x=>1-(1-unit(x))**3;
  g.save();
- g.drawImage(field,0,0,1280,720);
- g.fillStyle='rgba(6,10,28,'+(.64*unit((otsuDuration-sec)/.28))+')';g.fillRect(0,0,1280,720);
+ const impact=scene?scene.impact:0;
+ const shift=impact*12*Math.sin(sec*143);
+ g.translate(shift,impact*7*Math.cos(sec*117));
+ if(impact){
+  const split=Math.round(field.height*.5);
+  g.drawImage(field,0,0,field.width,split,-shift-12,-9,1304,369);
+  g.drawImage(field,0,split,field.width,field.height-split,shift-12,360,1304,369)
+ }else g.drawImage(field,0,0,1280,720);
+ scene?.behind?.(g,sec);
+ drawActors();
+ g.fillStyle='rgba(6,10,28,'+((scene?.dark??.64)*unit(((scene?scene.duration:otsuDuration)-sec)/.28))+')';g.fillRect(0,0,1280,720);
  if(sec<otsuCutEnd){
   const k=Math.min(ease(sec/.065),unit((otsuCutEnd-sec)/.055));
   g.save();g.beginPath();
@@ -91,10 +239,12 @@ function paintOtsu(g,field,cut,pose,cx,cy,sec){
   g.strokeStyle='#ffca60';g.lineWidth=11;g.stroke();g.clip();
   g.drawImage(cut,-150+140*sec/otsuCutEnd,105,1536,512);
   g.textAlign='center';g.font='bold 106px serif';g.lineWidth=12;g.strokeStyle='#411510';g.fillStyle='#fff2bd';
-  g.strokeText('乙斬り',1030,425);g.fillText('乙斬り',1030,425);
+  const name=scene?scene.name:kai?'回斬り':'乙斬り';g.strokeText(name,1030,425);g.fillText(name,1030,425);
   g.restore()
  }
- if(sec>=otsuStart){
+ if(scene){if(sec>=otsuStart)scene.paint(g,sec)}
+ else if(kai&&sec>=otsuStart)paintKai(g,pose,cx,cy,sec);
+ else if(sec>=otsuStart){
   const x=cx-248,y=cy-125;
   const start=[otsuStart,otsuHits[0],otsuHits[1]],end=[otsuHits[0],otsuHits[1],otsuHits[2]-.11];
   const step=sec<end[0]?0:sec<end[1]?1:2;

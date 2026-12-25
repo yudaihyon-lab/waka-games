@@ -246,3 +246,43 @@ body:has(.storyBlack) #hud,body:has(.storyBlack) #notice{visibility:hidden}
 #hud.fieldMap .location{display:none}
 #clock{font:bold 13px system-ui;font-variant-numeric:tabular-nums;color:#fff1c9;padding:0 4px;white-space:nowrap}
 body.overworld:not(.village) #notice{top:auto;bottom:13%;text-shadow:0 1px 5px #17281c,0 0 9px #17281c}
+#otsu button{width:min(80vw,320px);padding:12px;margin:4px;background:linear-gradient(110deg,#12384b,#09182b);color:#ffedb0;border:1px solid #d7a353;font:bold 18px serif;border-radius:8px}
+#otsu:has(>button){overflow-y:auto;justify-content:safe center}
+@media(max-height:470px){#otsu>button{padding:clamp(4px,1.6dvh,8px);margin:0;font-size:clamp(14px,4.5dvh,18px)}}
+#otsu.success #rainDots{stroke:#ffe077}
+
+/* Isolated all-moves practice battle. */
+.trial #actions #skill{display:none}
+.trial #slash.otsu-ready .slash-icon{background:none;width:auto;height:auto;font:900 clamp(23px,5.7dvh,42px) serif;color:#ffe7a4}
+.trial #slash small{display:none}
+#otsu.trialMenu{background:#071221a8;letter-spacing:.04em}
+.scrollSheet{width:min(90vw,740px);color:#45291e;background:repeating-linear-gradient(85deg,#9a552007 0 1px,transparent 1px 5px),linear-gradient(100deg,#deb478,#fff1cf 14%,#fff6df 58%,#f3d69e);border-block:6px double #956332;box-shadow:0 14px 45px #0008,inset 0 0 26px #ac632744;border-radius:5px;padding:clamp(6px,2.5dvh,22px) 3vw;box-sizing:border-box;position:relative}
+.scrollSheet:before,.scrollSheet:after{content:'';position:absolute;inset:-13px auto -13px -8px;width:17px;border-radius:4px;background:linear-gradient(90deg,#351810,#b47b41,#5b2d1b 70%,#261109);border-block:8px solid #b38b48}
+.scrollSheet:after{left:auto;right:-8px}
+.scrollSheet header,.scrollSheet nav,.sealGrid{display:flex;align-items:center;justify-content:space-between}
+.scrollSheet header{font-size:clamp(15px,4.1dvh,25px);letter-spacing:.13em}
+#otsu .scrollSheet button{background:none;color:inherit;border:0;font:inherit;border-radius:0;box-shadow:none;text-shadow:none;min-width:0;cursor:pointer;padding:6px}
+#otsu .scrollSheet header button{font-size:15px;border:1px solid #875928;border-radius:20px;padding:4px 18px}
+.scrollSheet nav{margin:1.8dvh 0 0;border-bottom:1px solid #ae8654}
+.scrollSheet nav button{flex:1}
+#otsu .scrollSheet [aria-pressed=true]{background:#742419;color:#fff0cf;border-radius:5px 5px 0 0}
+.sealGrid{justify-content:center;min-height:clamp(126px,35dvh,196px)}
+#otsu .sealGrid button{width:25%;align-self:stretch;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:3dvh;gap:2dvh}
+.sealGrid span{display:grid;place-items:center;width:1.34em;height:1.34em;border:3px solid #ac291d;border-radius:13%;color:#ad281a;font:900 min(9vw,14dvh,74px)/1 serif;transform:rotate(-5deg);box-shadow:inset 0 0 0 2px #ffe6b4,inset 0 0 0 3px #ad281a}
+.sealGrid button:nth-child(even) span{transform:rotate(4deg)}
+.sealGrid small{font:bold clamp(11px,2.9dvh,15px)/1.4 serif;color:#50281a;position:static;white-space:normal}
+.scrollSheet footer{border-top:1px solid #bc9559;padding-top:2dvh;text-align:center;font-size:clamp(11px,3dvh,16px)}
+#otsu .press span{background:#af2215;color:#fff0cc;animation:stamp .35s both}
+.stamped .scrollSheet{animation:thump .16s .12s}
+@keyframes stamp{0%{transform:scale(2.2) rotate(-17deg);opacity:.5}38%{transform:scale(.84)}65%,100%{transform:scale(1.09) rotate(-8deg);box-shadow:inset 0 0 0 3px #ffe4b0,1em -.65em 0 -.61em #af2215,-.83em .52em 0 -.6em #af2215}}
+@keyframes thump{30%{transform:translateY(5px)}65%{transform:translateY(-3px)}}
+@media(orientation:portrait){.sealGrid{flex-wrap:wrap}#otsu .sealGrid button{width:48%}.sealGrid span{font-size:13vw}}
+#otsu .scrollSheet header button{width:auto}
+#team #inkMeter{background:#0b1f36;border-color:#88cee6}
+#inkFill{background:linear-gradient(#72e4ee,#2668b9);transition:width .16s}
+.scrollSheet header b{color:#185278;letter-spacing:0;font-size:.85em}
+#otsu .sealGrid button{gap:1dvh;padding-top:2dvh}
+.sealGrid em{font:bold clamp(12px,3.2dvh,16px) serif;color:#185278}
+#otsu button:disabled{cursor:default;opacity:.66}
+#otsu .sealGrid button:disabled span{filter:grayscale(1)}
+#otsu .sealGrid button:disabled em{color:#8a2018}

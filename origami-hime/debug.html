@@ -15,7 +15,7 @@ body:has(iframe){overflow:hidden}
 </style>
 <main><small>おりがみ姫　／　DEBUG</small><h1>シーン選択</h1>
 <p>本編のセーブは使いません。下の「シーン選択」で戻ると試した内容はリセットされます。</p>
-<nav><label><input type="checkbox" id="ally" checked> セイル同行</label><select id="level" aria-label="アッシュのレベル"><option value="2">Lv.2 ・ 乙斬り</option><option value="1">Lv.1 ・ 一閃</option><option value="8">Lv.8 ・ 乙斬り</option></select><select id="rank" aria-label="討伐難易度"><option>討伐 ・ 初級</option><option>討伐 ・ 中級</option><option>討伐 ・ 上級</option></select></nav>
+<nav><label><input type="checkbox" id="ally" checked> セイル同行</label><select id="level" aria-label="アッシュのレベル"><option value="1">Lv.1 ・ 乙斬り</option><option value="2">Lv.2</option><option value="3">Lv.3 ・ 回斬り</option><option value="4">Lv.4</option><option value="5">Lv.5</option><option value="6">Lv.6</option><option value="7">Lv.7 ・ 塵</option><option value="8">Lv.8</option><option value="9">Lv.9</option><option value="10">Lv.10</option><option value="11">Lv.11</option><option value="12">Lv.12 ・ 閃</option></select><select id="rank" aria-label="討伐難易度"><option>討伐 ・ 初級</option><option>討伐 ・ 中級</option><option>討伐 ・ 上級</option></select></nav>
 <p>同行とレベルは村・討伐・修行に適用。物語の登場人物は場面に合わせて固定します。</p>
 </main><button id="back" hidden>↩ シーン選択</button>
 <script>
@@ -43,6 +43,7 @@ group('旅の始まり',['intro','hill','meet','guild'],'森の道しるべ / �
 group('リーフ村',['village','shop','items'],'村を歩く / 鍛冶屋・試着 / 道具屋');
 group('修行',['power','agility','guard','spirit'],'果物一閃 / 師匠と早押し / 守りの拍子 / 星の渡り糸');
 const stages='木漏れ日の広場 / 古樹の奥地 / 水晶の泉 / 月晶の最深部 / 屋台通り / 社の石段';
+group('奥義 ・ 全技習得済み',['skills'],'六技の稽古');
 group('討伐 ・ WAVE 1','fight',stages);
 group('討伐 ・ ボス単体','boss',stages);
 group('森の姫編','root','ミツマタ / 霧笛の街道 / コノハ / 根の回廊 / 中央水路 / 大樹の心臓 / 水鏡の泉 / 沈んだ倉庫 / 西の洞穴 / 東の洞穴');
