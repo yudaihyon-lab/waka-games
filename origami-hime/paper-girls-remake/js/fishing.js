@@ -5,7 +5,7 @@ const RiverFishing=(()=>{
   ['ぷんすか提灯フグ',0,612,600,642,10,2.6,1.8],
   ['大樹のヌシ・松翁',604,606,650,648,16,2.2,1.5]
  ];
- function play(bg,fish,ash,clock,records,done,sound){
+ function play(bg,fish,ash,spool,clock,records,done,sound){
   const cv=document.createElement('canvas'),g=cv.getContext('2d'),events=new AbortController();
   cv.id='river';cv.width=1280;cv.height=720;
   cv.style.cssText='position:fixed;inset:0;margin:auto;width:min(100vw,177.7778vh);height:min(100vh,56.25vw);z-index:99999;touch-action:none;box-shadow:0 0 0 100vmax #102a32';
@@ -91,11 +91,49 @@ const RiverFishing=(()=>{
    {waist:242,grip:388,top:408},
    {waist:234,grip:376,top:419}
   ];
+  // Local to the grip, 380 pixels below the atlas top. The near glove,
+  // cuff and sleeve pivot together about the painted elbow.
+  const arms=[
+   {side:-1,x:-15,y:172,ex:-3,ey:274,outline:'M-64 165 Q-55 141 -29 141 Q0 158 22 140 L32 148 L30 231 Q-3 299 -61 284 Z'},
+   {side:1,x:16,y:156,ex:39,ey:271,outline:'M-22 136 L-11 133 Q8 140 27 123 Q50 122 60 172 L92 278 Q45 301 9 222 Z'},
+   {side:1,x:2,y:178,ex:-7,ey:277,outline:'M-42 161 Q-25 144 -5 150 L26 137 Q42 140 48 175 L62 290 Q-7 305 -40 217 Z'}
+  ];
+  for(const [i,arm] of arms.entries()){
+   arm.sleeve=new Path2D(arm.outline);
+   // Leave the elbow cap on the coat, overlapping the moving sleeve.
+   arm.body=new Path2D([
+    'M-82 141 L-29 141 Q0 158 22 140 L32 148 L26 226 Q-26 208 -62 273 Z',
+    'M-22 136 L-11 133 Q8 140 27 123 L84 122 L92 253 Q63 200 10 217 Z',
+    'M-42 161 Q-25 144 -5 150 L26 137 L70 139 L62 270 Q12 205 -34 233 Z'
+   ][i]);
+   arm.body.rect(-512,-380,1024,1024);
+   arm.body.rect(36,51,44,70);
+  }
+  function drawPose(i){
+   const arm=arms[i],side=arm.side;
+   const paint=()=>g.drawImage(ash,i*512,0,512,1024,-poses[i].grip,-380,512,1024);
+   g.save();g.clip(arm.body,'evenodd');paint();g.restore();
+   const cy=arm.y-12,cx=side*9;
+   const x=cx+side*(37+22*Math.cos(crank)),y=cy+22*Math.sin(crank);
+   g.save();g.translate(cx,cy);g.rotate(crank*side);
+   g.drawImage(spool,-39,-39,78,78);g.restore();
+   for(const [w,color] of [[13,'#45240f'],[8,'#efbc62']]){
+    g.lineWidth=w;g.strokeStyle=color;g.beginPath();g.moveTo(cx,cy);
+    g.lineTo(x,y);g.stroke()
+   }
+   const dx=arm.x-arm.ex,dy=arm.y-arm.ey;
+   const tx=x-arm.ex,ty=y-arm.ey;
+   g.save();g.translate(arm.ex,arm.ey);
+   g.rotate(Math.atan2(ty,tx)-Math.atan2(dy,dx));
+   g.scale(1,Math.hypot(tx,ty)/Math.hypot(dx,dy));
+   g.translate(-arm.ex,-arm.ey);g.clip(arm.sleeve);paint();g.restore()
+  }
   let lean=0,tension=0,crank=0,facing=0;
   function angler(dt,active,y){
    lean+=(rod-lean)*(1-Math.exp(-14*dt));
    tension+=((active?1:0)-tension)*(1-Math.exp(-10*dt));
-   crank+=Math.min(wind/48-crank,dt*18);
+   crank+=Math.min(wind/30-crank,dt*12);
+   if(wind/30-crank>3)crank+=Math.floor((wind/30-crank-3)/(2*Math.PI))*2*Math.PI;
    // Pass through the back view on reversals and avoid flicker near neutral.
    if(facing && facing*lean<.16)facing=0;
    else if(!facing && Math.abs(lean)>.34)facing=Math.sign(lean);
@@ -113,7 +151,7 @@ const RiverFishing=(()=>{
    }
    g.lineWidth=2;g.strokeStyle=hp<25||active&&rod*dir<.35?'#ffad84':'#fffdfa';
    g.beginPath();g.moveTo(tip,ty);g.quadraticCurveTo((tip+x)/2,ty+80*(1-tension),x,y);g.stroke();
-   g.drawImage(ash,(facing+1)*512,0,512,1024,left,top,512*scale,1024*scale);
+   g.translate(baseX,top+380*scale);g.scale(scale,scale);drawPose(facing+1);
    g.restore()
   }
   function frame(now){

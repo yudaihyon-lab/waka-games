@@ -999,7 +999,7 @@ function fishingMenu(){
  button('cancel',close);
  button('castLine',async()=>{
   const btn=$('castLine');btn.disabled=true;
-  const images=await Promise.all(['river-bank','river-fish','angler-turn'].map(n=>load('art/'+n+'.webp'))).catch(()=>null);
+  const images=await Promise.all(['river-bank','river-fish','angler-turn','reel'].map(n=>load('art/'+n+'.webp'))).catch(()=>null);
   if(!btn.isConnected||$('overlay').hidden)return;
   if(!images){btn.disabled=false;btn.textContent='読み込み失敗　再試行';return}
   $('overlay').hidden=true;
