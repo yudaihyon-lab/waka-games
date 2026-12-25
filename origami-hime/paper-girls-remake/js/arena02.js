@@ -559,7 +559,7 @@ const scenes={
  function go(n,x=270){
   settleBeads();
   if(n===2)state.visitedCanopy=true;
-  room=n;routes.hidden=n!==junction;if(n!==circus&&n!==junction){state.room=n;state.x=x;save()}resetInput();buddy=null;axe=0;smash=null;
+  room=n;routes.hidden=n!==junction;if(n!==circus&&n!==junction){state.room=n;state.x=x;save()}resetInput();buddy=null;catFriend=null;axe=0;smash=null;
   p.x=x;p.z=TOWN_FOOT;p.dir=x>1400?-1:1;p.melee=p.speed=0;p.inv=1;
   if(n===junction){
    p.x=640;p.z=512;forkAuto=null;buddy=null;
@@ -787,7 +787,7 @@ const scenes={
   button('leaveCat',close)
  }
  let catFriend=null;
- function pet(x,y,scale=1){
+ function followCat(y){
   if(!profile.townCat||!live()||mp.paired||room===circus||conversation||danger()&&room!==1)return;
   const now=performance.now(),dt=Math.min(.06,(now-(catFriend?.time??now))/1000);
   if(!catFriend||catFriend.room!==room)catFriend={room,x:p.x-50,z:y,phase:0,dir:1};
@@ -795,7 +795,10 @@ const scenes={
   const dx=p.x-cat.x,dz=y-cat.z,d=Math.hypot(dx,dz),step=Math.min(dt*460,Math.max(0,d-50));
   cat.moving=step>.1;
   if(step){cat.x+=dx*step/d;cat.z+=dz*step/d;cat.dir=dx<0?-1:1;cat.phase+=step/85}
-  c.save();c.translate(x+cat.x-p.x,cat.z+13);c.scale(scale,scale);
+  return cat
+ }
+ function drawPet(cat,x,scale=1){
+  c.save();c.translate(x,cat.z+13);c.scale(scale,scale);
   ellipse(c,0,0,32,6,'#281b2466');drawTownCat(c,{...cat,x:0},t,0);c.restore()
  }
  function mistBattle(){
@@ -866,8 +869,11 @@ const scenes={
  }
  function drawFork(){
   c.drawImage(A.forkShops,0,0,W,H);mistLight(true);
-  const group=buddy?[p,buddy].sort((a,b)=>a.z-b.z):[p];
-  for(const a of group){
+  const cat=followCat(p.z),group=buddy?[p,buddy]:[p];
+  if(cat)group.push(cat);
+  const depth=a=>a.z+(a===cat?13:0);
+  for(const a of group.sort((a,b)=>depth(a)-depth(b))){
+   if(a===cat){drawPet(cat,cat.x,.63);continue}
    const {x,z,dir,phase,speed}=a,s=.13+z*.00026;
    ellipse(c,x,z,73*s,15*s,'#341e2170');
    SceneLight.actor(c,x,z,fieldLight(x,z),ctx=>{
@@ -875,7 +881,6 @@ const scenes={
     else drawSail(ctx,A.sailRig,A.sailLimbs,A.sailHands,x,z,s*sailTownScale/.41,dir,t,phase,false,false,0,speed,false,SailSkin,false,profile)
    })
   }
-  pet(p.x,p.z,.63)
  }
  function mistStreet(){
   c.drawImage(A.junction,0,610,1536,414,-cam,0,TOWN_W,835);mistLight(false);
@@ -960,7 +965,7 @@ const scenes={
   c.restore()
  }
  function front(){
-  pet(p.x-cam,TOWN_FOOT);
+  const cat=followCat(TOWN_FOOT);if(cat)drawPet(cat,cat.x-cam);
   if(room===0)return Mitsumata.front(c,A.mitsuDetails,cam,t,daylight,p.x);
   if(room===circus)return circusFront();
   if(smash)drawSailSmash(smash,TOWN_FOOT-6);
