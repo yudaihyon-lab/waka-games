@@ -2,8 +2,9 @@
 const Mokuren=(()=>{
  const width=3840,inn=785,palace=1910,shop=3020;
  const gates=[[120,'西','木霊の木道'],[inn,'宿','木の実の宿'],[palace,'姫','森の姫 リネ'],[shop,'兄','職人ニコ'],[width-140,'東','根の迷宮']];
+ const orbit={left:395,right:885,horizon:296,peak:136,radius:36,moonCrop:[1354,79,217,217]};
  const lamps=[inn-153,inn+155,palace-146,palace+146,shop-110,shop+145];
- const assets={mokuDay:'art/mokuren-day.webp',mokuDusk:'art/mokuren-dusk.webp',mokuNight:'art/mokuren-night.webp',
+ const assets={mokuDay:'art/mokuren-day.webp',mokuDusk:'art/mokuren-dusk.webp?v=orbit1',mokuNight:'art/mokuren-night.webp?v=orbit1',
   mokuTown:'art/mokuren-town.webp',mokuDeck:'art/mokuren-deck.webp'};
  // The crowns extend past the eaves. Trace the gaps between the three silhouettes.
  const left=[[282,0],[280,93],[289,110],[277,147],[277,300]];
@@ -41,6 +42,8 @@ const Mokuren=(()=>{
   if(light.day<1)sky(A.mokuNight,1);
   sky(A.mokuDay,light.day);sky(A.mokuDusk,light.warm);
   c.globalAlpha=1;
+  orbit.moon=A.moonWindow;
+  WorldTime.celestial(c,light,orbit);
   const deck=shaded(A.mokuDeck,light),town=shaded(A.mokuTown,light);
   for(let i=0;i<3;i++){
    const x=i*1280-cam;
