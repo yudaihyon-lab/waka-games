@@ -32,3 +32,26 @@ test('獅子は距離と残り体力で咆哮の範囲を変える',()=>{
  assert.equal(beasts.attack(lion,200),'ring');
  assert.equal(beasts.attack(lion,80),'stomp');
 });
+test('月影蛾の小弾、笠ガニの泡、獅子の青い炎は別々の弾速と判定を使う',()=>{
+ function fire(kind,hp=100,dist=200){
+  const e={kind,x:300,z:125,hp,max:100},shots=[];
+  e.action=beasts.attack(e,dist);
+  beasts.volley(e,0,0,(owner,type,x,z,a,damage,opts)=>{
+   assert.equal(owner,'enemy');
+   assert.ok(damage>0&&opts.r>0&&opts.speed>0);
+   shots.push({type,a,...opts});
+  });
+  return shots;
+ }
+ const pearls=fire('moonMoth'),bubbles=fire('reedCrab');
+ assert.equal(pearls.length,7);
+ assert.equal(bubbles.length,3);
+ assert.ok(pearls.every(b=>b.type==='pearl'&&b.r===7));
+ assert.ok(bubbles.every(b=>b.type==='bubble'&&b.speed<pearls[0].speed&&b.r>pearls[0].r));
+ for(const [hp,distance,count] of [[100,200,5],[40,200,10],[100,90,8]]){
+  const flames=fire('fogLion',hp,distance);
+  assert.equal(flames.length,count);
+  assert.ok(flames.every(b=>b.type==='blueFire'));
+ }
+ assert.equal(beasts.attack({kind:'bellFox'},150),'rush');
+});

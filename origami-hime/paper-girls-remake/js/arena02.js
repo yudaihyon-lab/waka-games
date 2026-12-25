@@ -1747,16 +1747,23 @@ function fireEnemy(e){
  function strike(hits,damage){
   if(hits(p))hurt(damage,e.x,e.z);
   if(withSail()&&buddy&&hits(buddy))hurtSail(damage);
-  if(mpHost()&&mpSame()&&hits(mp.remote))mpHurtRemote(damage,e.x,e.z)
+  if(mpHost()&&mpSame()&&!e.rushRemoteHit&&hits(mp.remote)){
+   mpHurtRemote(damage,e.x,e.z);
+   if(e.rush)e.rushRemoteHit=true
+  }
  }
  const type=e.action||'bite',a=angleTo(e.x,e.z,e.tx,e.tz),plus=difficulty*3;
- if(type==='pinch'){
-  const ux=Math.cos(a),uz=Math.sin(a);
-  strike(q=>{
-   const dx=q.x-e.x,dz=q.z-e.z,forward=dx*ux+dz*uz;
-   return q.h<52&&forward>=-16&&forward<123&&Math.abs(dx*uz-dz*ux)<62
-  },15+plus);
-  tone(420,100,.10,.05,'triangle');return
+ if(type==='rush'){
+  if(!e.rush){e.rush=MistBeasts.rushLength;e.heading=a;e.rushRemoteHit=false;tone(450,100,.21,.05);return}
+  strike(q=>q.h<45&&hypot(q.x-e.x,q.z-e.z)<42,14+plus);
+  return
+ }
+ if(MistBeasts.roster[e.kind]){
+  MistBeasts.volley(e,a,plus,addShot);
+  if(e.kind==='fogLion')tone(158,46,.49,.12,'triangle');
+  else if(type==='bubble')tone(320,780,.2,.05);
+  else tone(940,610,.13,.04);
+  return
  }
  if(type==='roll'||type==='stomp'){const roll=type==='roll',reach=roll?190:125; if(roll){e.vx=Math.cos(a)*620;e.vz=Math.sin(a)*480} const hits=q=>{const dx=q.x-e.x,dz=q.z-e.z;return q.h<45&&(roll?dx*Math.cos(a)+dz*Math.sin(a)>0&&dx*Math.cos(a)+dz*Math.sin(a)<reach&&Math.abs(-dx*Math.sin(a)+dz*Math.cos(a))<42:hypot(dx,dz)<reach)};strike(hits,(roll?14:19)+plus);if(!roll)for(let i=0;i<8;i++)addShot('enemy','ring',e.x,e.z,i*TAU/8,10+plus,{speed:190,h:12,life:.65,r:13,color:'#c5b78c'});return}
  if(type==='bite'){strike(q=>hypot(q.x-e.x,q.z-e.z)<(e.boss?120:72)&&q.h<48,(e.boss?24:10)+plus);return}
@@ -1768,11 +1775,12 @@ function fireEnemy(e){
    return hypot(r.x-e.x-vx*u,r.z-e.z-vz*u)<31&&r.h<63
   },23+plus);return}
  const angles=type==='spore'?[-.32,0,.32]:type==='fan'?[-.48,-.24,0,.24,.48]:type==='ring'?Array.from({length:e.kind==='snail'?8:10},(_,i)=>i*TAU/(e.kind==='snail'?8:10)):[0];
- for(let d of angles)addShot('enemy',type,e.x,e.z,a+d,(type==='ring'?(e.kind==='snail'?12:21):type==='spore'?13:type==='fan'?11:15)+plus,{speed:type==='ring'?(e.kind==='snail'?240:285):type==='spore'?310:type==='fan'?330:400,h:type==='ring'?18:36,life:2.6,r:type==='ring'?21:16,color:e.kind==='fogLion'?'#79dfff':e.kind==='moonMoth'?'#83f3cd':type==='spore'?'#e391ff':type==='ring'?'#ff9874':type==='fan'?'#ffb35c':'#ffa96a',light:'#fff5d2'});
- if(e.kind==='fogLion')tone(158,46,.49,.12,'triangle');else tone(390,160,.14,.06,'triangle')
+ for(let d of angles)addShot('enemy',type,e.x,e.z,a+d,(type==='ring'?(e.kind==='snail'?12:21):type==='spore'?13:type==='fan'?11:15)+plus,{speed:type==='ring'?(e.kind==='snail'?240:285):type==='spore'?310:type==='fan'?330:400,h:type==='ring'?18:36,life:2.6,r:type==='ring'?21:16,color:type==='spore'?'#e391ff':type==='ring'?'#ff9874':type==='fan'?'#ffb35c':'#ffa96a',light:'#fff5d2'});
+ tone(390,160,.14,.06,'triangle')
 }
 function tickShots(dt){
  for(let b of shots){b.life-=dt;b.age+=dt;if(b.life<=0)continue;
+ if(b.type==='bubble')b.h=27+7*Math.sin(b.age*6+b.angle);
  b.px=b.x;b.pz=b.z;b.x+=b.vx*dt;b.z+=b.vz*dt;
  if(b.x<-80||b.x>width()+80||b.z<-90||b.z>worldD+90){b.life=0;continue}
  if(b.owner==='enemy'){if(b.age>.09&&hypot(p.x-b.x,p.z-b.z)<b.r+21&&p.h<b.h+24){if(hurt(b.damage,b.px,b.pz)||p.inv||p.dodge||p.dash)b.life=0}if(b.life>0&&b.age>.09&&withSail()&&buddy&&p.sailHp>0&&hypot(buddy.x-b.x, buddy.z-b.z)<b.r+21&&b.h+24>0){hurtSail(b.damage);b.life=0}
@@ -2336,7 +2344,16 @@ function update(dt){
  if(withSail()&&buddy&&p.sailHp>0&&hypot(buddy.x-e.x,buddy.z-e.z)+65<hypot(p.x-e.x,p.z-e.z))target=buddy;
  let dx=target.x-e.x,dz=target.z-e.z,dist=hypot(dx,dz),body=e.boss?88:42;e.dir=(e.wind>0&&MistBeasts.roster[e.kind]?e.tx-e.x:dx)>0?1:-1;
  advanceImpulse(e,dt);
- if(e.wind>0){e.wind-=dt;if(e.wind<=0){fireEnemy(e);e.cd=e.boss?2.1:rand(1.7,2.8)}}
+ if(e.rush>0){
+  if(e.hit>0||e.stun>0)e.rush=0;
+  else{
+   const step=Math.min(e.rush,dt*790);
+   e.dir=Math.cos(e.heading)>0?1:-1;
+   e.x+=step*Math.cos(e.heading);e.z+=step*Math.sin(e.heading);
+   fireEnemy(e);e.rush-=step
+  }
+ }
+ else if(e.wind>0){e.wind-=dt;if(e.wind<=0){fireEnemy(e);e.cd=e.boss?2.1:rand(1.7,2.8)}}
  else if(e.hit>0||e.stun>0){}
  else {const beast=MistBeasts.roster[e.kind],ranged=['mushroom','thorn','bat','lantern','wisp'].includes(e.kind),reach=beast?beast.reach:e.boss?440:ranged?320:e.kind==='hedgehog'?190:e.kind==='golem'?115:e.kind==='crane'?265:e.kind==='frog'?150:e.kind==='snail'?105:body+12;
  if(dist>reach){let v=(beast?beast.speed:e.boss?105:e.kind==='bat'?150:e.kind==='crane'?185:e.kind==='frog'?(Math.sin(t*6+e.seed)>0?215:25):e.kind==='golem'?55:e.kind==='hedgehog'?145:e.kind==='snail'?58:e.kind==='lantern'?82:113)+difficulty*15;v*=e.slow>0?.48:1;e.x+=dx/Math.max(1,dist)*v*dt;e.z+=dz/Math.max(1,dist)*v*.76*dt}
@@ -2389,6 +2406,7 @@ function drawLoot(d){let x=sx(d.x),ground=sy(d.z),y=ground-d.h-12,kind=d.kind===
 }
 function drawBeam(x,z,tx,tz,h,color,preview){let x1=sx(x),y1=sy(z),x2=sx(tx),y2=sy(tz);c.save();c.lineCap='round';c.strokeStyle=preview?'rgba(255,120,89,.32)':'#8be7ff44';c.lineWidth=preview?38:46;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();c.strokeStyle=color;c.lineWidth=preview?3:24;if(preview)c.setLineDash([12,12]);c.beginPath();c.moveTo(x1,y1-h);c.lineTo(x2,y2-h);c.stroke();if(!preview){c.shadowColor=color;c.shadowBlur=15;c.strokeStyle='#f1fdff';c.lineWidth=9;c.stroke()}c.restore()}
 function drawShot(b){let x=sx(b.x),y=sy(b.z)-b.h,ang=Math.atan2(b.vz*.94,b.vx),size=b.r;c.save();c.translate(x,y);c.rotate(ang);c.shadowColor=b.color;c.shadowBlur=12;c.fillStyle=b.color;c.strokeStyle=b.light;c.lineWidth=2;
+ if(MistBeasts.drawShot(c,b)){c.restore();return}
  c.fillStyle=b.color;c.beginPath();c.moveTo(-size*2,0);c.quadraticCurveTo(0,-size,size,0);c.quadraticCurveTo(0,size,-size*2,0);c.fill();c.fillStyle=b.light;c.beginPath();c.arc(0,0,size*.48,0,TAU);c.fill()
  c.restore()
 }
@@ -2616,8 +2634,8 @@ function drawEnemy(e,lift=0){
    }
    c.restore()
   }
-  if(e.wind>0&&(e.action==='roll'||e.action==='pinch')){
-   const a=angleTo(e.x,e.z,e.tx,e.tz),reach=e.action==='roll'?190:123;
+  if(e.wind>0&&e.action==='rush'){
+   const a=angleTo(e.x,e.z,e.tx,e.tz),reach=MistBeasts.rushLength;
    drawBeam(e.x,e.z,e.x+reach*Math.cos(a),e.z+reach*Math.sin(a),0,'#ffb071',true)
   }
  }
