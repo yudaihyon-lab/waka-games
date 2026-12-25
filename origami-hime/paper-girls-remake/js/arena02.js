@@ -721,7 +721,7 @@ function hud(){
  $('wave').textContent=mode==='map'?'ステージ '+profile.fieldClears[field].filter(Boolean).length+' / 2 クリア':mode!=='battle'?'':run?(run.intermission?'WAVE '+run.wave+' CLEAR　右へ進もう':'WAVE '+run.wave+' / 3　残り '+(monsters.length+run.toSpawn)):'';
  $('actions').hidden=mode!=='battle';if(mode!=='village')$('villageEnter').hidden=true;$('heal').disabled=!canHeal();$('healText').textContent='回復 ×'+(p.heal+stock('bread')+stock('herb'));
  if($('skill').querySelector('img').getAttribute('src')!==weaponArt(profile.rank))$('skill').querySelector('img').src=weaponArt(profile.rank);$('skill').disabled=p.skill>0;$('skillText').textContent=p.skill>0?Math.ceil(p.skill)+' 秒':'武器奥義';
- const special=hasOtsu(),slash=$('slash'),move=!special?'一閃':level()>=4?'乙・回・閃':level()>=kaiLevel?'乙・回':'乙斬り';
+ const special=hasOtsu(),slash=$('slash'),move=!special?'一閃':level()>=5?'奥義':level()>=4?'乙・回・閃':level()>=kaiLevel?'乙・回':'乙斬り';
  slash.classList.toggle('otsu-ready',special);
  slash.querySelector('.slash-icon').textContent=special?'':'〆';
  slash.setAttribute('aria-label',move+'（Iキー）');
@@ -1291,6 +1291,48 @@ function startCharge(kind,dir){
  play('charge');
 }
 let tracing=false;
+function createYama(dir,mult){
+ const facing=Math.sign(dir.x)||p.dir,foot=sy(p.z);
+ const peaks=Yama.peaks(clamp(sx(p.x)+facing*65,425,W-425),facing);
+ const targets=new Map();
+ for(const e of monsters){
+  const peak=Yama.target(peaks,sx(e.x),e.z-p.z,e.r);
+  if(e.hp>0&&peak)targets.set(e,{peak,lift:0})
+ }
+ let slammed=false,index=0;
+ const power=Math.round(skillPower()*mult*1.08);
+ return {
+  name:'山',duration:Yama.duration,impact:0,dark:.38,
+  lift:e=>targets.get(e)?.lift||0,
+  behind(g,t){Yama.paint(g,t,peaks,foot,A.yama)},
+  paint(g,t){
+   const drop=Yama.unit((t-.7)/.17)**2*(1-Yama.unit((t-2.37)/.39));
+   R.draw(g,rig,{x:sx(p.x),y:foot,dir:facing,mode:'idle',scale:.42,weapon:heldWeapon(),
+    stance:38,sink:8+45*drop,bow:5+28*drop,bladeAngle:-23+144*drop,
+    nearArm:[1.5-drop,2.8-2.45*drop,1],farArm:[1.7-drop,2.5-2*drop,1]})
+  },
+  update(t){
+   if(!slammed&&t>=Yama.slam){slammed=true;play('slash');tone(210,42,.3,.15)}
+   while(index<peaks.length&&t>=peaks[index].at){
+    const peak=peaks[index++];
+    sample('tan',0,0,.32,1.1-index*.16,.88);tone(170,34,.36,.18,'triangle');
+    for(const [e,q] of targets)if(q.peak===peak){
+     damage(e,power,true,{dir:Math.sign(e.x-p.x)||facing});
+     e.stun=Math.max(e.stun||0,e.boss?.12:.32)
+    }
+   }
+   this.impact=index?Yama.unit(1-(t-peaks[index-1].at)/.21)*.63:0;
+   for(const [e,q] of targets){
+    const h=Math.min(sy(e.z)-(e.boss?205:118),q.peak.height+70);
+    q.lift=Yama.lift(t-q.peak.at,h)*(e.boss?.42:e.kind==='golem'||e.kind==='snail'?.72:1)
+   }
+  },
+  finish(){
+   p.inv=Math.max(p.inv,.35);
+   notice('山　威力 '+Math.round(mult*100)+'%　'+(targets.size?targets.size+'体に命中':'範囲外'),1.45)
+  }
+ }
+}
 function createSen(dir,mult){
  const facing=Math.sign(dir.x)||p.dir,foot=sy(p.z);
  const power=Math.round(skillPower()*mult*.94);
@@ -1304,7 +1346,7 @@ function createSen(dir,mult){
    nearArm:[1.14,2.27,1],farArm:[-.84,-.46,1]})
  };
  return {
-  impact:0,dark:.66,
+  name:'閃',duration:Sen.duration,impact:0,dark:.66,
   paint(g,t){Sen.paint(g,t,facing,foot,pose)},
   update(t){
    if(!dashed&&t>=Sen.start){
@@ -1357,17 +1399,17 @@ function cast(dir=aimDirection()){
    }
    p.slashCd=9;
    document.body.classList.add('otsuActive');
-   const sen=glyph==='閃'?createSen(dir,mult):null;
-   const draw=otsuScene(dir,kai,sen);
+   const scene=glyph==='閃'?createSen(dir,mult):glyph==='山'?createYama(dir,mult):null;
+   const draw=otsuScene(dir,kai,scene);
    let start,hit=0,swing=0,recoil=0;
    function tick(now){
     start??=now;
     const sec=(now-start)/1000;
-    if(sen){
-     sen.update(sec);
-     draw(Math.min(sec,Sen.duration));
-     if(sec<Sen.duration)requestAnimationFrame(tick);
-     else{sen.finish();release()}
+    if(scene){
+     scene.update(sec);
+     draw(Math.min(sec,scene.duration));
+     if(sec<scene.duration)requestAnimationFrame(tick);
+     else{scene.finish();release()}
      return
     }
     while(swing<hits.length&&sec>=hits[swing]-.105){
@@ -1400,7 +1442,7 @@ function cast(dir=aimDirection()){
  }
  if(level()>=kaiLevel)chooseGlyph(level(),begin);else begin('乙')
 }
-function otsuScene(dir,kai,sen){
+function otsuScene(dir,kai,scene){
  render(true,true);
  const field=mk(c.canvas.width,c.canvas.height);
  field.getContext('2d').drawImage(c.canvas,0,0);
@@ -1416,8 +1458,8 @@ function otsuScene(dir,kai,sen){
  };
  // Keep the background cached. Only the enemy layer reacts during time stop.
  const actors=monsters.slice().sort((a,b)=>a.z-b.z);
- const drawActors=()=>{for(const e of actors)drawEnemy(e)};
- return sec=>paintOtsu(c,field,A.otsuCut,pose,cx,cy,sec,kai,drawActors,sen)
+ const drawActors=()=>{for(const e of actors)drawEnemy(e,scene?.lift?.(e)||0)};
+ return sec=>paintOtsu(c,field,A.otsuCut,pose,cx,cy,sec,kai,drawActors,scene)
 }
 function drawOtsuMark(e){
  const u=1-e.life/e.max;
@@ -1974,9 +2016,10 @@ function drawPaperEnemy(c,e,u){
  }
 }
 const enemyNames={hedgehog:'コロリン',golem:'モスゴーレム',wisp:'ウィスプ',frog:'折り紙カエル',crane:'折り鶴',lantern:'提灯おばけ',snail:'紙かたつむり'};
-function drawEnemy(e){
+function drawEnemy(e,lift=0){
  let x=sx(e.x),y=sy(e.z),s=sc(e.z),h=e.boss?200:e.kind==='golem'?150:83+(e.kind==='bat'?8:0),w=h,bob=e.kind==='wisp'||e.kind==='bat'||e.kind==='crane'||e.kind==='lantern'?19+8*Math.sin(t*8+e.seed):e.kind==='frog'?Math.abs(Math.sin(t*6+e.seed))*14:Math.abs(Math.sin(t*7+e.seed))*8;
  if(x<-200||x>W+200)return;ellipse(c,x,y,e.boss?63:e.kind==='golem'?47:26,e.boss?17:e.kind==='golem'?13:7,'#152d2449');
+ y-=lift;
  if(e.wind>0&&e.action==='beam'){drawBeam(e.x,e.z,e.tx,e.tz,36,'#ffb071',true)}if(e.wind>0){c.strokeStyle='#ffb18f';c.lineWidth=3;c.beginPath();c.ellipse(x,y,e.boss?105:48,e.boss?42:22,0,0,TAU);c.stroke();ellipse(c,x,y,e.boss?105:48,e.boss?42:22,'#d46d4b27')}
  SceneLight.actor(c,x,y,{...fieldLight(x,y),compact:true},c=>{
  c.save();c.globalAlpha=clamp(1-e.born/.3,0,1);c.translate(x,y-((e.kind==='frog'&&A.frogJump||e.kind==='golem')?0:bob));if(EnemyReaction.draw(c,e,A.enemyHurt,h*s/.36)){c.restore();return}
@@ -2496,7 +2539,7 @@ if(journey){
  return
 }
 paused=true;modal('<p class="eyebrow">おりがみ姫</p><h1>こもれびの冒険</h1><p>森の奥には、まだ見ぬ宝物。<br>アッシュと小さな世界へ旅立とう。</p><button id="begin">冒険へ</button><a href="../origami-room/">月見城へ戻る</a><a href="../../">ゲーム工房</a>','art/paperRoute0.webp');button('begin',async()=>{try{if(!document.fullscreenElement&&innerWidth>innerHeight)await document.documentElement.requestFullscreen()}catch(_){}openMap();if(!profile.moonTrail)readRoad()})}
-const assets={enemyHurt:'art/enemy-hurt.webp',otsuCut:'art/otsu-cut.webp',mill:'art/guild-street.webp',canopy:'art/training-village.webp',spring:'art/spring-grotto.webp',guildRoom:'art/guild-room.webp',guildFurniture:'art/guild-furniture.webp',sailRig:'art/sail-rig.webp',sailLimbs:'art/sail-limbs-fast.webp',sailHands:'art/sail-grip-fast.webp',leaf:'art/leaf-art.webp',...Object.fromEntries([2,3,4,5].map(i=>['fight'+i,'art/paperFight'+i+'.webp'])),festival:'art/festival-field.svg',golemWalk:'art/enemy-golem-walk-fast.webp?v=34',frogJump:'art/enemy-frog-jump.svg',villageForeground:'art/village-foreground.webp',bagTray:'art/bag-tray.webp',issen:'art/ash-issen.webp',beadAtlas:'art/beads09.webp',fieldForest:'art/field-forest.webp',fieldCrystal:'art/field-crystal.webp',forestAlt:'art/forest-deep.webp',crystalAlt:'art/crystal-deep.webp',forest:zones[0].bg,ground:'art/ground-materials.webp',props:'art/forest-props.webp',slash:'art/ash-slash.webp',sword:camp+'sword.webp',hp:camp+'hp.webp',mp:camp+'mp.webp',...Object.fromEntries(weapons.slice(2).map((w,i)=>['weapon'+(i+2),weaponArt(i+2)])),...Object.fromEntries(['slime','mushroom','acorn','thorn','bat','boss'].map(k=>[k,camp+'enemy_'+k+'.webp'])),...Object.fromEntries(['hedgehog','bat','frog','crane','lantern','mushroom','golem','snail','wisp'].map(k=>[k,'art/enemy-'+k+'.svg?v=1']))};
+const assets={yama:"art/yama.webp",enemyHurt:'art/enemy-hurt.webp',otsuCut:'art/otsu-cut.webp',mill:'art/guild-street.webp',canopy:'art/training-village.webp',spring:'art/spring-grotto.webp',guildRoom:'art/guild-room.webp',guildFurniture:'art/guild-furniture.webp',sailRig:'art/sail-rig.webp',sailLimbs:'art/sail-limbs-fast.webp',sailHands:'art/sail-grip-fast.webp',leaf:'art/leaf-art.webp',...Object.fromEntries([2,3,4,5].map(i=>['fight'+i,'art/paperFight'+i+'.webp'])),festival:'art/festival-field.svg',golemWalk:'art/enemy-golem-walk-fast.webp?v=34',frogJump:'art/enemy-frog-jump.svg',villageForeground:'art/village-foreground.webp',bagTray:'art/bag-tray.webp',issen:'art/ash-issen.webp',beadAtlas:'art/beads09.webp',fieldForest:'art/field-forest.webp',fieldCrystal:'art/field-crystal.webp',forestAlt:'art/forest-deep.webp',crystalAlt:'art/crystal-deep.webp',forest:zones[0].bg,ground:'art/ground-materials.webp',props:'art/forest-props.webp',slash:'art/ash-slash.webp',sword:camp+'sword.webp',hp:camp+'hp.webp',mp:camp+'mp.webp',...Object.fromEntries(weapons.slice(2).map((w,i)=>['weapon'+(i+2),weaponArt(i+2)])),...Object.fromEntries(['slime','mushroom','acorn','thorn','bat','boss'].map(k=>[k,camp+'enemy_'+k+'.webp'])),...Object.fromEntries(['hedgehog','bat','frog','crane','lantern','mushroom','golem','snail','wisp'].map(k=>[k,'art/enemy-'+k+'.svg?v=1']))};
 Promise.all([R.load([PAPER_GIRLS[0]],load,mk,base.slice(0,-1)),Promise.all(Object.entries(assets).filter(([k,v])=>!v.startsWith('art/enemy-')).map(async ([k,v])=>[k,await load(v).catch(e=>{throw Error('素材 '+v+': '+e.message)})]))]).then(([r,a])=>{rig=AshArmor.wear(r[0],profile.armor);A=Object.fromEntries(a);createArt();setupGame();(async()=>{for(const [k,v] of Object.entries(assets)){if(v.startsWith('art/enemy-')){try{A[k]=await load(v)}catch(e){console.warn('Enemy image',v,e)}}}})();Promise.all([PAPER_GIRLS[2],PAPER_GIRLS[4],PAPER_GIRLS[5],PAPER_GIRLS[1]].map(cfg=>R.load([cfg],load,mk,base.slice(0,-1)).then(x=>x[0]).catch(()=>null))).then(rs=>villageRigs=rs.filter(Boolean))}).catch(e=>{if(journey){journey.fail(window);return}$('start').textContent='読み込み失敗・再読み込み';$('start').insertAdjacentElement('afterend',Object.assign(document.createElement('p'),{textContent:String(e?.message||e)}));$('start').disabled=false;$('start').onclick=()=>location.reload();console.error(e)});
 $('pad').onpointerdown=e=>{if(paused||stick)return;e.preventDefault();unlock();stick={id:e.pointerId,x:e.clientX,y:e.clientY};let b=$('base'),r=$('pad').getBoundingClientRect();b.style.display='block';b.style.left=e.clientX-r.left+'px';b.style.top=e.clientY-r.top+'px';b.firstElementChild.style.transform='translate(-50%,-50%)';$('pad').setPointerCapture(e.pointerId)};
 $('pad').onpointermove=e=>{if(stick?.id!==e.pointerId)return;const dx=e.clientX-stick.x,dz=e.clientY-stick.y,r=AshWalk.radius(journey?.moveWidth||document.querySelector('#game canvas').clientWidth),m=Math.max(r,Math.hypot(dx,dz));input.x=dx/r;input.z=dz/r;$('base').firstElementChild.style.transform='translate(calc(-50% + '+dx/m*36+'px),calc(-50% + '+dz/m*36+'px))'};

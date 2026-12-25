@@ -1,7 +1,8 @@
 const glyphMoves=[
  {level:2,id:'乙',name:'乙斬り',desc:'前方に集中'},
  {level:3,id:'回',name:'回斬り',desc:'周囲を二重に斬る'},
- {level:4,id:'閃',name:'閃',desc:'画面を横切る居合斬り'}
+ {level:4,id:'閃',name:'閃',desc:'画面を横切る居合斬り'},
+ {level:5,id:'山',name:'山',desc:'三峰で敵を打ち上げる'}
 ];
 function chooseGlyph(level,select){
  const veil=document.createElement('div');
@@ -14,10 +15,10 @@ function chooseGlyph(level,select){
  })
 }
 function traceGlyph(glyph,resolve){
- const kai=glyph==='回',sen=glyph==='閃',limit=sen?4800:kai?3400:2000;
- const hints=['左の門を下からなぞって離す','右の門を内側からなぞって離す','「人」の左払い','最後に右払い！'];
- const paths=sen?['M78 222 V57 H139 V107 H78','M242 107 H181 V57 H242 V222 L226 217','M161 127 Q160 171 111 199','M158 153 Q171 182 208 199']:kai?['M78 58 H242 V222 H78 Z','M122 102 H198 V178 H122 Z']:['M72 62 L232 53 C164 117 67 173 64 207 Q62 229 112 229 L223 228 Q255 228 256 181'];
- const arrows=sen?['M68 163 l10 -14 10 14','M232 155 l10 14 10 -14','M130 161 l3 15 15 -3','M177 195 l14 -3 -2 -14']:['M143 47 l14 11 -14 11 M253 135 l-11 14 -11 -14','M153 91 l14 11 -14 11'];
+ const kai=glyph==='回',yama=glyph==='山',sen=glyph==='閃'||yama,limit=yama?3700:sen?4800:kai?3400:2000;
+ const hints=yama?['中央をまっすぐ下へ','左を下へ、折り返して右へ','右を下に払って完成！']:['左の門を下からなぞって離す','右の門を内側からなぞって離す','「人」の左払い','最後に右払い！'];
+ const paths=yama?['M160 45 V208','M77 92 V208 H243','M243 89 V218']:sen?['M78 222 V57 H139 V107 H78','M242 107 H181 V57 H242 V222 L226 217','M161 127 Q160 171 111 199','M158 153 Q171 182 208 199']:kai?['M78 58 H242 V222 H78 Z','M122 102 H198 V178 H122 Z']:['M72 62 L232 53 C164 117 67 173 64 207 Q62 229 112 229 L223 228 Q255 228 256 181'];
+ const arrows=yama?['M148 118 l12 15 12 -15','M66 137 l11 15 11 -15 M122 197 l15 11 -15 11','M232 137 l11 15 11 -15']:sen?['M68 163 l10 -14 10 14','M232 155 l10 14 10 -14','M130 161 l3 15 15 -3','M177 195 l14 -3 -2 -14']:['M143 47 l14 11 -14 11 M253 135 l-11 14 -11 -14','M153 91 l14 11 -14 11'];
  const veil=document.createElement('div');
  veil.id='otsu';
  veil.innerHTML=`<strong>奥義　${glyph}</strong>
@@ -148,10 +149,10 @@ function paintKai(g,pose,cx,cy,sec){
  if(sec>=kaiHits[1])pose(0,15,1,2,1,.2);
  g.restore()
 }
-function paintOtsu(g,field,cut,pose,cx,cy,sec,kai,drawActors,sen){
+function paintOtsu(g,field,cut,pose,cx,cy,sec,kai,drawActors,scene){
  const unit=x=>Math.max(0,Math.min(1,x)),ease=x=>1-(1-unit(x))**3;
  g.save();
- const impact=sen?sen.impact:0;
+ const impact=scene?scene.impact:0;
  const shift=impact*12*Math.sin(sec*143);
  g.translate(shift,impact*7*Math.cos(sec*117));
  if(impact){
@@ -159,8 +160,9 @@ function paintOtsu(g,field,cut,pose,cx,cy,sec,kai,drawActors,sen){
   g.drawImage(field,0,0,field.width,split,-shift-12,-9,1304,369);
   g.drawImage(field,0,split,field.width,field.height-split,shift-12,360,1304,369)
  }else g.drawImage(field,0,0,1280,720);
+ scene?.behind?.(g,sec);
  drawActors();
- g.fillStyle='rgba(6,10,28,'+((sen?.dark??.64)*unit(((sen?Sen.duration:otsuDuration)-sec)/.28))+')';g.fillRect(0,0,1280,720);
+ g.fillStyle='rgba(6,10,28,'+((scene?.dark??.64)*unit(((scene?scene.duration:otsuDuration)-sec)/.28))+')';g.fillRect(0,0,1280,720);
  if(sec<otsuCutEnd){
   const k=Math.min(ease(sec/.065),unit((otsuCutEnd-sec)/.055));
   g.save();g.beginPath();
@@ -168,10 +170,10 @@ function paintOtsu(g,field,cut,pose,cx,cy,sec,kai,drawActors,sen){
   g.strokeStyle='#ffca60';g.lineWidth=11;g.stroke();g.clip();
   g.drawImage(cut,-150+140*sec/otsuCutEnd,105,1536,512);
   g.textAlign='center';g.font='bold 106px serif';g.lineWidth=12;g.strokeStyle='#411510';g.fillStyle='#fff2bd';
-  const name=sen?'閃':kai?'回斬り':'乙斬り';g.strokeText(name,1030,425);g.fillText(name,1030,425);
+  const name=scene?scene.name:kai?'回斬り':'乙斬り';g.strokeText(name,1030,425);g.fillText(name,1030,425);
   g.restore()
  }
- if(sen){if(sec>=otsuStart)sen.paint(g,sec)}
+ if(scene){if(sec>=otsuStart)scene.paint(g,sec)}
  else if(kai&&sec>=otsuStart)paintKai(g,pose,cx,cy,sec);
  else if(sec>=otsuStart){
   const x=cx-248,y=cy-125;

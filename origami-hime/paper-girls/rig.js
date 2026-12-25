@@ -213,7 +213,7 @@ function leg(ctx,rig,far,h,t,ground,mode,newRun=true,jump=null,blend=null,seat=0
  drawPiece(ctx,getPart(rig,'shin',far),upper,inside,A.shinStart||[.50,.10],A.shinEnd||[.50,.86],(c.legWidths[1]+1)*(far?.92:1));
  ctx.save();ctx.translate(ankle.x,ankle.y);ctx.rotate(ankle.a);ctx.drawImage(getPart(rig,'boot',far),-b.px,-b.py,b.w,b.h);ctx.restore();
 }
-function arm(ctx,rig,far,s,t,mode,casting=false,weapon=null,attack=null,newRun=true,jump=null,blend=null,belt=0,gesture=null){
+function arm(ctx,rig,far,s,t,mode,casting=false,weapon=null,attack=null,newRun=true,jump=null,blend=null,belt=0,gesture=null,bladeAngle=null){
  let c=rig.config,A=c.anchors||{},a,b;
  if(attack!=null){const q=attack<.4?attack/.4:Math.min(1,(attack-.4)/.6);a=far?-.35:attack<.4?-1.25+q*3.1:1.85-q*1.92;b=a+(far?.35:.18);}
  else if(casting){a=far?.95:1.17;b=far?1.15:1.55;}
@@ -237,7 +237,7 @@ function arm(ctx,rig,far,s,t,mode,casting=false,weapon=null,attack=null,newRun=t
    // Match the attack sheet's wooden sword scale and its true handle socket.
    // Keep the blade behind the fist and carry it trailing while sprinting.
    const hh=220*.44/.46,ww=hh*iw/ih;
-   const blade=attack!=null?48-b*180/Math.PI:casting?-25:jump?mix(mode==='run'?12:-17,jump.motion?(-10-8*b):mix(-12-7*b,-4,jump.fall),jump.weight):blend?(-17*blend.idle+(-18+b*8)*blend.walk+12*blend.run):mode==='run'?12:mode==='walk'?-18+b*8:-17;
+   const blade=bladeAngle!=null?bladeAngle:attack!=null?48-b*180/Math.PI:casting?-25:jump?mix(mode==='run'?12:-17,jump.motion?(-10-8*b):mix(-12-7*b,-4,jump.fall),jump.weight):blend?(-17*blend.idle+(-18+b*8)*blend.walk+12*blend.run):mode==='run'?12:mode==='walk'?-18+b*8:-17;
    ctx.save();ctx.globalAlpha*=1-belt;ctx.translate(h.x-3*Math.sin(b),h.y-3*Math.cos(b));ctx.rotate((blade+48)*Math.PI/180);
    ctx.drawImage(weapon,-ww*.235,-hh*.79,ww,hh);ctx.restore();
   }else{
@@ -302,7 +302,7 @@ function draw(ctx,rig,opts={}){
  if(jump?.articulated&&jump.airborne)leg(ctx,rig,false,hip,t,ground,mode,ashRun,jump,blend,opts.seat,opts.stance);
  const belt=c.id==='adventurer'&&opts.weapon&&opts.attack==null&&!opts.cast?opts.sheathed||0:0;
  if(belt>0)beltSword(ctx,opts.weapon,hip,ang,t,mode,belt);
- arm(ctx,rig,false,get(c.shoulder),t,mode,opts.cast,belt===1?null:opts.weapon,opts.attack,ashRun,jump,blend,belt,opts.nearArm);
+ arm(ctx,rig,false,get(c.shoulder),t,mode,opts.cast,belt===1?null:opts.weapon,opts.attack,ashRun,jump,blend,belt,opts.nearArm,opts.bladeAngle);
  ctx.restore();
 }
 function travelPerSecond(rig,mode){let c=rig.config;return mode==='run'?2*c.runStride/.39*c.runHz:mode==='walk'?2*c.walkStride/.58*c.walkHz:0;}
