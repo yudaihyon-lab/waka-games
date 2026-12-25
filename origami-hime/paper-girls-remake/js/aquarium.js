@@ -102,12 +102,14 @@ const SharedAquarium=(()=>{
     g.strokeStyle='rgba(172,247,255,'+.46*Math.sin((490-y)/470*Math.PI)+')';
     g.lineWidth=1;g.beginPath();g.arc(x,y,1+i%4,0,tau);g.stroke()
    }
-   const rim=g.createRadialGradient(640-eye*52,310,210,640-eye*52,310,685);
+   // Keep the dome almost still while Ash's reflection tracks his full stride.
+   const drift=eye*.02;
+   const rim=g.createRadialGradient(640-drift*52,310,210,640-drift*52,310,685);
    rim.addColorStop(0,'#92efff06');rim.addColorStop(.67,'#86eaff11');rim.addColorStop(1,'#abfaff55');
    g.fillStyle=rim;g.fillRect(0,0,1280,540);
    // Soft reflection of the hall and the visitor on the inner surface.
    g.save();g.globalAlpha=.13;
-   g.translate(640+eye*68,527);g.scale(1,-1);
+   g.translate(640+drift*68,527);g.scale(1,-1);
    g.drawImage(background,0,690,background.width,210,-745,0,1490,125);
    g.restore();
    g.save();g.globalAlpha=.18;
@@ -115,13 +117,13 @@ const SharedAquarium=(()=>{
     dir:hero.dir,phase:hero.phase,mode:AshWalk.mode(hero.speed),speed:hero.speed,idleTime:time});
    g.restore();
    for(const side of [-1,1]){
-    g.save();g.translate(640+eye*88,0);g.scale(side,1);
+    g.save();g.translate(640+drift*88,0);g.scale(side,1);
     const sheen=g.createLinearGradient(0,0,0,526);
     sheen.addColorStop(0,'#dbffff00');sheen.addColorStop(.23,'#dbffff52');
     sheen.addColorStop(.64,'#c9f8ff22');sheen.addColorStop(1,'#acffff00');
     g.fillStyle=sheen;
     for(const [x,w,alpha] of [[310,64,.56],[391,12,.85],[522,29,.65],[566,5,1]]){
-     const u=x+side*eye*41;
+     const u=x+side*drift*41;
      g.globalAlpha=alpha;
      g.beginPath();g.moveTo(u-150,0);
      g.bezierCurveTo(u+5,130,u+70,310,u+40,535);
@@ -133,7 +135,7 @@ const SharedAquarium=(()=>{
     // A pair of curved bevels catches the light at the panel joins.
     for(const [offset,width,color] of [[0,7,'#032c4555'],[-4,2,'#cdfaff9c'],[4,1,'#acffff73']]){
      g.globalCompositeOperation='source-over';
-     const u=465+offset-side*eye*124;
+     const u=465+offset-side*drift*124;
      g.lineWidth=width;g.strokeStyle=color;g.beginPath();g.moveTo(u*.73,-8);
      g.bezierCurveTo(u*.97,121,u*1.08,315,u,540);g.stroke()
     }
