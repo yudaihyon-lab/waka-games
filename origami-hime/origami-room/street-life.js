@@ -41,18 +41,6 @@ const StreetLife=(()=>{
    }
   }
  }
- function cat(p){
-  c.save();c.translate(p.x,737);c.scale(p.dir,1);
-  const fur='#27233b',bob=Math.sin(time*3)*1.4;
-  function oval(x,y,w,h,color){c.fillStyle=color;c.beginPath();c.ellipse(x,y,w,h,0,0,Math.PI*2);c.fill()}
-  c.lineCap='round';c.strokeStyle=fur;c.lineWidth=10;c.beginPath();c.moveTo(-12,-14);c.bezierCurveTo(-50,-9,-52,-62,-36+Math.sin(time*3)*9,-50);c.stroke();
-  for(let s of [-1,1])oval(s*14+(p.moving?s*6*Math.sin(p.phase*6):0),-5,7,6,fur);
-  c.translate(0,bob);oval(-2,-20,26,17,fur);oval(13,-31,14,5,'#ce4439');
-  c.fillStyle=fur;c.fill(new Path2D('M-5 -44L-6 -70L11 -58L30 -69L33 -43Z'));
-  oval(14,-46,22,17,fur);
-  for(let i of [10,26])oval(i,-47,3,time%4<.15?1:5,'#ffdc80');
-  oval(18,-40,2,1,'#ffac98');oval(19,-27,4,4,'#ffc855');c.restore()
- }
  function paint(scroll,front,lamps){
   c.save();c.translate(-scroll,0);
   if(!front)for(const u of [84,813,1902])plume(c,u,46,85,22,54+16*Math.sin(time*.4),u*.03,.65);
@@ -60,7 +48,7 @@ const StreetLife=(()=>{
    if((p.id==='cat')!==front||!p.alpha||!front&&!p.rig)continue;
    c.save();c.globalAlpha=p.alpha;
    glow(c,p.x,front?737:654,front?45:65,11,'16,8,39',.8);
-   if(front)cat(p);
+   if(front)drawTownCat(c,p,time,737);
    else SceneLight.actor(c,p.x,654,SceneLight.sample(p.x,adventureTime.read(),lamps),c=>R.draw(c,p.rig,{x:p.x,y:654,scale:.46,dir:p.dir,phase:p.phase,mode:p.moving?'walk':'idle',speed:p.moving?78:0,idleTime:time}));
    c.restore()
   }

@@ -391,3 +391,13 @@ body:has(#moonRoad[open].live) :is(#hud,#pad,#villageEnter,#rootSword,#notice,#a
 #moonRoad.speech[data-cut=""] .page::after{opacity:0}
 #moonRoad.speech[data-cut=wheel][data-who=sail] .paper::after{left:-3.3cqw;top:40%;transform:rotate(90deg)}
 #moonRoad.speech[data-cut=wheel][data-who=npc] .paper::after{left:1.6cqw}
+
+#mistRoutes{position:fixed;inset:0;margin:auto;width:min(100vw,177.77778dvh);height:min(100dvh,56.25vw);pointer-events:none;z-index:5;container-type:inline-size}
+#mistRoutes button{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;background:linear-gradient(#fff7d3,#eec688);border:2px solid #89532b;box-shadow:0 4px 8px #361f1d66;color:#522e20;font:bold clamp(12px,2.2cqw,26px) serif;border-radius:1em;padding:.55em .85em;white-space:nowrap;min-height:38px}
+#mistRoutes button:disabled{opacity:.7;filter:grayscale(1)}
+#mistRoutes #backLane{background:#291e18de;color:#fff6cf;border-color:#d9b873;font-size:clamp(11px,1.65cqw,20px)}
+
+body:has(#overlay:not([hidden])) #mistRoutes,body:has(dialog[open]) #mistRoutes{display:none}
+
+#content #kitten{display:block;margin:0 auto;width:auto;height:min(19dvh,96px)}
+#panel:has(#kitten) #art{background-position:right center}
