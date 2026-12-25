@@ -140,10 +140,11 @@ function paintKai(g,pose,cx,cy,sec){
  if(sec>=kaiHits[1])pose(0,15,1,2,1,.2);
  g.restore()
 }
-function paintOtsu(g,field,cut,pose,cx,cy,sec,kai){
+function paintOtsu(g,field,cut,pose,cx,cy,sec,kai,drawActors){
  const unit=x=>Math.max(0,Math.min(1,x)),ease=x=>1-(1-unit(x))**3;
  g.save();
  g.drawImage(field,0,0,1280,720);
+ drawActors();
  g.fillStyle='rgba(6,10,28,'+(.64*unit((otsuDuration-sec)/.28))+')';g.fillRect(0,0,1280,720);
  if(sec<otsuCutEnd){
   const k=Math.min(ease(sec/.065),unit((otsuCutEnd-sec)/.055));
