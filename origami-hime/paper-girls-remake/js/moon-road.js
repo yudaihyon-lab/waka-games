@@ -102,7 +102,7 @@ function moonRoad(profile,save,resetInput,readTime){
   }
   advance=async()=>{
    if(closing||!dialog.open)return;
-   const delay={hammer:2100,retort:1150,sink:550}[beat]||0;
+   const delay={bells:1150,hammer:2100,retort:1150,sink:550}[beat]||0;
    if(performance.now()-started<delay)return;
    if(++i<lines.length)return show();
    closing=true;

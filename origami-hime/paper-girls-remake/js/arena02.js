@@ -455,6 +455,22 @@ const scenes={
  'トワ|上流のコノハにいる森の姫、リネさ。今年は皮どころか、水まで来やしない。',
  ['アッシュ','じゃあ、会いに行こう。リネさんも困ってるかもしれない。',,'nod'],
  ['セイル','右の三叉路から霧笛の街道だ。橋の向こうじゃ魔物も出るぞ。',,'grin']],
+ mistEcho:[
+ ['アッシュ','……セイル、ちょっと静かにして。',,'tilt','think','bells'],
+ ['セイル','俺ぁ、さっきから息まで止めてるぜ。',,'worry'],
+ ['アッシュ','あの子、最後に鼻を上げて、プオーッて吹いたでしょ。',,'nod'],
+ ['アッシュ','そしたら、木の上で鐘が二度。お返事みたいに。',,'tilt'],
+ ['セイル','……お嬢。片っぽの耳、ここの板にくっつけてみな。',,'think'],
+ ['アッシュ','ごうごういってる……。川、からっぽなのに。',,'shock','worry'],
+ ['セイル','下を流れてやがる。こいつは、ずいぶんな水の量だぞ。',,'worry'],
+ ['アッシュ','上の人たち、知ってるかな。急ごう、コノハへ！',,'nod']],
+ warning:[
+ 'リネ|……ええ。あの霧笛が聞こえたら、私が鐘を鳴らすの。',
+ 'リネ|先週も、あの子が真っ先に気づいてくれた。私が鐘を二度鳴らしたときには、もう階段が川になってた。',
+ ['アッシュ','みんな、上まで登れたの？',,'tilt'],
+ 'リネ|うん。最後のひとりは、あの子が鼻で持ち上げてくれたの。',
+ ['セイル','……あの鼻でか。そいつは、ちっとばかり礼を言いそびれたな。',,'kind'],
+ 'リネ|でも、今朝からまた根っこが震えてる。耳を当ててみて。'],
  P:['森の姫 リネ|斧を置いて。……この子、今は足音だけでも痛がるの。',
  ['セイル','そいつは悪かった。……おい、根っこに、ずいぶん古い杭が打ってあるぞ。',undefined,'angry'],
  'リネ|おばあさまの作った堰よ。先週の大雨で、町が沈みそうで……私、両方閉めたの。もう、開かない。',
@@ -639,7 +655,15 @@ const scenes={
    state.end=true;if(!profile.waterGift){profile.waterGift=true;profile.forest+=5;profile.crystal+=2}
   });
   if(k==='職')return say([state.end?'トワ|今朝は舟が三つも来たよ。最後の一艘には「また明日」って。':'トワ|水車さえ回れば、町じゅうのすき枠を並べてみせるよ。']);
-  if(k==='姫'&&!state.quest)return say(scenes.P,()=>state.quest=true);
+  if(k==='姫'&&!state.quest){
+   const lines=scenes.P.slice();
+   if(state.mistEcho){
+    const question=state.loot[1]?'木道の箱に、子どもたちを高い枝へって。さっきの鐘、リネが鳴らしたの？':'霧笛のあと、鐘が二度聞こえたよ。リネが鳴らしたの？';
+    lines.splice(1,1,['セイル','おっと。……そっと、だな。',,'worry'],['アッシュ',question,,'tilt'],...scenes.warning,
+     ['セイル','木道の下と同じ音だ。……おい、この根っこの古い杭は？',,'think'])
+   }
+   return say(lines,()=>state.quest=true)
+  }
   if(k==='泉'&&!state.paper)return say(scenes.spring,()=>state.paper=true);
   if(k==='弟'&&!state.letter)return say(['チコ|兄ちゃんに手紙を届けてくれる？　樹上の都の木靴職人なんだ。','チコ|水車の音がないと眠れないって書いたのは、内緒ね。'],()=>state.letter=true);
   if(k==='兄'&&state.letter&&!state.reply)return say(['ニコ|……あいつ。よし、この靴を持ってってくれ。',['セイル','靴の裏に小さな水車か！　歩くとコトコト鳴りやがる。',undefined,'shock']],()=>state.reply=true);
@@ -654,6 +678,9 @@ const scenes={
  }
  function tick(dt){
   if(!live())return;
+  if(room===1&&state.mistClear&&!state.mistEcho&&!state.quest){
+   return say(scenes.mistEcho,()=>state.mistEcho=true)
+  }
   if(room!==circus&&Math.abs(state.x-p.x)>95){state.x=p.x;save()}
   if(room===0&&!state.town&&near()?.key==='職')return use('職');
   if(forestBeads.length){
@@ -808,6 +835,7 @@ const scenes={
   leave();startBattle(0,0,0,true)
  }
  function backFromMist(won){
+  if(won)state.mistClear=true;
   openVillage();go(won?1:junction)
  }
  for(const lane of lanes){
@@ -1736,6 +1764,7 @@ function damage(e,n,heavy=false,opts={}){
  if(!opts.rapid)floaters.push({x:e.x,z:e.z,h:e.boss?130:64,s:String(n),life:.63,heavy,color:opts.dot?'#ffab68':st.light});combo++;comboTime=2.2;
  if(!opts.dot&&(!opts.rapid||heavy)){for(let i=0;i<(heavy?12:6);i++)particles.push({x:e.x,z:e.z,h:rand(20,70),vx:rand(-140,140),vz:rand(-75,75),vy:rand(70,160),a:rand(-3,3),spin:rand(-8,8),size:rand(3,7),color:i%2?st.color:st.light,life:rand(.22,.52)})}
  if(e.hp>0)return false;
+ if(e.kind==='baku')bakuFX.horn();
  run.xp+=enemyXp(e);burst(e,e.boss||heavy);if(t-(run.lastPop||-1)>.045){play('pop');run.lastPop=t}run.kills++;
  addDrop(e.x,e.z,'coin',gladeEasy()?(e.boss?5:2):(e.boss?22:7+difficulty*2));
  if(gladeEasy()&&[2,5,8].includes(run.kills))addDrop(e.x,e.z,run.kills===5?'forest':'ore',1);
@@ -2993,6 +3022,12 @@ function renderVillage(){
  const mill=talk?.mill, beat=road.beat;
  const hammer=mill&&beat==='hammer';
  const age=road.seconds;
+ if(talk&&beat==='bells'){
+  const count=Number(age>.16)+Number(age>.91);
+  if(count>(talk.bells||0)){
+   talk.bells=count;tone(740,736,1.35,.075);tone(1493,1489,.55,.024)
+  }
+ }
  if(hammer){
   const hits=Number(age>=Towa.strike)+Number(age>=Towa.strike+1.18);
   if(hits>mill.hits){mill.hits=hits;tone(208,69,.16,.17,'triangle');tone(820,310,.055,.035,'square')}
