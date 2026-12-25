@@ -1050,7 +1050,7 @@ function gate(g){
  if(inTree&&g.kind!=='mission1'){
   if(gateLocked(g))return notice(g.kind==='canopyTown'?'霧笛の街道からコノハを訪れると開通します':'大樹の心臓に水が戻ると開通します',2);
   const resume=g.kind==='paperTown'&&profile.rootStory.room>0;
-  modal('<h2>'+g.name+'</h2>'+(resume?'<button id="resumeRoad">前回の冒険地点から再開</button>':'')+'<button id="treeTravel">'+(g.kind==='forestExit'?'森へ戻る':'入る')+'</button><button id="cancel">戻る</button>','art/tree-kingdom.webp?v=cascade1');
+  modal('<h2>'+g.name+'</h2>'+(resume?'<button id="resumeRoad">前回の冒険地点から再開</button>':'')+'<button id="treeTravel">'+(g.kind==='forestExit'?'森へ戻る':'入る')+'</button><button id="cancel">戻る</button>','art/canopy-garden.webp');
   button('cancel',close);
   if(resume)button('resumeRoad',()=>blackout(()=>{
    openVillage();woods.go(profile.rootStory.room,profile.rootStory.x||270)
@@ -2827,7 +2827,7 @@ function drawDestination(a){
   c.save();c.shadowBlur=near?16:6;c.shadowColor=near?'#ffdf80':'#261b37';c.shadowOffsetY=4;
   c.drawImage(castleArt,u-size*.65,v-size*1.3,size*1.3,size*1.3);c.restore()
  }
- if(side&&index!=null){
+ if(side&&index!=null&&a.kind!=='bigTop'){
   c.save();c.shadowColor=near?'#ffea93':'#21172799';c.shadowBlur=near?14:5;c.shadowOffsetY=4;
   if(locked)c.globalAlpha=.76;
   const col=index%3,row=Math.floor(index/3);
@@ -2865,13 +2865,13 @@ function renderMap(){
  if(!inTree)for(const a of activeGates())drawDestination(a);
  if(!inTree&&!field)c.clip(gladeCanopy,'evenodd');
  const partnerFirst=!inTree||!buddy||buddy.z<=p.z;
- if(partnerFirst){paintBuddy();if(inTree&&buddy)TreeKingdom.foreground(c,A.kingdom,buddy)}
+ if(partnerFirst)paintBuddy();
  const scale=mode==='village'?.128:.15;ellipse(c,p.x,p.z,12,4,'#443a245a');
  SceneLight.actor(c,p.x,p.z,fieldLight(p.x,p.z),c=>R.draw(c,rig,{x:p.x,y:p.z,scale,dir:p.dir,phase:p.phase,mode:AshWalk.mode(p.speed),speed:p.speed,idleTime:t,weapon:heldWeapon(),sheathed:carrySword.amount()}));
 
  if(inTree){
-  TreeKingdom.foreground(c,A.kingdom,p);
-  if(!partnerFirst){paintBuddy();TreeKingdom.foreground(c,A.kingdom,buddy)}
+  if(!partnerFirst)paintBuddy();
+  TreeKingdom.foreground(c);
   c.save();c.setTransform(c.canvas.width/W,0,0,c.canvas.height/H,0,0);landLight(0);c.restore();
   for(const a of activeGates())drawDestination(a)
  }
@@ -3036,7 +3036,7 @@ if(journey){
  return
 }
 paused=true;modal('<p class="eyebrow">おりがみ姫</p><h1>こもれびの冒険</h1><p>森の奥には、まだ見ぬ宝物。<br>アッシュと小さな世界へ旅立とう。</p><button id="begin">冒険へ</button><a href="../origami-room/">月見城へ戻る</a><a href="../../">ゲーム工房</a>','art/paperRoute0.webp');button('begin',async()=>{try{if(!document.fullscreenElement&&innerWidth>innerHeight)await document.documentElement.requestFullscreen()}catch(_){}openMap();if(!profile.moonTrail)readRoad()})}
-const assets={towa:'art/towa.webp',kingdom:'art/tree-kingdom.webp?v=cascade1',mitsuProps:'art/mitsu-props.webp',mitsuValley:'art/mitsu-valley.webp',mitsuHouses:'art/mitsu-houses.webp',mitsuRoad:'art/mitsu-road.webp',circus:'art/acorn-circus.webp',valley:'art/hill-valley.webp',moonWindow:'../origami-room/moon.webp',ame:"art/ame.webp",yama:"art/yama.webp",enemyHurt:'art/enemy-hurt.webp',otsuCut:'art/otsu-cut.webp',canopy:'art/training-village.webp',spring:'art/spring-grotto.webp',guildRoom:'art/guild-room.webp',guildFurniture:'art/guild-furniture.webp',sailRig:'art/sail-rig.webp',sailLimbs:'art/sail-limbs-fast.webp',sailHands:'art/sail-grip-fast.webp',leaf:'art/leaf-art.webp',...Object.fromEntries([2,3,4,5].map(i=>['fight'+i,'art/paperFight'+i+'.webp'])),festival:'art/festival-field.svg',golemWalk:'art/enemy-golem-walk-fast.webp?v=34',frogJump:'art/enemy-frog-jump.svg',villageForeground:'art/village-foreground.webp',bagTray:'art/bag-tray.webp',issen:'art/ash-issen.webp',beadAtlas:'art/beads09.webp',fieldForest:'art/field-forest.webp?v=closed1',fieldCrystal:'art/field-crystal.webp',forestAlt:'art/forest-deep.webp',crystalAlt:'art/crystal-deep.webp',forest:zones[0].bg,ground:'art/ground-materials.webp',props:'art/forest-props.webp',slash:'art/ash-slash.webp',sword:camp+'sword.webp',...Object.fromEntries(weapons.slice(2).map((w,i)=>['weapon'+(i+2),weaponArt(i+2)])),...Object.fromEntries(['slime','mushroom','acorn','thorn','bat','boss'].map(k=>[k,camp+'enemy_'+k+'.webp'])),...Object.fromEntries(['hedgehog','bat','frog','crane','lantern','mushroom','golem','snail','wisp'].map(k=>[k,'art/enemy-'+k+'.svg?v=1']))};
+const assets={towa:'art/towa.webp',kingdom:'art/canopy-garden.webp',mitsuProps:'art/mitsu-props.webp',mitsuValley:'art/mitsu-valley.webp',mitsuHouses:'art/mitsu-houses.webp',mitsuRoad:'art/mitsu-road.webp',circus:'art/acorn-circus.webp',valley:'art/hill-valley.webp',moonWindow:'../origami-room/moon.webp',ame:"art/ame.webp",yama:"art/yama.webp",enemyHurt:'art/enemy-hurt.webp',otsuCut:'art/otsu-cut.webp',canopy:'art/training-village.webp',spring:'art/spring-grotto.webp',guildRoom:'art/guild-room.webp',guildFurniture:'art/guild-furniture.webp',sailRig:'art/sail-rig.webp',sailLimbs:'art/sail-limbs-fast.webp',sailHands:'art/sail-grip-fast.webp',leaf:'art/leaf-art.webp',...Object.fromEntries([2,3,4,5].map(i=>['fight'+i,'art/paperFight'+i+'.webp'])),festival:'art/festival-field.svg',golemWalk:'art/enemy-golem-walk-fast.webp?v=34',frogJump:'art/enemy-frog-jump.svg',villageForeground:'art/village-foreground.webp',bagTray:'art/bag-tray.webp',issen:'art/ash-issen.webp',beadAtlas:'art/beads09.webp',fieldForest:'art/field-forest.webp?v=closed1',fieldCrystal:'art/field-crystal.webp',forestAlt:'art/forest-deep.webp',crystalAlt:'art/crystal-deep.webp',forest:zones[0].bg,ground:'art/ground-materials.webp',props:'art/forest-props.webp',slash:'art/ash-slash.webp',sword:camp+'sword.webp',...Object.fromEntries(weapons.slice(2).map((w,i)=>['weapon'+(i+2),weaponArt(i+2)])),...Object.fromEntries(['slime','mushroom','acorn','thorn','bat','boss'].map(k=>[k,camp+'enemy_'+k+'.webp'])),...Object.fromEntries(['hedgehog','bat','frog','crane','lantern','mushroom','golem','snail','wisp'].map(k=>[k,'art/enemy-'+k+'.svg?v=1']))};
 // Shared requests are keyed by asset, even when several scenes use the same image.
 const loadingLabel=document.createElement('div');
 loadingLabel.hidden=true;

@@ -1,16 +1,16 @@
 const TreeKingdom=(()=>{
  // World coordinates are pixels of the 1024 × 1536 painting.
  const paths=[
-  [[514,1474,105],[513,1390,99],[510,1335,80],[464,1270,55],[473,1220,39],[523,1171,31],[536,1134,29],[504,1086,28],[511,1046,28],[579,979,32],[583,945,35],[551,912,34],[491,872,39],[493,771,79],[500,687,35],[480,612,29],[449,577,29],[466,538,25],[541,488,27],[547,458,24],[493,399,21],[500,375,21],[578,326,22],[583,289,24],[538,235,26],[513,182,39]],
+  [[514,1474,105],[513,1390,99],[510,1335,80],[451,1270,55],[472,1220,34],[536,1171,30],[531,1134,29],[490,1086,28],[490,1046,28],[574,979,32],[583,945,35],[544,912,30],[491,872,35],[493,771,79],[500,687,35],[480,612,29],[449,577,29],[466,538,25],[541,488,27],[547,458,24],[470,399,25],[475,375,24],[578,326,22],[572,289,24],[519,235,26],[513,182,39]],
   [[510,1335,60],[618,1334,39],[664,1295,29],[724,1264,21],[794,1238,26]],
   [[278,770,30],[363,767,61],[493,771,75],[616,766,63],[698,766,32]],
   [[297,174,20],[413,177,38],[513,182,39],[633,174,34],[717,178,18]]
  ].map(path=>path.map(([x,z,r])=>({x,z,r})));
- // The rope, lamp posts and deck are part of the painting on every span.
+ // Each reusable bridge needs only its endpoints and sag.
  const bridges=[
-  {left:173,right:470,start:1090,end:1086,sag:15,ropes:[194,214,234,254,276,299,321,343,364,385,407,428,448]},
-  {left:524,right:846,start:612,end:608,sag:14,ropes:[552,574,596,620,643,665,688,709,729,749,770,790,812,832]},
-  {left:178,right:462,start:399,end:400,sag:17,ropes:[199,221,242,264,286,308,331,354,375,387,406,426,446]}
+  {left:173,right:470,start:1090,end:1086,sag:15},
+  {left:524,right:846,start:612,end:608,sag:14},
+  {left:178,right:462,start:399,end:400,sag:17}
  ];
  function deck(span,u){
   return {x:span.left+(span.right-span.left)*u,
@@ -19,7 +19,7 @@ const TreeKingdom=(()=>{
  const links=[
   [[[76,1086,27],[133,1090,18]],[[504,1086,22]]],
   [[[480,612,25]],[[901,595,29],[946,581,28]]],
-  [[[78,386,25],[132,395,20]],[[493,399,20]]]
+  [[[78,386,25],[132,395,20]],[[470,399,20]]]
  ];
  bridges.forEach((span,i)=>{
   const lane=Array.from({length:13},(_,j)=>deck(span,j/12));
@@ -74,160 +74,115 @@ const TreeKingdom=(()=>{
   {x:923,z:587,kind:'canopyTown',icon:0,name:'コノハ',sub:'樹上の都'},
   {x:513,z:169,kind:'springGate',icon:8,name:'水鏡の泉',sub:'リネに会う'}
  ];
- // Trace the painted ropes once on entry. Alpha between the ropes lets
- // boots and planks show through. No procedural boards in the frame loop.
- function cut(img,x,y,w,h,mask){
-  const cv=document.createElement('canvas');cv.width=w;cv.height=h;
-  const g=cv.getContext('2d');g.translate(-x,-y);g.lineCap=g.lineJoin='round';
-  const stroke=(width,path)=>{g.lineWidth=width;g.stroke(new Path2D(path))};
-  mask(g,stroke);
-  g.globalCompositeOperation='source-in';g.drawImage(img,0,0);
-  return {cv,x,y}
- }
- function fenceArt(img,fence){
-  const [l,t,w,h,line,lights]=fence;
-  const sprite=cut(img,l,t,w,h,(g,stroke)=>{
-   // Trace the two narrow rails and the lamp silhouette without the
-   // surrounding pavement, which would otherwise be painted over actors.
-   stroke(4,line);
-   g.save();g.translate(0,12);stroke(4,line);g.restore();
-   for(const [u,v] of lights){
-    g.save();g.translate(u,v);
-    g.fill(new Path2D('M-1 0H1L2 4Q10 6 8 11L6 22L9 24V27H7V47H-7V27H-9V24L-6 22L-8 11Q-9 6 -2 4Z'));
+ // Each span owns a pair of transparent sprites baked once at 2x.
+ // Use the same deck curve for the planks, rope knots and walking surface.
+ function buildSpan(s){
+  const len=s.right-s.left,n=Math.round(len/13),top=Math.min(s.start,s.end)-66;
+  const height=Math.abs(s.end-s.start)+s.sag+110;
+  const y=x=>deck(s,x/len).z-top;
+  function layer(front){
+   const cv=document.createElement('canvas');
+   cv.width=(len+40)*2;cv.height=height*2;
+   const g=cv.getContext('2d');g.scale(2,2);g.translate(20,0);
+   const stroke=(color,w)=>{g.strokeStyle=color;g.lineWidth=w;g.stroke()};
+   function cord(d,w){
+    g.beginPath();
+    for(let i=0;i<=n*3;i++){
+     const x=i*len/(n*3);
+     g.lineTo(x,y(x)+d)
+    }
+    stroke('#492318',w+1.6);stroke('#ba7335',w);
+    g.save();g.translate(0,-1);g.strokeStyle='#ffdb8a';
+    for(let i=0;i<n*3;i++){
+     const x=i*len/(n*3);
+     g.beginPath();g.moveTo(x,y(x)+d-1);g.lineTo(x+3,y(x+3)+d);stroke('#ffe0a1',.85)
+    }
     g.restore()
    }
-  });
-  // Record where each column meets the floor once. The rail then goes
-  // behind a character as soon as their feet pass its base.
-  const pixels=sprite.cv.getContext('2d').getImageData(0,0,w,h).data;
-  sprite.depth=new Uint16Array(w);
-  for(let x=0;x<w;x++)for(let y=h-1;y>=0;y--){
-   if(pixels[4*(y*w+x)+3]>127){sprite.depth[x]=t+y;break}
-  }
-  return sprite
- }
- // Trace each front post and the thin rope over the boards. Leave the
- // gaps transparent so feet remain visible through the rail.
- function bridgeRail(img,s){
-  const top=Math.min(s.start,s.end)-57;
-  return cut(img,s.left-14,top,s.right-s.left+28,100,(g,stroke)=>{
-   const y=s.start-39,mid=(s.left+s.right)/2;
-   const control=y+(s.end-s.start)/2+2*s.sag+15;
-   stroke(4,`M${s.left} ${y} Q${mid} ${control} ${s.right} ${s.end-39}`);
-   stroke(3,`M${s.left} ${y+20} Q${mid} ${control+11} ${s.right} ${s.end-19}`);
-   for(const x of s.ropes){
-    const {z}=deck(s,(x-s.left)/(s.right-s.left));
-    g.fillRect(x-1.6,z-35,3.2,46)
+   const offset=front?18:-17;
+   if(!front){
+    cord(24,7);
+    for(let i=0;i<n;i++){
+     const a=len*i/n,b=len*(i+1)/n;
+     g.save();g.translate(a,y(a));g.transform(1,(y(b)-y(a))/(b-a),0,1,0,0);
+     const w=b-a;
+     g.fillStyle='#572d21';g.fillRect(-.2,-18,w+.5,44);
+     const grad=g.createLinearGradient(0,-18,0,20);
+     ['#93502a','#e8a456','#ffda91','#cd8244'].forEach((v,k)=>grad.addColorStop(k/3,v));
+     g.fillStyle=grad;g.fillRect(.4,-18,w-1,38);
+     g.fillStyle='#ffe1a0';g.fillRect(.6,-17,1,37);g.fillRect(1,18,w-2,1);
+     g.fillStyle='#7036198c';g.fillRect(1,21,w-2,3);
+     for(let j=0;j<4;j++){
+      const u=2+(i*7+j*3)%(w-3),v=-16+(j*17+i*3)%24;
+      g.beginPath();g.moveTo(u,v);g.quadraticCurveTo(u+1,v+3,u,v+10);stroke('#77341455',.65)
+     }
+     g.restore()
+    }
    }
-   for(const [x,z] of [[s.left,s.start],[s.right,s.end]]){
-    g.fillRect(x-9,z-36,18,50);
-    g.fillRect(x-7,z-48,14,13);
-    g.fillRect(x-2,z-53,4,6)
+   for(let i=1;i<n;i+=2){
+    const x=i*len/n,v=y(x)+offset;
+    g.beginPath();g.moveTo(x,v);g.lineTo(x,v-32);
+    stroke('#512e1c',3.6);stroke('#e8b261',1.6)
    }
-  })
- }
- const fences=[
-  [251,166,237,91,'M258 174 Q275 217 478 231',[[317,180],[477,204]]],
-  [566,167,199,90,'M574 236 Q746 209 754 179',[[620,201],[697,183]]],
-  [5,375,151,66,'M14 387 Q31 422 147 412',[[67,394]]],
-  [868,568,151,77,'M883 625 Q991 620 1006 581',[[968,591]]],
-  [235,750,202,128,'M245 768 C248 822 346 841 427 849',[[293,789],[427,817]]],
-  [555,745,205,130,'M566 852 C658 842 745 822 748 765',[[566,819],[700,790]]],
-  [9,1074,149,71,'M18 1088 Q48 1123 150 1117',[[67,1097]]],
-  [563,1216,151,99,'M569 1291 Q620 1241 699 1231',[[569,1250],[699,1219]]],
-  [311,1246,92,153,'M321 1367 Q387 1326 386 1278',[[321,1325],[385,1250]]]
- ];
- // Control points are in the painting's coordinates, relative to y=930.
- // Each pair of cubic curves follows the two edges of ONE ribbon of water.
- const streams=[
-  [[52,58,59,62,56,82,57,91],[84,60,94,66,93,84,94,93]],
-  [[116,56,123,61,120,83,121,102],[125,58,140,72,140,85,143,104]],
-  [[153,68,159,72,157,88,159,104],[159,68,168,75,166,86,168,97]],
-  [[37,230,19,235,13,270,7,317],[52,228,39,237,43,281,42,322]],
-  [[78,241,60,250,55,281,50,326],[97,234,88,246,87,290,84,333]],
-  [[145,239,127,245,117,295,110,350],[217,249,209,259,208,297,205,335]]
- ];
- // Short currents between rocks, from the upstream pool to the foreground.
- const currents=[
-  [115,26,91,33,77,45],[107,40,84,46,61,52],
-  [275,203,245,199,215,209],[274,212,250,224,206,228],[240,227,216,230,185,242],
-  [141,375,158,382,147,397],[45,379,52,380,58,379],[82,401,104,398,126,402],
-  [93,413,133,415,160,419],[141,399,151,418,192,418],[94,426,118,427,131,434],
-  [205,445,218,446,234,445],[135,460,164,465,204,462],[166,468,178,469,206,472],
-  [1022,476,966,472,910,478],[1018,487,976,487,930,493],[930,508,946,514,960,515]
- ];
- // Cache the curves once. Advancing a short dash keeps each highlight
- // tangent to its own stream, even where the water curls over the lip.
- let highlights;
- function waterPaths(){
-  const paths=[];
-  for(const [a,b] of streams){
-   const count=Math.ceil(Math.abs(a[6]-b[6])/3);
-   for(let i=0;i<count;i++){
-    const u=(i+.5)/count,points=a.map((v,j)=>v+(b[j]-v)*u);
-    const line=new Path2D();
-    line.moveTo(points[0],points[1]);line.bezierCurveTo(...points.slice(2));
-    const length=Math.hypot(points[6]-points[0],points[7]-points[1]);
-    paths.push({line,length,speed:(125+i*37%84)/length,width:1+i%3,dash:length*(.09+.04*(i%4))})
+   cord(offset-32,3.8);cord(offset-13,2.3);
+   for(const x of [0,len]){
+    const v=y(x)+offset;
+    g.save();g.translate(x,v);
+    const post=g.createLinearGradient(-7,0,7,0);
+    ['#412216','#d18a42','#96532a','#4c2617'].forEach((col,i)=>post.addColorStop(i/3,col));
+    g.fillStyle=post;g.fillRect(-7,-37,14,40);
+    for(const d of [-36,-31,-5,0]){
+     g.fillStyle='#522b17';g.fillRect(-8,d,16,5);
+     g.fillStyle='#e2a149';g.fillRect(-7,d,14,3);
+     g.fillStyle='#ffe595';g.fillRect(-6,d,9,1)
+    }
+    g.beginPath();g.moveTo(-6,-37);g.lineTo(-8,-49);g.lineTo(0,-55);g.lineTo(8,-49);g.lineTo(6,-37);g.closePath();
+    g.fillStyle='#ffbe43';g.fill();stroke('#693318',2);
+    g.fillStyle='#fff6ac';g.fillRect(-4,-48,8,9);
+    g.fillStyle='#aa521d';g.fillRect(-.6,-49,1.2,12);g.fillRect(-7,-43,14,1);
+    const halo=g.createRadialGradient(0,-43,1,0,-43,20);
+    halo.addColorStop(0,'#fff786a0');halo.addColorStop(1,'#ffad1400');
+    g.fillStyle=halo;g.fillRect(-20,-63,40,40);
+    g.beginPath();g.moveTo(-9,-49);g.lineTo(9,-49);stroke('#7a4219',2);
+    g.restore()
    }
+   return cv
   }
-  for(const [x,y,cx,cy,endX,endY] of currents){
-   const line=new Path2D();
-   line.moveTo(x,y);line.quadraticCurveTo(cx,cy,endX,endY);
-   paths.push({line,length:Math.hypot(endX-x,endY-y),speed:.65+x%7*.08,width:1.6,dash:9})
-  }
-  return paths
+  return {back:layer(false),front:layer(true),x:s.left-20,y:top}
  }
- function water(c,t){
-  highlights??=waterPaths();
-  c.save();c.translate(0,930);c.lineCap='round';c.strokeStyle='#efffff';
-  for(let i=0;i<highlights.length;i++){
-   const {line,length,speed,width,dash}=highlights[i];
-   const phase=(t*speed+i*.618034)%1;
-   c.globalAlpha=.58*Math.sin(Math.PI*phase);
-   c.lineWidth=width;c.setLineDash([dash,200]);
-   c.lineDashOffset=-(length-dash)*phase*(.48+.52*phase);
-   c.stroke(line)
+ function spans(c,front){
+  for(const s of bridges){
+   const pair=s.art??=buildSpan(s),img=front?pair.front:pair.back;
+   c.drawImage(img,pair.x,pair.y,img.width/2,img.height/2)
   }
-  c.fillStyle='#ebffff';
-  // Foam pockets end before the boulders in the plunge pool.
-  for(const [x,y,w] of [[8,338,40],[52,337,23],[112,357,56],[168,342,28]]){
-   for(let i=0;i<w/3;i++){
-    const u=(i*.75488+x+t*(1.5+i%4*.32))%1;
-    c.globalAlpha=.68*(1-u);
-    c.beginPath();c.arc(x+(i*17%w)+u*(i%2?4:-4),y-4*u*(1-u)*(6+i%13),1+i%4*.55,0,2*Math.PI);c.fill()
+ }
+ // Painted falls: animate only narrow glints along the two cascades.
+ const falls=[[30,994,47,1010,49,1043],[68,994,83,1003,85,1038],
+  [112,987,138,1003,143,1041],[151,985,169,999,176,1052],
+  [30,1164,13,1187,8,1231],[64,1160,43,1186,35,1251],
+  [112,1169,86,1190,74,1264],[158,1175,137,1196,124,1282],
+  [198,1175,176,1195,159,1283]];
+ function water(c,time){
+  c.save();c.lineCap='round';c.strokeStyle='#ecffff';
+  for(const [x,y,u,v,a,b] of falls){
+   const length=Math.hypot(a-x,b-y);
+   for(let i=0;i<4;i++){
+    const f=(time*(1.25+i*.12)+x*.27+i*.31)%1;
+    c.globalAlpha=.55*Math.sin(Math.PI*f);
+    c.lineWidth=1+i*.32;c.setLineDash([5+i*2,180]);c.lineDashOffset=-length*f*f;
+    c.beginPath();c.moveTo(x+i*3,y);c.quadraticCurveTo(u+i*3,v,a+i*3,b);c.stroke()
    }
   }
   c.restore()
  }
  function backdrop(c,img,p,t=0){
-  const scale=1.6;
-  c.scale(scale,scale);
+  c.scale(1.6,1.6);
   c.translate(-Math.max(0,Math.min(224,p.x-400)),-Math.max(0,Math.min(1086,p.z-225)));
-  c.drawImage(img,0,0);
-  if(p.z>746)water(c,t)
+  c.drawImage(img,0,0,1024,1536);
+  if(p.z>755)water(c,t);
+  spans(c,false)
  }
- function foreground(c,img,actor){
-  const {x,z}=actor;
-  c.save();c.beginPath();c.rect(x-28,z-54,56,64);c.clip();
-  for(const s of bridges){
-   if(x<s.left-26||x>s.right+26)continue;
-   const center=deck(s,Math.max(0,Math.min(1,(x-s.left)/(s.right-s.left))));
-   if(z>=center.z-34&&z<center.z+14){
-    const rail=s.rail??=bridgeRail(img,s);
-    c.drawImage(rail.cv,rail.x,rail.y)
-   }
-  }
-  for(const fence of fences){
-   const [l,t,w,h]=fence;
-   if(x<l-26||x>l+w+26||z<t||z>t+h)continue;
-   const sprite=fence.sprite??=fenceArt(img,fence);
-   const column=Math.min(w-1,Math.max(0,Math.round(x-l)));
-   if(z>sprite.depth[column]+2)continue;
-   c.drawImage(sprite.cv,l,t)
-  }
-  c.restore()
- }
+ function foreground(c){spans(c,true)}
  // Render only during the first arrival. The two illustrations remain still;
  // each foreground bough pivots independently around its stem.
  async function arrival([look,spire,branch]){
