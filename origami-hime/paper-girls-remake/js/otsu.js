@@ -1,7 +1,7 @@
 const glyphMoves=[
  {level:1,id:'乙',name:'乙斬り',desc:'前方に集中'},
- {level:2,id:'塵',name:'塵',desc:'前方へ怒涛の二十五連突き'},
- {level:3,id:'回',name:'回斬り',desc:'周囲を二重に斬る'},
+ {level:2,id:'回',name:'回斬り',desc:'周囲を二重に斬る'},
+ {level:3,id:'塵',name:'塵',desc:'前方へ怒涛の二十五連突き'},
  {level:4,id:'閃',name:'閃',desc:'画面を横切る居合斬り'},
  {level:5,id:'山',name:'山',desc:'三峰で敵を打ち上げる'},
  {level:6,id:'雨',name:'雨',desc:'紙剣の雨と巨大な一撃'},
