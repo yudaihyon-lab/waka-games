@@ -1,25 +1,25 @@
 const TreeKingdom=(()=>{
+ // World coordinates are pixels of the 1024 × 1536 painting.
  const paths=[
-[[510,1480,99],[513,1390,98],[516,1330,70],[490,1250,45],[472,1190,43],[423,1123,48],[440,1056,46],[477,1016,43],[572,966,36],[622,919,48],[605,881,44],[543,836,47],[553,772,58],[574,702,48],[567,664,43],[467,596,41],[455,544,39],[500,505,32],[571,464,33],[584,426,35],[552,397,31],[452,366,32],[436,339,32],[464,318,27],[573,286,29],[594,260,30],[565,238,28],[497,201,33],[512,163,34]],
-[[509,1330,53],[610,1325,31],[688,1283,29],[799,1229,30]],
-[[423,1123,42],[290,1112,47],[154,1102,35]],
-[[260,752,35],[395,751,56],[538,757,62],[688,751,54],[806,745,33]],
-[[350,164,23],[505,166,34],[680,165,21]]].map(path=>path.map(([x,z,r])=>({x,z,r})));
- // The left suspension bridge is part of the original painting. Use the
- // same local coordinates for its illustrated layers and the walking lane.
+  [[514,1474,105],[513,1390,99],[510,1335,80],[464,1270,55],[473,1220,39],[523,1171,31],[536,1134,29],[504,1086,28],[511,1046,28],[579,979,32],[583,945,35],[551,912,34],[491,872,39],[493,771,79],[500,687,35],[480,612,29],[449,577,29],[466,538,25],[541,488,27],[547,458,24],[493,399,21],[500,375,21],[578,326,22],[583,289,24],[538,235,26],[513,182,39]],
+  [[510,1335,60],[618,1334,39],[664,1295,29],[724,1264,21],[794,1238,26]],
+  [[278,770,30],[363,767,61],[493,771,75],[616,766,63],[698,766,32]],
+  [[297,174,20],[413,177,38],[513,182,39],[633,174,34],[717,178,18]]
+ ].map(path=>path.map(([x,z,r])=>({x,z,r})));
+ // The rope, lamp posts and deck are part of the painting on every span.
  const bridges=[
-  {left:175,right:415,start:585,end:585,scale:1},
-  {left:478,right:675,start:535,end:516,scale:.95},
-  {left:263,right:431,start:406,end:342,scale:.86}
+  {left:173,right:470,start:1090,end:1086,sag:15,ropes:[194,214,234,254,276,299,321,343,364,385,407,428,448]},
+  {left:524,right:846,start:612,end:608,sag:14,ropes:[552,574,596,620,643,665,688,709,729,749,770,790,812,832]},
+  {left:178,right:462,start:399,end:400,sag:17,ropes:[199,221,242,264,286,308,331,354,375,387,406,426,446]}
  ];
  function deck(span,u){
   return {x:span.left+(span.right-span.left)*u,
-   z:span.start+(span.end-span.start)*u+span.scale*82*u*(1-u),r:8*span.scale}
+   z:span.start+(span.end-span.start)*u+span.sag*4*u*(1-u),r:7}
  }
  const links=[
-  [[[91,565,28],[133,573,17]],[[460,584,24]]],
-  [[[455,544,22]],[[719,493,20],[839,458,24],[871,415,34],[919,401,29]]],
-  [[[110,331,22],[192,350,20],[224,379,15]],[[435,345,24]]]
+  [[[76,1086,27],[133,1090,18]],[[504,1086,22]]],
+  [[[480,612,25]],[[901,595,29],[946,581,28]]],
+  [[[78,386,25],[132,395,20]],[[493,399,20]]]
  ];
  bridges.forEach((span,i)=>{
   const lane=Array.from({length:13},(_,j)=>deck(span,j/12));
@@ -45,7 +45,7 @@ const TreeKingdom=(()=>{
    const entering=(dx>0?x-s.left:s.right-x)<26&&Math.abs(dx)>Math.abs(dz);
    if(Math.abs(offset)>(entering?16:center.r+.1))continue;
    if(!dx&&(x===s.left||x===s.right))continue;
-   const slope=(s.end-s.start+s.scale*82*(1-2*u))/width;
+   const slope=(s.end-s.start+4*s.sag*(1-2*u))/width;
    const travel=dx/Math.hypot(1,slope);
    const nx=Math.min(s.right,Math.max(s.left,x+travel));
    const next=deck(s,(nx-s.left)/width);
@@ -60,18 +60,18 @@ const TreeKingdom=(()=>{
   for(const span of bridges){
    if(x<=span.left||x>=span.right)continue;
    const u=(x-span.left)/(span.right-span.left);
-   const y=span.start+(span.end-span.start)*u+span.scale*82*u*(1-u);
+   const y=span.start+(span.end-span.start)*u+4*span.sag*u*(1-u);
    const d=Math.abs(z-y);
-   if(x>span.left+30&&x<span.right-30&&d<39)return d<=8*span.scale+.1
+   if(x>span.left+30&&x<span.right-30&&d<39)return d<=7.1
   }
   return true
  }
  const gates=[
   {x:514,z:1474,kind:'forestExit',icon:1,name:'こもれびの森',sub:'根元から森に戻る'},
-  {x:234,z:1114,kind:'paperTown',icon:0,name:'ミツマタ',sub:'紙すきの町'},
+  {x:88,z:1087,kind:'paperTown',icon:0,name:'ミツマタ',sub:'紙すきの町'},
   {x:794,z:1238,kind:'mission1',icon:2,name:'古樹の奥地',sub:'討伐'},
-  {x:705,z:751,kind:'bigTop',icon:6,name:'木の実大サーカス',sub:'入場する'},
-  {x:898,z:414,kind:'canopyTown',icon:0,name:'コノハ',sub:'樹上の都'},
+  {x:657,z:766,kind:'bigTop',icon:6,name:'木の実大サーカス',sub:'入場する'},
+  {x:923,z:587,kind:'canopyTown',icon:0,name:'コノハ',sub:'樹上の都'},
   {x:513,z:169,kind:'springGate',icon:8,name:'水鏡の泉',sub:'リネに会う'}
  ];
  // Trace the painted ropes once on entry. Alpha between the ropes lets
@@ -102,71 +102,106 @@ const TreeKingdom=(()=>{
   }
   return sprite
  }
- function posts(g){
-  for(const [x,y] of [[173,549],[416,545]]){
-   g.fillRect(x-8,y+20,16,34);g.fillRect(x-9,y+14,18,6);
-   g.fillRect(x-6,y+4,12,12);g.fillRect(x-2,y,4,5)
-  }
- }
- function front(g,stroke){
-  stroke(3.5,'M176 570 Q294 618 415 570');
-  stroke(2,'M179 572 Q291 610 411 571');
-  for(const x of [197,218,236,254,274,295,315,337,359,382,404]){
-   const u=(x-176)/239,y=570+96*u*(1-u);
-   g.fillRect(x-1.4,y-2,2.8,24)
-  }
-  posts(g)
- }
- function spanArt(img){
-  const make=mask=>cut(img,161,516,267,115,mask);
-  const rail=make(front);
-  const body=make((g,stroke)=>{
-   g.fill(new Path2D('M174 568 Q290 616 416 568 L416 603 Q292 657 174 602Z'));
-   stroke(3,'M180 546 Q289 604 402 546');
-   stroke(1.5,'M181 546 Q290 619 404 546');
-   for(const x of [195,218,236,255,275,295,314,338,361,384,400]){
-    const u=(x-180)/222,y=546+116*u*(1-u);
-    g.fillRect(x-1.7,y-3,3.4,31)
+ // Trace each front post and the thin rope over the boards. Leave the
+ // gaps transparent so feet remain visible through the rail.
+ function bridgeRail(img,s){
+  const top=Math.min(s.start,s.end)-57;
+  return cut(img,s.left-14,top,s.right-s.left+28,100,(g,stroke)=>{
+   const y=s.start-39,mid=(s.left+s.right)/2;
+   const control=y+(s.end-s.start)/2+2*s.sag+15;
+   stroke(4,`M${s.left} ${y} Q${mid} ${control} ${s.right} ${s.end-39}`);
+   stroke(3,`M${s.left} ${y+20} Q${mid} ${control+11} ${s.right} ${s.end-19}`);
+   for(const x of s.ropes){
+    const {z}=deck(s,(x-s.left)/(s.right-s.left));
+    g.fillRect(x-1.6,z-35,3.2,46)
    }
-   for(const x of [181,401]){
-    g.fillRect(x-5,539,10,38);g.fillRect(x-6,527,12,13);g.fillRect(x-2,520,4,9)
+   for(const [x,z] of [[s.left,s.start],[s.right,s.end]]){
+    g.fillRect(x-9,z-36,18,50);
+    g.fillRect(x-7,z-48,14,13);
+    g.fillRect(x-2,z-53,4,6)
    }
-   front(g,stroke)
-  });
-  return {rail,body}
+  })
  }
- function place(c,s,sprite){
-  c.save();
-  c.transform((s.right-s.left)/240,(s.end-s.start)/240,0,s.scale,s.left,s.start);
-  c.drawImage(sprite.cv,sprite.x-175,sprite.y-585);c.restore()
- }
- // Foreground fences use the original artwork. Bounds limit both the
- // one-time mask size and the number of draws per character.
  const fences=[
-  [285,157,207,84,'M295 172 Q364 199 478 207',[[379,172],[479,204]]],
-  [560,152,177,81,'M572 211 Q681 188 727 168',[[638,173]]],
-  [6,324,157,54,'M17 341 Q61 370 151 352',[]],
-  [382,345,162,93,'M389 351 C404 397 517 383 536 426',[]],
-  [482,332,127,82,'M490 345 Q492 357 543 366 L596 391',[[595,363]]],
-  [776,404,214,96,'M787 483 Q895 467 983 419',[]],
-  [7,552,165,62,'M14 578 Q69 612 168 581',[]],
-  [418,594,109,88,'M426 601 Q454 627 509 651',[]],
-  [497,545,152,145,'M505 554 C509 610 626 606 642 673',[]],
-  [190,740,379,166,'M199 754 C239 825 524 833 554 887',[[239,743],[398,796]]],
-  [620,696,259,175,'M631 835 C711 812 866 816 866 738',[[760,776],[861,688]]],
-  [541,937,162,98,'M549 1007 Q675 973 692 945',[]],
-  [66,1098,374,145,'M77 1109 C96 1160 241 1187 355 1162 Q420 1178 429 1220',[[156,1126]]],
-  [476,1060,127,248,'M488 1127 C488 1171 532 1171 548 1224 Q555 1259 594 1282',[[496,1072],[594,1246]]],
-  [311,1245,125,174,'M322 1386 Q346 1340 419 1309',[[322,1328],[419,1249]]]
+  [251,166,237,91,'M258 174 Q275 217 478 231',[[317,181],[477,206]]],
+  [566,167,199,90,'M574 236 Q746 209 754 179',[[620,201],[696,183]]],
+  [5,375,151,66,'M14 387 Q31 422 147 412',[[67,393]]],
+  [868,568,151,77,'M883 625 Q991 620 1006 581',[[968,591]]],
+  [235,750,202,128,'M244 765 Q267 832 427 848',[[293,789],[427,815]]],
+  [555,745,205,130,'M566 847 Q739 826 747 765',[[566,813],[700,787]]],
+  [9,1074,149,71,'M18 1088 Q48 1123 150 1117',[[67,1097]]],
+  [563,1216,151,99,'M569 1291 Q620 1241 699 1231',[[569,1250],[699,1219]]],
+  [311,1246,92,153,'M321 1367 Q387 1326 386 1278',[[321,1325],[385,1250]]]
  ];
- let bridgeArt;
- function backdrop(c,img,p){
-  bridgeArt??=spanArt(img);
+ // Control points are in the painting's coordinates, relative to y=930.
+ // Each pair of cubic curves follows the two edges of ONE ribbon of water.
+ const streams=[
+  [[52,58,59,62,56,82,57,91],[84,60,94,66,93,84,94,93]],
+  [[116,56,123,61,120,83,121,102],[125,58,140,72,140,85,143,104]],
+  [[153,68,159,72,157,88,159,104],[159,68,168,75,166,86,168,97]],
+  [[37,230,19,235,13,270,7,317],[52,228,39,237,43,281,42,322]],
+  [[78,241,60,250,55,281,50,326],[97,234,88,246,87,290,84,333]],
+  [[145,239,127,245,117,295,110,350],[217,249,209,259,208,297,205,335]]
+ ];
+ // Short currents between rocks, from the upstream pool to the foreground.
+ const currents=[
+  [115,26,91,33,77,45],[107,40,84,46,61,52],
+  [275,203,245,199,215,209],[274,212,250,224,206,228],[240,227,216,230,185,242],
+  [141,375,158,382,147,397],[45,379,52,380,58,379],[82,401,104,398,126,402],
+  [93,413,133,415,160,419],[141,399,151,418,192,418],[94,426,118,427,131,434],
+  [205,445,218,446,234,445],[135,460,164,465,204,462],[166,468,178,469,206,472],
+  [1022,476,966,472,910,478],[1018,487,976,487,930,493],[930,508,946,514,960,515]
+ ];
+ // Cache the curves once. Advancing a short dash keeps each highlight
+ // tangent to its own stream, even where the water curls over the lip.
+ let highlights;
+ function waterPaths(){
+  const paths=[];
+  for(const [a,b] of streams){
+   const count=Math.ceil(Math.abs(a[6]-b[6])/3);
+   for(let i=0;i<count;i++){
+    const u=(i+.5)/count,points=a.map((v,j)=>v+(b[j]-v)*u);
+    const line=new Path2D();
+    line.moveTo(points[0],points[1]);line.bezierCurveTo(...points.slice(2));
+    const length=Math.hypot(points[6]-points[0],points[7]-points[1]);
+    paths.push({line,length,speed:(125+i*37%84)/length,width:1+i%3,dash:length*(.09+.04*(i%4))})
+   }
+  }
+  for(const [x,y,cx,cy,endX,endY] of currents){
+   const line=new Path2D();
+   line.moveTo(x,y);line.quadraticCurveTo(cx,cy,endX,endY);
+   paths.push({line,length:Math.hypot(endX-x,endY-y),speed:.65+x%7*.08,width:1.6,dash:9})
+  }
+  return paths
+ }
+ function water(c,t){
+  highlights??=waterPaths();
+  c.save();c.translate(0,930);c.lineCap='round';c.strokeStyle='#efffff';
+  for(let i=0;i<highlights.length;i++){
+   const {line,length,speed,width,dash}=highlights[i];
+   const phase=(t*speed+i*.618034)%1;
+   c.globalAlpha=.58*Math.sin(Math.PI*phase);
+   c.lineWidth=width;c.setLineDash([dash,200]);
+   c.lineDashOffset=-(length-dash)*phase*(.48+.52*phase);
+   c.stroke(line)
+  }
+  c.fillStyle='#ebffff';
+  // Foam pockets end before the boulders in the plunge pool.
+  for(const [x,y,w] of [[8,338,40],[52,337,23],[112,357,56],[168,342,28]]){
+   for(let i=0;i<w/3;i++){
+    const u=(i*.75488+x+t*(1.5+i%4*.32))%1;
+    c.globalAlpha=.68*(1-u);
+    c.beginPath();c.arc(x+(i*17%w)+u*(i%2?4:-4),y-4*u*(1-u)*(6+i%13),1+i%4*.55,0,2*Math.PI);c.fill()
+   }
+  }
+  c.restore()
+ }
+ function backdrop(c,img,p,t=0){
   const scale=1.6;
   c.scale(scale,scale);
   c.translate(-Math.max(0,Math.min(224,p.x-400)),-Math.max(0,Math.min(1086,p.z-225)));
   c.drawImage(img,0,0);
-  for(const s of bridges)if(s!==bridges[0]&&Math.abs(p.z-s.start)<320)place(c,s,bridgeArt.body)
+  if(p.z>746)water(c,t)
  }
  function foreground(c,img,actor){
   const {x,z}=actor;
@@ -174,7 +209,10 @@ const TreeKingdom=(()=>{
   for(const s of bridges){
    if(x<s.left-26||x>s.right+26)continue;
    const center=deck(s,Math.max(0,Math.min(1,(x-s.left)/(s.right-s.left))));
-   if(z>=center.z-34&&z<center.z+14)place(c,s,bridgeArt.rail)
+   if(z>=center.z-34&&z<center.z+14){
+    const rail=s.rail??=bridgeRail(img,s);
+    c.drawImage(rail.cv,rail.x,rail.y)
+   }
   }
   for(const fence of fences){
    const [l,t,w,h]=fence;
