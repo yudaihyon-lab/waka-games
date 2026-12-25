@@ -5,7 +5,7 @@ const RiverFishing=(()=>{
   ['ぷんすか提灯フグ',0,612,600,642,10,2.6,1.8],
   ['大樹のヌシ・松翁',604,606,650,648,16,2.2,1.5]
  ];
- function play(bg,fish,ash,spool,clock,records,done,sound){
+ function play(bg,fish,ash,clock,records,done,sound){
   const cv=document.createElement('canvas'),g=cv.getContext('2d'),events=new AbortController();
   cv.id='river';cv.width=1280;cv.height=720;
   cv.style.cssText='position:fixed;inset:0;margin:auto;width:min(100vw,177.7778vh);height:min(100vh,56.25vw);z-index:99999;touch-action:none;box-shadow:0 0 0 100vmax #102a32';
@@ -85,31 +85,27 @@ const RiverFishing=(()=>{
   function sprite(u,v,w,d){
    g.save();g.translate(u,v);g.scale(d,1);g.drawImage(fish,sx,sy,sw,sh,-w/2,-w*sh/sw/2,w,w*sh/sw);g.restore()
   }
-  let hips=0,chest=0,look=0,lean=0,tension=0,crank=0;
-  const upperArm=new Path2D('M330 267 L354 264 L370 222 H416 V380 L359 380 L345 354 L332 337 Z');
-  const coat=new Path2D('M0 223 H204 V235 H312 V226 H353 L345 269 Q355 313 355 363 L370 400 V535 H0 Z');
-  const head=new Path2D('M140 20 H370 V221 L314 250 H206 L140 221 Z');
+  // Each 512px cell contains a complete pose. Anchors are in cell pixels.
+  const poses=[
+   {waist:260,grip:131,top:419},
+   {waist:242,grip:388,top:408},
+   {waist:234,grip:376,top:419}
+  ];
+  let lean=0,tension=0,crank=0,facing=0;
   function angler(dt,active,y){
-   // The wrist and rod socket share a transform. Ease only the pose, never the input judgement.
-   lean+=(rod-lean)*(1-Math.exp(-12*dt));
+   lean+=(rod-lean)*(1-Math.exp(-14*dt));
    tension+=((active?1:0)-tension)*(1-Math.exp(-10*dt));
    crank+=Math.min(wind/48-crank,dt*18);
+   // Pass through the back view on reversals and avoid flicker near neutral.
+   if(facing && facing*lean<.16)facing=0;
+   else if(!facing && Math.abs(lean)>.34)facing=Math.sign(lean);
+   const pose=poses[facing+1],scale=.62;
    const tug=tension*(1+index*.12)*(1+.13*Math.sin(time*17));
-   // Follow through from the hips to the neck. Artwork coordinates use a 600px atlas.
-   const follow=(v,target,rate)=>v+(target-v)*(1-Math.exp(-rate*dt));
-   hips=follow(hips,lean,4);
-   chest=follow(chest,.78*lean+.22*hips,8);
-   look=follow(look,(x-290)/170,6);
-   const swing=Math.sin(crank),breath=Math.sin(time*2);
-   const roll=.155*chest+.035*tug*dir+.018*swing;
-   const waistX=607+13*hips,waistY=697+5*tug+2*breath;
-   const width=.827*(1-.075*chest),height=.827*(1-.035*tug);
-   const body=new DOMMatrix().translate(waistX,waistY).rotate(roll*180/Math.PI)
-    .scale(width,height).translate(-256,-493);
-   const hx=817+lean*55+tug*dir*15,hy=409+tug*17+breath*2+swing*4+chest*16;
-   const angle=.21+lean*.27+tug*dir*.07;
-   const tip=hx+70+lean*121-68*tug,ty=145+56*tug+Math.sin(time*4)*5;
-   const baseX=hx+43*Math.sin(angle),baseY=hy-43*Math.cos(angle);
+   const left=636+lean*14-pose.waist*scale;
+   const top=729-826*scale+7*tug+2*Math.sin(time*2)+3*Math.sin(crank);
+   const baseX=left+pose.grip*scale,baseY=top+pose.top*scale;
+   const angle=lean*.19+tug*dir*.08;
+   const tip=640+lean*236+tug*dir*42,ty=136+54*tug+Math.sin(time*4)*5;
    g.save();g.lineCap='round';
    for(const [color,w] of [['#46220f',7],['#cd8838',4],['#ffe7a1',1.6]]){
     g.strokeStyle=color;g.lineWidth=w;g.beginPath();g.moveTo(baseX,baseY);
@@ -117,44 +113,7 @@ const RiverFishing=(()=>{
    }
    g.lineWidth=2;g.strokeStyle=hp<25||active&&rod*dir<.35?'#ffad84':'#fffdfa';
    g.beginPath();g.moveTo(tip,ty);g.quadraticCurveTo((tip+x)/2,ty+80*(1-tension),x,y);g.stroke();
-   // Pin the painted cuff and elbow centers, excluding transparent atlas padding.
-   function sleeve(ex,ey,wx,wy){
-    const dx=ex-wx,dy=ey-wy;
-    g.save();g.translate(wx,wy);
-    g.rotate(Math.atan2(dy,dx));
-    g.scale(Math.hypot(dx,dy)/Math.hypot(154,313),.31);
-    g.rotate(-Math.atan2(313,-154));
-    g.drawImage(ash,867,715,318,450,-243,-40,318,450);g.restore()
-   }
-   const rx=hx-43,ry=hy-6;
-   const knobX=rx-24+15*Math.cos(crank),knobY=ry+25*Math.sin(crank);
-   const a=angle-.09;
-   const wristX=hx-8*Math.cos(a)-33*Math.sin(a),wristY=hy-8*Math.sin(a)+33*Math.cos(a);
-   // Rotate the painted upper arm about the shoulder. Its endpoint drives the forearm.
-   const shoulder=body.transformPoint({x:341,y:308});
-   const lift=Math.atan2(wristY-shoulder.y,wristX-shoulder.x)+.62;
-   const arm=body.translate(341,308).rotate(Math.max(-12,Math.min(16,lift*42))).translate(-341,-308);
-   const elbow=arm.transformPoint({x:384,y:262});
-   const farElbow=body.transformPoint({x:190+9*Math.cos(crank),y:264+10*swing});
-   sleeve(farElbow.x,farElbow.y,knobX-27,knobY+38);
-   function part(matrix,path){
-    g.save();g.setTransform(matrix);g.clip(path);
-    g.drawImage(ash,0,50,865,1070,0,50/2.09,865/2.09,1070/2.09);g.restore()
-   }
-   part(arm,upperArm);
-   part(body,coat);
-   part(body.translate(258,249).rotate(7*look-4*chest).translate(-258,-249),head);
-   sleeve(elbow.x,elbow.y,wristX,wristY);
-   // Reel foot, brass spool and rotating crank.
-   g.strokeStyle='#462615';g.lineWidth=10;g.beginPath();g.moveTo(baseX,baseY+11);g.lineTo(rx,ry);g.stroke();
-   g.save();g.translate(rx,ry);g.scale(.86,1);g.rotate(crank);
-   g.drawImage(spool,-32,-32,64,64);g.restore();
-   for(const [w,col] of [[9,'#492619'],[5,'#ffcd77']]){
-    g.lineWidth=w;g.strokeStyle=col;g.beginPath();g.moveTo(rx,ry);g.lineTo(knobX,knobY);g.stroke()
-   }
-   g.drawImage(ash,934,419,208,263,knobX-51,knobY-22,54,68);
-   g.translate(hx,hy);g.rotate(a);
-   g.drawImage(ash,968,25,180,350,-24,-49,51,99);
+   g.drawImage(ash,(facing+1)*512,0,512,1024,left,top,512*scale,1024*scale);
    g.restore()
   }
   function frame(now){
