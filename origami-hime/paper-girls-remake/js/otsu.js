@@ -1,18 +1,27 @@
 const glyphMoves=[
- {level:1,id:'乙',name:'乙斬り',desc:'前方に集中'},
- {level:2,id:'回',name:'回斬り',desc:'周囲を二重に斬る'},
- {level:3,id:'塵',name:'塵',desc:'前方へ怒涛の二十五連突き'},
- {level:4,id:'閃',name:'閃',desc:'画面を横切る居合斬り'},
- {level:5,id:'山',name:'山',desc:'三峰で敵を打ち上げる'},
- {level:6,id:'雨',name:'雨',desc:'紙剣の雨と巨大な一撃'},
+ {level:1,cost:10,id:'乙',name:'乙斬り',desc:'前方に集中'},
+ {level:2,cost:15,id:'回',name:'回斬り',desc:'周囲を二重に斬る'},
+ {level:3,cost:20,id:'塵',name:'塵',desc:'前方へ怒涛の二十五連突き'},
+ {level:4,cost:25,id:'閃',name:'閃',desc:'画面を横切る居合斬り'},
+ {level:5,cost:30,id:'山',name:'山',desc:'三峰で敵を打ち上げる'},
+ {level:6,cost:40,id:'雨',name:'雨',desc:'紙剣の雨と巨大な一撃'},
 ];
-function trialMenu(level,select,stampSound){
+const Ink={
+ max:100,refill:10,weapon:20,
+ spend(actor,cost){
+  if(!(actor.mp>=cost))return false;
+  actor.mp-=cost;
+  return true
+ },
+ recover(actor){actor.mp=Math.min(this.max,actor.mp+this.refill)}
+};
+function trialMenu(level,select,stampSound,mp){
  const veil=document.createElement('div');
  veil.id='otsu';veil.className='trialMenu';
  veil.innerHTML=`<section class="scrollSheet">
- <header><span>アッシュ　・　技の巻</span><button aria-label="戦闘に戻る">戻る</button></header>
+ <header><span>技の巻　<b>インク ${mp} / ${Ink.max}</b></span><button aria-label="戦闘に戻る">戻る</button></header>
  <nav><button>剣技</button><button>武器固有技</button></nav>
- <div class="sealGrid"></div><footer>朱印を押して、金の点から文字をなぞろう</footer></section>`;
+ <div class="sealGrid"></div><footer>通常攻撃が当たるとインク ＋${Ink.refill}</footer></section>`;
  document.body.append(veil);
  const grid=veil.querySelector('.sealGrid'),tabs=veil.querySelectorAll('nav button');
  const moves=glyphMoves.filter(m=>m.level<=level);
@@ -22,10 +31,11 @@ function trialMenu(level,select,stampSound){
   grid.replaceChildren();
   for(const move of moves.filter(m=>Number(['山','雨'].includes(m.id))===weapon)){
    const b=document.createElement('button');
-   b.innerHTML=`<span>${move.id}</span><small>${move.desc}</small>`;
+   b.disabled=mp<move.cost;
+   b.innerHTML=`<span>${move.id}</span><em>${b.disabled?'不足 ・ ':''}消費 ${move.cost}</em><small>${move.desc}</small>`;
    grid.append(b);
    b.onclick=()=>{
-    if(busy)return;
+    if(busy||b.disabled)return;
     busy=true;stampSound();
     const r=b.querySelector('span').getBoundingClientRect();
     const origin=(r.left+r.width/2)+'px '+(r.top+r.height/2)+'px';
@@ -38,11 +48,11 @@ function trialMenu(level,select,stampSound){
  veil.querySelector('header button').onclick=()=>{if(!busy){veil.remove();select(null)}};
  show(0)
 }
-function chooseGlyph(level,select){
+function chooseGlyph(level,select,mp){
  const veil=document.createElement('div');
  veil.id='otsu';
  const moves=glyphMoves.filter(m=>m.level<=level);
- veil.innerHTML='<strong>奥義を選ぶ</strong>'+moves.map(m=>`<button>${m.name}　${m.desc}</button>`).join('')+'<button>戻る</button>';
+ veil.innerHTML=`<strong>インク ${mp} / ${Ink.max}</strong>`+moves.map(m=>`<button ${mp<m.cost?"disabled":""}>${m.name}　消費 ${m.cost}　${m.desc}</button>`).join('')+'<button>戻る</button>';
  document.body.append(veil);
  veil.querySelectorAll('button').forEach((btn,i)=>btn.onclick=()=>{
   veil.remove();select(moves[i]?.id)

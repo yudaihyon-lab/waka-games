@@ -72,7 +72,7 @@ const zones=[
  {name:'宵祭りの里',sub:'提灯の灯る夜',bg:'art/festival-field.svg',color:'#ffcf8a',palette:['#8e2f3f','#ffb45e','#3b2a5e'],portal:0,enemies:['chochin','kingyo','omen','taiko','hyoshigi','nezumi','kitsune','matsuri'],material:'祭りのかけら'}
 ];
 let A={},rig,c,art={}, mode='map', field=0, mission=0, stage=0,difficulty=0,paused=true, t=0,cam=0, noticeTime=0,hitstop=0,shake=0,flash=0,hudClock=0,combo=0,comboTime=0, modalGate=null;
-const player=()=>({id:'p1',x:0,z:260,dir:1,phase:0,speed:0,hp:100,maxHp:100,sailHp:100,sailInv:0,melee:0,combo:1,meleeDir:1,comboQueued:false,hitDone:false,inv:0,dodge:0,dx:0,dz:0,skill:0,slashCd:0,charge:null,dash:null,slashPose:0,slashFacing:1,airX:0,airZ:0,heal:0,h:0,vy:0,land:0,jumpCd:0,kx:0,kz:0});
+const player=()=>({id:'p1',mp:Ink.max,x:0,z:260,dir:1,phase:0,speed:0,hp:100,maxHp:100,sailHp:100,sailInv:0,melee:0,combo:1,meleeDir:1,comboQueued:false,hitDone:false,inv:0,dodge:0,dx:0,dz:0,skill:0,slashCd:0,charge:null,dash:null,slashPose:0,slashFacing:1,airX:0,airZ:0,heal:0,h:0,vy:0,land:0,jumpCd:0,kx:0,kz:0});
 let players=[player()],p=players[0],monsters=[],particles=[],drops=[],floaters=[],shots=[],effects=[],run=null, input={x:0,z:0,attack:false,skill:false,dodge:false,jump:false,slash:false},keys=new Set(),stick=null;
 // Private invite-only two-player session. The host owns enemies and wave progression.
 const mp={relay:null,role:null,remote:null,peer:null,paired:false,last:0,next:0,scene:'',sync:false,worldShots:[],worldEffects:[],runId:0,seq:0,events:new Set(),connecting:false};
@@ -709,7 +709,14 @@ function partnerHud(){
  $('partnerText').textContent=Math.ceil(hp)+' / '+max;
  row.classList.toggle('down',hp<=0)
 }
+function spendInk(cost){
+ if(Ink.spend(p,cost))return true;
+ notice('インク不足　通常攻撃で回復！',1.4);return false
+}
 function hud(){
+ $('inkMeter').hidden=mode!=='battle';
+ $('inkFill').style.width=(100*p.mp/Ink.max)+'%';
+ $('inkText').textContent='インク '+p.mp+'/'+Ink.max;
  partnerHud();
  goal.hidden=!!interior||paused||mp.paired||mode==='battle'||field!==0;
  goal.textContent=woods.live()?woods.goalText():profile.sail?'✦ 森の姫へ':!profile.moonTrail?'☾ 月へ行くには？':profile.sawMoon?'☾ ギルドへ →':clearedGlade()?'☾ 月見の丘に登る':'☾ 木漏れ日の広場へ';
@@ -721,8 +728,8 @@ function hud(){
  $('money').textContent='◆ '+(profile.lint+(run?.lint||0))+' リント';
  $('wave').textContent=mode==='map'?'ステージ '+profile.fieldClears[field].filter(Boolean).length+' / 2 クリア':mode!=='battle'?'':run?(run.intermission?'WAVE '+run.wave+' CLEAR　右へ進もう':'WAVE '+run.wave+' / 3　残り '+(monsters.length+run.toSpawn)):'';
  $('actions').hidden=mode!=='battle';if(mode!=='village')$('villageEnter').hidden=true;$('heal').disabled=!canHeal();$('healText').textContent='回復 ×'+(p.heal+stock('bread')+stock('herb'));
- if($('skill').querySelector('img').getAttribute('src')!==weaponArt(profile.rank))$('skill').querySelector('img').src=weaponArt(profile.rank);$('skill').disabled=p.skill>0;$('skillText').textContent=p.skill>0?Math.ceil(p.skill)+' 秒':'武器奥義';
- const slash=$('slash'),move=canChooseGlyph()?'奥義':glyphMoves[0].name;
+ if($('skill').querySelector('img').getAttribute('src')!==weaponArt(profile.rank))$('skill').querySelector('img').src=weaponArt(profile.rank);$('skill').disabled=p.skill>0;$('skillText').textContent=p.skill>0?Math.ceil(p.skill)+' 秒':'武器奥義 '+Ink.weapon;
+ const slash=$('slash'),move=canChooseGlyph()?'奥義':glyphMoves[0].name+' '+glyphMoves[0].cost;
  if(trial)slash.querySelector('.slash-icon').textContent='技';
  slash.setAttribute('aria-label',(trial?'技':move)+'（Iキー）');
  slash.disabled=p.slashCd>0;
@@ -1272,11 +1279,11 @@ function beginAttack(){if(woods.live())return woods.strike();
 }
 function meleeHit(){
  let hits=0,kills=0,hitEnemies=[];const heavy=p.combo===3,range=(heavy?172:136)*equipped().range,zrange=(heavy?116:88)*Math.sqrt(equipped().range);
- for(let e of monsters){let dx=(e.x-p.x)*p.meleeDir,dz=Math.abs(e.z-p.z);
+ for(let e of monsters){if(e.hp<=0)continue;let dx=(e.x-p.x)*p.meleeDir,dz=Math.abs(e.z-p.z);
  if(dx>=-30-e.r&&dx<=range+e.r*.55&&dz<zrange+e.r*.3){hits++;hitEnemies.push(e);if(damage(e,Math.round(atk()*(heavy?1.55:p.combo===2?1.08:1)),heavy))kills++}}
  weaponShot(heavy,hitEnemies);
  const st=style();for(let j=0;j<7;j++)particles.push({x:p.x+p.meleeDir*rand(38,102),z:p.z+rand(-20,20),h:rand(28,85)+p.h,vx:p.meleeDir*rand(75,205),vz:rand(-65,65),vy:rand(25,110),a:rand(-3,3),spin:rand(-10,10),size:rand(3,7),color:j%2?st.color:st.light,life:rand(.18,.4)});
- if(hits){play('hit');shake=Math.min(9,3+hits);hitstop=heavy?.071:.037;flash=heavy?.13:.055}
+ if(hits){Ink.recover(p);play('hit');shake=Math.min(9,3+hits);hitstop=heavy?.071:.037;flash=heavy?.13:.055}
 }
 function aimDirection(){
  const [x,z]=readInput(),n=Math.hypot(x,z);return n>.08?{x:x/n,z:z/n}:{x:p.dir,z:0};
@@ -1284,6 +1291,7 @@ function aimDirection(){
 function actionRequest(name){if(paused||mode!=='battle'||p.hp<=0)return;const [x,z]=readInput();const dir=name==='jump'&&Math.hypot(x,z)<=.08?{x:0,z:0}:aimDirection();if(name==='slash'||(trial&&name==='skill')){cast(dir);return}input[name]=dir}
 function startCharge(kind,dir){
  if(paused||mode!=='battle'||p.hp<=0||p.charge||p.dash||(kind==='slash'?p.slashCd:p.skill)>0)return;
+ if(!spendInk(kind==='slash'?glyphMoves[0].cost:Ink.weapon))return;
  const duration=kind==='slash'?.09:.20;
  if(Math.abs(dir.x)>.08)p.dir=dir.x>0?1:-1;
  p.melee=0;p.comboQueued=false;p.chain=0;p.charge={kind,dir,time:duration,max:duration};
@@ -1480,7 +1488,7 @@ function cast(dir=aimDirection()){
  tracing=paused=true;resetInput();
  p.melee=0;p.comboQueued=false;p.chain=0;
  function begin(glyph,origin){
-  if(!glyph){tracing=paused=false;resetInput();hud();return}
+  if(!glyph||!spendInk(glyphMoves.find(m=>m.id===glyph).cost)){tracing=paused=false;resetInput();hud();return}
   const kai=glyph==='回',hits=kai?kaiHits:otsuHits;
   traceGlyph(glyph,mult=>{
    function release(){
@@ -1530,8 +1538,8 @@ function cast(dir=aimDirection()){
    requestAnimationFrame(tick)
   },origin)
  }
- if(trial)return trialMenu(level(),begin,()=>{sample('poko',0,0,.23,.88,.95);tone(220,60,.11,.12)});
- if(canChooseGlyph())chooseGlyph(level(),begin);else begin(glyphMoves[0].id)
+ if(trial)return trialMenu(level(),begin,()=>{sample('poko',0,0,.23,.88,.95);tone(220,60,.11,.12)},p.mp);
+ if(canChooseGlyph())chooseGlyph(level(),begin,p.mp);else begin(glyphMoves[0].id)
 }
 function otsuScene(dir,kai,scene){
  render(true,true);
@@ -2519,7 +2527,7 @@ function jumpToScene(id){
  openMap();
  if(trial){
   startBattle(0,0,0);
-  modal('<p class="eyebrow">おりがみ姫　・　アッシュ Lv.6</p><h1>六技の稽古</h1><p>左で移動、右の「技」で時間が止まるよ。<br>朱印を選んで、金の点からなぞってみよう。</p><p>全6技解放　・　待ち時間なし　・　セーブなし</p><button id="beginTrial">稽古を始める</button>');
+  modal('<p class="eyebrow">おりがみ姫　・　アッシュ Lv.6</p><h1>六技の稽古</h1><p>左で移動、右の「技」で時間が止まるよ。<br>朱印を選んで、金の点からなぞってみよう。</p><p>全6技解放　・　セーブなし<br>インク100で開始。通常攻撃の命中で＋10</p><button id="beginTrial">稽古を始める</button>');
   button('beginTrial',()=>{close();notice('右の「技」から朱印を選ぼう',3)});
   return
  }
