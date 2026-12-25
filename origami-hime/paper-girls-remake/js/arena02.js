@@ -218,6 +218,8 @@ const trainingNames={power:'道場',guard:'防御修練場',spirit:'滝行',agil
 const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tokyo'}).format(new Date());
 function daily(){if(profile.daily.date!==today()){profile.daily={date:today(),used:{}};save()}return profile.daily.used}
 const level=()=>1+Math.floor(profile.xp/150);
+const trial=debugScene==='skills';
+if(trial)document.body.classList.add('trial');
 const canChooseGlyph=()=>!mp.paired&&level()>=glyphMoves[1].level;
 function learnedMoves(before){
  return glyphMoves.filter(m=>before<m.level&&level()>=m.level).map(m=>'　'+m.name+'を習得！').join('')
@@ -721,7 +723,8 @@ function hud(){
  $('actions').hidden=mode!=='battle';if(mode!=='village')$('villageEnter').hidden=true;$('heal').disabled=!canHeal();$('healText').textContent='回復 ×'+(p.heal+stock('bread')+stock('herb'));
  if($('skill').querySelector('img').getAttribute('src')!==weaponArt(profile.rank))$('skill').querySelector('img').src=weaponArt(profile.rank);$('skill').disabled=p.skill>0;$('skillText').textContent=p.skill>0?Math.ceil(p.skill)+' 秒':'武器奥義';
  const slash=$('slash'),move=canChooseGlyph()?'奥義':glyphMoves[0].name;
- slash.setAttribute('aria-label',move+'（Iキー）');
+ if(trial)slash.querySelector('.slash-icon').textContent='技';
+ slash.setAttribute('aria-label',(trial?'技':move)+'（Iキー）');
  slash.disabled=p.slashCd>0;
  $('slashText').textContent=p.slashCd>0?Math.ceil(p.slashCd)+' 秒':move;
  $('combo').textContent=combo>1&&comboTime>0?combo+' HIT':'';
@@ -1278,7 +1281,7 @@ function meleeHit(){
 function aimDirection(){
  const [x,z]=readInput(),n=Math.hypot(x,z);return n>.08?{x:x/n,z:z/n}:{x:p.dir,z:0};
 }
-function actionRequest(name){if(paused||mode!=='battle'||p.hp<=0)return;const [x,z]=readInput();const dir=name==='jump'&&Math.hypot(x,z)<=.08?{x:0,z:0}:aimDirection();if(name==='slash'){cast(dir);return}input[name]=dir}
+function actionRequest(name){if(paused||mode!=='battle'||p.hp<=0)return;const [x,z]=readInput();const dir=name==='jump'&&Math.hypot(x,z)<=.08?{x:0,z:0}:aimDirection();if(name==='slash'||(trial&&name==='skill')){cast(dir);return}input[name]=dir}
 function startCharge(kind,dir){
  if(paused||mode!=='battle'||p.hp<=0||p.charge||p.dash||(kind==='slash'?p.slashCd:p.skill)>0)return;
  const duration=kind==='slash'?.09:.20;
@@ -1476,7 +1479,7 @@ function cast(dir=aimDirection()){
  if(paused||p.hp<=0||p.slashCd>0||p.charge||p.dash||run?.done)return;
  tracing=paused=true;resetInput();
  p.melee=0;p.comboQueued=false;p.chain=0;
- function begin(glyph){
+ function begin(glyph,origin){
   if(!glyph){tracing=paused=false;resetInput();hud();return}
   const kai=glyph==='回',hits=kai?kaiHits:otsuHits;
   traceGlyph(glyph,mult=>{
@@ -1484,7 +1487,7 @@ function cast(dir=aimDirection()){
     document.body.classList.remove('otsuActive');
     tracing=paused=false;resetInput();hud()
    }
-   p.slashCd=9;
+   p.slashCd=trial?0:9;
    document.body.classList.add('otsuActive');
    const scene=glyph==='塵'?createChiri(dir,mult):glyph==="雨"?createAme(dir,mult):glyph==='閃'?createSen(dir,mult):glyph==='山'?createYama(dir,mult):null;
    const draw=otsuScene(dir,kai,scene);
@@ -1525,8 +1528,9 @@ function cast(dir=aimDirection()){
     else release()
    }
    requestAnimationFrame(tick)
-  })
+  },origin)
  }
+ if(trial)return trialMenu(level(),begin,()=>{sample('poko',0,0,.23,.88,.95);tone(220,60,.11,.12)});
  if(canChooseGlyph())chooseGlyph(level(),begin);else begin(glyphMoves[0].id)
 }
 function otsuScene(dir,kai,scene){
@@ -2506,13 +2510,19 @@ function jumpToScene(id){
  const forest=/^root[0-9]$/.test(id),battle=/^(fight|boss)([0-5])$/.exec(id);
  const lv=Number(sceneParams.get('level'));
  Object.assign(profile,{
-  xp:([1,2,8].includes(lv)?lv-1:1)*150,sailXp:150,
+  xp:(trial?5:Number.isInteger(lv)&&lv>=1&&lv<=8?lv-1:1)*150,sailXp:150,
   sail:forest||(!['meet','intro','hill'].includes(id)&&sceneParams.get('ally')==='1'),
   moonTrail:id!=='intro',sawMoon:!['intro','hill'].includes(id),
   lint:1000,bread:10,herb:10,ore:40,forest:40,core:12
  });
  if(id!=='intro')profile.fieldClears=zones.map(()=>[true,true]);
  openMap();
+ if(trial){
+  startBattle(0,0,0);
+  modal('<p class="eyebrow">おりがみ姫　・　アッシュ Lv.6</p><h1>六技の稽古</h1><p>左で移動、右の「技」で時間が止まるよ。<br>朱印を選んで、金の点からなぞってみよう。</p><p>全6技解放　・　待ち時間なし　・　セーブなし</p><button id="beginTrial">稽古を始める</button>');
+  button('beginTrial',()=>{close();notice('右の「技」から朱印を選ぼう',3)});
+  return
+ }
  if(id==='intro'||id==='hill')return readRoad();
  if(battle){
   const n=Number(battle[2]);
@@ -2582,7 +2592,9 @@ for(let n of ['pointerup','pointercancel','lostpointercapture'])$('pad').addEven
 $('attack').onpointerdown=e=>{e.preventDefault();unlock();input.attack=true;$('attack').setPointerCapture(e.pointerId);beginAttack()};for(let n of ['pointerup','pointercancel','lostpointercapture'])$('attack').addEventListener(n,()=>input.attack=false);$('attack').onclick=e=>{if(e.detail===0){unlock();beginAttack()}};
 // Pointer-down fires immediately without releasing the other thumb's captured movement pointer.
 function bindAction(id,fn){
- const el=$(id);el.addEventListener('pointerdown',e=>{if(el.disabled)return;e.preventDefault();e.stopPropagation();unlock();fn()});
+ const el=$(id);
+ if(trial&&id==='slash'){el.addEventListener('click',()=>{unlock();fn()});return}
+ el.addEventListener('pointerdown',e=>{if(el.disabled)return;e.preventDefault();e.stopPropagation();unlock();fn()});
  el.addEventListener('click',e=>{if(e.detail===0&&!el.disabled){unlock();fn()}});
 }
 for(const id of ['skill','dodge','jump','slash'])bindAction(id,()=>actionRequest(id));

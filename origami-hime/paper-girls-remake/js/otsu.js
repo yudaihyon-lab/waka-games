@@ -6,6 +6,38 @@ const glyphMoves=[
  {level:5,id:'山',name:'山',desc:'三峰で敵を打ち上げる'},
  {level:6,id:'雨',name:'雨',desc:'紙剣の雨と巨大な一撃'},
 ];
+function trialMenu(level,select,stampSound){
+ const veil=document.createElement('div');
+ veil.id='otsu';veil.className='trialMenu';
+ veil.innerHTML=`<section class="scrollSheet">
+ <header><span>アッシュ　・　技の巻</span><button aria-label="戦闘に戻る">戻る</button></header>
+ <nav><button>剣技</button><button>武器固有技</button></nav>
+ <div class="sealGrid"></div><footer>朱印を押して、金の点から文字をなぞろう</footer></section>`;
+ document.body.append(veil);
+ const grid=veil.querySelector('.sealGrid'),tabs=veil.querySelectorAll('nav button');
+ const moves=glyphMoves.filter(m=>m.level<=level);
+ let busy=false;
+ function show(weapon){
+  tabs.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===weapon)));
+  grid.replaceChildren();
+  for(const move of moves.filter(m=>Number(['山','雨'].includes(m.id))===weapon)){
+   const b=document.createElement('button');
+   b.innerHTML=`<span>${move.id}</span><small>${move.desc}</small>`;
+   grid.append(b);
+   b.onclick=()=>{
+    if(busy)return;
+    busy=true;stampSound();
+    const r=b.querySelector('span').getBoundingClientRect();
+    const origin=(r.left+r.width/2)+'px '+(r.top+r.height/2)+'px';
+    b.classList.add('press');veil.classList.add('stamped');
+    setTimeout(()=>{veil.remove();select(move.id,origin)},370)
+   }
+  }
+ }
+ tabs.forEach((b,i)=>b.onclick=()=>{if(!busy)show(i)});
+ veil.querySelector('header button').onclick=()=>{if(!busy){veil.remove();select(null)}};
+ show(0)
+}
 function chooseGlyph(level,select){
  const veil=document.createElement('div');
  veil.id='otsu';
@@ -48,7 +80,7 @@ const traceGuides={
   arrows:["M143 46 l14 11 -14 11","M70 149 l11 15 11 -15","M181 90 l14 11 -14 11 M228 149 l11 15 11 -15","M149 142 l11 15 11 -15"],
  },
 };
-function traceGlyph(glyph,resolve){
+function traceGlyph(glyph,resolve,origin){
  const {paths,arrows,hints,preview,limit}=traceGuides[glyph];
  const veil=document.createElement('div');
  veil.id='otsu';
@@ -70,6 +102,7 @@ function traceGlyph(glyph,resolve){
  </svg>
  <b>${hints[0]}</b><progress max="1" value="1"></progress>`;
  document.body.append(veil);
+ if(origin)veil.animate([{transform:'scale(.12)',opacity:.25},{transform:'scale(1)',opacity:1}],{duration:210,easing:'ease-out'}),veil.style.transformOrigin=origin;
  const svg=veil.querySelector('svg'),line=veil.querySelector('#otsuLine'),ink=veil.querySelector('#ink');
  const nib=veil.querySelector('#nib'),bar=veil.querySelector('progress'),hint=veil.querySelector('b');
  let stroke=0,count,guide;
