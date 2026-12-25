@@ -428,7 +428,7 @@ const road=moonRoad(profile,save,resetInput,()=>skyClock.read());
 // The forest is another set of streets in the village renderer.
 const woods=(()=>{
 const scenes={
- n:['紙すき職人 トワ|その紙、どこで手に入れたの？　うちの水車、もう七日も止まっててね。最後の一枚は、今朝、弟が鼻をかんだよ。',
+ n:['紙すき職人 トワ|紙を買いに来たのかい？　悪いね。うちの水車、もう七日も止まっててね。最後の一枚は、今朝、弟が鼻をかんだよ。',
  'アッシュ|私たち、すっごく大きな紙が欲しくて。大樹の木を少しだけ……。',
  'トワ|大樹の皮なら毎年、川を下ってくるよ。森の姫が、春に剥がれたのを流してくれるの。今年は水まで来ないけど。',
  ['セイル','川を上ってみるか。おっと、橋の向こうじゃ魔物も出るぞ。',undefined,'grin']],
@@ -636,7 +636,7 @@ const scenes={
   axe=Math.max(0,axe-dt);p.inv=Math.max(0,p.inv-dt);
   if(buddy&&axe>0)buddy.dir=axeDir;
   if(buddy&&before>1.6-SailMotion.impact&&axe<=1.6-SailMotion.impact){
-   smash={...sailLanding(buddy,.41),life:.37};play('hit');
+   smash={...sailLanding(buddy,sailTownScale),life:.37};play('hit');
    for(const e of foes){
     if(Math.abs(e.x-smash.x)>118&&Math.abs(e.x-buddy.x)>24)continue;
     e.hp-=sailStats(profile).attack;
@@ -2103,7 +2103,7 @@ function paintBuddy(){
  if(!b||b.mode!==mode||mp.paired||!p.sailHp||p.sailInv>0&&Math.floor(p.sailInv*12)%2)return;
  const battle=mode==='battle',village=mode==='village';
  const x=battle||village?sx(b.x):b.x,y=village?TOWN_FOOT-6:battle?sy(b.z):b.z;
- const size=village?.41:battle?sc(b.z):.15;
+ const size=village?sailTownScale:battle?sc(b.z):.15;
  ellipse(c,x,y,82*size,18*size,'#28162366');
  SceneLight.actor(c,x,y,fieldLight(x,y),ctx=>drawSail(ctx,A.sailRig,A.sailLimbs,A.sailHands,x,y,size,b.dir,t,b.phase,battle||woods.armed(),false,woods.live()?woods.elapsed():SailMotion.period-b.cd,woods.armed()?0:b.speed,false,SailSkin,false,profile))
 }
@@ -2719,8 +2719,8 @@ function renderVillage(){
  if(talk&&withSail()){
   const x=ashX-164,y=TOWN_FOOT-6;
   ellipse(c,x,y,34,7,'#28162366');
-  c.save();road.actor(c,'sail',x,y,205);
-  drawSail(c,A.sailRig,A.sailLimbs,A.sailHands,x,y,.41,1,t,0,false,road.sailFace,0,0,false,SailSkin,false,profile);
+  c.save();road.actor(c,'sail',x,y,205*sailTownScale/.41);
+  drawSail(c,A.sailRig,A.sailLimbs,A.sailHands,x,y,sailTownScale,1,t,0,false,road.sailFace,0,0,false,SailSkin,false,profile);
   c.restore()
  }else paintBuddy();
  const locals=talk?.guest?[...villageNPCs,{id:1,y:616,dir:-1,phase:0,wait:1,speed:0,guest:true}]:villageNPCs;

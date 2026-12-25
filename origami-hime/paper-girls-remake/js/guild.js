@@ -17,6 +17,7 @@ const SailFaces=(()=>{
  }
 })();
 // Sheet art faces left. The boot trajectory is evaluated in Ash's right-facing coordinates.
+const sailTownScale=.49;
 const SailMotion=(()=>{
  const rig={config:PaperGirlsRig.makeConfig({id:'adventurer',walkStride:42,walkLift:18,bootW:81,bootPivot:[.37,.16]}),
   images:{boot:{img:{width:247,height:230}}}};
@@ -466,7 +467,7 @@ function guildInterior({profile,road,leave,board,seat}){
    if(!profile.sail||sitting)drawSail(g,A.sailRig,A.sailLimbs,A.sailHands,558,495,.445,1,t,0,false,sitting&&road.sailFace,0,0,false,SailSkin,true,profile);
    g.restore();
    stool(g,A.guildFurniture,741,604,1.08);
-   if(!sitting&&profile.sail&&buddy)drawSail(g,A.sailRig,A.sailLimbs,A.sailHands,buddy.x,632,.42,buddy.dir,t,buddy.phase,false,false,0,buddy.speed,false,SailSkin,false,profile);
+   if(!sitting&&profile.sail&&buddy)drawSail(g,A.sailRig,A.sailLimbs,A.sailHands,buddy.x,632,sailTownScale,buddy.dir,t,buddy.phase,false,false,0,buddy.speed,false,SailSkin,false,profile);
    if(!sitting)oval(g,p.x,651,37,8,'#25121477');
    const acting=sitting?road.actor(g,"ash",758,536,202):null;
    R.draw(g,rig,{x:sitting?758:p.x,y:sitting?536:650,scale:sitting?.47:.42,dir:sitting?-1:p.dir,phase:sitting?0:p.phase,mode:sitting?'idle':AshWalk.mode(p.speed),speed:sitting?0:p.speed,idleTime:t,weapon:null,...acting,seat:sitting?1:0});

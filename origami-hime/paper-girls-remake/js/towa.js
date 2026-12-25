@@ -32,14 +32,16 @@ const Towa=(()=>{
  function draw(g,img,x,y,dir,t,action='idle',age=0,debug=false){
   const {hip,neck,lean,arms,legs,grip,angle,head,shout}=pose(t,action,age);
   g.save();g.translate(x,y);g.scale(-dir,1);
-  const arm=([a,b,h])=>{
-   const wrist=at(h,Math.atan2(b.x-h.x,h.y-b.y),0,-7);
+  const arm=([a,b,h],reverse=false)=>{
+   const wrist=reverse?at(h,angle,-5,3):at(h,Math.atan2(b.x-h.x,h.y-b.y),0,-7);
    bone(g,img,forearm,b,wrist);bone(g,img,sleeve,a,b)
   };
   const fist=(hand,far)=>mount(g,hand,angle+Math.PI/2,()=>{
-   if(far)g.scale(-1,1);
+   if(far)g.rotate(Math.PI+.14);
    g.drawImage(img,522,659,150,124,-10,-8.5,20,17)
   });
+  // Right arm passes behind the apron. The thumb points down the haft.
+  arm(arms[0],true);
   for(const [a,b,f] of legs){
    bone(g,img,[49,899,165,245,28,45,196],a,b);
    mount(g,f,0,()=>g.drawImage(img,464,878,268,326,-22,-31,35,42))
@@ -54,7 +56,6 @@ const Towa=(()=>{
    g.drawImage(img,858,38,342,372,-40,-10,80,87)
   });
   mount(g,neck,head,()=>g.drawImage(img,shout?418:0,0,418,404,-61,-96,112,108));
-  g.save();g.filter="brightness(.88)";arm(arms[0]);g.restore();
   mount(g,grip,angle,()=>{
    // The centre of the haft is at source x=1008, not the head centre.
    g.drawImage(img,885,421,268,156,-24,-77,52,30);
