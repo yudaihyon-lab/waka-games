@@ -61,3 +61,24 @@ test('tree entrances, return points and all branches stay on the walking trails'
  for(const path of paths)for(const a of path)assert.ok(step(a.x,a.z,0,0));
  assert.equal(step(0,0,0,0),null)
 });
+
+test('all three suspension bridges carry a horizontal stride in both directions',()=>{
+ const tree=require('node:fs').readFileSync(require.resolve('../js/tree-kingdom.js'),'utf8');
+ const {step}=vm.runInNewContext(tree+section('const fieldTrails=', 'const gateLocked=')+';({step:fieldStep})',
+  {inTree:true,field:0,W:1280,H:720,fieldXY:(x,z)=>({x,z}),clamp:(x,a,b)=>Math.max(a,Math.min(b,x))});
+ for(const [left,right,start,end] of [[175,415,585,585],[478,675,535,516],[263,431,406,342]]){
+  for(const direction of [-1,1])for(const stride of [1,2.47,4.9]){
+   let p={x:direction>0?left:right,z:direction>0?start:end};
+   const target=direction>0?right:left;
+   for(let i=0;i<320 && p.x!==target;i++){
+    const next=step(p.x,p.z,stride*direction,0);
+    assert.ok(next&&(next.x-p.x)*direction>0);
+    assert.ok(Math.hypot(next.x-p.x,next.z-p.z)<=stride+.001);
+    assert.ok(step(next.x,next.z,0,0));
+    p=next;
+   }
+   assert.equal(p.x,target);
+   assert.ok(Math.abs(p.z-(direction>0?end:start))<1);
+  }
+ }
+});

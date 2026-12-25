@@ -340,22 +340,27 @@ const fieldTrails=[
 // Project onto the nearest legal point on a trail. At an edge, retain
 // the tangential part of the stride instead of rejecting both axes.
 function fieldStep(x,z,dx,dz){
+ if(inTree&&(dx||dz)){
+  const guided=TreeKingdom.bridgeStep(x,z,dx,dz);
+  if(guided)return guided
+ }
  const nx=x+dx;
  // Span the full width of the glade, including the sliding margins.
  const blocked=!inTree&&field===0&&!clearedGlade()&&nx>W*.29&&nx<W*.43;
  const nz=blocked?Math.max(z+dz,fieldGates[0][1].z):z+dz;
  if(blocked&&z<fieldGates[0][1].z)return null;
+ const onLane=!inTree||TreeKingdom.onDeck(nx,nz);
  let best=null,error=Infinity;
  for(const path of (inTree?TreeKingdom.paths:fieldTrails[field]))for(let i=1;i<path.length;i++){
   const a=path[i-1],b=path[i],vx=b.x-a.x,vz=b.z-a.z;
   const u=clamp(((nx-a.x)*vx+(nz-a.z)*vz)/(vx*vx+vz*vz),0,1);
   const rx=nx-a.x-u*vx,rz=nz-a.z-u*vz;
   const r=a.r+(b.r-a.r)*u,d=Math.hypot(rx,rz);
-  if(d<=r)return {x:nx,z:nz};
+  if(d<=r){if(onLane)return {x:nx,z:nz};continue}
   if(d-r>=error||d-r>Math.hypot(dx,dz))continue;
   const correction=(d-r+.01)/d;
   const px=nx-rx*correction,pz=nz-rz*correction;
-  if(blocked&&pz<fieldGates[0][1].z)continue;
+  if(blocked&&pz<fieldGates[0][1].z||inTree&&!TreeKingdom.onDeck(px,pz))continue;
   if((px-x)*dx+(pz-z)*dz<=0||Math.hypot(px-x,pz-z)>Math.hypot(dx,dz)+.01)continue;
   best={x:px,z:pz};error=d-r
  }
@@ -2736,11 +2741,18 @@ function renderMap(){
  c.save();
  if(inTree)TreeKingdom.backdrop(c,A.kingdom,p);
  else{c.clearRect(0,0,W,H);c.drawImage(A[fieldImages[field]],0,0,W,H);!light&&diorama?.draw(c,'map'+field,0,t);landLight(field);paperAir(field)}
- if(inTree){c.save();c.setTransform(c.canvas.width/W,0,0,c.canvas.height/H,0,0);landLight(0);c.restore()}
- for(const a of activeGates())drawDestination(a);
- paintBuddy();
+ if(!inTree)for(const a of activeGates())drawDestination(a);
+ const partnerFirst=!inTree||!buddy||buddy.z<=p.z;
+ if(partnerFirst){paintBuddy();if(inTree&&buddy)TreeKingdom.foreground(c,A.kingdom,buddy)}
  const scale=mode==='village'?.128:.15;ellipse(c,p.x,p.z,12,4,'#443a245a');
  SceneLight.actor(c,p.x,p.z,fieldLight(p.x,p.z),c=>R.draw(c,rig,{x:p.x,y:p.z,scale,dir:p.dir,phase:p.phase,mode:AshWalk.mode(p.speed),speed:p.speed,idleTime:t,weapon:heldWeapon(),sheathed:carrySword.amount()}));
+
+ if(inTree){
+  TreeKingdom.foreground(c,A.kingdom,p);
+  if(!partnerFirst){paintBuddy();TreeKingdom.foreground(c,A.kingdom,buddy)}
+  c.save();c.setTransform(c.canvas.width/W,0,0,c.canvas.height/H,0,0);landLight(0);c.restore();
+  for(const a of activeGates())drawDestination(a)
+ }
  c.restore();if(!inTree&&!light)diorama?.foreground(c,p);if(mpSame()){drawPartyRemote();drawPartyTag(p.x,p.z-76,mp.role==='host'?'1P':'2P')}
  // Fine airborne motes, kept out of the way of the beautifully painted map.
  for(let j=0;j<18;j++){let x=(j*139+Math.sin(t*.55+j)*13)%W,y=(j*73+Math.sin(t*.8+j)*8+H)%H;ellipse(c,x,y,1.2,1.2,'rgba(255,244,183,'+(.2+.18*Math.sin(t+j))+')')}
