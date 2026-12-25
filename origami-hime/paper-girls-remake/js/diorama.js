@@ -1,5 +1,14 @@
 /* Real-time diorama layer. The game still owns movement, collision and combat. */
-const diorama=(()=>{
+let diorama=null,meshRequest=null;
+function prepareDiorama(){
+ if(meshRequest)return;
+ meshRequest=document.createElement('script');
+ meshRequest.src='js/meshes.js?v=leaf1';
+ meshRequest.onload=()=>{diorama=createDiorama()};
+ meshRequest.onerror=()=>{meshRequest=null};
+ document.head.append(meshRequest)
+}
+function createDiorama(){
  const canvas=document.createElement('canvas');
  canvas.width=1280;canvas.height=720;
  const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,premultipliedAlpha:true});
@@ -133,7 +142,7 @@ const diorama=(()=>{
   })().catch(e=>console.warn('Diorama fallback',e))
  }
  canvas.addEventListener('webglcontextlost',e=>e.preventDefault());
- load('map0');load('stall');
+
  let active=null;
  function draw(c,key,scroll,t){
   active=null;load(key);
@@ -174,4 +183,4 @@ const diorama=(()=>{
   c.drawImage(canvas,left,top,104,98,left,top,104,98)
  }
  return {draw,foreground}
-})();
+}
