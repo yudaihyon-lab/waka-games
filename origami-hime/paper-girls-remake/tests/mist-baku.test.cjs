@@ -25,7 +25,7 @@ test('大獏は予告のあとに一度踏み込み、吸引・霧笛のあと�
  assert.equal(boss.pose(e),11);
 });
 test('半分で姿を消し、両端でも予告したレーンを固定して突進する',()=>{
- for(const x of [50,3150]){
+ for(const x of [50,boss.arena.width-50]){
   const {e,q,advance,events}=battle(x,50);
   advance(.5);assert.equal(e.phase,'vanish');
   advance(.7);assert.equal(e.phase,'aim');

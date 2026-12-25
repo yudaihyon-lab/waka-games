@@ -1,6 +1,6 @@
 const MistBaku=(()=>{
- const spec={name:'霧喰いの大獏',height:219,hp:880};
- const arena={width:3200,depth:640};
+ const spec={name:'霧喰いの大獏',height:263,hp:880,edge:174};
+ const arena={width:3520,depth:704};
  const times={entry:1.45,walk:1.5,inhale:1.35,horn:.74,bound:.77,rear:.87,slam:.76,vanish:.95,aim:.84,charge:.84,rest:1.05};
  function enter(e,phase){
   e.phase=phase;e.clock=0;
@@ -47,7 +47,7 @@ const MistBaku=(()=>{
     break;
    case 'charge':
     e.x+=e.dir*980*dt;fx.charge(e);
-    if(end||e.x<80||e.x>arena.width-80)enter(e,'rest');
+    if(end||e.x<=spec.edge||e.x>=arena.width-spec.edge)enter(e,'rest');
     break;
    case 'horn':
     if(end){

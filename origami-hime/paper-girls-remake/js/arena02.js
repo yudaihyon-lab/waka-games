@@ -1616,7 +1616,7 @@ function spawn(boss=false){
  if(kind==='baku'){x=p.x+750;z=p.z}
  const hp=kind==='baku'?MistBaku.spec.hp:MistBeasts.roster[kind]?.hp??(boss?(stage===2?980+mission*120+300*difficulty:620+mission*80+240*difficulty):({thorn:190,mushroom:168,slime:145,acorn:176,bat:145,frog:132,crane:118,lantern:158,snail:285,hedgehog:180,golem:255,wisp:155,chochin:172,kingyo:126,omen:206,taiko:238,hyoshigi:150,nezumi:118,kitsune:196,matsuri:265}[kind]||160)+difficulty*55)
  const health=gladeEasy()?Math.round(hp*(boss ? .85 : .68)):hp;
- monsters.push({id:Math.random(),kind,boss,x,z,hp:health,max:health,dir:-side,vx:0,vz:0,hit:0,wind:0,cd:rand(1.0,2.4),slow:0,burn:0,stun:0,seed:rand(0,7),born:.3,r:boss?(stage===2?92:68):kind==='bat'||kind==='crane'||kind==='kingyo'?27:kind==='golem'?46:kind==='snail'?38:32})
+ monsters.push({id:Math.random(),kind,boss,x,z,hp:health,max:health,dir:-side,vx:0,vz:0,hit:0,wind:0,cd:rand(1.0,2.4),slow:0,burn:0,stun:0,seed:rand(0,7),born:.3,r:kind==='baku'?82:boss?(stage===2?92:68):kind==='bat'||kind==='crane'||kind==='kingyo'?27:kind==='golem'?46:kind==='snail'?38:32})
 }
 function addDrop(x,z,kind,value){drops.push({x,z,h:rand(25,55),vy:rand(170,285),vx:rand(-155,155),vz:rand(-90,90),kind,value,age:0})}
 // Each enemy bead carries exactly one EXP. The clear bonus stays on the results screen.
@@ -1775,7 +1775,7 @@ const bakuFX={
  },
  charge(e){
   bakuTargets((q,id)=>{
-   if(!(e.contacts&id)&&Math.abs(q.x-e.x)<93&&Math.abs(q.z-e.z)<67&&(q.h||0)<90){
+   if(!(e.contacts&id)&&Math.abs(q.x-e.x)<128&&Math.abs(q.z-e.z)<67&&(q.h||0)<90){
     e.contacts|=id;bakuHit(e,q,id,20)
    }
   })
@@ -2404,7 +2404,8 @@ function update(dt){
  else if(e.cd<=0&&e.born<=0){e.action=beast?MistBeasts.attack(e,dist):e.boss?(dist<115?'bite':Math.random()<.5?'ring':'beam'):e.kind==='mushroom'?'spore':e.kind==='thorn'?'beam':e.kind==='bat'?'dart':e.kind==='frog'?'tongue':e.kind==='crane'?'swoop':e.kind==='lantern'?'fan':e.kind==='hedgehog'?'roll':e.kind==='golem'?'stomp':e.kind==='wisp'?'fan':e.kind==='snail'?'ring':'bite';e.wind=e.action==='beam'?.85:e.action==='ring'?.9:e.action==='bite'||e.action==='tongue'?.46:.60;let a=angleTo(e.x,e.z,target.x,target.z);e.tx=e.x+Math.cos(a)*(e.action==='beam'?850:dist);e.tz=e.z+Math.sin(a)*(e.action==='beam'?850:dist)}
  }
  for(let o of monsters){if(o===e||o.hp<=0)continue;let a=e.x-o.x,b=e.z-o.z,d=hypot(a,b),space=(e.r+o.r)*.64;if(d>1&&d<space){e.x+=a/d*(space-d)*dt*3;e.z+=b/d*(space-d)*dt*3}}
- e.x=clamp(e.x,40,width()-40);e.z=clamp(e.z,25,arenaDepth()-17)
+ const edge=e.kind==='baku'?MistBaku.spec.edge:40;
+ e.x=clamp(e.x,edge,width()-edge);e.z=clamp(e.z,e.kind==='baku'?82:25,arenaDepth()-17)
  }
  tickShots(dt);monsters=monsters.filter(e=>e.hp>0);
  for(let f of particles)updateParticle(f,dt);
@@ -2671,7 +2672,7 @@ function drawPaperEnemy(c,e,u){
 const enemyNames={hedgehog:'コロリン',golem:'モスゴーレム',wisp:'ウィスプ',frog:'折り紙カエル',crane:'折り鶴',lantern:'提灯おばけ',snail:'紙かたつむり'};
 function drawEnemy(e,lift=0){
  let x=sx(e.x),y=sy(e.z),s=sc(e.z),h=e.boss?200:e.kind==='golem'?150:83+(e.kind==='bat'?8:0),w=h,bob=e.kind==='wisp'||e.kind==='bat'||e.kind==='crane'||e.kind==='lantern'?19+8*Math.sin(t*8+e.seed):e.kind==='frog'?Math.abs(Math.sin(t*6+e.seed))*14:Math.abs(Math.sin(t*7+e.seed))*8;
- if(x<-200||x>W+200||e.phase==='vanish'&&e.clock>.35)return;ellipse(c,x,y,e.boss?63:e.kind==='golem'?47:26,e.boss?17:e.kind==='golem'?13:7,'#152d2449');
+ if(x<-200||x>W+200||e.phase==='vanish'&&e.clock>.35)return;ellipse(c,x,y,e.kind==='baku'?85:e.boss?63:e.kind==='golem'?47:26,e.kind==='baku'?22:e.boss?17:e.kind==='golem'?13:7,'#152d2449');
  y-=lift;
  const baku=e.kind==='baku',beast=baku?MistBaku.spec:MistBeasts.roster[e.kind];
  if(baku){
