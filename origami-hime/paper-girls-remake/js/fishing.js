@@ -13,7 +13,7 @@ const RiverFishing=(()=>{
   const index=records[0]?(Math.random()<.1?3:Math.floor(Math.random()*3)):0;
   const [name,sx,sy,sw,sh,start,pull,rest]=species[index];
   const cm=Math.round((start-5)*(3+Math.random()*2)*10)/10;
-  let phase='cast',age=0,dir=1,rod=0,hp=100,dist=start,x=290,wind=0;
+  let phase='cast',age=0,dir=1,rod=0,hp=100,dist=start,x=290;
   let left,right,raf,last=performance.now(),time=0;
   const on=(el,k,f)=>el.addEventListener(k,f,{capture:true,signal:events.signal});
   function exit(){
@@ -34,7 +34,7 @@ const RiverFishing=(()=>{
   function reel(amount){
    if(phase==='pull')hp=Math.max(0,hp-amount*.09);
    if(phase==='rest')dist=Math.max(0,dist-amount*.006);
-   if(phase==='rest'||phase==='pull')wind+=amount;
+   if(phase==='rest'||phase==='pull')pending=Math.min(6.4,pending+amount/30);
    if(!hp)change('lost');else if(!dist)change('won')
   }
   function point(e){
@@ -121,6 +121,14 @@ const RiverFishing=(()=>{
     g.lineWidth=w;g.strokeStyle=color;g.beginPath();g.moveTo(cx,cy);
     g.lineTo(x,y);g.stroke()
    }
+   if(effort>.28){
+    g.save();g.globalAlpha=effort*.86;g.strokeStyle='#fff2b5';
+    for(let j=0;j<3;j++){
+     const a=side*crank+j*2.094;
+     g.lineWidth=4-j;g.beginPath();g.arc(cx+side*31,cy,59+j*5,a,a+1.1);g.stroke()
+    }
+    g.restore()
+   }
    const dx=arm.x-arm.ex,dy=arm.y-arm.ey;
    const tx=x-arm.ex,ty=y-arm.ey;
    g.save();g.translate(arm.ex,arm.ey);
@@ -128,22 +136,27 @@ const RiverFishing=(()=>{
    g.scale(1,Math.hypot(tx,ty)/Math.hypot(dx,dy));
    g.translate(-arm.ex,-arm.ey);g.clip(arm.sleeve);paint();g.restore()
   }
-  let lean=0,tension=0,crank=0,facing=0;
+  let lean=0,tension=0,crank=0,facing=0,pending=0,speed=0,effort=0;
   function angler(dt,active,y){
    lean+=(rod-lean)*(1-Math.exp(-14*dt));
    tension+=((active?1:0)-tension)*(1-Math.exp(-10*dt));
-   crank+=Math.min(wind/30-crank,dt*12);
-   if(wind/30-crank>3)crank+=Math.floor((wind/30-crank-3)/(2*Math.PI))*2*Math.PI;
+   // Bound visual lag after a flick. Distance and line wear still use raw input.
+   const step=Math.min(pending,dt*26,pending*(1-Math.exp(-13*dt)));
+   crank=(crank+step)%(2*Math.PI);
+   pending-=step;
+   if(dt>0)speed+=(step/dt-speed)*(1-Math.exp(-dt*5));
+   effort=Math.min(1,Math.max(0,(speed-15)/9));
    // Pass through the back view on reversals and avoid flicker near neutral.
    if(facing && facing*lean<.16)facing=0;
    else if(!facing && Math.abs(lean)>.34)facing=Math.sign(lean);
    const pose=poses[facing+1],scale=.62;
    const tug=tension*(1+index*.12)*(1+.13*Math.sin(time*17));
-   const left=636+lean*14-pose.waist*scale;
-   const top=729-826*scale+7*tug+2*Math.sin(time*2)+3*Math.sin(crank);
+   const pump=effort*Math.sin(crank);
+   const left=636+effort*4*Math.cos(crank)+lean*14-pose.waist*scale;
+   const top=729-826*scale+7*tug+2*Math.sin(time*2)+3*Math.sin(crank)+effort*10+5*pump;
    const baseX=left+pose.grip*scale,baseY=top+pose.top*scale;
    const angle=lean*.19+tug*dir*.08;
-   const tip=640+lean*236+tug*dir*42,ty=136+54*tug+Math.sin(time*4)*5;
+   const tip=640+lean*236+tug*dir*42,ty=136+12*pump+54*tug+Math.sin(time*4)*5;
    g.save();g.lineCap='round';
    for(const [color,w] of [['#46220f',7],['#cd8838',4],['#ffe7a1',1.6]]){
     g.strokeStyle=color;g.lineWidth=w;g.beginPath();g.moveTo(baseX,baseY);
@@ -151,6 +164,19 @@ const RiverFishing=(()=>{
    }
    g.lineWidth=2;g.strokeStyle=hp<25||active&&rod*dir<.35?'#ffad84':'#fffdfa';
    g.beginPath();g.moveTo(tip,ty);g.quadraticCurveTo((tip+x)/2,ty+80*(1-tension),x,y);g.stroke();
+   if(effort>.28){
+    // Sweat beads spring away from the temple opposite the rod.
+    const side=facing<0?1:-1;
+    g.save();g.fillStyle='#b4efff';g.strokeStyle='#236888';g.lineWidth=1.5;
+    for(let j=0;j<3;j++){
+     const t=(time*2.6+j/3)%1;
+     g.globalAlpha=effort*Math.sin(Math.PI*t);
+     g.save();g.translate(636+lean*14+side*(90+46*t),top+178+j*16-40*t+26*t*t);
+     g.rotate(side*(-2.2+j*.36));
+     g.beginPath();g.moveTo(0,-10);g.bezierCurveTo(-17,12,17,12,0,-10);g.fill();g.stroke();g.restore()
+    }
+    g.restore()
+   }
    g.translate(baseX,top+380*scale);g.scale(scale,scale);drawPose(facing+1);
    g.restore()
   }
@@ -191,13 +217,13 @@ const RiverFishing=(()=>{
    panel(22,22,330,67);label('糸の耐久　'+Math.ceil(hp)+'%',187,47,23);
    g.fillStyle=hp>30?'#91e7ba':'#ff8665';g.fillRect(46,68,282*hp/100,8);
    panel(425,22,430,67);
-   label(phase==='cast'?'ミツマタの清流':active?(dir>0?'右へ合わせて →':'← 左へ合わせて'):'今だ！ 上下に巻こう',640,56,29,active&&match?'#92ffce':'#fff2b2');
+   label(phase==='cast'?'ミツマタの清流':active?(dir>0?'右へ合わせて →':'← 左へ合わせて'):effort>.48?'早巻き！':'今だ！ 上下に巻こう',640,56,29,active&&match?'#92ffce':'#fff2b2');
    panel(908,22,197,67);label('残り '+dist.toFixed(1)+' m',1006,56);
    panel(1127,22,130,67);label('戻る',1192,56);
    panel(50,525,244,143);label('竿　左右',172,563);
    label('←　　　　→',172,616,29);label('●',172+rod*52,615,33,'#a6ffdd');
    panel(986,525,244,143);label(active?'巻かない！':'リール',1108,563,25,active?'#ffb08a':'#fff6d7');
-   label('↕',1108,615+Math.sin(wind/42)*9,48);
+   label('↕',1108,615+Math.sin(crank)*9,48);
    cv.dataset.phase=phase;cv.dataset.direction=dir;
    raf=requestAnimationFrame(frame)
   }
