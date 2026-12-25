@@ -342,22 +342,23 @@ const fieldTrails=[
 ].map(paths=>paths.map(path=>path.map(([x,y,r])=>({...fieldXY(x,y),r:r+6}))));
 // Project onto the nearest legal point on a trail. At an edge, retain
 // the tangential part of the stride instead of rejecting both axes.
-function fieldStep(x,z,dx,dz){
- if(inTree&&(dx||dz)){
+function fieldStep(x,z,dx,dz,paths){
+ const tree=!paths&&inTree;
+ if(tree&&(dx||dz)){
   const guided=TreeKingdom.bridgeStep(x,z,dx,dz);
   if(guided)return guided
  }
  const nx=x+dx;
  // Each entrance cuts its trail in two, including the rounded sliding margins.
  // Only a scene transition can place the party on the opposite bank.
- const gate=!inTree&&field===0&&(nx>W*.29&&nx<W*.43?fieldGates[0][1]:
+ const gate=!paths&&!tree&&field===0&&(nx>W*.29&&nx<W*.43?fieldGates[0][1]:
   nx>W*.60&&nx<W*.78?fieldGates[0][0]:null);
  const north=gate&&z<gate.z;
  if(north&&gate.kind==='mission0'&&!clearedGlade())return null;
  const nz=!gate?z+dz:north?Math.min(z+dz,gate.z-.01):Math.max(z+dz,gate.z);
- const onLane=!inTree||TreeKingdom.onDeck(nx,nz);
+ const onLane=!tree||TreeKingdom.onDeck(nx,nz);
  let best=null,error=Infinity;
- for(const path of (inTree?TreeKingdom.paths:fieldTrails[field]))for(let i=1;i<path.length;i++){
+ for(const path of paths||(tree?TreeKingdom.paths:fieldTrails[field]))for(let i=1;i<path.length;i++){
   const a=path[i-1],b=path[i],vx=b.x-a.x,vz=b.z-a.z;
   const u=clamp(((nx-a.x)*vx+(nz-a.z)*vz)/(vx*vx+vz*vz),0,1);
   const rx=nx-a.x-u*vx,rz=nz-a.z-u*vz;
@@ -366,11 +367,18 @@ function fieldStep(x,z,dx,dz){
   if(d-r>=error||d-r>Math.hypot(dx,dz))continue;
   const correction=(d-r+.01)/d;
   const px=nx-rx*correction,pz=nz-rz*correction;
-  if((gate&&(pz<gate.z)!==north)||inTree&&!TreeKingdom.onDeck(px,pz))continue;
+  if((gate&&(pz<gate.z)!==north)||tree&&!TreeKingdom.onDeck(px,pz))continue;
   if((px-x)*dx+(pz-z)*dz<=0||Math.hypot(px-x,pz-z)>Math.hypot(dx,dz)+.01)continue;
   best={x:px,z:pz};error=d-r
  }
  return best
+}
+function walkField(dt,motion,scale,paths){
+ const {x,z}=p,step=motion.v*scale*dt;
+ if(Math.abs(motion.x)>.15)p.dir=Math.sign(motion.x);
+ const next=fieldStep(x,z,motion.x*step,motion.z*step,paths);
+ if(next){p.x=next.x;p.z=next.z}
+ walkPlayer(dt,motion,Math.hypot(p.x-x,p.z-z))
 }
 function onFieldTrail(x,z){return !!fieldStep(x,z,0,0)}
 const treeOpen=()=>profile.sail&&(profile.rootStory.treeOpen||profile.rootStory.intro)&&!mp.paired;
@@ -749,9 +757,20 @@ const scenes={
   }
   ellipse(c,0,0,12,12,'#5b3427');c.restore()
  }
+ let nightLeaves;
  function prop(k,x,y,size){
   const im=A.props,w=im.width/3,h=im.height/2;
   c.drawImage(im,k%3*w,Math.floor(k/3)*h,w,h,x-size/2,y-size,size,size)
+  if(room===1&&daylight.day<1){
+   if(!nightLeaves){
+    nightLeaves=mk(im.width,im.height);
+    const ctx=nightLeaves.getContext('2d');
+    ctx.drawImage(im,0,0);ctx.globalCompositeOperation='source-atop';
+    ctx.fillStyle='#09133ac9';ctx.fillRect(0,0,im.width,im.height)
+   }
+   c.save();c.globalAlpha=1-daylight.day;
+   c.drawImage(nightLeaves,k%3*w,Math.floor(k/3)*h,w,h,x-size/2,y-size,size,size);c.restore()
+  }
  }
  function glow(x,y,r,col){
   const g=c.createRadialGradient(x,y,0,x,y,r);
@@ -808,7 +827,12 @@ const scenes={
   ['petLane','ペット屋 →',1042,391,83,38,'pets'],
   ['backLane','町に戻る',640,668,50,88,0,Mitsumata.fork]
  ];
- let forkAuto=null;
+ // Broad plaza, shop approaches, bridge and south exit in background coordinates.
+ const forkPaths=[
+  [[238,410,48],[425,478,66],[640,512,124],[855,478,66],[1042,410,48]],
+  [[640,196,39],[640,357,67],[640,512,124],[640,668,51]]
+ ].map(path=>path.map(([x,z,r])=>({x,z,r})));
+ let forkAuto=null,viaPlaza=false;
  function petShop(){
   const active=profile.townCat;
   modal('<p class="eyebrow">三叉路のペット屋</p><h2>黒猫のスミ</h2><canvas id="kitten" width="180" height="90"></canvas><p>'+(active?'お店でひと休みさせる？':'鈴のついた赤い首輪。手を出すと、鼻先をちょん、と寄せた。')+'</p><button id="takeCat">'+(active?'預ける':'一緒に歩く　無料')+'</button><button id="leaveCat">三叉路へ</button>','art/fork-shops.webp');
@@ -841,35 +865,19 @@ const scenes={
  for(const lane of lanes){
   const [id,label,,,x,y]=lane,b=document.createElement('button');
   b.id=id;b.textContent=label;b.style.left=x+'%';b.style.top=y+'%';
-  b.onclick=()=>{if(!paused&&atFork()){unlock();resetInput();forkAuto=lane;b.blur()}};
+  b.onclick=()=>{if(!paused&&atFork()){unlock();resetInput();forkAuto=lane;viaPlaza=Math.hypot(p.x-640,p.z-512)>110;b.blur()}};
   routes.append(b)
  }
  function walkFork(dt){
   const m=movement();
   if(m.x||m.z)forkAuto=null;
-  const x=p.x,z=p.z;
-  let dx=m.x,dz=m.z;
   if(forkAuto){
-   if(x!==640){dx=Math.sign(forkAuto[2]-x);dz=0}
-   else if(z!==512){dz=Math.sign((forkAuto[2]===640?forkAuto[3]:512)-z);dx=0}
-   else if(forkAuto[2]===640)dz=Math.sign(forkAuto[3]-512);
-   else dx=Math.sign(forkAuto[2]-640)
+   if(Math.hypot(p.x-640,p.z-512)<12)viaPlaza=false;
+   const dx=(viaPlaza?640:forkAuto[2])-p.x,dz=(viaPlaza?512:forkAuto[3])-p.z;
+   const d=Math.max(1,Math.hypot(dx,dz));
+   m.x=dx/d;m.z=dz/d
   }
-  // Project each branch onto its painted centre line.
-  const side=x!==640||z===512&&Math.abs(dx)>Math.abs(dz);
-  const step=m.v*dt;
-  if(side){
-   if(!dx&&dz)dx=Math.sign(640-x)*Math.abs(dz);
-   p.x=clamp(x+dx*step,238,1042);
-   if((x-640)*(p.x-640)<0||Math.abs(p.x-640)<.1)p.x=640;
-   p.z=512-121*Math.pow(Math.abs(p.x-640)/402,1.6)
-  }else{
-   if(!dz&&dx)dz=Math.sign(512-z)*Math.abs(dx);
-   p.x=640;p.z=clamp(z+dz*step,196,668);
-   if((z-512)*(p.z-512)<0)p.z=512
-  }
-  if(p.x!==x)p.dir=Math.sign(p.x-x);
-  walkPlayer(dt,m,Math.hypot(p.x-x,p.z-z));
+  walkField(dt,m,1,forkPaths);
   if(withSail()&&p.sailHp){
    buddy??={x:550,z:512,phase:0,speed:0,dir:1};
    const vx=p.x-buddy.x,vz=p.z-buddy.z,d=Math.hypot(vx,vz);
@@ -877,8 +885,8 @@ const scenes={
    if(move){buddy.x+=vx*move/d;buddy.z+=vz*move/d;if(Math.abs(vx)>8)buddy.dir=Math.sign(vx)}
    Object.assign(buddy,AshWalk.advance(dt,buddy.speed,buddy.phase,m,move>0))
   }
-  for(const [,,tx,tz,,,destination,spawnX] of lanes)if(Math.hypot(p.x-tx,p.z-tz)<8){
-   if(destination===1&&!state.town){forkAuto=null;p.z=260;notice('まず水車小径でトワに話を聞こう');return}
+  for(const [,,tx,tz,,,destination,spawnX] of lanes)if(Math.hypot(p.x-tx,p.z-tz)<(tx===640?57:78)){
+   if(destination===1&&!state.town){forkAuto=null;p.z=272;notice('まず水車小径でトワに話を聞こう');return}
    forkAuto=null;
    if(destination==='smith'||destination==='pets'){
     resetInput();p.x=destination==='smith'?343:937;p.z=437;buddy=null;
@@ -889,13 +897,12 @@ const scenes={
  }
  function mistLight(fork){
   const night=1-daylight.day;
-  c.fillStyle='rgba(255,132,55,'+daylight.warm*.25+')';c.fillRect(0,0,W,H);
-  c.fillStyle='rgba(11,18,58,'+night*.67+')';c.fillRect(0,0,W,H);
+  Mitsumata.shadeStreet(c,daylight);
   if(fork&&night>.1)for(const x of [115,289,988,1161])glow(x,289,123,'rgba(255,175,65,'+night*.65+')');
   for(let j=0;j<7;j++){
    const x=((j*327+t*12-cam*.5+2000)%2000)-350;
    c.save();c.translate(x,(fork?127:325)+j%3*53+12*Math.sin(t*.46+j));c.scale(1,.21);
-   glow(0,0,340,'#e5f9ff49');c.restore()
+   c.globalAlpha=1-night*.8;glow(0,0,340,'#e5f9ff49');c.restore()
   }
  }
  function drawFork(){
@@ -1008,6 +1015,7 @@ const scenes={
    else prop(i%2?1:3,x,854,210);
    if(i%3===0){c.save();c.translate(x,100);c.rotate(Math.PI);prop(1,0,200,390);c.restore()}
   }
+  if(room===1)c.globalAlpha=1-daylight.day*.9;
   for(let j=0;j<32;j++){const x=(j*113+Math.sin(t+j)*16+2*W-cam*1.12)%W,y=175+(j*71)%400+Math.sin(t+j)*20;glow(x,y,7,'#ffed7b99')}
   c.restore()
  }
@@ -1098,7 +1106,7 @@ function hud(){
  slash.disabled=p.slashCd>0;
  hudText($('slashText'),p.slashCd>0?Math.ceil(p.slashCd)+' 秒':move);
  hudText($('combo'),combo>1&&comboTime>0?combo+' HIT':'');
- hudText($('tip'),woods.atFork()?'道をタップ、または上下左右に移動':mode==='village'?'左右に移動　遠くまで引くと走る':mode!=='battle'?'左側で移動　遠くまで引くと走る':'左側で移動　右側で攻撃・技・ジャンプ・回避');
+ hudText($('tip'),woods.atFork()?'左側で移動　遠くまで引くと走る':mode==='village'?'左右に移動　遠くまで引くと走る':mode!=='battle'?'左側で移動　遠くまで引くと走る':'左側で移動　右側で攻撃・技・ジャンプ・回避');
 }
 const journey=window!==parent&&new URLSearchParams(location.search).get('via')==='town'?parent.Journey:null;
 // Town stops updating while the field owns the simulation.
@@ -2360,13 +2368,7 @@ function update(dt){
  carrySword.tick(dt,p.melee>0||p.dash||p.slashPose>0||p.charge);
  if(mode==='village'){updateVillage(dt);woods.tick(dt);return}
  if(mode!=='battle'){
-  const motion=movement(),oldX=p.x,oldZ=p.z;
-  if(Math.abs(motion.x)>.15)p.dir=Math.sign(motion.x);
-  // The miniature map projects a running stride to 148 units per second.
-  const step=motion.v*(148/405)*dt;
-  const next=step&&fieldStep(p.x,p.z,motion.x*step,motion.z*step);
-  if(next){p.x=next.x;p.z=next.z}
-  walkPlayer(dt,motion,Math.hypot(p.x-oldX,p.z-oldZ));
+  walkField(dt,movement(),148/405);
   let near=activeGates().find(a=>Math.hypot(a.x-p.x,a.z-p.z)<(field===0&&a.kind==='mission0'?39:(a.radius||33)));
   if(!near)modalGate=null;else if(!mpGuest()&&modalGate!==near.kind)gate(near);
   return;
