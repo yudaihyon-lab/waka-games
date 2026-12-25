@@ -493,6 +493,54 @@ const RiverFishing=(()=>{
    }
    g.restore()
   }
+  // Stagger the two canopies without consuming the fishing RNG.
+  const foliage=[
+   // branch x/y, landing x/y, fall duration, delay, light and shaded faces
+   [1124,58,941,404,2.85,.12,'#ffcf56','#d65e21'],
+   [135,77,217,468,3.35,2.1,'#ffdf58','#c58420'],
+   [850,36,820,325,2.7,5.2,'#cfea61','#739634'],
+   [48,179,177,354,2.35,8.3,'#ffb743','#cb4c1a'],
+   [1215,89,961,508,3.6,10.6,'#f9df68','#bd8524']
+  ];
+  const blade=new Path2D('M-13 0 Q-9 -10 4 -6 L3 -8 Q9 -6 16 0 Q8 2 4 7 L3 5 Q-7 10 -13 0Z');
+  function leaves(y){
+   if(phase==='won'||phase==='lost')return;
+   foliage.forEach(([bx,by,lx,ly,fall,delay,sun,shade],i)=>{
+    const period=14.3+i*.17;
+    const t=(time+period-delay)%period;
+    if(t>fall+7)return;
+    const p=clamp(t/fall),drift=Math.max(0,t-fall);
+    const flutter=t*4.7+i*2,wet=t>=fall;
+    const sway=Math.sin(p*Math.PI);
+    const u=bx+(lx-bx)*p+54*sway*Math.sin(flutter*.73)+17*drift+5*Math.sin(drift*1.7);
+    const v=by+(ly-by)*p+12*sway*Math.sin(flutter*1.46)+drift*3+2*Math.sin(drift*4);
+    const size=.79+(ly-300)/490;
+    g.save();
+    g.globalAlpha=clamp(t*5)*clamp(7-drift);
+    // Keep the bite signal and the fighting silhouette readable.
+    if(fighting()||['wait','nibble','bite','hook'].includes(phase)){
+     g.globalAlpha*=clamp((Math.hypot(u-(fighting()?x:target),v-(fighting()?y:depth))-36)/54);
+    }
+    if(wet){
+     g.clip(channel);
+     if(drift<1.1){
+      g.strokeStyle='rgba(215,255,251,'+(.76*(1-drift/1.1))+')';g.lineWidth=1.6;
+      g.beginPath();g.ellipse(lx+6*drift,ly,6+48*drift,2+12*drift,0,0,Math.PI*2);g.stroke()
+     }
+     g.fillStyle='rgba(3,57,60,.42)';
+     g.beginPath();g.ellipse(u+2,v+4,14*size,4*size,0,0,Math.PI*2);g.fill()
+    }
+    g.translate(u,v);
+    g.scale(size,size*(wet?.58+.09*Math.sin(drift*5):1));
+    g.rotate(.22+.46*Math.sin(drift*.96+i)+sway*1.18*Math.sin(flutter*.78));
+    g.scale(1,1-sway*.92*Math.sin(flutter)**2);
+    g.lineWidth=1;g.strokeStyle='#804921';g.fillStyle=shade;g.fill(blade);g.stroke(blade);
+    g.clip(blade);g.fillStyle=sun;g.fillRect(-15,-10,32,10);
+    g.strokeStyle='#fff2a0';g.beginPath();g.moveTo(-14,0);g.lineTo(14,0);
+    g.moveTo(-6,0);g.lineTo(-1,-5);g.moveTo(-2,0);g.lineTo(5,5);g.stroke();
+    g.restore()
+   })
+  }
   function wake(y){
    g.save();g.clip(channel);
    shadow(x,y,-dir,.63);
@@ -517,6 +565,7 @@ const RiverFishing=(()=>{
    const y=depth+(start-dist)*6+Math.sin(time*5)*3;
    river(y);
    if(fighting())wake(y);
+   leaves(y);
    angler(dt,phase==='pull',y);
    if(['wait','nibble','bite','hook'].includes(phase))surface();
    g.fillStyle='rgba(237,113,26,'+light.warm*.22+')';g.fillRect(0,0,1280,720);
