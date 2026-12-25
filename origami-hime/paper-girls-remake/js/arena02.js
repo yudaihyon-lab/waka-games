@@ -1213,8 +1213,8 @@ function damage(e,n,heavy=false,opts={}){
   if(st.slow)e.slow=st.slow;
   if(st.burn){e.burn=st.burn;e.burnTick=.65}
  }
- floaters.push({x:e.x,z:e.z,h:e.boss?130:64,s:String(n),life:.63,heavy,color:opts.dot?'#ffab68':st.light});combo++;comboTime=2.2;
- if(!opts.dot){for(let i=0;i<(heavy?12:6);i++)particles.push({x:e.x,z:e.z,h:rand(20,70),vx:rand(-140,140),vz:rand(-75,75),vy:rand(70,160),a:rand(-3,3),spin:rand(-8,8),size:rand(3,7),color:i%2?st.color:st.light,life:rand(.22,.52)})}
+ if(!opts.rapid)floaters.push({x:e.x,z:e.z,h:e.boss?130:64,s:String(n),life:.63,heavy,color:opts.dot?'#ffab68':st.light});combo++;comboTime=2.2;
+ if(!opts.dot&&(!opts.rapid||heavy)){for(let i=0;i<(heavy?12:6);i++)particles.push({x:e.x,z:e.z,h:rand(20,70),vx:rand(-140,140),vz:rand(-75,75),vy:rand(70,160),a:rand(-3,3),spin:rand(-8,8),size:rand(3,7),color:i%2?st.color:st.light,life:rand(.22,.52)})}
  if(e.hp>0)return false;
  run.xp+=enemyXp(e);burst(e,e.boss||heavy);if(t-(run.lastPop||-1)>.045){play('pop');run.lastPop=t}run.kills++;
  addDrop(e.x,e.z,'coin',gladeEasy()?(e.boss?5:2):(e.boss?22:7+difficulty*2));
@@ -1291,6 +1291,60 @@ function startCharge(kind,dir){
  play('charge');
 }
 let tracing=false;
+let chiriAudio;
+function createChiri(dir,mult){
+ const facing=Math.sign(dir.x)||p.dir,reach=445;
+ const targets=monsters.filter(e=>{
+  const dx=(e.x-p.x)*facing;
+  return e.hp>0&&dx>=-e.r&&dx<=reach+e.r&&Math.abs(e.z-p.z)<=102+e.r
+ }).map(e=>({e,total:0,last:-1}));
+ const power=skillPower()*mult;
+ let index=0,count=0,started=false;
+ function pose(x,u){
+  R.draw(c,rig,{x,y:0,dir:1,mode:'idle',scale:.45,weapon:heldWeapon(),
+   stance:50,sink:18+u*13,bow:12+u*19,bladeAngle:12,
+   nearArm:[-.42+1.85*u,1.86-.25*u,1],farArm:[-1.4,-1.07,1]})
+ }
+ return {
+  name:'塵',duration:Chiri.duration,dark:.5,impact:0,
+  paint(g,t){
+   Chiri.paint(g,t,sx(p.x),sy(p.z),facing,reach,heldWeapon(),pose,count);
+   for(const q of targets)if(q.last>=0)Chiri.sparks(g,sx(q.e.x),sy(q.e.z)-(q.e.boss?95:45),t,q.last)
+  },
+  update(t){
+   if(!started){
+    started=true;
+    if(sound&&ac?.state==='running'){
+     if(!chiriAudio){
+      const data=Chiri.sound(24000);
+      chiriAudio=ac.createBuffer(1,data.length,24000);chiriAudio.copyToChannel(data,0)
+     }
+     const source=ac.createBufferSource();source.buffer=chiriAudio;
+     source.connect(ac.destination);source.start()
+    }
+   }
+   while(index<Chiri.hits.length&&t>=Chiri.hits[index]){
+    const big=index===Chiri.hits.length-1;
+    let connected=false;
+    for(const q of targets)if(q.e.hp>0){
+     const n=Chiri.amount(power,index),before=q.e.hp;
+     damage(q.e,n,big,{dir:facing,rapid:true,smash:big});
+     q.total+=before-q.e.hp;q.last=index;connected=true;
+     if(!big){q.e.vx=q.e.vz=0;q.e.wind=0}
+    }
+    if(connected)count++;
+    index++
+   }
+   const age=t-Chiri.hits[index-1];
+   this.impact=!index?0:t>=Chiri.final?Chiri.unit(1-age/.35):.18*Chiri.unit(1-age/.055)
+  },
+  finish(){
+   for(const {e,total} of targets)if(total)floaters.push({x:e.x,z:e.z,h:e.boss?130:64,s:String(total),life:.68,heavy:true,color:style().light});
+   p.dir=facing;p.inv=Math.max(p.inv,.4);
+   notice('塵　'+(count?count+'連突き':'範囲外'),1.45)
+  }
+ }
+}
 function createAme(dir,mult){
  const facing=Math.sign(dir.x)||p.dir;
  const targets=monsters.filter(e=>e.hp>0&&sx(e.x)>=0&&sx(e.x)<=W)
@@ -1434,7 +1488,7 @@ function cast(dir=aimDirection()){
    }
    p.slashCd=9;
    document.body.classList.add('otsuActive');
-   const scene=glyph==="雨"?createAme(dir,mult):glyph==='閃'?createSen(dir,mult):glyph==='山'?createYama(dir,mult):null;
+   const scene=glyph==='塵'?createChiri(dir,mult):glyph==="雨"?createAme(dir,mult):glyph==='閃'?createSen(dir,mult):glyph==='山'?createYama(dir,mult):null;
    const draw=otsuScene(dir,kai,scene);
    let start,hit=0,swing=0,recoil=0;
    function tick(now){

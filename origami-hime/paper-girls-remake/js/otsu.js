@@ -3,7 +3,8 @@ const glyphMoves=[
  {level:3,id:'回',name:'回斬り',desc:'周囲を二重に斬る'},
  {level:4,id:'閃',name:'閃',desc:'画面を横切る居合斬り'},
  {level:5,id:'山',name:'山',desc:'三峰で敵を打ち上げる'},
- {level:6,id:'雨',name:'雨',desc:'紙剣の雨と巨大な一撃'}
+ {level:6,id:'雨',name:'雨',desc:'紙剣の雨と巨大な一撃'},
+ {level:7,id:'塵',name:'塵',desc:'前方へ怒涛の二十五連突き'}
 ];
 function chooseGlyph(level,select){
  const veil=document.createElement('div');
@@ -16,6 +17,11 @@ function chooseGlyph(level,select){
  })
 }
 const traceGuides={
+ 塵:{limit:5300,preview:true,
+  hints:['上の横線を右へ','左側を下に払う','中段を右・下・左へ','土の縦線を下へ','最後は右へ突き抜けろ！'],
+  paths:['M90 64 H236','M90 64 Q93 165 61 210','M92 95 H226 V124 H91','M163 166 V228','M97 228 H230'],
+  arrows:['M150 53 l14 11 -14 11','M75 138 l10 15 12 -11','M173 85 l12 10 -12 10 M153 114 l-12 10 12 10','M152 188 l11 14 11 -14','M188 217 l14 11 -14 11'],
+ },
  乙:{limit:2000,preview:false,
   hints:["金の点から速く正確になぞると威力アップ！"],
   paths:["M72 62 L232 53 C164 117 67 173 64 207 Q62 229 112 229 L223 228 Q255 228 256 181"],
@@ -51,6 +57,7 @@ function traceGlyph(glyph,resolve){
   <circle cx="160" cy="140" r="132" stroke="#d7a353" stroke-opacity=".55" fill="#0a1924aa"/>
   <circle cx="160" cy="140" r="124" stroke="#fff2b4" stroke-dasharray="1 9" fill="none"/>
   <g fill="none" stroke-linejoin="round" stroke-linecap="round">
+   ${glyph==='塵'?'<path d="M155 37 L169 51 M137 65 V123 M181 65 V123 M116 128 V164 L151 151 M118 142 H144 M178 128 V155 Q178 164 219 159 L225 149 M179 143 L211 132 M119 195 H208" stroke="#ffc775" stroke-width="8"/>':''}
    ${preview?'<path d="'+paths.join(' ')+'" stroke="#fff0c455" stroke-width="10"/>':''}
    ${glyph==='雨'?'<path id="rainDots" d="M108 133 l19 12 M108 174 l19 12 M190 133 l19 12 M190 174 l19 12" stroke="#94eaff" stroke-width="11"/>':''}
    <path id="otsuLine"   d="${paths[0]}" stroke="#f8e7b044" stroke-width="33"/>
