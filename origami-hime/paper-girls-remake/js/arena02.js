@@ -995,7 +995,7 @@ function socketMenu(rank,back){
 function fishingMenu(){
  const records=profile.riverRecords??={};
  const list=RiverFishing.species.map(([name],i)=>records[i]?name+'　'+records[i]+' cm':'？？？').join('<br>');
- modal(`<h2>ミツマタの清流</h2><p>左手で魚の引く方向に竿を合わせよう。引きが止まったら右手を上下に動かして巻こう！</p><p>最高記録<br>${list}</p><button id="castLine">釣りを始める</button><button id="cancel">町に戻る</button>`,'art/fishing.webp');
+ modal(`<h2>ミツマタの清流</h2><p>上にスワイプして投げよう。浮きが少し揺れても待って、完全に沈んだらタップ！</p><p>魚が引いたら左手で竿を同じ方向へ。止まったら右手を上下に動かして巻こう！</p><p>最高記録<br>${list}</p><button id="castLine">釣りを始める</button><button id="cancel">町に戻る</button>`,'art/fishing.webp');
  button('cancel',close);
  button('castLine',async()=>{
   const btn=$('castLine');btn.disabled=true;

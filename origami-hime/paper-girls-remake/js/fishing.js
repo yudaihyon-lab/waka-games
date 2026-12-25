@@ -13,7 +13,44 @@ const RiverFishing=(()=>{
   const index=records[0]?(Math.random()<.1?3:Math.floor(Math.random()*3)):0;
   const [name,sx,sy,sw,sh,start,pull,rest]=species[index];
   const cm=Math.round((start-5)*(3+Math.random()*2)*10)/10;
-  let phase='cast',age=0,dir=1,rod=0,hp=100,dist=start,x=290;
+  let phase='ready',age=0,dir=1,rod=0,hp=100,dist=start,x=290;
+  const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(b,n));
+  const biteWindow=1.15;
+  let aim=null,bank=0,depth=345,target=300,wait=0,nibbles=0,miss='',dip=0;
+  const fighting=()=>phase==='pull'||phase==='rest';
+  function aimAt(p){
+   const dx=p.x-aim.x;
+   const side=Math.abs(dx)>25?Math.sign(dx):aim.x<640?-1:1;
+   target=640+side*(210+clamp(Math.abs(dx)*1.3,0,255));
+   depth=438-clamp((aim.y-p.y)/260)*138;
+  }
+  function cast(){
+   aim=null;bank=target>640?690:0;
+   wait=1.8+Math.random()*1.6+index*.24;
+   nibbles=2+Math.floor(Math.random()*2)+(index===3?1:0);
+   change('swing');
+  }
+  function strike(){
+   if(phase==='bite'){
+    rod=0;key='';change('hook');sound('pop3')
+   }else if(phase==='wait'||phase==='nibble')fail('早すぎた！')
+  }
+  function fail(reason){miss=reason;change('miss');sound('tan')}
+  function advance(){
+   switch(phase){
+    case 'swing':if(age>.36){change('flight');sound('swing')}break;
+    case 'flight':if(age>.68){x=target;change('wait');sound('poko')}break;
+    case 'wait':if(age>wait){change('nibble');sound('poko')}break;
+    case 'nibble':
+     if(age>nibbles*.62){change('bite');sound('pop3')}
+     break;
+    case 'bite':if(age>biteWindow)fail('魚が逃げた！');break;
+    case 'hook':if(age>.42)change('pull');break;
+    case 'miss':if(age>1.1)change('ready');break;
+   }
+   dip=phase==='nibble'?11*Math.pow(Math.sin(Math.PI*(age%.62)/.62),6):
+    phase==='bite'?clamp(age/.16)*43:0;
+  }
   let left,right,raf,last=performance.now(),time=0;
   const on=(el,k,f)=>el.addEventListener(k,f,{capture:true,signal:events.signal});
   function exit(){
@@ -23,7 +60,7 @@ const RiverFishing=(()=>{
   function change(next){
    phase=next;age=0;
    if(next==='pull'){
-    dir=x>360?-1:x<225?1:Math.random()<.5?-1:1;
+    dir=x-bank>360?-1:x-bank<225?1:Math.random()<.5?-1:1;
     sound('poko')
    }
    if(next==='won'||next==='lost'){
@@ -46,6 +83,8 @@ const RiverFishing=(()=>{
    const p=point(e);
    if(p.x>1110&&p.y<100)return exit();
    if(phase==='won'||phase==='lost'){if(age>.65)exit();return}
+   if(phase==='ready'&&!aim){aim=p;aimAt(p);cv.setPointerCapture(p.id);return}
+   if(!fighting()){strike();return}
    if(p.x<640&&!left)left=p;
    else if(p.x>=640&&!right)right=p;
    else return;
@@ -53,6 +92,7 @@ const RiverFishing=(()=>{
   });
   on(cv,'pointermove',e=>{
    const p=point(e);
+   if(p.id===aim?.id){aimAt(p);return}
    if(p.id===left?.id)rod=Math.max(-1,Math.min(1,(p.x-left.x)/70));
    if(p.id===right?.id){
     const delta=Math.abs(p.y-right.y);
@@ -60,17 +100,34 @@ const RiverFishing=(()=>{
    }
   });
   for(const k of ['pointerup','pointercancel','lostpointercapture'])on(cv,k,e=>{
+   if(e.pointerId===aim?.id){
+    if(k==='pointerup'&&aim.y-point(e).y>35){aimAt(point(e));cast()}
+    else aim=null
+   }
    if(e.pointerId===left?.id){left=null;rod=0}
    if(e.pointerId===right?.id)right=null
   });
   let key='';
-  on(window,'blur',()=>{left=right=null;rod=0;key=''});
+  on(window,'blur',()=>{aim=left=right=null;rod=0;key=''});
   for(const k of ['keydown','keyup'])on(window,k,e=>{
    e.stopImmediatePropagation();
    if(e.code==='Escape')return exit();
+   if(!fighting()){
+    if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();
+    if(k==='keydown'&&!e.repeat){
+     if(phase==='ready'){
+      if(e.code==='ArrowLeft')target=300;
+      if(e.code==='ArrowRight')target=980;
+      if(e.code==='ArrowUp'||e.code==='ArrowDown')depth=clamp(depth+(e.code==='ArrowUp'?-32:32),300,438);
+      if(e.code==='Space')cast()
+     }else if(e.code==='Space')strike();
+     if(e.code==='Enter'&&['won','lost'].includes(phase))exit()
+    }
+    return
+   }
    if(e.code==='ArrowLeft'||e.code==='ArrowRight')rod=k==='keyup'?0:e.code==='ArrowLeft'?-1:1;
    if(k==='keydown'&&!e.repeat){
-    if(e.code==='Enter'&&['won','lost'].includes(phase))exit();
+
     if(['ArrowUp','ArrowDown'].includes(e.code)&&key!==e.code){key=e.code;reel(145)}
    }
   });
@@ -147,7 +204,12 @@ const RiverFishing=(()=>{
   }
   let lean=0,tension=0,crank=0,facing=0,pending=0,speed=0,effort=0;
   function angler(dt,active,y){
-   lean+=(rod-lean)*(1-Math.exp(-14*dt));
+   const side=target<640?-1:1;
+   const swing=phase==='swing'?Math.sin(Math.PI*age/.36):0;
+   const flight=phase==='flight'?clamp(age/.68):0;
+   const lift=phase==='hook'?Math.sin(Math.PI*age/.42):0;
+   const stance=fighting()?rod:side*(.55-.18*swing);
+   lean+=(stance-lean)*(1-Math.exp(-14*dt));
    tension+=((active?1:0)-tension)*(1-Math.exp(-10*dt));
    // Bound visual lag after a flick. Distance and line wear still use raw input.
    const step=Math.min(pending,dt*26,pending*(1-Math.exp(-13*dt)));
@@ -156,23 +218,32 @@ const RiverFishing=(()=>{
    if(dt>0)speed+=(step/dt-speed)*(1-Math.exp(-dt*5));
    effort=Math.min(1,Math.max(0,(speed-15)/9));
    // Pass through the back view on reversals and avoid flicker near neutral.
-   if(facing && facing*lean<.16)facing=0;
+   if(!fighting()&&phase!=='won'&&phase!=='lost')facing=side;
+   else if(facing && facing*lean<.16)facing=0;
    else if(!facing && Math.abs(lean)>.34)facing=Math.sign(lean);
    const pose=poses[facing+1],scale=.62;
    const tug=tension*(1+index*.12)*(1+.13*Math.sin(time*17));
    const pump=effort*Math.sin(crank);
    const left=636+effort*4*Math.cos(crank)+lean*14-pose.waist*scale;
-   const top=729-826*scale+7*tug+2*Math.sin(time*2)+3*Math.sin(crank)+effort*10+5*pump;
+   const top=729+17*swing-7*lift-826*scale+7*tug+2*Math.sin(time*2)+3*Math.sin(crank)+effort*10+5*pump;
    const baseX=left+pose.grip*scale,baseY=top+pose.top*scale;
-   const angle=lean*.19+tug*dir*.08;
-   const tip=640+lean*236+tug*dir*42,ty=136+12*pump+54*tug+Math.sin(time*4)*5;
+   const angle=-side*.48*swing+lean*.19+tug*dir*.08;
+   const tip=640+lean*236+tug*dir*42-side*(290*swing+90*lift);
+   const ty=136+12*pump+54*tug+Math.sin(time*4)*5+75*swing-35*lift+70*flight*(1-flight);
    g.save();g.lineCap='round';
    for(const [color,w] of [['#46220f',7],['#cd8838',4],['#ffe7a1',1.6]]){
     g.strokeStyle=color;g.lineWidth=w;g.beginPath();g.moveTo(baseX,baseY);
     g.bezierCurveTo(baseX+117*Math.sin(angle),baseY-114,tip+75+35*tug,ty-48,tip,ty);g.stroke()
    }
    g.lineWidth=2;g.strokeStyle=hp<25||active&&rod*dir<.35?'#ffad84':'#fffdfa';
-   g.beginPath();g.moveTo(tip,ty);g.quadraticCurveTo((tip+x)/2,ty+80*(1-tension),x,y);g.stroke();
+   const held=['ready','swing','miss'].includes(phase);
+   const travel=held?0:phase==='flight'?flight:1;
+   const u=tip+side*58+(target-tip-side*58)*travel;
+   const v=(ty+100)*(1-travel)+depth*travel-460*travel*(1-travel);
+   const endX=fighting()?x:u,endY=fighting()?y:v;
+   g.beginPath();g.moveTo(tip,ty);
+   g.quadraticCurveTo((tip+endX)/2,ty+80*(1-tension),endX,endY);g.stroke();
+   if(travel<1)floatAt(u,v);
    if(effort>.28){
     // Sweat beads spring away from the temple opposite the rod.
     const side=facing<0?1:-1;
@@ -189,18 +260,76 @@ const RiverFishing=(()=>{
    g.translate(baseX,top+380*scale);g.scale(scale,scale);drawPose(facing+1);
    g.restore()
   }
+  function floatAt(u,v){
+   g.save();g.translate(u,v);g.rotate(.1*Math.sin(time*5));
+   g.lineWidth=2;g.strokeStyle='#38271d';
+   for(const [y,r,h,col] of [[-20,3,16,'#ffd567'],[-6,11,16,'#fff8d2'],[-12,10,10,'#ff462d']]){
+    g.beginPath();g.ellipse(0,y,r,h,0,0,Math.PI*2);g.fillStyle=col;g.fill();g.stroke()
+   }
+   g.restore()
+  }
+  function surface(){
+   const biting=phase==='bite',land=phase==='wait',hook=phase==='hook';
+   const p=land?clamp(age/wait):1;
+   g.save();g.translate(target,depth);
+   if(!hook){
+    g.save();
+    const side=bank?-1:1;
+    g.translate(side*(37+(1-p)*205+10*Math.sin(time*4)),8+Math.sin(time*3)*10);
+    g.scale(side*(.82+index*.17),.82+index*.17);
+    g.rotate(.12*Math.sin(time*6));g.fillStyle='rgba(5,39,49,'+(.56*p)+')';
+    const tail=11*Math.sin(time*11);
+    g.beginPath();g.moveTo(-43,0);g.quadraticCurveTo(-27,-32,40,-4);
+    g.lineTo(65,tail-17);g.lineTo(61,tail);g.lineTo(65,tail+17);
+    g.lineTo(40,4);g.quadraticCurveTo(-27,32,-43,0);g.fill();g.restore()
+   }
+   const t=phase==='nibble'?age%.62/.62:age%1;
+   g.strokeStyle='rgba(222,255,255,'+(1-t)+')';g.lineWidth=2;
+   g.beginPath();g.ellipse(0,0,16+72*t,5+15*t,0,0,Math.PI*2);g.stroke();
+   if((land||biting||hook)&&age<.48){
+    const a=age/.48;g.fillStyle='#d9ffff';
+    for(let j=0;j<14;j++){
+     g.beginPath();g.arc((j-6.5)*13*a,-(135+80*(j%3))*a*(1-a),4*(1-a),0,Math.PI*2);g.fill()
+    }
+   }
+   if(!hook){
+    g.save();g.beginPath();g.rect(-30,-80,60,85);g.clip();
+    floatAt(0,dip+Math.sin(time*5)*3);g.restore()
+   }
+   if(biting||hook)label(hook?'ヒット！':'！',0,-66,42,'#ffdb63');
+   g.restore()
+  }
+  function castingUI(){
+   const msg={ready:'上にスワイプして投げよう',swing:'振りかぶって…',flight:'キャスト！',
+    wait:'浮きが沈むまで待とう',nibble:'まだ…',bite:'今だ！ タップで合わせる',hook:'ヒット！',miss:miss};
+   panel(340,22,600,67);label(msg[phase],640,56,31,phase==='bite'?'#ffdb63':'#fff6d7');
+   if(phase==='ready'){
+    g.strokeStyle='#fff9b3';g.lineWidth=3;
+    g.beginPath();g.ellipse(target,depth,41,12,0,0,Math.PI*2);g.stroke();
+    label('＋',target,depth,23);
+    panel(34,538,380,131);label('斜めに払って左右を狙う',224,575,24);
+    label('長く払うほど遠くへ',224,620,23,'#abeedd');
+    panel(881,538,365,131);label('キー操作　← → で狙う',1063,575,23);
+    label('スペースで投げる・合わせる',1063,620,21)
+   }
+   if(phase==='bite'){
+    g.fillStyle='#ffdc65';g.fillRect(368,82,544*clamp(1-age/biteWindow),5)
+   }
+   panel(1127,22,130,67);label('戻る',1192,56)
+  }
   function frame(now){
    const dt=Math.min(.08,(now-last)/1000);last=now;time+=dt;age+=dt;
    const light=clock();
-   if(phase==='cast'&&age>1.6)change('pull');
+   advance();
    if(phase==='pull'){
     x+=dir*dt*(index===1?168:90);
     if(age>.45&&rod*dir<.35)hp=Math.max(0,hp-21*dt);
     if(!hp)change('lost');
-    else if(age>pull||x<135||x>458)change('rest')
+    else if(age>pull||x-bank<135||x-bank>458)change('rest')
    }else if(phase==='rest'&&age>rest)change('pull');
    g.drawImage(bg,0,0,1280,720);
-   const y=336+(start-dist)*6+Math.sin(time*5)*5;
+   const y=depth+(start-dist)*6+Math.sin(time*5)*3;
+   if(['wait','nibble','bite','hook'].includes(phase))surface();
    angler(dt,phase==='pull',y);
    g.fillStyle='rgba(237,113,26,'+light.warm*.22+')';g.fillRect(0,0,1280,720);
    g.fillStyle='rgba(6,16,62,'+(1-light.day)*.68+')';g.fillRect(0,0,1280,720);
@@ -218,15 +347,17 @@ const RiverFishing=(()=>{
     label('タップで釣り場に戻る',640,568,22);cv.dataset.phase=phase;
     raf=requestAnimationFrame(frame);return
    }
+   if(!fighting()){
+    castingUI();cv.dataset.phase=phase;raf=requestAnimationFrame(frame);return
+   }
    const active=phase==='pull',match=rod*dir>=.35;
    g.strokeStyle='#e4ffff';g.lineWidth=2;
    g.beginPath();g.ellipse(x,y+24,66+6*Math.sin(time*5),12,0,0,Math.PI*2);g.stroke();
-   if(phase==='cast')label('！',x,y,34);
-   else sprite(x,y,102+index*12,dir);
+   sprite(x,y,102+index*12,dir);
    panel(22,22,330,67);label('糸の耐久　'+Math.ceil(hp)+'%',187,47,23);
    g.fillStyle=hp>30?'#91e7ba':'#ff8665';g.fillRect(46,68,282*hp/100,8);
    panel(425,22,430,67);
-   label(phase==='cast'?'ミツマタの清流':active?(dir>0?'右へ合わせて →':'← 左へ合わせて'):effort>.48?'早巻き！':'今だ！ 上下に巻こう',640,56,29,active&&match?'#92ffce':'#fff2b2');
+   label(active?(dir>0?'右へ合わせて →':'← 左へ合わせて'):effort>.48?'早巻き！':'今だ！ 上下に巻こう',640,56,29,active&&match?'#92ffce':'#fff2b2');
    panel(908,22,197,67);label('残り '+dist.toFixed(1)+' m',1006,56);
    panel(1127,22,130,67);label('戻る',1192,56);
    panel(50,525,244,143);label('竿　左右',172,563);
