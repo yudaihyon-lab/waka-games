@@ -218,7 +218,7 @@ const trainingNames={power:'道場',guard:'防御修練場',spirit:'滝行',agil
 const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tokyo'}).format(new Date());
 function daily(){if(profile.daily.date!==today()){profile.daily={date:today(),used:{}};save()}return profile.daily.used}
 const level=()=>1+Math.floor(profile.xp/150);
-const [otsuLevel,kaiLevel]=glyphMoves.map(m=>m.level);
+const canChooseGlyph=()=>!mp.paired&&level()>=glyphMoves[1].level;
 function learnedMoves(before){
  return glyphMoves.filter(m=>before<m.level&&level()>=m.level).map(m=>'　'+m.name+'を習得！').join('')
 }
@@ -227,7 +227,6 @@ function nextMove(){
  return m?'　Lv.'+m.level+'で'+m.name+'を習得':''
 
 }
-const hasOtsu=()=>level()>=otsuLevel&&!mp.paired;
 function giveAshXp(amount){
  if(amount<=0)return;
  const before=level();
@@ -721,9 +720,7 @@ function hud(){
  $('wave').textContent=mode==='map'?'ステージ '+profile.fieldClears[field].filter(Boolean).length+' / 2 クリア':mode!=='battle'?'':run?(run.intermission?'WAVE '+run.wave+' CLEAR　右へ進もう':'WAVE '+run.wave+' / 3　残り '+(monsters.length+run.toSpawn)):'';
  $('actions').hidden=mode!=='battle';if(mode!=='village')$('villageEnter').hidden=true;$('heal').disabled=!canHeal();$('healText').textContent='回復 ×'+(p.heal+stock('bread')+stock('herb'));
  if($('skill').querySelector('img').getAttribute('src')!==weaponArt(profile.rank))$('skill').querySelector('img').src=weaponArt(profile.rank);$('skill').disabled=p.skill>0;$('skillText').textContent=p.skill>0?Math.ceil(p.skill)+' 秒':'武器奥義';
- const special=hasOtsu(),slash=$('slash'),move=!special?'一閃':level()>=5?'奥義':level()>=4?'乙・回・閃':level()>=kaiLevel?'乙・回':'乙斬り';
- slash.classList.toggle('otsu-ready',special);
- slash.querySelector('.slash-icon').textContent=special?'':'〆';
+ const slash=$('slash'),move=canChooseGlyph()?'奥義':glyphMoves[0].name;
  slash.setAttribute('aria-label',move+'（Iキー）');
  slash.disabled=p.slashCd>0;
  $('slashText').textContent=p.slashCd>0?Math.ceil(p.slashCd)+' 秒':move;
@@ -1287,7 +1284,7 @@ function startCharge(kind,dir){
  const duration=kind==='slash'?.09:.20;
  if(Math.abs(dir.x)>.08)p.dir=dir.x>0?1:-1;
  p.melee=0;p.comboQueued=false;p.chain=0;p.charge={kind,dir,time:duration,max:duration};
- if(kind==='slash'){p.slashCd=7;p.inv=Math.max(p.inv,.37);p.kx=p.kz=0;p.dodge=0;hitstop=0;p.slashFacing=p.dir}else p.skill=9;
+ if(kind==='slash'){p.slashCd=9;p.inv=Math.max(p.inv,.37);p.kx=p.kz=0;p.dodge=0;hitstop=0;p.slashFacing=p.dir}else p.skill=9;
  play('charge');
 }
 let tracing=false;
@@ -1474,7 +1471,8 @@ function createSen(dir,mult){
  }
 }
 function cast(dir=aimDirection()){
- if(!hasOtsu()){startCharge('slash',dir);return}
+ // In co-op use the base Otsu strike without pausing the shared battle.
+ if(mp.paired){startCharge('slash',dir);return}
  if(paused||p.hp<=0||p.slashCd>0||p.charge||p.dash||run?.done)return;
  tracing=paused=true;resetInput();
  p.melee=0;p.comboQueued=false;p.chain=0;
@@ -1529,7 +1527,7 @@ function cast(dir=aimDirection()){
    requestAnimationFrame(tick)
   })
  }
- if(level()>=kaiLevel)chooseGlyph(level(),begin);else begin('乙')
+ if(canChooseGlyph())chooseGlyph(level(),begin);else begin(glyphMoves[0].id)
 }
 function otsuScene(dir,kai,scene){
  render(true,true);
@@ -1587,32 +1585,6 @@ function executeSkill(dir,mult=1,otsu=false,ring=null){
  if(otsu)notice('乙斬り　威力 '+Math.round(mult*100)+'%　'+(n?n+'体に命中':'範囲外'),1.45);
  if(!kai&&style().shot){p.meleeDir=p.dir;weaponShot(true,[],dir,mult)}
  art.ring={x:cx,z:cz,life:.4,color:style().color};shake=7;if(n){play('hit');hitstop=.055}flash=.13
-}
-function addGhost(d){
- effects.push({type:'slashGhost',x:p.x,z:p.z,h:p.h,dir:p.dir,life:.31,max:.31,im:d.im});
-}
-function launchSlash(dir){
- if(Math.abs(dir.x)>.08)p.dir=dir.x>0?1:-1;
- const cv=mk(250,250),g=cv.getContext('2d');
- drawIssenPose(g,125,205,.36,p.dir);
- g.globalCompositeOperation='source-in';g.fillStyle='#58caff';g.fillRect(0,0,250,250);
- const trail={type:'slashTrail',x:p.x,z:p.z,tx:p.x,tz:p.z,h:p.h,life:.37,max:.37};
- const arc={type:'slashArc',x:p.x,z:p.z,h:p.h,dir:dir.x<-.08?-1:dir.x>.08?1:p.dir,tilt:dir.z*.22,life:.33,max:.33};effects.push(trail,arc);
- p.dodge=0;p.kx=p.kz=0;p.slashFacing=p.dir;p.slashPose=.27;p.dash={dir,time:.115,hit:new Set(),ghost:0,im:cv,trail,arc};p.inv=Math.max(p.inv,.29);hitstop=0;
- addGhost(p.dash);play('slash');notice('一閃！',.55);
-}
-function tickSlash(x0,z0,dt){
- const d=p.dash;if(!d)return;
- const vx=p.x-x0,vz=(p.z-z0)*1.15,len=vx*vx+vz*vz;
- let hits=0;
- for(const e of monsters){if(e.hp<=0||d.hit.has(e.id))continue;const ex=e.x-x0,ez=(e.z-z0)*1.15,q=len?clamp((ex*vx+ez*vz)/len,0,1):0;
-  if(Math.hypot(ex-vx*q,ez-vz*q)>48+e.r*.65)continue;
-  d.hit.add(e.id);damage(e,Math.round(atk()*2.4+profile.stats.spirit*1.5),true,{dir:Math.sign(d.dir.x)||p.dir});hits++;
- }
- if(hits){play('hit');shake=Math.max(shake,8);flash=Math.max(flash,.09)}
- d.trail.tx=p.x;d.trail.tz=p.z;d.trail.life=.37;d.arc.x=p.x;d.arc.z=p.z;d.arc.h=p.h;d.arc.life=.33;d.ghost-=dt;
- if(d.ghost<=0){addGhost(d);d.ghost=.023}
- d.time-=dt;if(d.time<=0){p.dash=null;p.speed=405}
 }
 const remedies={
  bread:{name:'くるみパン',hp:20,price:5},
@@ -1813,18 +1785,17 @@ function update(dt){
  if(input.jump){const d=input.jump;input.jump=false;if(!p.h&&!p.jumpCd){p.vy=535;p.h=1;p.jumpCd=.85;p.airX=d.x;p.airZ=d.z;play('swing')}}
  p.jumpCd=Math.max(0,p.jumpCd-dt);p.land=Math.max(0,p.land-dt);
  if(p.h>0){p.h+=p.vy*dt;p.vy-=1420*dt;if(p.h<=0){p.h=0;p.land=.18;p.landSpeed=-p.vy;p.vy=0;play('step')}}
- if(input.skill){startCharge('skill',input.skill);input.skill=false}if(input.slash){cast(input.slash);input.slash=false;if(tracing)return}if(p.charge){p.charge.time-=dt;if(p.charge.time<=0){const q=p.charge;p.charge=null;if(q.kind==='slash')launchSlash(q.dir);else executeSkill(q.dir)}}
+ if(input.skill){startCharge('skill',input.skill);input.skill=false}if(input.slash){cast(input.slash);input.slash=false;if(tracing)return}if(p.charge){p.charge.time-=dt;if(p.charge.time<=0){const q=p.charge;p.charge=null;executeSkill(q.dir,1,q.kind==='slash')}}
  if(input.attack||keys.has('KeyJ'))beginAttack();
  if(p.melee){const s=ashCombos[p.combo],before=p.melee;p.melee=Math.max(0,p.melee-dt*equipped().speed);if(!p.hitDone&&s.duration-p.melee>=s.hit){p.hitDone=true;meleeHit()}if(!p.melee&&p.comboQueued){p.comboQueued=false;beginAttack()} }
  }
  if(p.h>0&&n>.08){p.airX=ix;p.airZ=iz}
- const travel=p.dash?p.dash.dir:p.dodge?{x:p.dx,z:p.dz}:p.h>0&&n<=.08?{x:p.airX,z:p.airZ}:{x:ix,z:iz};
+ const travel=p.dodge?{x:p.dx,z:p.dz}:p.h>0&&n<=.08?{x:p.airX,z:p.airZ}:{x:ix,z:iz};
  const grounded=n>0&&!p.melee&&!p.h&&!p.dash&&!p.slashPose&&!p.dodge;
- const ms=p.dash?3850:p.dodge?870:p.melee?speed*.20:speed;
- const x0=p.x,z0=p.z,step=p.dash?Math.min(dt,p.dash.time):dt;
+ const ms=p.dodge?870:p.melee?speed*.20:speed;
+ const x0=p.x,z0=p.z,step=dt;
  p.x=clamp(p.x+(travel.x*ms+p.kx)*step,50,width()-50);
  p.z=clamp(p.z+(travel.z*ms*.68+p.kz)*step,30,worldD-22);
- if(p.dash)tickSlash(x0,z0,dt);
  p.kx*=Math.pow(.015,dt);p.kz*=Math.pow(.015,dt);p.dodge=Math.max(0,p.dodge-dt);walkPlayer(dt,motion,grounded?Math.hypot(p.x-x0,p.z-z0):0);
 
  cam+=(clamp(p.x-W*.48,0,width()-W)-cam)*Math.min(1,dt*5);
@@ -2157,29 +2128,6 @@ function drawSailSmash(e,y=sy(e.z)){
   const a=i*2.4,dx=Math.cos(a)*r,dy=Math.sin(a)*r*.32-(30+i%4*15)*Math.sin(u*Math.PI);
   c.fillStyle=i%2?'#fff2bb':'#e29936';c.beginPath();c.moveTo(dx-4,dy);
   c.lineTo(dx+4,dy+3);c.lineTo(dx*1.2,dy-18*(1-u));c.fill()
- }
- c.restore()
-}
-function drawSlashEffect(e){
- const k=clamp(e.life/e.max,0,1);c.save();
- if(e.type==='slashGhost'){let zoom=sc(e.z)/.36;c.globalAlpha=k*.69;c.shadowColor='#39afff';c.shadowBlur=13;c.drawImage(e.im,sx(e.x)-125*zoom,sy(e.z)-e.h-205*zoom,250*zoom,250*zoom)}
- else if(e.type==='slashTrail'){
-  const ax=sx(e.x),ay=sy(e.z)-e.h-50,bx=sx(e.tx),by=sy(e.tz)-e.h-50,dx=bx-ax,dy=by-ay,l=Math.hypot(dx,dy);
-  if(l>8){const nx=-dy/l,ny=dx/l,g=c.createLinearGradient(ax,ay,bx,by);g.addColorStop(0,'#2a8bff00');g.addColorStop(.45,'#3fa5ff82');g.addColorStop(1,'#bcf8ffbd');c.globalAlpha=k;c.fillStyle=g;c.shadowColor='#2aaeff';c.shadowBlur=13;
-   for(let j=0;j<3;j++){const w=(9+j*6)*k;c.beginPath();c.moveTo(ax,ay);c.bezierCurveTo(ax+dx*.5+nx*w,ay+dy*.5+ny*w,bx-dx*.18+nx*w,by-dy*.18+ny*w,bx,by);c.bezierCurveTo(bx-dx*.3-nx*w*.4,by-dy*.3-ny*w*.4,ax+dx*.2-nx*w,ay+dy*.2-ny*w,ax,ay);c.fill()}
-  }
- }else if(e.type==='slashArc'){
-  const age=1-k,rx=190+age*35,ry=154+age*24,from=1.77,to=5.83,span=to-from,steps=42;
-  c.translate(sx(e.x)-e.dir*22,sy(e.z)-e.h-61);c.scale(e.dir,1);c.rotate(e.tilt);
-  const point=(i,r,shift=0)=>{let u=i/steps,a=from+span*u+shift;return [Math.cos(a)*rx*r,Math.sin(a)*ry*r]};
-  const band=(outer,inner,color,opacity,shift=0)=>{
-   c.globalAlpha=opacity*k;c.fillStyle=color;c.beginPath();for(let i=0;i<=steps;i++){let q=point(i,outer,shift);i?c.lineTo(...q):c.moveTo(...q)}
-   for(let i=steps;i>=0;i--){let taper=Math.pow(Math.sin(Math.PI*i/steps),.78),q=point(i,outer-(outer-inner)*taper,shift);c.lineTo(...q)}c.closePath();c.fill()
-  };
-  c.shadowColor='#268cff';c.shadowBlur=22;band(1.17,.66,'#218fff',.76);c.shadowBlur=10;
-  const g=c.createLinearGradient(-rx,-ry,rx,ry);g.addColorStop(0,'#4acbff');g.addColorStop(.43,'#e8ffff');g.addColorStop(.73,'#85e8ff');g.addColorStop(1,'#217aff');band(1.06,.73,g,1);band(1.035,.94,'#efffff',.95);
-  c.shadowBlur=0;band(1.22,1.16,'#96efff',.64,.085);band(.72,.67,'#76ccff',.75,-.065);
-  for(let i=0;i<11;i++){let u=(i+.3)/11,a=from+span*u,r=1.23+(i%3)*.085;c.globalAlpha=k*(.5+i%3*.14);c.strokeStyle=i%2?'#c7faff':'#51bcff';c.lineWidth=2+(i%3);c.lineCap='round';c.beginPath();c.moveTo(Math.cos(a)*rx*r,Math.sin(a)*ry*r);c.lineTo(Math.cos(a+.15)*rx*(r+.035),Math.sin(a+.15)*ry*(r+.035));c.stroke()}
  }
  c.restore()
 }
@@ -2527,13 +2475,11 @@ function render(hideAsh=false,hideEnemies=false){
 
  // Midplane entities are sorted by their feet, including props and gates.
  let list=hideEnemies?[]:monsters.map(e=>({z:e.z,fn:()=>drawEnemy(e)}));
- for(let e of effects)if(e.type==='slashGhost')list.push({z:e.z,fn:()=>drawSlashEffect(e)});
  if(buddy)list.push({z:buddy.z,fn:paintBuddy});
  if(!hideAsh)list.push({z:p.z,fn:()=>{drawPlayer();if(mp.paired)drawPartyTag(sx(p.x),sy(p.z)-p.h-sc(p.z)*410,mp.role==='host'?'1P':'2P')}});if(mpSame())list.push({z:mp.remote.z,fn:drawPartyRemote});
  for(let d of drops)list.push({z:d.z,fn:()=>drawLoot(d)});
  for(let b of shots)list.push({z:b.z,fn:()=>drawShot(b)});for(let b of (mpGuest()?mp.worldShots:mpHost()&&mpSame()?mp.remote.shots||[]:[]))list.push({z:b.z,fn:()=>drawShot(b)});
  for(let f of particles)list.push({z:f.z,fn:()=>drawParticle(f)});
- for(let e of effects)if(e.type==='slashTrail'||e.type==='slashArc')drawSlashEffect(e);
  list.sort((a,b)=>a.z-b.z);for(let o of list)o.fn();for(let e of effects)if(e.type==='otsuMark')drawOtsuMark(e);else if(e.type==='sailSmash')drawSailSmash(e);else if(e.type==='beam'){c.save();c.globalAlpha=Math.min(1,e.life*8);drawBeam(e.x,e.z,e.tx,e.tz,e.h,e.color,false);c.restore()}else if(e.type==='beadPop')drawBeadPop(e);
  if(mpGuest())for(const e of mp.worldEffects)drawBeam(e.x,e.z,e.tx,e.tz,e.h,e.color,false);
  if(art.ring?.life>0){let a=art.ring,k=1-a.life/.4,r=35+245*k;c.save();c.globalAlpha=a.life/.4;c.strokeStyle='#ffe5a3';c.lineWidth=12*(1-k)+2;c.beginPath();c.ellipse(sx(a.x),sy(a.z),r,r*.58,0,0,TAU);c.stroke();c.strokeStyle=a.color||'#ee8a42';c.lineWidth=4;c.stroke();c.restore()}
