@@ -237,3 +237,4 @@ body.otsuActive::after{content:"";position:fixed;inset:0;z-index:9999;touch-acti
  #fitting{max-height:min(40dvh,200px)}
  .shop-panel .weapon-grid{min-height:52px}
 }
+#otsu button{width:min(80vw,320px);padding:12px;margin:4px;background:linear-gradient(110deg,#12384b,#09182b);color:#ffedb0;border:1px solid #d7a353;font:bold 18px serif;border-radius:8px}
