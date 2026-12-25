@@ -280,7 +280,7 @@ async function blackout(change,story=false){
    veil.append(line);await fade(line,0,1,850);await delay(1900);await fade(line,1,0,800);
    profile.sawMoon=true;save()
   }
-  change();paused=true;hud();await sceneAssets();render();
+  await change();paused=true;hud();await sceneAssets();render();
   await fade(veil,1,0,story?1200:700)
  }finally{
   veil.remove();changingScene=false;
@@ -957,7 +957,23 @@ function gate(g){
  if(g.kind==='hill')return promptHill();
  if(g.kind==='tree'){
   if(!treeOpen())return notice(mp.paired?'協力プレイ中は入れません':'大樹への道はまだ閉ざされている',3);
-  return blackout(()=>enterKingdom())
+  const story=profile.rootStory;
+  if(story.sawKingdom)return blackout(()=>enterKingdom());
+  // Fetch the next map during the introduction, never at game startup.
+  images.kingdom();
+  const artReady=Promise.all(['look','spire','branch'].map(key=>load('art/arrival-'+key+'.webp')))
+   .catch(()=>null);
+  return blackout(async()=>{
+   // Don't trap the player behind the fade if an illustration stalls.
+   const art=await Promise.race([artReady,delay(8000)]);
+   if(art){
+    try{
+     await TreeKingdom.arrival(art);
+     story.sawKingdom=true;save()
+    }catch(error){console.warn('Mitsumata arrival',error)}
+   }
+   enterKingdom()
+  })
  }
  if(inTree&&g.kind!=='mission1'){
   if(gateLocked(g))return notice(g.kind==='canopyTown'?'霧笛の街道からコノハを訪れると開通します':'大樹の心臓に水が戻ると開通します',2);
@@ -2849,7 +2865,7 @@ function setupGame(){
  let loadingSince=0,last=0,frames=0,total=0,lastPaint=-Infinity;
  function frame(time){
   requestAnimationFrame(frame);
-  if(document.hidden||tracing){last=0;return}
+  if(document.hidden||tracing||(changingScene&&document.querySelector('.treeArrival[open]'))){last=0;return}
   if(sceneAssets()){
    mpTick();last=0;
    if(!loadingSince)loadingSince=time;

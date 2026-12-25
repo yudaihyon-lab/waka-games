@@ -30,5 +30,54 @@ const TreeKingdom=(()=>{
 }
 
  }
- return {paths,gates,backdrop}
+ // Render only during the first arrival. The two illustrations remain still;
+ // each foreground bough pivots independently around its stem.
+ async function arrival([look,spire,branch]){
+  await Promise.all([look,spire,branch].map(img=>img.decode()));
+  const dialog=document.createElement('dialog');
+  dialog.className='treeArrival';
+  dialog.innerHTML=`<button type="button" aria-label="次へ">
+   <span class="arrivalFrame">
+    <span class="arrivalShot"><span class="ashBubble">うわぁ、、、</span><span class="sailBubble">近くで見るとまた、、、</span></span>
+    <span class="arrivalShot" hidden><span class="kingdomTitle"><small>大樹の王国</small>ミツマタ</span></span>
+    <span class="arrivalNext" aria-hidden="true">◆</span>
+   </span>
+  </button>`;
+  const shots=dialog.querySelectorAll('.arrivalShot'),button=dialog.firstElementChild;
+  for(const [i,img] of [look,spire].entries()){
+   const shot=shots[i];
+   img.alt=i?'幹の側面に連なる家々と空まで続くはしご':'大樹を見上げるアッシュとセイル';
+   shot.prepend(img);
+   for(const side of ['west','east']){
+    const limb=branch.cloneNode();limb.alt='';limb.className=side;
+    shot.append(limb)
+   }
+  }
+  dialog.oncancel=e=>e.preventDefault();
+  document.body.append(dialog);
+  try{
+   dialog.showModal();
+   await new Promise(resolve=>{
+    let last=-Infinity;
+    function next(){
+     const now=performance.now();
+     if(now-last<350)return;
+     last=now;
+     if(shots[0].hidden)return resolve();
+     shots[0].hidden=true;shots[1].hidden=false;
+     button.setAttribute('aria-label','ミツマタへ進む')
+    }
+    button.onclick=next;
+    dialog.onkeydown=e=>{
+     e.stopPropagation();
+     if(['Space','Enter','KeyE','ArrowRight'].includes(e.code)){
+      e.preventDefault();if(!e.repeat)next()
+     }
+    }
+   });
+   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+    await dialog.animate([{opacity:1},{opacity:0}],{duration:400,fill:'forwards'}).finished
+  }finally{dialog.close();dialog.remove()}
+ }
+ return {paths,gates,backdrop,arrival}
 })();
