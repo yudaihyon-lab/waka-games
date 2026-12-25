@@ -101,7 +101,7 @@ const TreeKingdom=(()=>{
   {x:88,z:1087,kind:'paperTown',icon:0,name:'ミツマタ',sub:'紙すきの町'},
   {x:794,z:1238,kind:'mission1',icon:2,name:'古樹の奥地',sub:'討伐'},
   {x:733,z:782,radius:29,kind:'bigTop',icon:6,name:'木の実大サーカス',sub:'入場する'},
-  {x:923,z:587,kind:'canopyTown',icon:0,name:'コノハ',sub:'樹上の都'},
+  {x:923,z:587,kind:'canopyTown',icon:0,name:'モクレン',sub:'木上の都'},
   {x:513,z:169,kind:'springGate',icon:8,name:'水鏡の泉',sub:'リネに会う'}
  ];
  // Each span owns a pair of transparent sprites baked once at 2x.

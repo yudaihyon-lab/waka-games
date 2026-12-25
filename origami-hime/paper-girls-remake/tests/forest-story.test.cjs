@@ -9,7 +9,7 @@ const goal=vm.runInNewContext('(room,state,circus=10)=>{'+
 test('the forest chapter points to the next playable step, including the return trip',()=>{
  const state={};
  for(const [room,flag,label] of [
-  [0,null,'トワ'],[0,'town','三叉路'],[1,null,'樹上の都'],[2,null,'リネ'],
+  [0,null,'トワ'],[0,'town','三叉路'],[1,null,'木上の都'],[2,null,'リネ'],
   [2,'quest','根の迷宮'],[3,null,'階段'],[7,null,'鍵'],[7,'key','回廊'],[3,null,'水門'],
   [4,null,'水路'],[4,'boat','西の堰'],[8,null,'西の歯車'],[8,'west','中央水路'],
   [4,null,'東の堰'],[9,null,'東の歯車'],[4,'east','大樹の心臓'],[5,null,'番人'],
