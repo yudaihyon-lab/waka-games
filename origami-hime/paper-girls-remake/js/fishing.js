@@ -16,7 +16,7 @@ const RiverFishing=(()=>{
   let phase='ready',age=0,dir=1,rod=0,hp=100,dist=start,x=290;
   const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(b,n));
   const biteWindow=1.15;
-  let aim=null,bank=0,depth=345,target=300,wait=0,nibbles=0,miss='',dip=0;
+  let aim=null,bank=0,depth=345,target=300,wait=0,nibbles=0,dip=0;
   const fighting=()=>phase==='pull'||phase==='rest';
   function aimAt(p){
    const dx=p.x-aim.x;
@@ -33,9 +33,9 @@ const RiverFishing=(()=>{
   function strike(){
    if(phase==='bite'){
     rod=0;key='';change('hook');sound('pop3')
-   }else if(phase==='wait'||phase==='nibble')fail('早すぎた！')
+   }else if(phase==='wait'||phase==='nibble')fail()
   }
-  function fail(reason){miss=reason;change('miss');sound('tan')}
+  function fail(){change('miss');sound('tan')}
   function advance(){
    switch(phase){
     case 'swing':if(age>.36){change('flight');sound('swing')}break;
@@ -44,7 +44,7 @@ const RiverFishing=(()=>{
     case 'nibble':
      if(age>nibbles*.62){change('bite');sound('pop3')}
      break;
-    case 'bite':if(age>biteWindow)fail('魚が逃げた！');break;
+    case 'bite':if(age>biteWindow)fail();break;
     case 'hook':if(age>.42)change('pull');break;
     case 'miss':if(age>1.1)change('ready');break;
    }
@@ -65,7 +65,7 @@ const RiverFishing=(()=>{
    }
    if(next==='won'||next==='lost'){
     if(next==='won')records[index]=Math.max(records[index]||0,cm);
-    sound(next==='won'?'pop3':'tan')
+    sound(next==='won'?'pop1':'tan')
    }
   }
   function reel(amount){
@@ -260,29 +260,56 @@ const RiverFishing=(()=>{
    g.translate(baseX,top+380*scale);g.scale(scale,scale);drawPose(facing+1);
    g.restore()
   }
-  function floatAt(u,v){
-   g.save();g.translate(u,v);g.rotate(.1*Math.sin(time*5));
-   g.lineWidth=2;g.strokeStyle='#38271d';
-   for(const [y,r,h,col] of [[-20,3,16,'#ffd567'],[-6,11,16,'#fff8d2'],[-12,10,10,'#ff462d']]){
-    g.beginPath();g.ellipse(0,y,r,h,0,0,Math.PI*2);g.fillStyle=col;g.fill();g.stroke()
+  function floatAt(u,v,wet=false){
+   g.save();g.translate(u,v);
+   const bob=wet?dip+1.6*Math.sin(time*5):0;
+   function paint(under){
+    g.save();
+    if(wet){
+     g.beginPath();g.rect(-45,under?0:-90,90,90);g.clip();
+     if(under){
+      g.globalAlpha=.36*clamp(1-dip/35);
+      g.translate(1.6*Math.sin(time*7),0);g.scale(1.07,.77)
+     }
+    }
+    g.translate(0,bob);g.rotate(.09*Math.sin(time*4));
+    g.fillStyle='#38231b';g.fillRect(-2,-32,4,64);
+    g.fillStyle='#ff4931';g.fillRect(-2,-33,4,11);
+    g.fillStyle='#ffed89';g.fillRect(-2,-23,4,4);
+    g.beginPath();g.ellipse(0,0,12,18,0,0,2*Math.PI);
+    g.lineWidth=1.2;g.strokeStyle='#502e1a';g.stroke();g.clip();
+    const shade=g.createRadialGradient(-5,-9,1,0,0,17);
+    shade.addColorStop(0,'#ffb055');shade.addColorStop(.48,'#ff4016');shade.addColorStop(1,'#8a120c');
+    g.fillStyle=shade;g.fillRect(-12,-18,24,36);
+    const white=g.createLinearGradient(-12,0,12,0);
+    white.addColorStop(0,'#a59071');white.addColorStop(.32,'#ffffef');white.addColorStop(1,'#72b3b6');
+    g.fillStyle=white;g.fillRect(-12,-4,24,23);
+    g.fillStyle='#311d17';g.fillRect(-12,-6,24,2);
+    g.fillStyle='#fff8cf';g.beginPath();g.ellipse(-5,-11,2,4,.5,0,7);g.fill();g.restore()
+   }
+   if(wet)paint(true);
+   paint(false);
+   if(wet&&bob<19){
+    g.strokeStyle='#caffe9';g.lineWidth=1.6;
+    g.beginPath();g.ellipse(0,0,15,3,0,0,Math.PI);g.stroke()
    }
    g.restore()
+  }
+  function shadow(u,v,side,alpha){
+   g.save();g.translate(u,v);const scale=.88+index*.17;
+   g.scale(side*scale,scale);g.rotate(.12*Math.sin(time*6));
+   g.fillStyle='rgba(3,35,45,'+alpha+')';
+   const tail=12*Math.sin(time*(phase==='pull'?21:10));
+   g.beginPath();g.moveTo(-43,0);g.quadraticCurveTo(-27,-32,40,-4);
+   g.lineTo(65,tail-17);g.lineTo(61,tail);g.lineTo(65,tail+17);
+   g.lineTo(40,4);g.quadraticCurveTo(-27,32,-43,0);g.fill();g.restore()
   }
   function surface(){
    const biting=phase==='bite',land=phase==='wait',hook=phase==='hook';
    const p=land?clamp(age/wait):1;
    g.save();g.translate(target,depth);
-   if(!hook){
-    g.save();
-    const side=bank?-1:1;
-    g.translate(side*(37+(1-p)*205+10*Math.sin(time*4)),8+Math.sin(time*3)*10);
-    g.scale(side*(.82+index*.17),.82+index*.17);
-    g.rotate(.12*Math.sin(time*6));g.fillStyle='rgba(5,39,49,'+(.56*p)+')';
-    const tail=11*Math.sin(time*11);
-    g.beginPath();g.moveTo(-43,0);g.quadraticCurveTo(-27,-32,40,-4);
-    g.lineTo(65,tail-17);g.lineTo(61,tail);g.lineTo(65,tail+17);
-    g.lineTo(40,4);g.quadraticCurveTo(-27,32,-43,0);g.fill();g.restore()
-   }
+   const side=bank?-1:1;
+   shadow(side*(37+(1-p)*205+10*Math.sin(time*4)),8+Math.sin(time*3)*10,side,.6*p);
    const t=phase==='nibble'?age%.62/.62:age%1;
    g.strokeStyle='rgba(222,255,255,'+(1-t)+')';g.lineWidth=2;
    g.beginPath();g.ellipse(0,0,16+72*t,5+15*t,0,0,Math.PI*2);g.stroke();
@@ -292,29 +319,47 @@ const RiverFishing=(()=>{
      g.beginPath();g.arc((j-6.5)*13*a,-(135+80*(j%3))*a*(1-a),4*(1-a),0,Math.PI*2);g.fill()
     }
    }
-   if(!hook){
-    g.save();g.beginPath();g.rect(-30,-80,60,85);g.clip();
-    floatAt(0,dip+Math.sin(time*5)*3);g.restore()
+   if(!hook)floatAt(0,0,true);
+   if(biting)label('！',0,-66,48,'#ffdb63');
+   g.restore()
+  }
+  function reveal(){
+   const t=clamp(age/.36),pop=1+2.7*(t-1)**3+1.7*(t-1)**2;
+   g.save();g.translate(640,321);
+   const light=g.createRadialGradient(0,0,55,0,0,625);
+   light.addColorStop(0,'#ffe699');light.addColorStop(.34,'#14676eef');light.addColorStop(1,'#041c32e8');
+   g.fillStyle=light;g.fillRect(-640,-321,1280,720);
+   g.save();g.rotate(age*.08);
+   for(let j=0;j<24;j++){
+    g.rotate(Math.PI/12);g.fillStyle=j%2?'#fff3b52c':'#fff3b51a';
+    g.beginPath();g.moveTo(0,0);g.lineTo(900,-62);g.lineTo(900,62);g.fill()
    }
-   if(biting||hook)label(hook?'ヒット！':'！',0,-66,42,'#ffdb63');
+   g.restore();
+   for(let j=0;j<80;j++){
+    const a=j*2.4,r=(145+j*47%560)*(1-Math.exp(-age*6));
+    g.save();g.translate(r*Math.cos(a),r*Math.sin(a)+age*age*190);
+    g.rotate(j+age*(j%9-4));g.fillStyle=['#ff8058','#ffe57b','#b4fff4','#fff6cf'][j%4];
+    g.fillRect(-5,-10,10,20*Math.cos(8*age+j));g.restore()
+   }
+   g.save();g.scale(pop,pop);g.rotate(-.26*(1-t));
+   g.shadowColor='#fff6b9';g.shadowBlur=23;
+   sprite(0,0,330,1);g.restore();
+   label('釣れた！',0,-232,60,'#ffe47a');
+   if(age>.16){
+    label(name,0,211,43);
+    label(cm.toFixed(1)+' cm',0,275,50,'#ffdf69')
+   }
+   if(age>.65)label('釣り場に戻る',0,355,22);
    g.restore()
   }
   function castingUI(){
-   const msg={ready:'上にスワイプして投げよう',swing:'振りかぶって…',flight:'キャスト！',
-    wait:'浮きが沈むまで待とう',nibble:'まだ…',bite:'今だ！ タップで合わせる',hook:'ヒット！',miss:miss};
-   panel(340,22,600,67);label(msg[phase],640,56,31,phase==='bite'?'#ffdb63':'#fff6d7');
    if(phase==='ready'){
     g.strokeStyle='#fff9b3';g.lineWidth=3;
     g.beginPath();g.ellipse(target,depth,41,12,0,0,Math.PI*2);g.stroke();
     label('＋',target,depth,23);
-    panel(34,538,380,131);label('斜めに払って左右を狙う',224,575,24);
-    label('長く払うほど遠くへ',224,620,23,'#abeedd');
-    panel(881,538,365,131);label('キー操作　← → で狙う',1063,575,23);
-    label('スペースで投げる・合わせる',1063,620,21)
+    for(const u of [175,1105])label('↑',u,580+14*Math.cos(5*time),62)
    }
-   if(phase==='bite'){
-    g.fillStyle='#ffdc65';g.fillRect(368,82,544*clamp(1-age/biteWindow),5)
-   }
+   if(phase==='miss')label('…',target,depth-34,42);
    panel(1127,22,130,67);label('戻る',1192,56)
   }
   function frame(now){
@@ -329,8 +374,8 @@ const RiverFishing=(()=>{
    }else if(phase==='rest'&&age>rest)change('pull');
    g.drawImage(bg,0,0,1280,720);
    const y=depth+(start-dist)*6+Math.sin(time*5)*3;
-   if(['wait','nibble','bite','hook'].includes(phase))surface();
    angler(dt,phase==='pull',y);
+   if(['wait','nibble','bite','hook'].includes(phase))surface();
    g.fillStyle='rgba(237,113,26,'+light.warm*.22+')';g.fillRect(0,0,1280,720);
    g.fillStyle='rgba(6,16,62,'+(1-light.day)*.68+')';g.fillRect(0,0,1280,720);
    for(let i=0;i<45;i++){
@@ -338,13 +383,13 @@ const RiverFishing=(()=>{
     g.fillRect(85+i*197%1100+7*Math.sin(time+i),274+i*37%83,9,2)
    }
    if(phase==='won'||phase==='lost'){
-    panel(340,84,600,540);
-    const won=phase==='won';
-    label(won?'釣れた！':'糸が切れた…',640,150,42);
-    if(won)sprite(640,320,244,1);
-    else label('引いている間は巻かずに、竿を同じ方向へ',640,330,24);
-    if(won)label(name+'　'+cm+' cm',640,492,30);
-    label('タップで釣り場に戻る',640,568,22);cv.dataset.phase=phase;
+    if(phase==='won')reveal();
+    else{
+     panel(340,213,600,294);
+     label('糸が切れた…',640,315,42);
+     label('釣り場に戻る',640,430,22)
+    }
+    cv.dataset.phase=phase;
     raf=requestAnimationFrame(frame);return
    }
    if(!fighting()){
@@ -353,17 +398,16 @@ const RiverFishing=(()=>{
    const active=phase==='pull',match=rod*dir>=.35;
    g.strokeStyle='#e4ffff';g.lineWidth=2;
    g.beginPath();g.ellipse(x,y+24,66+6*Math.sin(time*5),12,0,0,Math.PI*2);g.stroke();
-   sprite(x,y,102+index*12,dir);
+   shadow(x,y,-dir,.72);
    panel(22,22,330,67);label('糸の耐久　'+Math.ceil(hp)+'%',187,47,23);
    g.fillStyle=hp>30?'#91e7ba':'#ff8665';g.fillRect(46,68,282*hp/100,8);
-   panel(425,22,430,67);
-   label(active?(dir>0?'右へ合わせて →':'← 左へ合わせて'):effort>.48?'早巻き！':'今だ！ 上下に巻こう',640,56,29,active&&match?'#92ffce':'#fff2b2');
+   if(active)label(dir>0?'→':'←',640,64,65,match?'#92ffce':'#fff2b2');
    panel(908,22,197,67);label('残り '+dist.toFixed(1)+' m',1006,56);
    panel(1127,22,130,67);label('戻る',1192,56);
-   panel(50,525,244,143);label('竿　左右',172,563);
+   panel(50,525,244,143);label('竿',172,563);
    label('←　　　　→',172,616,29);label('●',172+rod*52,615,33,'#a6ffdd');
-   panel(986,525,244,143);label(active?'巻かない！':'リール',1108,563,25,active?'#ffb08a':'#fff6d7');
-   label('↕',1108,615+Math.sin(crank)*9,48);
+   panel(986,525,244,143);label(active?'×':'リール',1108,563,25,active?'#ffb08a':'#fff6d7');
+   if(!active)label('↕',1108,615+Math.sin(crank)*9,48);
    cv.dataset.phase=phase;cv.dataset.direction=dir;
    raf=requestAnimationFrame(frame)
   }
