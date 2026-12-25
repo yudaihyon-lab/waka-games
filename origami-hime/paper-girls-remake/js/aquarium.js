@@ -36,7 +36,7 @@ const SharedAquarium=(()=>{
    if(p.z<100&&p.x>1100)return book?toggle():exit();
    if(!book&&p.z<100&&p.x>860)return toggle();
    if(book)return;
-   const hit=animals.slice().reverse().find(a=>Math.hypot(a.x-p.x,a.y-p.z)<a.size*.48);
+   const hit=animals.slice().reverse().find(a=>Math.hypot(a.x-p.x,a.y-p.z)<Math.max(42,a.size*.48));
    if(hit){focus={i:hit.i,end:time+3};return}
    drag=e.pointerId;cv.setPointerCapture(drag);walkTo(p)
   });
@@ -69,7 +69,7 @@ const SharedAquarium=(()=>{
    a.depth=depth;
    a.x=640+570*u*(1+.13*u*u);
    a.y=[190,285,389,324][i]+Math.sin(t*2.3+i)*37+46*u*u;
-   a.size=[140,172,136,213][i]*(.64+.42*depth)*(1+.19*u*u);
+   a.size=[105,129,102,160][i]*(.64+.42*depth)*(1+.19*u*u);
    a.turn=Math.cos(t)<0?-1:1;
   }
   const fin=document.createElement('canvas'),brush=fin.getContext('2d');
@@ -91,22 +91,51 @@ const SharedAquarium=(()=>{
    g.drawImage(fin,-w/2,-200*w/336,w,400*w/336);
    g.restore()
   }
+  // Mask the window above the brass rail. Reflections move across the
+  // glass at a different rate from the water and the fish behind it.
+  const pane=new Path2D('M0 0 H1280 V533 Q640 483 0 533 Z');
   function glass(eye){
-   g.save();g.globalCompositeOperation='screen';
+   g.save();g.clip(pane);g.globalCompositeOperation='screen';
    for(let i=0;i<86;i++){
     const x=62+(i*173%1150)+9*Math.sin(time*1.2+i)-eye*22;
     const y=490-((time*(12+i%17)+i*97)%470);
     g.strokeStyle='rgba(172,247,255,'+.46*Math.sin((490-y)/470*Math.PI)+')';
     g.lineWidth=1;g.beginPath();g.arc(x,y,1+i%4,0,tau);g.stroke()
    }
+   const rim=g.createRadialGradient(640-eye*52,310,210,640-eye*52,310,685);
+   rim.addColorStop(0,'#92efff06');rim.addColorStop(.67,'#86eaff11');rim.addColorStop(1,'#abfaff55');
+   g.fillStyle=rim;g.fillRect(0,0,1280,540);
+   // Soft reflection of the hall and the visitor on the inner surface.
+   g.save();g.globalAlpha=.13;
+   g.translate(640+eye*68,527);g.scale(1,-1);
+   g.drawImage(background,0,690,background.width,210,-745,0,1490,125);
+   g.restore();
+   g.save();g.globalAlpha=.18;
+   PaperGirlsRig.draw(g,rig,{x:640+eye*440,y:524+eye*eye*17-(hero.z-575)*.19,scale:.23,
+    dir:hero.dir,phase:hero.phase,mode:AshWalk.mode(hero.speed),speed:hero.speed,idleTime:time});
+   g.restore();
    for(const side of [-1,1]){
-    g.save();g.translate(640-eye*30,371);g.scale(side,1);
-    const sheen=g.createLinearGradient(0,-320,0,124);
-    sheen.addColorStop(0,'#b2ffff00');sheen.addColorStop(.48,'#ccffff42');sheen.addColorStop(1,'#b2ffff00');
-    g.strokeStyle=sheen;
-    for(let j=0;j<3;j++){
-     g.lineWidth=[5,18,2][j];
-     g.beginPath();g.ellipse(0,0,599-25*j+side*eye*19,490,0,-.83,.28);g.stroke()
+    g.save();g.translate(640+eye*88,0);g.scale(side,1);
+    const sheen=g.createLinearGradient(0,0,0,526);
+    sheen.addColorStop(0,'#dbffff00');sheen.addColorStop(.23,'#dbffff52');
+    sheen.addColorStop(.64,'#c9f8ff22');sheen.addColorStop(1,'#acffff00');
+    g.fillStyle=sheen;
+    for(const [x,w,alpha] of [[310,64,.56],[391,12,.85],[522,29,.65],[566,5,1]]){
+     const u=x+side*eye*41;
+     g.globalAlpha=alpha;
+     g.beginPath();g.moveTo(u-150,0);
+     g.bezierCurveTo(u+5,130,u+70,310,u+40,535);
+     g.lineTo(u+40+w*.42,535);
+     g.bezierCurveTo(u+70+w,310,u+5+w,130,u-150+w*1.4,0);
+     g.fill()
+    }
+    g.globalAlpha=1;
+    // A pair of curved bevels catches the light at the panel joins.
+    for(const [offset,width,color] of [[0,7,'#032c4555'],[-4,2,'#cdfaff9c'],[4,1,'#acffff73']]){
+     g.globalCompositeOperation='source-over';
+     const u=465+offset-side*eye*124;
+     g.lineWidth=width;g.strokeStyle=color;g.beginPath();g.moveTo(u*.73,-8);
+     g.bezierCurveTo(u*.97,121,u*1.08,315,u,540);g.stroke()
     }
     g.restore()
    }
