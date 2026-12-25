@@ -1,0 +1,16 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+ package="io.github.yudaihyonlab.origamihime.test" android:versionCode="1" android:versionName="0.1-test">
+ <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
+ <uses-permission android:name="android.permission.INTERNET"/>
+ <application android:label="おりがみ姫 テスト" android:icon="@drawable/icon"
+  android:allowBackup="false" android:usesCleartextTraffic="false"
+  android:hardwareAccelerated="true" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen">
+  <activity android:name=".MainActivity" android:exported="true" android:screenOrientation="sensorLandscape"
+   android:configChanges="orientation|screenSize|screenLayout|keyboardHidden">
+   <intent-filter>
+    <action android:name="android.intent.action.MAIN"/>
+    <category android:name="android.intent.category.LAUNCHER"/>
+   </intent-filter>
+  </activity>
+ </application>
+</manifest>

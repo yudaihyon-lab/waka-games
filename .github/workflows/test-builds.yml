@@ -1,0 +1,39 @@
+name: Origami Hime test builds
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v3
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y imagemagick zip unzip
+          sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - run: node --test origami-hime/paper-girls-remake/tests/*.cjs
+      - run: python3 packaging/prepare.py
+      - run: bash packaging/android/build.sh
+      - run: bash packaging/windows/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OrigamiHime-test
+          path: |
+            packaging/out/OrigamiHime-test.apk
+            packaging/out/OrigamiHime-Windows-x64.zip
+            packaging/out/OrigamiHime-PWA.zip
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7

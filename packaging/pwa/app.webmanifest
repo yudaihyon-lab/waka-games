@@ -1,0 +1,16 @@
+{
+ "name":"おりがみ姫 テスト版",
+ "short_name":"おりがみ姫",
+ "lang":"ja",
+ "id":"./",
+ "start_url":"./origami-room/",
+ "scope":"./",
+ "display":"standalone",
+ "orientation":"landscape",
+ "background_color":"#100e1b",
+ "theme_color":"#100e1b",
+ "icons":[
+  {"src":"icon-192.png","sizes":"192x192","type":"image/png"},
+  {"src":"icon-512.png","sizes":"512x512","type":"image/png"}
+ ]
+}
