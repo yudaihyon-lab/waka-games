@@ -25,7 +25,7 @@ test('the forest chapter points to the next playable step, including the return 
 test('木道の鐘は街道クリア後に一度だけ。リネの話は宝箱を開けなくても進む',()=>{
  const section=(a,b)=>code.slice(code.indexOf(a),code.indexOf(b,code.indexOf(a)));
  const state={loot:{}};
- const context={state,live:()=>true,room:1,say:(lines,done)=>({lines,done})};
+ const context={state,live:()=>true,room:1,listenToBells:()=>{},say:(lines,done,before)=>({lines,done,before})};
  const {echo,princess}=vm.runInNewContext(section('const scenes={',' const rooms=')+
   '({echo(){'+section('  if(room===1&&state.mistClear','  if(room!==circus&&Math.abs')+
   '},princess(k="姫"){'+section("  if(k==='姫'&&!state.quest)","  if(k==='泉'")+'}})',context);
@@ -33,7 +33,8 @@ test('木道の鐘は街道クリア後に一度だけ。リネの話は宝箱�
  const original=princess().lines.length;
  state.mistClear=true;
  const intro=echo();
- assert.equal(intro.lines[0][5],'bells');
+ assert.equal(intro.before,context.listenToBells);
+ assert.ok(!intro.lines.some(line=>line[5]==='bells'));
  assert.ok(!state.mistEcho);
  intro.done();
  assert.equal(echo(),undefined);

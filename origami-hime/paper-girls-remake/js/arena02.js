@@ -464,7 +464,7 @@ const scenes={
  ['アッシュ','じゃあ、会いに行こう。リネさんも困ってるかもしれない。',,'nod'],
  ['セイル','右の三叉路から霧笛の街道だ。橋の向こうじゃ魔物も出るぞ。',,'grin']],
  mistEcho:[
- ['アッシュ','……セイル、ちょっと静かにして。',,'tilt','think','bells'],
+ ['アッシュ','……セイル、ちょっと静かにして。',,'tilt','think'],
  ['セイル','俺ぁ、さっきから息まで止めてるぜ。',,'worry'],
  ['アッシュ','あの子、最後に鼻を上げて、プオーッて吹いたでしょ。',,'nod'],
  ['アッシュ','そしたら、木の上で鐘が二度。お返事みたいに。',,'tilt'],
@@ -558,7 +558,7 @@ const scenes={
   if(room===4)return !state.boat?'中央で水路を調べよう':!state.west?'左の洞穴から西の堰へ':!state.east?'右の洞穴から東の堰へ':'右の大樹の心臓へ進もう';
   return ''
  }
- function say(lines,fn=()=>{}){
+ function say(lines,fn=()=>{},before){
   const key=near()?.key;
   const person=villageNPCs.find(n=>n.key===key);
   conversation={person,guest:lines===scenes.G};
@@ -574,7 +574,7 @@ const scenes={
    conversation=null;close();fn();save();hud();
    const goal=objective();
    if(goal)notice(goal,4)
-  })
+  },before)
  }
  function settleBeads(){
   if(forestBeads.length){giveAshXp(forestBeads.length);forestBeads=[];save()}
@@ -707,7 +707,7 @@ const scenes={
  function tick(dt){
   if(!live())return;
   if(room===1&&state.mistClear&&!state.mistEcho&&!state.quest){
-   return say(scenes.mistEcho,()=>state.mistEcho=true)
+   return say(scenes.mistEcho,()=>state.mistEcho=true,listenToBells)
   }
   if(room!==circus&&Math.abs(state.x-p.x)>95){state.x=p.x;save()}
   if(room===0&&!state.town&&near()?.key==='職')return use('職');
@@ -1169,6 +1169,34 @@ function silenceBgm(){
  for(const n of Object.values(bgmNodes)){clearTimeout(n.timer);try{bgmFade(n,0,.18)}catch(_){}n.timer=setTimeout(()=>{if(!sound||document.hidden)n.el.pause()},200)}
 }
 function unlock(){if(!sound)return;try{ac??=new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume().catch(()=>{});bgmStarted=true;syncBgm();if(!audioLoading){audioLoading=true;for(let [k,file] of Object.entries({poko:'poko',tan:'dojo-tan',step:'waraji-steps',swing:'sword-swings',hit:'physical-impacts',pop1:'se_wareru8',pop2:'se_garagara05',pop3:'se_smallgareki01'}))fetch('audio/'+file+'.mp3').then(r=>{if(!r.ok)throw Error(file);return r.arrayBuffer()}).then(a=>ac.decodeAudioData(a)).then(b=>samples[k]=b).catch(()=>{});}}catch(_){}}
+// Church_Bell03-05 (Far-High-Mid) contains BOTH strikes. Play it once,
+// independently of rendering speed, and leave room for the second decay.
+async function listenToBells(){
+ const music=bgmNodes.village;
+ if(music)bgmFade(music,.025,.45);
+ try{
+  const quiet=delay(750);
+  if(!sound||!ac){await quiet;return}
+  const recording=fetch('audio/Church_Bell03-05.mp3').then(r=>{
+   if(!r.ok)throw Error('Bell '+r.status);
+   return r.arrayBuffer()
+  }).then(data=>ac.decodeAudioData(data));
+  const buffer=await Promise.race([recording,delay(4000)]);
+  await quiet;
+  if(!buffer||!sound||ac.state!=='running')return;
+  const source=ac.createBufferSource(),gain=ac.createGain();
+  source.buffer=buffer;gain.gain.value=.67;
+  source.connect(gain).connect(ac.destination);
+  const ended=new Promise(resolve=>source.onended=resolve);
+  source.start();
+  await Promise.race([ended,delay(buffer.duration*1000+1500)]);
+  source.disconnect();gain.disconnect();
+  await delay(300)
+ }catch(error){console.warn('Woodwalk bell unavailable',error)}
+ finally{
+  if(music&&sound&&!document.hidden&&bgmActive==='village')bgmFade(music,bgmTracks.village.level,1.3)
+ }
+}
 function tone(a,b,d=.1,v=.04,type='sine'){if(!sound||ac?.state!=='running')return;const time=ac.currentTime,o=ac.createOscillator(),n=ac.createGain();o.type=type;o.frequency.setValueAtTime(a,time);o.frequency.exponentialRampToValueAtTime(b,time+d);n.gain.setValueAtTime(v,time);n.gain.exponentialRampToValueAtTime(.001,time+d);o.connect(n).connect(ac.destination);o.start();o.stop(time+d+.01)}
 function sample(k,i,start,len,rate,vol){if(!sound||ac?.state!=='running')return;let b=samples[k];if(!b||start>=b.duration){if(k!=='step')tone(k==='swing'?560:180,65,.12,.06,'triangle');return}let n=ac.createBufferSource(),g=ac.createGain(),time=ac.currentTime;n.buffer=b;n.playbackRate.value=rate;g.gain.setValueAtTime(.001,time);g.gain.linearRampToValueAtTime(vol,time+.006);g.gain.exponentialRampToValueAtTime(.001,time+len/rate);n.connect(g).connect(ac.destination);n.start(time,start,Math.min(len,b.duration-start));}
 function play(k){if(k==='step'){let i=(lastStep+1+Math.floor(rand(0,27)))%28;lastStep=i;sample(k,i,i*.29,.23,1.2,mode==='map'?.16:.29)}else if(k==='swing'){let i=(lastSwing+1+Math.floor(rand(0,2)))%3;lastSwing=i;sample(k,i,i*.34,.28,p.combo===3?.95:1.18,.55)}else if(k==='hit'){let i=lastHitSound=lastHitSound===0?1:0;sample(k,i,i*.4,i===0?.35:.28,rand(.96,1.17),.47)}else if(k==='pop'){let key='pop'+(1+Math.floor(Math.random()*3));if(samples[key])sample(key,0,0,Math.min(1.5,samples[key].duration),rand(.98,1.12),.36);else tone(240,90,.075,.08,'triangle')}else if(k==='coin')tone(1100,1700,.09,.06,'triangle');else if(k==='skill'){tone(420,70,.25,.115,'sawtooth');tone(950,330,.22,.05)}else if(k==='charge'){tone(350,950,.145,.038,'sine');tone(680,1350,.13,.022,'triangle')}else if(k==='slash'){tone(1850,130,.19,.095,'triangle');tone(870,70,.13,.064,'sine');sample('swing',0,0,.22,1.65,.52)}else if(k==='win'){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,f,.24,.055,'triangle'),i*100))}}
@@ -3044,12 +3072,6 @@ function renderVillage(){
  const mill=talk?.mill, beat=road.beat;
  const hammer=mill&&beat==='hammer';
  const age=road.seconds;
- if(talk&&beat==='bells'){
-  const count=Number(age>.16)+Number(age>.91);
-  if(count>(talk.bells||0)){
-   talk.bells=count;tone(740,736,1.35,.075);tone(1493,1489,.55,.024)
-  }
- }
  if(hammer){
   const hits=Number(age>=Towa.strike)+Number(age>=Towa.strike+1.18);
   if(hits>mill.hits){mill.hits=hits;tone(208,69,.16,.17,'triangle');tone(820,310,.055,.035,'square')}
