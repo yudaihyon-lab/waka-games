@@ -69,10 +69,15 @@ function moonRoad(profile,save,resetInput,readTime){
   function show(){
    const [name,text,art=place]=lines[i];
    beat=lines[i][5]||'';
-   dialog.dataset.cut=beat==='memory'?'memory':['wheel','retort'].includes(beat)?'wheel':'';
+   dialog.dataset.cut=['memory','seal','letter'].includes(beat)?beat:['wheel','retort'].includes(beat)?'wheel':'';
    dialog.dataset.beat=beat;
    if(dialog.dataset.cut){
     dialog.dataset.plate=dialog.dataset.cut;
+    if(beat==='seal'||beat==='letter'){
+     const light=readTime();
+     page.style.setProperty('--letter-night',1-light.day);
+     page.style.setProperty('--letter-dusk',light.warm)
+    }
     const left=name==='セイル';
     page.style.setProperty('--ax',left?'9%':'70%');
     page.style.setProperty('--tip',left?'5cqw':'9cqw');
@@ -98,11 +103,11 @@ function moonRoad(profile,save,resetInput,readTime){
    }
    page.firstChild.children[0].textContent=name;
    page.firstChild.children[1].textContent=text;
-   page.firstChild.children[2].textContent=i+1===lines.length?place==='guild'?'席を立つ　◆':'進む　◆':'次へ　›'
+   page.firstChild.children[2].textContent=beat==='seal'?'封を開く　◆':i+1===lines.length?place==='guild'?'席を立つ　◆':'進む　◆':'次へ　›'
   }
   advance=async()=>{
    if(closing||!dialog.open)return;
-   const delay={hammer:2100,retort:1150,sink:550}[beat]||0;
+   const delay={seal:450,letter:900,bells:1150,hammer:2100,retort:1150,sink:550}[beat]||0;
    if(performance.now()-started<delay)return;
    if(++i<lines.length)return show();
    closing=true;

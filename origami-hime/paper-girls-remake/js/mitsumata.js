@@ -42,6 +42,13 @@ const Mitsumata=(()=>{
    return cv
   })
  }
+ function shadeStreet(c,light){
+  const night=1-light.day;
+  c.fillStyle='rgba(255,124,42,'+light.warm*.28+')';c.fillRect(0,0,1280,720);
+  const shade=c.createLinearGradient(0,0,0,720);
+  shade.addColorStop(0,'rgba(8,14,60,'+night*.91+')');shade.addColorStop(1,'rgba(16,27,68,'+night*.64+')');
+  c.fillStyle=shade;c.fillRect(0,0,1280,720);
+ }
  function draw(c,A,cam,time,light,running,glow){
   const night=1-light.day;
   c.save();
@@ -79,10 +86,7 @@ const Mitsumata=(()=>{
    if(x-cam>-350&&x-cam<1280)dryingRack(c,props,x-cam,time)
   }
   for(const x of lanterns)c.drawImage(props,806,645,277,580,x-cam-58,335,116,244);
-  c.fillStyle='rgba(255,124,42,'+light.warm*.28+')';c.fillRect(0,0,1280,720);
-  const shade=c.createLinearGradient(0,0,0,720);
-  shade.addColorStop(0,'rgba(8,14,60,'+night*.91+')');shade.addColorStop(1,'rgba(16,27,68,'+night*.64+')');
-  c.fillStyle=shade;c.fillRect(0,0,1280,720);
+  shadeStreet(c,light);
   if(night>.01){
    c.save();c.globalCompositeOperation='lighter';c.globalAlpha=night;
    for(let i=0;i<54;i++){
@@ -140,5 +144,5 @@ const Mitsumata=(()=>{
   }
   c.restore()
  }
- return {width,workshop,inn,fork,gates,lamps,draw,front}
+ return {width,workshop,inn,fork,gates,lamps,draw,front,shadeStreet}
 })();

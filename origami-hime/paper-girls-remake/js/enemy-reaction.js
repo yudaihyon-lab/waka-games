@@ -11,7 +11,7 @@ const EnemyReaction=(()=>{
  ].map((kind,i)=>[kind,i]));
  function strike(e,dir,heavy=false,knock=1,dz=0,smash=false){
   const kind=e.kind??e.k;
-  const resistance=e.boss ? .24 : (kind==="snail"||kind==="golem") ? .3 : 1;
+  const resistance=e.boss ? .24 : (kind==="snail"||kind==="golem"||kind==="reedCrab") ? .3 : 1;
   const force=smash?625:(heavy?470:205)*knock;
   e.hit=e.hitDuration=(heavy||smash) ? .24 : .15;
   e.hitDir=Math.sign(dir)||1;

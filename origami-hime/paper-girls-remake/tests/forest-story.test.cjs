@@ -21,3 +21,46 @@ test('the forest chapter points to the next playable step, including the return 
  }
  assert.equal(goal(0,{...state,end:true}),'')
 });
+
+test('木道の鐘は街道クリア後に一度だけ。リネの話は宝箱を開けなくても進む',()=>{
+ const section=(a,b)=>code.slice(code.indexOf(a),code.indexOf(b,code.indexOf(a)));
+ const state={loot:{}};
+ const context={state,live:()=>true,room:1,say:(lines,done)=>({lines,done})};
+ const {echo,princess}=vm.runInNewContext(section('const scenes={',' const rooms=')+
+  '({echo(){'+section('  if(room===1&&state.mistClear','  if(room!==circus&&Math.abs')+
+  '},princess(k="姫"){'+section("  if(k==='姫'&&!state.quest)","  if(k==='泉'")+'}})',context);
+ assert.equal(echo(),undefined);
+ const original=princess().lines.length;
+ state.mistClear=true;
+ const intro=echo();
+ assert.equal(intro.lines[0][5],'bells');
+ assert.ok(!state.mistEcho);
+ intro.done();
+ assert.equal(echo(),undefined);
+ const noChest=princess();
+ assert.ok(noChest.lines.length>original);
+ assert.doesNotMatch(JSON.stringify(noChest.lines),/木道の箱/);
+ state.loot[1]=true;
+ const chest=princess();
+ assert.match(JSON.stringify(chest.lines),/木道の箱/);
+ assert.equal(chest.lines.length,noChest.lines.length);
+ assert.ok(!state.quest);
+ chest.done();
+ assert.equal(state.quest,true);
+ assert.equal(princess(),undefined);
+});
+
+test('木道の手紙は封と本文を読み返せる。報酬と鐘の会話は初回のみ',()=>{
+ const state={loot:{},mistEcho:true},profile={lint:0};
+ let heals=0;
+ const read=vm.runInNewContext('()=>{'+code.slice(code.indexOf("  if(k==='宝'){"),code.indexOf("  if(k==='鍵'){"))+'}',{
+  k:'宝',room:1,state,profile,Image:class{},$:()=>({dataset:{}}),save(){},
+  remedies:{herb:{hp:30}},recoverParty:()=>heals++,say:lines=>lines
+ });
+ const first=read(),again=read();
+ assert.match(JSON.stringify(first),/……二度だ/);
+ assert.deepEqual(Array.from(again,line=>line[5]),['seal','letter']);
+ assert.match(again[1][1],/高い枝へ/);
+ assert.equal(profile.lint,25);
+ assert.equal(heals,1);
+});

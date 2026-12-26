@@ -108,3 +108,21 @@ test('all three suspension bridges carry a horizontal stride in both directions'
   }
  }
 });
+
+test('三叉路は広場の斜め移動と四方向の徒歩移動をフィールドと共有する',()=>{
+ const p={x:640,z:512};
+ const walk=vm.runInNewContext(
+  section('function fieldStep(', 'function onFieldTrail(')+
+  section(' const forkPaths=', ' let forkAuto=')+
+  '((x,z)=>walkField(1/60,{x,z,v:255},1,forkPaths))',
+  {p,inTree:true,walkPlayer(){},clamp:(x,a,b)=>Math.max(a,Math.min(b,x))});
+ walk(.6,-.8);
+ assert.ok(Math.abs(p.x-642.55)<.001&&Math.abs(p.z-508.6)<.001);
+ walk(0,1);
+ assert.ok(Math.abs(p.x-642.55)<.001);
+ for(const [dx,dz,x,z,r] of [[1,0,1042,391,78],[-1,0,238,391,78],[0,-1,640,196,57],[0,1,640,668,57]]){
+  Object.assign(p,{x:640,z:512});
+  for(let i=0;i<150&&Math.hypot(x-p.x,z-p.z)>=r;i++)walk(dx,dz);
+  assert.ok(Math.hypot(x-p.x,z-p.z)<r,JSON.stringify({dx,dz,p}));
+ }
+});
