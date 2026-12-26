@@ -21,3 +21,9 @@ test('初期30、玉は15%で最大値の15%を回復',()=>{
  assert.equal(Ink.recover(p),15);assert.equal(p.mp,45);
  p.mp=99;assert.equal(Ink.recover(p),1);assert.equal(Ink.recover(p),0)
 });
+test('レベル1の乙は初期インクで6回まで',()=>{
+ const p={mp:Ink.initial},otsu=glyphMoves.find(m=>m.id==='乙');
+ assert.equal(otsu.cost,5);
+ for(let i=0;i<6;i++)assert.ok(Ink.spend(p,otsu.cost));
+ assert.equal(p.mp,0);assert.equal(Ink.spend(p,otsu.cost),false)
+});

@@ -527,7 +527,7 @@ function forestAction(area,o){
  if(o.type==='chest'&&(danger||area.pending))return notice('周りの魔物を倒そう',1.5);
  o.used=true;forestRecord().used[area.id+'-'+area.objects.indexOf(o)]=true;play('coin');
  if(o.type==='stone')found(area.sealed()?'石碑に光が宿った　あと一つ':'北の道が開いた！');
- if(o.type==='mirror'||o.type==='spring'){restoreTeam();recoveryLight()}
+ if(o.type==='mirror'||o.type==='spring'){restAtRecoveryPoint();recoveryLight();notice('体力とインクが全快！',2)}
 
  if(o.type==='chest'){
   if(area.id===3||area.id===14){const n=grantMaterial('forest',3);p.heal+=2;found((n?'古木 ×'+n:'古木 満杯')+'　回復薬 ×2')}
@@ -1031,11 +1031,11 @@ const scenes={
   if(k==='右')return go(9,310);
   if(k==='中央')return go(4,room===8?720:1460);
   if(k==='宿'){
-   modal('<h2>木の実の宿</h2><p>翌朝まで泊まりますか？</p><button id="stayNight">泊まる</button><button id="cancel">戻る</button>');
+   modal('<h2>木の実の宿</h2><p>翌朝まで泊まって体力とインクを全快しますか？</p><button id="stayNight">泊まる</button><button id="cancel">戻る</button>');
    button('cancel',close);
    button('stayNight',()=>blackout(()=>{
-    close();restoreTeam();skyClock.nextMorning();daylight=skyClock.read()
-   }).then(()=>{WorldTime.flashDate($('clock'));hint('朝になった。体力全快！')}));
+    close();restAtRecoveryPoint();skyClock.nextMorning();daylight=skyClock.read()
+   }).then(()=>{WorldTime.flashDate($('clock'));hint('朝になった。体力とインクが全快！')}));
    return
   }
   if(k==='宝'){
@@ -1442,6 +1442,9 @@ function sailRecord(){
  if(!profile.sail)return '';
  const s=sailStats(profile);
  return '<p>セイル　Lv.'+s.level+'　EXP '+s.exp+'/150<br>最大HP '+s.maxHp+'　攻撃力 '+s.attack+'　守り '+s.defense+'</p>'
+}
+function restAtRecoveryPoint(){
+ restoreTeam();p.mp=Ink.max
 }
 function restoreTeam(){
  p.hp=p.maxHp;p.sailHp=sailStats(profile).maxHp;

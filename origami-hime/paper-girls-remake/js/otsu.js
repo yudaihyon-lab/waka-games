@@ -1,5 +1,5 @@
 const glyphMoves=[
- {level:1,cost:10,id:'乙',name:'乙斬り',desc:'前方に集中'},
+ {level:1,cost:5,id:'乙',name:'乙斬り',desc:'前方に集中'},
  {level:3,cost:15,id:'回',name:'回斬り',desc:'周囲を二重に斬る'},
  {level:7,cost:20,id:'塵',name:'塵',desc:'前方へ怒涛の二十五連突き'},
  {level:12,cost:25,id:'閃',name:'閃',desc:'画面を横切る居合斬り'},
