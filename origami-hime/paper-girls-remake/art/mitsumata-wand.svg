@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="112" height="600" viewBox="0 0 28 150">
+ <defs>
+  <linearGradient id="wood"><stop stop-color="#361b18"/><stop offset=".35" stop-color="#ac5827"/><stop offset=".56" stop-color="#eaaa60"/><stop offset=".8" stop-color="#81401e"/><stop offset="1" stop-color="#40201c"/></linearGradient>
+  <linearGradient id="gold"><stop stop-color="#855024"/><stop offset=".42" stop-color="#fff2a0"/><stop offset=".7" stop-color="#e7a332"/><stop offset="1" stop-color="#925620"/></linearGradient>
+ </defs>
+ <g stroke="#442319" stroke-width="1.5" stroke-linejoin="round">
+  <path fill="url(#wood)" d="M13 3Q14 0 15 3L18 74Q19 83 21 91L19 104L20 137Q24 148 14 148T8 137L9 104L7 91Q10 83 10 74Z"/>
+  <path fill="#58342a" d="M8 99H20L19 137H9Z"/>
+  <path fill="none" stroke="#b27743" stroke-width="2" d="M9 107l10-5M9 114l10-5M9 121l10-5M9 128l10-5M9 135l10-5"/>
+  <path fill="url(#gold)" d="M8 102Q4 95 9 95H19Q24 95 20 102ZM8 135H20L21 141H7ZM10 69H18V74H10Z"/>
+  <path fill="url(#gold)" d="M14 97Q2 92 2 78L10 84L14 75L18 84L26 78Q26 92 14 97Z"/>
+  <path fill="#34836b" d="M14 80L19 89L14 96L9 89Z"/>
+  <path stroke="#ceffbf" d="M14 85l-1 4"/>
+ </g>
+</svg>

@@ -569,6 +569,7 @@ const scenes={
  function say(lines,fn=()=>{},before){
   const key=near()?.key;
   const person=villageNPCs.find(n=>n.key===key);
+  person?.wand?.ready();
   conversation={person,guest:lines===scenes.G};
   if(lines===scenes.n){
    conversation.mill={cam,hits:0};
@@ -603,7 +604,7 @@ const scenes={
   cam=clamp(p.x-W/2,0,laneWidth()-W);
   document.body.classList.add('inRoots');$('online').hidden=true;
   villageNPCs=rooms[n][2].filter(g=>['姫','泉','職','弟','兄','宿'].includes(g[1])).map(([x,k],i)=>({
-    key:k,rine:k==='姫'||k==='泉',id:({弟:0,兄:0,職:2,宿:3})[k],x:x+58,min:x+58,max:x+58,dir:-1,speed:0,phase:i,wait:1e7,y:616
+    key:k,rine:k==='姫'||k==='泉',wand:(k==='姫'||k==='泉')?Rine.carry():null,id:({弟:0,兄:0,職:2,宿:3})[k],x:x+58,min:x+58,max:x+58,dir:-1,speed:0,phase:i,wait:1e7,y:616
   }));
   const types={1:['mushroom','frog'],3:['bat','snail'],5:['golem'],7:['hedgehog','bat'],8:['mushroom'],9:['frog','wisp']};
   foes=(types[n]||[]).map((k,i)=>{
@@ -2429,6 +2430,9 @@ function paintBuddy(){
 function update(dt){
  walking=false;
  mpTick();t+=dt;if(noticeTime>0){noticeTime-=dt;if(noticeTime<=0)$('notice').textContent=''}
+ if(mode==='village'&&!changingScene&&(!paused||woods.conversation)){
+  for(const npc of villageNPCs)npc.wand?.tick(dt)
+ }
  if(changingScene||paused||mode==='battle'&&run?.done)return;
  if(woods.atFork())return woods.walkFork(dt);
  if(mode!=='battle')followSail(dt);
@@ -3127,6 +3131,7 @@ function renderVillage(){
   }
   if(!a.player&&a.y>=TOWN_FOOT)c.globalAlpha=1-.38*clamp((65-Math.abs(a.x-p.x))/45,0,1);
   const pose={...acting,x,y:a.y,scale:sz,dir:a.dir,phase:a.phase,mode:a.player?AshWalk.mode(a.speed):(a.wait>0?'idle':'walk'),speed:a.player?a.speed:(a.wait>0?0:a.speed),idleTime:t,weapon:a.player?(woods.danger()?heldWeapon():null):undefined};
+  if(a.wand)Rine.equip(pose,a.costume,a.wand.amount());
   // In light mode the ground ellipse already anchors each passer-by.
   // Skip the extra lighting buffer and projected shadow for background NPCs.
   if(light&&!a.player&&!a.rine)R.draw(c,a.costume,pose);

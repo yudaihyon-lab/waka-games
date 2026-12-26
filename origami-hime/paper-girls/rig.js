@@ -233,7 +233,9 @@ function arm(ctx,rig,far,s,t,mode,casting=false,weapon=null,attack=null,newRun=t
  if(trace)trace(far,s,e,h);
  // Far arm is behind the torso; near arm covers the near shoulder.
  // Forearm first, so cuff hides the joint at the elbow.
- if(weapon&&!far){
+ if(!far&&weapon?.paintGrip){
+  ctx.save();ctx.translate(h.x,h.y);weapon.paintGrip(ctx,b);ctx.restore();
+ }else if(weapon&&!far){
   const iw=imageWidth(weapon),ih=imageHeight(weapon);
   if(c.id==='adventurer'){
    // Match the attack sheet's wooden sword scale and its true handle socket.
@@ -252,13 +254,13 @@ function arm(ctx,rig,far,s,t,mode,casting=false,weapon=null,attack=null,newRun=t
  drawPiece(ctx,getPart(rig,'upperArm',far),s,e,A.upperStart||[.50,.12],A.upperEnd||[.50,.85],c.armWidths[0]*(far?.92:1));
 }
 // Advance in game time, so pauses do not count toward sheathing.
-function swordCarry(delay=2.5){
+function swordCarry(delay=2.5,duration=.2){
  let rest=Infinity;
  return {
   ready(){rest=0},
   reset(){rest=Infinity},
   tick(dt,busy){rest=busy?0:rest+dt},
-  amount(){const a=Math.max(0,Math.min(1,(rest-delay)/.2));return a*a*(3-2*a)}
+  amount(){const a=Math.max(0,Math.min(1,(rest-delay)/duration));return a*a*(3-2*a)}
  }
 }
 function beltSword(ctx,weapon,hip,angle,phase,mode,alpha){

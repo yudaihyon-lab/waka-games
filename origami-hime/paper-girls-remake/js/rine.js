@@ -1,11 +1,12 @@
 // Rine uses the unarmoured adventurer's joints and stride. Local points are
 // relative to the hip in the shared right-facing skeleton, before world scale.
 const Rine=(()=>{
- const assets={rineLimbs:'art/rine-limbs.webp',rineHead:'art/rine-head.webp',rineParts:'art/rine-parts.webp'};
+ const initialWeapon={id:'mitsumata',name:'ミツマタの杖',asset:'mitsumataWand'};
+ const assets={mitsumataWand:'art/mitsumata-wand.svg',rineLimbs:'art/rine-limbs.webp',rineHead:'art/rine-head.webp',rineParts:'art/rine-parts.webp'};
  const {point,mount}=PaperBones;
  const neck=point(3,-147),braid=point(-57,-20),cape=point(-14,-120),ring=point(23,-66);
  const tau=2*Math.PI;
- function create(ash,{rineLimbs:sheet,rineHead:head,rineParts:parts}){
+ function create(ash,{mitsumataWand,rineLimbs:sheet,rineHead:head,rineParts:parts}){
   const base=ash.undressed||ash;
   // Split once at scene load. Preserve Ash's sole height and ankle pivot.
   const canvas=(width,height)=>Object.assign(document.createElement('canvas'),{width,height});
@@ -39,10 +40,34 @@ const Rine=(()=>{
    const swing=pose.holdKeys?0:-lean*.85+.05*Math.sin(time*2.1-1)+pace*.32*Math.sin(cycle-1.2);
    mount(g,ring,swing,()=>g.drawImage(parts,13,653,598,580,-43,-4,86,83));
   }
-  return {config:{...base.config,id:'rine',name:'森の姫 リネ',short:'リネ',motionProfile:base.config.id,
+  return {weapon:{...initialWeapon,img:mitsumataWand},config:{...base.config,id:'rine',name:'森の姫 リネ',short:'リネ',motionProfile:base.config.id,
    armWidths:[55,42],legWidths:[32,29],
    anchors:{...base.config.anchors,upperStart:[.58,.18],upperEnd:[.32,.82],foreStart:[.38,.16],foreEnd:[.72,.85]}},
    images,paintBody}
  }
- return {assets,create}
+ // Draw and stow along the same path. The grip stays under the fingers
+ // until the hand meets the cloak clasp, then the bare hand lowers.
+ function carry(){
+  const timer=PaperGirlsRig.swordCarry(undefined,.68);
+  let draw=0;
+  return {
+   ready(){if(timer.amount()===1)draw=.36;timer.ready()},
+   tick(dt){draw=Math.max(0,draw-dt);timer.tick(dt,draw>0)},
+   amount(){return draw?draw/.36:timer.amount()}
+  }
+ }
+ function equip(pose,rig,stow){
+  if(stow>=1)return;
+  const reach=Math.min(1,stow/.46),lower=Math.max(0,(stow-.61)/.39);
+  const sway=.04*Math.sin((pose.idleTime||0)*2.1)*(1-reach);
+  pose.nearArm=[.81-.04*reach+sway,1.83+.63*reach+sway,1-lower];
+  if(stow>=.61)return;
+  const visible=Math.min(1,(.61-stow)/.31);
+  pose.weapon={paintGrip(g,b){
+   g.rotate(1.03+.47*reach-(b-1.83)*.12);
+   g.globalAlpha*=Math.min(1,visible*3);
+   g.drawImage(rig.weapon.img,-14,-117*visible,28,150*visible)
+  }}
+ }
+ return {assets,create,carry,equip,initialWeapon}
 })();
