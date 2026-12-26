@@ -14,8 +14,10 @@
 .sealAura::before,.sealAura::after{content:"";position:absolute;top:-.46em;width:100%;height:.92em;background:radial-gradient(ellipse,#fffad8bb,#ffcc644d 42%,transparent 71%)}
 .sealAura::after{width:78%;background:radial-gradient(ellipse,#fffdec,#ffe69999 26%,transparent 70%);animation:auraFlow 1.45s ease-in-out infinite}
 @keyframes auraFlow{from{transform:translateX(-10%) scaleY(.48);opacity:0}52%{opacity:.96}to{transform:translateX(80%) scaleY(1.6);opacity:0}}
-.sealClock{position:absolute;top:9%;left:50%;transform:translateX(-50%);width:clamp(54px,16dvh,86px);aspect-ratio:1;border-radius:50%;background:#10172aef;color:#ffdf86;box-shadow:0 2px 12px #0009;display:grid;place-items:center;font:bold clamp(18px,5dvh,28px) sans-serif}
-.sealClock svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
-.sealClock circle{fill:none;stroke:currentColor;stroke-width:4;stroke-dasharray:1 1;stroke-linecap:round}
-.sealClock.urgent{color:#fff;background:#a7212d;box-shadow:0 0 16px #ff5832}
+.sealClock{position:absolute;top:16%;left:50%;transform:translateX(-50%);width:min(38vw,420px);height:8px;color:#ffd172;background:#160f25c9;border-block:1px solid #ffdea080;box-shadow:0 2px 6px #160f25aa;border-radius:100%}
+.sealClock i{display:block;height:100%;background:linear-gradient(#fffde3,currentColor 70%);border-radius:100%;box-shadow:0 0 10px currentColor}
+.sealClock i::before,.sealClock i::after{content:"";position:absolute;top:0;bottom:0;width:10%;background:white;border-radius:100%;box-shadow:0 0 10px currentColor}
+.sealClock i::after{right:0}
+.sealClock svg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:clamp(32px,9dvh,52px);filter:drop-shadow(0 2px 2px #260e16)}
+.sealClock.urgent{color:#ff5133;border-color:#ff8769}
 @media(prefers-reduced-motion:reduce){.sealAura::after{animation:none;left:22%}}

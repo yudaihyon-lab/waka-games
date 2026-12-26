@@ -4,9 +4,9 @@ const SkillFan=(()=>{
  function clock(layer){
   const dial=document.createElement('aside');
   dial.className='sealClock';
-  dial.innerHTML='<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" pathLength="1"/></svg><strong></strong>';
+  dial.innerHTML='<i></i><svg viewBox="0 0 48 32"><path fill="currentColor" d="M1 3 22 11 24 1 27 11 47 3 34 20 27 22 24 31 21 22 14 20Z"/><path fill="#fff9db" d="M1 3 24 16 47 3 27 11 24 1 22 11Z"/><path fill="#572437" opacity=".55" d="M14 20 24 16 21 22ZM24 16 34 20 27 22 24 31Z"/></svg>';
   layer.append(dial);
-  return {dial,ring:dial.querySelector('circle'),label:dial.lastElementChild}
+  return dial
  }
  function guide(layer,cx,cy,x,y,d){
   const ray=document.createElement('span');
@@ -25,12 +25,8 @@ const SkillFan=(()=>{
   function countdown(line){
    if(!layer||expire())return;
    const left=Math.max(0,deadline-performance.now());
-   line.ring.style.strokeDashoffset=1-left/limit;
-   const seconds=Math.ceil(left/1000)+'秒';
-   if(line.label.textContent!==seconds){
-    line.label.textContent=seconds;
-    line.dial.classList.toggle('urgent',left<=2000)
-   }
+   line.firstElementChild.style.transform='scaleX('+left/limit+')';
+   line.classList.toggle('urgent',left<=2000);
    frame=requestAnimationFrame(()=>countdown(line))
   }
   let owner=null,timer,layer,seals=[],selected,point;
