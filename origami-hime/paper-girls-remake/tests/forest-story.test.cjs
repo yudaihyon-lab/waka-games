@@ -25,7 +25,7 @@ test('the forest chapter points to the next playable step, including the return 
 test('木道の鐘は街道クリア後に一度だけ。リネの話は宝箱を開けなくても進む',()=>{
  const section=(a,b)=>code.slice(code.indexOf(a),code.indexOf(b,code.indexOf(a)));
  const state={loot:{}};
- const context={state,notice:msg=>state.msg=msg,live:()=>true,room:1,listenToBells:()=>{},say:(lines,done,before)=>({lines,done,before})};
+ const context={state,notice:msg=>state.msg=msg,live:()=>true,room:1,meetRine:()=>{},listenToBells:()=>{},say:(lines,done,before)=>({lines,done,before})};
  const {echo,princess}=vm.runInNewContext(section('const scenes={',' const rooms=')+
   '({echo(){'+section('  if(room===1&&state.mistClear','  if(room!==circus&&Math.abs')+
   '},princess(k="姫"){'+section("  if(k==='姫'&&!state.quest)","  if(k==='泉'")+'}})',context);
@@ -39,6 +39,7 @@ test('木道の鐘は街道クリア後に一度だけ。リネの話は宝箱�
  intro.done();
  assert.equal(echo(),undefined);
  const noChest=princess();
+ assert.equal(noChest.before,context.meetRine);
  assert.ok(noChest.lines.length>original);
  assert.doesNotMatch(JSON.stringify(noChest.lines),/木道の箱/);
  state.loot[1]=true;
@@ -89,4 +90,25 @@ test('リネの鍵で木道と地下を往復でき、水門は倉庫の鍵で�
  assert.equal(use(7,'上'),3);
  assert.equal(use(3,'東'),4);
  assert.equal(use(1,'枝'),7);
+});
+
+test('リネの初対面でだけ再生し、絵が読めない場合は元の台詞を残す',async()=>{
+ let plays=0,art=null;
+ const state={},context={state,sound:false,bgmNodes:{},save(){},delay:()=>new Promise(()=>{}),
+  load:()=>Promise.resolve(art),ac:null,daylight:{},RineMeeting:{play(){plays++}}};
+ const meet=vm.runInNewContext(code.slice(code.indexOf(' let meetingArt,'),code.indexOf(' function say(lines,'))+'meetRine',context);
+ const lines=['斧を置いて。','そいつは悪かった。'];
+ const fallback=lines.slice();
+ await meet(fallback);
+ assert.deepEqual(fallback,lines);
+ assert.equal(plays,0);
+ art={};
+ for(let i=0;i<2;i++){
+  const pages=lines.slice();
+  await meet(pages);
+  assert.deepEqual(pages,lines.slice(1));
+  assert.equal(plays,1);
+  assert.equal(state.sawRine,true);
+  assert.ok(!state.quest)
+ }
 });

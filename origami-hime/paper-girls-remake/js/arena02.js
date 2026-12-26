@@ -566,6 +566,29 @@ const scenes={
   if(room===4)return !state.boat?'中央で水路を調べよう':!state.west?'左の洞穴から西の堰へ':!state.east?'右の洞穴から東の堰へ':'右の大樹の心臓へ進もう';
   return ''
  }
+ let meetingArt,meetingTrack;
+ function prepareMeeting(){
+  if(state.quest||state.sawRine)return;
+  meetingArt??=load('art/rine-meeting.webp').catch(()=>null);
+  if(sound)meetingTrack??=fetch('audio/rine-meeting.mp3').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null)
+ }
+ async function meetRine(pages){
+  if(state.sawRine){pages.shift();return}
+  const music=bgmNodes.village;
+  try{
+   prepareMeeting();
+   const audio=sound&&ac?Promise.resolve(meetingTrack).then(data=>data&&ac.decodeAudioData(data)).catch(()=>null):null;
+   const [art,track]=await Promise.all([Promise.race([meetingArt,delay(4500)]),Promise.race([audio,delay(1200)])]);
+   if(!art)return;
+   if(music)bgmFade(music,.012,.3);
+   await RineMeeting.play(art,daylight,ac,sound&&track);
+   pages.shift();state.sawRine=true;save()
+  }catch(error){console.warn('Rine meeting',error)}
+  finally{
+   meetingArt=meetingTrack=null;
+   if(music&&sound&&!document.hidden&&bgmActive==='village')bgmFade(music,bgmTracks.village.level,1)
+  }
+ }
  function say(lines,fn=()=>{},before){
   const key=near()?.key;
   const person=villageNPCs.find(n=>n.key===key);
@@ -578,12 +601,13 @@ const scenes={
   }
   notice('',0);
   paused=true;resetInput();
-  road.rootScene(lines.map(l=>Array.isArray(l)?l:l.split('|')),()=>{
+  const pages=lines.map(l=>Array.isArray(l)?l:l.split('|'));
+  road.rootScene(pages,()=>{
    if(conversation.mill)cam=conversation.mill.cam;
    conversation=null;close();fn();save();hud();
    const goal=objective();
    if(goal&&noticeTime<=0)notice(goal,4)
-  },before)
+  },before?()=>before(pages):undefined)
  }
  function settleBeads(){
   if(forestBeads.length){giveAshXp(forestBeads.length);forestBeads=[];save()}
@@ -594,7 +618,7 @@ const scenes={
  }
  function go(n,x=270){
   settleBeads();
-  if(n===2)state.visitedCanopy=true;
+  if(n===2){state.visitedCanopy=true;prepareMeeting()}
   room=n;routes.hidden=n!==junction;if(n!==circus&&n!==junction){state.room=n;state.x=x;save()}resetInput();buddy=null;catFriend=null;axe=0;smash=null;
   p.x=x;p.z=TOWN_FOOT;p.dir=x>1400?-1:1;p.melee=p.speed=0;p.inv=1;
   if(n===junction){
@@ -712,7 +736,7 @@ const scenes={
    return say(lines,()=>{
     state.quest=true;
     notice('抜け道の鍵を受け取った！　左の木霊の木道へ',4)
-   })
+   },meetRine)
   }
   if(k==='泉'&&!state.paper)return say(scenes.spring,()=>state.paper=true);
   if(k==='弟'&&!state.letter)return say(['チコ|兄ちゃんに手紙を届けてくれる？　木上の都の木靴職人なんだ。','チコ|水車の音がないと眠れないって書いたのは、内緒ね。'],()=>state.letter=true);
@@ -732,6 +756,7 @@ const scenes={
    return say(scenes.mistEcho,()=>state.mistEcho=true,listenToBells)
   }
   if(room!==circus&&Math.abs(state.x-p.x)>95){state.x=p.x;save()}
+  if(room===2&&!state.quest&&!state.sawRine&&near()?.key==='姫')return use('姫');
   if(room===0&&!state.town&&near()?.key==='職')return use('職');
   if(forestBeads.length){
    for(const bead of forestBeads)updateParticle(bead,dt);
@@ -3376,7 +3401,7 @@ function setupGame(){
  let loadingSince=0,last=0,frames=0,total=0,lastPaint=-Infinity;
  function frame(time){
   requestAnimationFrame(frame);
-  if(document.hidden||tracing||(changingScene&&document.querySelector('.treeArrival[open]'))){last=0;return}
+  if(document.hidden||tracing||((changingScene||paused)&&document.querySelector('.treeArrival[open]'))){last=0;return}
   if(sceneAssets()){
    mpTick();last=0;
    if(!loadingSince)loadingSince=time;
