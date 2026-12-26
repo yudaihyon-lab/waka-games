@@ -62,10 +62,10 @@ function moonRoad(profile,save,resetInput,readTime){
   }
  };
  page.onclick=()=>advance();
- function scene(place,lines,done){
+ function scene(place,lines,done,before){
   resetInput();
   if(place==='guild'||place==='live')SailFaces.prepare();
-  let i=0,closing=false;
+  let i=0,closing=false,waiting=!!before;
   function show(){
    const [name,text,art=place]=lines[i];
    beat=lines[i][5]||'';
@@ -106,14 +106,23 @@ function moonRoad(profile,save,resetInput,readTime){
    page.firstChild.children[2].textContent=beat==='seal'?'封を開く　◆':i+1===lines.length?place==='guild'?'席を立つ　◆':'進む　◆':'次へ　›'
   }
   advance=async()=>{
-   if(closing||!dialog.open)return;
-   const delay={seal:450,letter:900,bells:1150,hammer:2100,retort:1150,sink:550}[beat]||0;
-   if(performance.now()-started<delay)return;
+   if(waiting||closing||!dialog.open)return;
+   const delay={seal:450,letter:900,hammer:2100,retort:1150,sink:550}[beat]||0;
+   if(performance.now()-started<Math.max(delay,before&&i===0?800:0))return;
    if(++i<lines.length)return show();
    closing=true;
    await dialog.animate([{opacity:1},{opacity:0}],{duration:place==='trail'?800:350,easing:'ease-in-out'}).finished;
    dialog.close();delete dialog.dataset.plate;resetInput();done()
   };
+  if(before){
+   // Keep the modal input lock and live actors, but no speaker or bubble.
+   beat=speaker='';sailFace='normal';dialog.dataset.cut='';
+   dialog.className=place;page.style.visibility='hidden';dialog.showModal();
+   Promise.resolve().then(before).finally(()=>{
+    show();page.style.visibility='';waiting=false
+   });
+   return
+  }
   show();dialog.showModal();dialog.animate([{opacity:0},{opacity:1}],{duration:1000,easing:"ease-out"})
  }
  return {
@@ -123,7 +132,7 @@ function moonRoad(profile,save,resetInput,readTime){
   get npcTalking(){return dialog.open&&speaker==='npc'},
   get sailFace(){return dialog.open?sailFace:'normal'},
   minamo(done){scene('minamo',[['魔術師ミナモ','ひひっ。どの川の扉をくぐっても、行き着く水槽はひとつ。おぬしが釣った魚どもが待っておるぞ']],done)},
-  rootScene(lines,done){scene('live',lines,done)},
+  rootScene(lines,done,before){scene('live',lines,done,before)},
   prepareTrail,
   intro(done){
    prepareTrail();

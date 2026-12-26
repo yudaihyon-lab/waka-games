@@ -1,0 +1,43 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>リネ・アッシュ　動作確認</title>
+<style>body{background:#192324;color:#faf2d8;margin:0;text-align:center}canvas{width:min(100%,1000px);display:block;margin:0 auto}button{margin:10px 4px;padding:9px 16px;border-radius:24px;color:inherit;background:#365952;border:1px solid #88a995}</style>
+<canvas width="1080" height="660"></canvas>
+<button onclick="wand.ready()">ミツマタの杖</button><button onclick="move=0">待機</button><button onclick="move=255">歩く</button><button onclick="move=405">走る</button><button onclick="bones=!bones">ボーン</button><button onclick="dir*=-1">反転</button>
+<script src="../../paper-girls/skins.js"></script><script src="../../paper-girls/rig.js"></script><script src="../../paper-girls/ash-walk.js"></script><script src="../../paper-girls/bones.js"></script><script src="../js/rine.js"></script>
+<script>
+const canvas=document.querySelector('canvas'),c=canvas.getContext('2d'),R=PaperGirlsRig;
+async function image(src){const im=new Image;im.src=src;await im.decode();return im}
+const wand=Rine.carry();
+let rigs,move=0,dir=1,bones=false,pose={phase:0,speed:0},time=0,last=0;
+async function setup(){
+ const [ash]=await R.load([PAPER_GIRLS[0]],image,(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h}),'../../paper-girls/assets');
+ const art=Object.fromEntries(await Promise.all(Object.entries(Rine.assets).map(async ([k,url])=>[k,await image('../'+url)])));
+ rigs=[ash,Rine.create(ash,art)];wand.ready();requestAnimationFrame(loop)
+}
+function loop(now){
+ if(window.manual)return;
+ draw(Math.min(.05,(now-last)/1000));last=now;requestAnimationFrame(loop)
+}
+function draw(dt){
+ time+=dt;wand.tick(dt);
+ pose=AshWalk.advance(dt,pose.speed,pose.phase,{v:move,run:move>300},!!move);
+ const mode=AshWalk.mode(pose.speed);
+ c.fillStyle='#f8efd9';c.fillRect(0,0,1080,660);
+ c.textAlign='center';c.fillStyle='#48584b';c.font='bold 19px sans-serif';
+ c.fillText('おりがみ姫　　／　　'+({idle:'待機',walk:'歩行',run:'走行'})[mode]+(bones?'　・　腕のボーン':''),540,44);
+ c.fillStyle='#d3c5a7';c.fillRect(40,550,1000,2);
+ const traces=[];
+ for(let i=0;i<2;i++){
+  const x=i?795:285;
+  c.fillStyle='#b7a17c54';c.beginPath();c.ellipse(x,550,109,10,0,0,7);c.fill();
+  c.fillStyle=i?'#516736':'#863721';c.font='bold 30px serif';c.fillText(i?'リネ':'アッシュ',x,610);
+  const arms=[];
+  const body={x,y:550,scale:1.12,mode,dir,...pose,idleTime:time,traceArm:(far,s,e,h)=>arms.push([s,e,h])};
+  if(i)Rine.equip(body,rigs[i],wand.amount());
+  R.draw(c,rigs[i],body);
+  traces.push(arms);
+  if(bones){c.save();c.translate(x,550);c.scale(dir*1.12,1.12);PaperBones.debug(c,arms);c.restore()}
+ }
+ if(wand.amount()===1&&JSON.stringify(traces[0])!==JSON.stringify(traces[1]))throw Error('Shoulder, elbow or hand differs');
+}
+setup()
+</script></html>

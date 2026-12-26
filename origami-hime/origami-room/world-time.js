@@ -21,13 +21,11 @@ const WorldTime=(()=>{
  }
  // Paint behind the map's silhouette. Clouds drift with play time, light follows the shared clock.
  function sky(ctx,state,{left,right,horizon,peak,radius,art,moon,width},seconds){
-  const {hour}=state,night=hour<6||hour>=18;
+  const {hour}=state;
   const sun=Math.sin((hour-6)*Math.PI/12);
   const dusk=smooth(1-Math.abs(sun)*2.65);
   const brightness=smooth((sun+.35)/.75);
   const stars=1-smooth((sun+.32)/.31);
-  const t=((hour+6)%12)/12;
-  const x=left+(right-left)*t,y=horizon-(horizon-peak)*Math.sin(Math.PI*t);
   ctx.save();
   const depth=horizon*1.6;
   const g=ctx.createLinearGradient(0,0,0,depth);
@@ -56,13 +54,26 @@ const WorldTime=(()=>{
     if(i%11===0){ctx.fillRect(a-1,b-9,2,18);ctx.fillRect(a-8,b-1,16,2)}
    }
   }
-  ctx.globalAlpha=smooth(Math.min(t,1-t)*15)*(night?stars:1);
+  ctx.restore()
+  celestial(ctx,state,{left,right,horizon,peak,radius,moon})
+ }
+ // Use the same orbit on painted panoramas and procedural skies.
+ function celestial(ctx,{hour},{left,right,horizon,peak,radius,moon,moonCrop}){
+  const night=hour<6||hour>=18;
+  const stars=1-smooth((Math.sin((hour-6)*Math.PI/12)+.32)/.31);
+  const t=((hour+6)%12)/12;
+  const x=left+(right-left)*t,y=horizon-(horizon-peak)*Math.sin(Math.PI*t);
+  const alpha=smooth(Math.min(t,1-t)*15)*(night?stars:1);
+  if(!alpha)return;
+  ctx.save();
+  ctx.globalAlpha=alpha;
   const halo=ctx.createRadialGradient(x,y,0,x,y,radius*3.35);
   halo.addColorStop(0,night?'#bdeeff':'#ffffd8');
   halo.addColorStop(1,night?'#70ceff00':'#ffe29000');
   ctx.fillStyle=halo;ctx.fillRect(x-radius*4,y-radius*4,radius*8,radius*8);
   ctx.beginPath();ctx.arc(x,y,radius,0,2*Math.PI);ctx.clip();
-  if(night&&moon)ctx.drawImage(moon,x-radius,y-radius,radius*2,radius*2);
+  if(night&&moon&&moonCrop)ctx.drawImage(moon,...moonCrop,x-radius,y-radius,radius*2,radius*2);
+  else if(night&&moon)ctx.drawImage(moon,x-radius,y-radius,radius*2,radius*2);
   else{ctx.fillStyle=night?'#dbfaff':'#fffce2';ctx.fill()}
   ctx.restore()
  }
@@ -78,6 +89,6 @@ const WorldTime=(()=>{
   blush.addColorStop(0,'#ff702b');blush.addColorStop(1,'#ff702b00');
   ctx.fillStyle=blush;ctx.fillRect(0,0,width,height);ctx.restore()
  }
- return {create,sky,light}
+ return {create,sky,celestial,light}
 })();
 const adventureTime=WorldTime.create();
