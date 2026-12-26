@@ -58,3 +58,10 @@ test('三叉路でスミがアッシュの前後を通ると足元順に描画�
  draw();
  assert.deepEqual(order,['cat','ash','ash','cat']);
 });
+
+test('木霊の木道は敵の配置も剣の操作もない',()=>{
+ const lane=vm.runInNewContext(section(' const laneEnemies='," const sword=document.createElement")+
+  '({laneEnemies,danger})',{room:1,live:()=>true});
+ assert.equal(lane.laneEnemies[1],undefined);
+ assert.equal(lane.danger(),false)
+});

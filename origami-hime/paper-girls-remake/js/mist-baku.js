@@ -2,14 +2,20 @@ const MistBaku=(()=>{
  const spec={name:'霧喰いの大獏',height:263,hp:880,edge:174};
  const arena={width:3520,depth:704};
  const times={entry:1.45,walk:1.5,inhale:1.35,horn:.74,bound:.77,rear:.87,slam:.76,vanish:.95,aim:.84,charge:.84,rest:1.05};
+ // Use the same dimensions for warnings and damage on the altar.
+ function attackZone(e){
+  const altar=e.room===0;
+  return {radius:altar?(e.enraged?420:365):200,halfLane:altar?108:67,
+   windup:times.rear,recovery:altar?1.22:times.slam,damage:altar?39:18}
+ }
  function enter(e,phase){
   e.phase=phase;e.clock=0;
  }
- function update(e,q,dt,fx){
+ function update(e,q,dt,fx,bounds=arena){
   if(!e.phase){enter(e,'entry');e.turn=0;fx.horn()}
   e.clock+=dt;
   const dx=q.x-e.x,dz=q.z-e.z,d=Math.hypot(dx,dz)||1;
-  const angry=e.hp<=e.max/2,end=e.clock>=times[e.phase];
+  const angry=e.hp<=e.max/2,end=e.clock>=(e.phase==='slam'?attackZone(e).recovery:times[e.phase]);
   if(angry&&!e.enraged){e.enraged=true;enter(e,'vanish');return}
   if(!['aim','charge','vanish'].includes(e.phase))e.dir=dx<0?-1:1;
   function approach(speed){
@@ -25,7 +31,7 @@ const MistBaku=(()=>{
     if(d>125)approach(angry?295:230);
     if(end||d<136){
      e.turn++;
-     enter(e,angry&&e.turn%3===0?'vanish':e.turn%2&&d<195?'rear':'inhale')
+     enter(e,angry&&e.turn%3===0?'vanish':e.turn%2&&d<(e.room===0?320:195)?'rear':'inhale')
     }
     break;
    case 'inhale':
@@ -37,7 +43,7 @@ const MistBaku=(()=>{
     break;
    case 'vanish':
     if(end){
-     e.dir=q.x<arena.width/2?-1:1;
+     e.dir=q.x<bounds.width/2?-1:1;
      e.x=q.x-470*e.dir;e.z=q.z;
      enter(e,'aim');fx.horn()
     }
@@ -47,12 +53,12 @@ const MistBaku=(()=>{
     break;
    case 'charge':
     e.x+=e.dir*980*dt;fx.charge(e);
-    if(end||e.x<=spec.edge||e.x>=arena.width-spec.edge)enter(e,'rest');
+    if(end||e.x<=spec.edge||e.x>=bounds.width-spec.edge)enter(e,'rest');
     break;
    case 'horn':
     if(end){
-     e.side=e.z>arena.depth/2?-1:1;
-     e.away=e.x<410?1:e.x>arena.width-410?-1:-e.dir;
+     e.side=e.z>bounds.depth/2?-1:1;
+     e.away=e.x<410?1:e.x>bounds.width-410?-1:-e.dir;
      enter(e,'bound')
     }
     break;
@@ -107,5 +113,5 @@ const MistBaku=(()=>{
    }
   }
  }
- return {spec,arena,update,prepare,pose,draw}
+ return {spec,arena,attackZone,update,prepare,pose,draw}
 })();

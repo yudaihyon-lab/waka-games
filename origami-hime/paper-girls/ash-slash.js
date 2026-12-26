@@ -50,7 +50,7 @@ function drawAshTrail(c,pose,weapon,s){
  const {seq,elapsed,combo}=pose,age=elapsed-seq.hit;
  if(age<-.018||age>.12)return;
  const opacity=clamp(1-Math.max(0,age)/.12,0,1)*.65;
- const n=weapon?105*equipped().range:26,inner=weapon?70*equipped().range:16,angles=seq.trail.map(i=>ashKeys[i]);
+ const n=weapon?130*equipped().range:26,inner=weapon?86*equipped().range:16,angles=seq.trail.map(i=>ashKeys[i]);
  // Interpolate the actual tip arc between the drawn hand positions.
  const points=[];for(let j=0;j<angles.length-1;j++){const a=angles[j],b=angles[j+1];for(let k=0;k<=6;k++){
   const t=k/6,q=a.angle+(b.angle-a.angle)*t,rad=q*Math.PI/180;
@@ -60,7 +60,7 @@ function drawAshTrail(c,pose,weapon,s){
  }}
  const count=Math.max(3,Math.ceil(points.length*clamp((age+.04)/.075,.18,1))),part=points.slice(0,count);
  c.save();c.globalAlpha*=opacity*(weapon?1:.48);c.fillStyle=weapon?style().light:'#f7e4d2';c.beginPath();
- for(let i=0;i<part.length;i++){const q=part[i],r=n*(combo===3?1.10:1);const x=q.x+Math.cos(q.rad)*r,y=q.y+Math.sin(q.rad)*r;i?c.lineTo(x,y):c.moveTo(x,y);}
+ for(let i=0;i<part.length;i++){const q=part[i],r=n*(combo===3?1.16:1);const x=q.x+Math.cos(q.rad)*r,y=q.y+Math.sin(q.rad)*r;i?c.lineTo(x,y):c.moveTo(x,y);}
  for(let i=part.length-1;i>=0;i--){const q=part[i],r=n-(n-inner)*Math.sin(Math.PI*i/Math.max(1,part.length-1));c.lineTo(q.x+Math.cos(q.rad)*r,q.y+Math.sin(q.rad)*r);}
  c.closePath();c.fill();c.strokeStyle=style().color;c.lineWidth=3;c.stroke();c.restore();
 }

@@ -2,9 +2,9 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const vm=require('node:vm');
 const fs=require('node:fs');
-const load=(file,name)=>vm.runInNewContext(fs.readFileSync(require.resolve('../js/'+file+'.js'),'utf8')+'\n'+name);
-const forest=load('woodland','Woodland');
+const load=(file,name,context={})=>vm.runInNewContext(fs.readFileSync(require.resolve('../js/'+file+'.js'),'utf8')+'\n'+name,context);
 const vault=load('root-vault','RootVault');
+const forest=load("woodland","Woodland",{RootVault:vault});
 
 test('nine linked clearings with three dead ends and just one way out at each end',()=>{
  const seen=new Set(),external=[],branches=[];
@@ -35,10 +35,10 @@ test('the two steles open the north edge together',()=>{
  assert.ok(a.walkable(north.x,north.z));
  assert.equal(a.crossing(north,0,-1).to,6)
 });
-for(let id=1;id<=9;id++)test('area '+id+': reachable exits, encounters and objects, walking only',()=>{
+for(const id of [1,2,3,4,5,6,7,8,9,11,12,13,14,15,16])test('area '+id+': reachable exits, encounters and objects, walking only',()=>{
  const a=forest.area(id),f=vault.create(a);
  a.objects.forEach(o=>{if(o.type==='stone')o.used=true});
- const seen=new Set(),work=[[512,256]];
+ const seen=new Set(),work=[[512,id===15?200:id===16?368:256]];
  while(work.length){
   const [x,z]=work.pop(),k=x+z*1024;
   if(seen.has(k)||!f.walkable(x,z))continue;
@@ -111,4 +111,36 @@ test('森で拾ったリントと古木は即時反映し、引き返しや北�
  await leaveForest(false);assert.equal(profile.lint,2);
  await leaveForest(true);await leaveForest(true);
  assert.equal(profile.lint,7);assert.equal(profile.forest,1);assert.equal(profile.clears[0],1);
+});
+
+test('霧笛の街道は増援が有限で、橋・月鏡に敵が出ない',()=>{
+ for(const [id,total] of [[11,9],[12,10],[13,1],[14,4],[15,0],[16,0]]){
+  const a=forest.area(id),p=a.landing(a.gates[0].to);
+  if(id===14){
+   assert.equal(a.encounter(p,[]).length,0);
+   p.x=540
+  }
+  let count=0;
+  for(let i=0;i<4;i++){
+   const group=a.encounter(p,[]);
+   for(const [,x,z] of group){
+    assert.ok(a.walkable(x,z));
+    assert.ok(Math.hypot(x-p.x,z-p.z)>105)
+   }
+   count+=group.length;
+   assert.equal(a.encounter(p,[]).length,0);
+   a.time+=4
+  }
+  assert.equal(count,total);
+  assert.equal(a.pending,false)
+ }
+});
+test('増援は入口で密集せず、奥まで踏み込むと左右から出る',()=>{
+ const a=forest.area(12),p=a.landing(11);
+ const foes=a.encounter(p,[]).map(([,x,z])=>({...vault.inBattle({x,z}),hp:1}));
+ a.time=4;
+ assert.equal(a.encounter(p,foes).length,0);
+ foes.pop();
+ assert.equal(a.encounter(p,foes).length,0);
+ assert.equal(a.encounter({x:500,z:172},foes).length,3)
 });

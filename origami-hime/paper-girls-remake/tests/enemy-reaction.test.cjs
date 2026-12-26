@@ -32,3 +32,25 @@ test('森・洞窟の各敵に固有の被弾セル。未読込と時間切れ�
  }
  assert.equal(cells.size,kinds.size)
 });
+
+const sword=vm.runInNewContext(fs.readFileSync(__dirname+'/../js/sword-impact.js','utf8')+';SwordImpact');
+test('剣のリーチと奥行きが広がり、背中側の判定は増えない',()=>{
+ for(const dir of [-1,1]){
+  const p={x:0,z:0,meleeDir:dir};
+  const hit=(combo,x,z,range=1)=>sword.touches(p,{x:x*dir,z,r:32},sword.reach(combo,range));
+  assert.ok(hit(1,175,114));
+  assert.ok(hit(2,175,-114));
+  assert.ok(!hit(1,-63,0));
+  assert.ok(!hit(1,182,0));
+  assert.ok(!hit(2,0,122));
+  assert.ok(hit(3,220,150));
+  assert.ok(!hit(3,226,0));
+  assert.ok(hit(1,202,0,1.25));
+  assert.ok(!hit(1,175,0,.8))
+ }
+});
+test('同時に斬った敵の数で停止時間は延びず、三段目が一番重い',()=>{
+ assert.equal(sword.pulse(1,1).stop,sword.pulse(1,12).stop);
+ assert.ok(sword.pulse(3,1).stop>sword.pulse(2,1).stop);
+ assert.ok(sword.pulse(3,12).shake<=9)
+});

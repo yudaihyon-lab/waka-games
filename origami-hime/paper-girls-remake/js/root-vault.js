@@ -295,7 +295,7 @@ function vaultMap(level){
    trail.splice(0,trail.length,{x:escort.x,z:cz},{x:cx,z:cz})
   }
   function view(){
-   return {left:clamp(cx-viewW*.43,0,(area?1024:1536)-viewW),top:clamp(cz-viewH*.51,0,(area?512:1024)-viewH)}
+   return {left:clamp(cx-viewW*.43,0,(area?1024:1536)-viewW),top:area?.bridge?0:clamp(cz-viewH*(area?.id===16?.70:.51),0,(area?512:1024)-viewH)}
   }
   function draw(c,A,p,actors,paint,t){
    const {left,top}=view();

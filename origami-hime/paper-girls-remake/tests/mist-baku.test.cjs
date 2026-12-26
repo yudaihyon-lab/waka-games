@@ -36,3 +36,17 @@ test('半分で姿を消し、両端でも予告したレーンを固定して�
   assert.ok(e.x>=0&&e.x<=boss.arena.width);
  }
 });
+test('祭壇では踏みつけを広く予告してから一度だけ発動し、反撃の隙がある',()=>{
+ const {e,advance,events}=battle(1440,100);
+ e.room=0;e.phase='walk';e.clock=1.49;e.turn=0;
+ advance(.03);
+ const zone=boss.attackZone(e);
+ assert.equal(e.phase,'rear');
+ assert.ok(zone.radius>=350);
+ advance(zone.windup-.1);
+ assert.equal(events.includes('slam'),false);
+ advance(1.15);
+ assert.equal(e.phase,'slam');
+ assert.equal(events.filter(k=>k==='slam').length,1);
+ assert.ok(boss.attackZone({...e,enraged:true}).radius>zone.radius)
+});

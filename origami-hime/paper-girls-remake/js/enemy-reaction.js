@@ -27,9 +27,9 @@ const EnemyReaction=(()=>{
   if(!(e.hit>0))return false;
   const u=Math.min(1,e.hit/(e.hitDuration||.15));
   const lift=Math.sin(Math.PI*u);
-  c.translate(0,-height*.12*lift);
-  c.rotate((e.hitDir||1)*(.23*u+.08*lift));
-  c.scale(1+.1*u,1-.1*u);
+  c.translate(0,-height*.16*lift);
+  c.rotate((e.hitDir||1)*(.31*u+.11*lift));
+  c.scale(1+.14*u,1-.14*u);
   const i=cells.get(e.kind??e.k);
   if(i===undefined||!sheet?.width)return false;
   const cell=sheet.width/4,size=height*1.26;

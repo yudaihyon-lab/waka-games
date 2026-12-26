@@ -235,8 +235,13 @@ function paintKai(g,pose,cx,cy,sec){
    g.restore()
   }
   g.restore();
+  for(let j=1;j<=4;j++){
+   const age=sec-from-(kaiHits[i]-from)*j/4;
+   CombatLight.burst(g,corners[j][0],corners[j][1]*.59,age,i?.85:.67,true)
+  }
   if(t<1)pose(x,y*.59,k<2?1:-1,i,u,0)
  }
+ CombatLight.burst(g,0,35,sec-kaiHits[1],1.45,true);
  if(sec>=kaiHits[1])pose(0,15,1,2,1,.2);
  g.restore()
 }
@@ -244,6 +249,7 @@ function paintOtsu(g,field,cut,pose,cx,cy,sec,kai,drawActors,scene){
  const unit=x=>Math.max(0,Math.min(1,x)),ease=x=>1-(1-unit(x))**3;
  g.save();
  const impact=scene?scene.impact:0;
+ const finalAge=sec-(kai?kaiHits[1]:otsuHits[2]);
  const shift=impact*12*Math.sin(sec*143);
  g.translate(shift,impact*7*Math.cos(sec*117));
  if(impact){
@@ -263,6 +269,11 @@ function paintOtsu(g,field,cut,pose,cx,cy,sec,kai,drawActors,scene){
   g.textAlign='center';g.font='bold 106px serif';g.lineWidth=12;g.strokeStyle='#411510';g.fillStyle='#fff2bd';
   const name=scene?scene.name:kai?'回斬り':'乙斬り';g.strokeText(name,1030,425);g.fillText(name,1030,425);
   g.restore()
+ }
+ if(!scene&&sec>=otsuStart){
+  const focus=unit((finalAge+.19)/.12)*unit((otsuDuration-sec)/.19);
+  g.fillStyle='rgba(4,1,21,'+focus*.83+')';g.fillRect(0,0,1280,720);
+  CombatLight.nova(g,cx,cy+(kai?35:137),finalAge,kai,false)
  }
  if(scene){if(sec>=otsuStart)scene.paint(g,sec)}
  else if(kai&&sec>=otsuStart)paintKai(g,pose,cx,cy,sec);
@@ -305,17 +316,14 @@ function paintOtsu(g,field,cut,pose,cx,cy,sec,kai,drawActors,scene){
   }
   for(let i=0;i<2;i++)trail(i,unit((sec-start[i])/(end[i]-start[i])));
   trail(2,burst);
+  for(let i=0;i<2;i++){
+   const [px,py]=point(i,1);
+   CombatLight.burst(g,px,py,sec-otsuHits[i],.86,false)
+  }
   const hit=sec-otsuHits[2];
-  if(hit>=0&&hit<.25){
-   g.save();g.globalAlpha=(1-hit/.25)**2;
-   g.fillStyle='#89eaff45';g.fillRect(0,0,1280,720);
-   g.translate(cx,y+258);
-   for(let j=0;j<44;j++){
-    const a=j*2.4,r=35+hit*1200;
-    g.fillStyle=j%3?'#b5f9ff':'#ffffff';
-    g.fillRect(Math.sin(a)*r*1.9,Math.cos(a)*r*.42,20+j%6*19,2+j%3)
-   }
-   g.restore()
+  for(let i=0;i<5;i++){
+   const [px,py]=point(2,.08+.2*i);
+   CombatLight.burst(g,px,py,hit-i*.038,i===4?1.52:.98,false)
   }
   for(let n=4;n>=0;n--){
    if(n&&(phase===1||phase<.06))continue;
@@ -332,11 +340,8 @@ function paintOtsu(g,field,cut,pose,cx,cy,sec,kai,drawActors,scene){
    pose(0,86,step===1?-1:1,step,u,sec-end[2]);
    g.restore()
   }
-  if(hit>.025){
-   g.save();g.globalAlpha=unit((hit-.025)/.08)*fade;
-   g.fillStyle='#e5fcff';g.textAlign='center';g.font='bold 37px serif';
-   g.fillText('奥 義　・　乙 斬 り',640,655);g.restore()
-  }
+
  }
+ if(!scene)CombatLight.nova(g,cx,cy+(kai?35:137),finalAge,kai,true);
  g.restore()
 }
