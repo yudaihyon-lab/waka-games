@@ -14,11 +14,10 @@ test('風は照準方向に発生し、範囲外には当たらない',()=>{
  }
 });
 test('旧マスの能力とポイントを保ち風を習得。満枠なら差し替えない',()=>{
- const p={xp:3000,skillSlots:['乙','回','塵']},s=b.init(p);
- s.owned.push(5);s.at=5;s.bonus.atk=3;
+ const p={xp:3000,skillSlots:['乙','回','塵'],moonBoard:{owned:[2,1,0,5],at:5,skills:['回','塵'],bonus:{atk:3}}},s=b.init(p);
  const before=b.points(p);
- assert.ok(!s.skills.includes('風'));assert.ok(!b.advance(p,false,5));
- assert.ok(b.advance(p,false,5,true));assert.equal(b.points(p),before);
+ assert.ok(!s.skills.includes('風'));assert.ok(!b.advance(p,false,2));
+ assert.ok(b.advance(p,false,2,true));assert.equal(b.points(p),before);
  assert.equal(s.bonus.atk,3);assert.equal(p.skillSlots.join(''),'乙回塵');
  assert.equal(traceGuides.風.paths.length,7);p.skillSlots=['風'];assert.equal(battleMoves(p,21)[0].cost,9)
 });

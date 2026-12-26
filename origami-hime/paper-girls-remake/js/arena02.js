@@ -211,7 +211,7 @@ const trial=debugScene==='skills';
 if(trial)document.body.classList.add('trial');
 
 function learnedMoves(before){
- const gain=profile.moonBoard.lake?BasicLake.budget(level())-BasicLake.budget(before):level()-before;
+ const gain=BasicLake.budget(level())-BasicLake.budget(before);
  return gain>0?'　育成 ＋'+gain+' Pt':''
 }
 function nextMove(){return '　育成 '+MoonBoard.points(profile)+' Pt'}

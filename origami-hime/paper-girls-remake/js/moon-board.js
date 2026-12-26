@@ -1,27 +1,5 @@
-// Global node IDs stay stable in bookmarks. Only the visible page is painted.
+// Bookmarks use local node IDs on each character's illustrated board.
 const MoonBoard=(()=>{
- const names=['月','星霜','月影','氷華','薄明','十六夜','白夜','朧月','暁','満月'];
- const glyphs={5:'風',6:'回',17:'塵',19:'山',43:'閃',82:'雨'};
- const gates=names.map(()=>[]),links=Array.from({length:300},()=>[]);
- function join(a,b){links[a].push(b);links[b].push(a)}
- // Each column contains five nodes from north to south.
- for(let page=0;page<10;page++){
-  const base=page*30;
-  for(let col=0;col<6;col++){
-   for(let r=0;r<5;r++){
-    const n=base+col*5+r;
-    if(col<5&&(r===2||col===0||col===4||(r+col+page)%4!==0))join(n,n+5);
-    if(r<4&&(col===2||col===4||col===1||col===3||((r+page+col)%3!==0)))join(n,n+1)
-   }
-  }
- }
- function passage(a,b,from,to,out,back){
-  const u=a*30+from,v=b*30+to;
-  join(u,v);gates[a].push({at:u,to:v,dir:out});gates[b].push({at:v,to:u,dir:back})
- }
- const east=(a,b)=>passage(a,b,27,2,'東','西'),north=(a,b)=>passage(a,b,10,14,'北','南');
- north(0,1);east(0,2);north(3,0);east(1,4);north(2,4);north(5,2);east(3,5);
- east(4,6);east(2,7);east(5,8);north(7,6);north(8,7);east(7,9);
  // Sail's compass and three shipping lanes. Only dead ends cost extra,
  // so the shortest route also spends the fewest points.
  const chart=[
@@ -39,7 +17,7 @@ const MoonBoard=(()=>{
    const a=path[i-1],b=path[i];lanes[a].push(b);lanes[b].push(a)
   }
  }
- const roadsFor=s=>s.chart?lanes:s.lake?BasicLake.links:links;
+ const roadsFor=s=>s.chart?lanes:BasicLake.links;
  const types={
   hp:['♥','最大HP',5],mp:['滴','最大MP',3],atk:['剣','攻撃',1],def:['盾','防御',1],spirit:['✦','精神',1]
  };
@@ -52,12 +30,7 @@ const MoonBoard=(()=>{
    const [icon,title,value]=types[key],amount=value*cost;
    return {key,amount,icon,label:title+' ＋'+amount,cost}
   }
-  const page=Math.floor(id/30),glyph=glyphs[id];
-  if(glyph)return {glyph,label:glyphMoves.find(m=>m.id===glyph).name,icon:glyph};
-  const pool=['hp','atk','mp','def','spirit'];
-  const key=id%3===0&&page===2?'atk':id%3===0&&page===3?'hp':id%3===0&&page===1?'spirit':pool[(id+page*3+Math.floor(id/5))%pool.length];
-  const [icon,title,value]=types[key],amount=value*([0,29].includes(id%30)?2:1);
-  return {key,amount,icon,label:id===2?'出発点':title+' ＋'+amount}
+  return BasicLake.reward(id,types)
  }
  function init(p,sail=false){
   const key=sail?'sailBoard':'moonBoard';
@@ -67,6 +40,20 @@ const MoonBoard=(()=>{
    p[key]={owned:[2],at:2,skills,bonus:{}}
   }
   const state=p[key];
+  if(!sail&&!state.lake){
+   // Old IDs cannot be reused: e.g. 2 was the start, now it grants Wind.
+   // Keep earned bonuses and skills, charging only the old one point per step.
+   const old=state.owned;
+   state.lake=true;
+   state.owned=[0];state.at=0;delete state.target;
+   state.carryCost=Math.max(0,old.length-1);
+   for(const [id,prior] of [[2,5],[4,6]]){
+    const r=reward(id,false);
+    if(state.skills.includes(r.glyph)||old.includes(prior)){
+     state.owned.push(id);state.carryCost-=r.cost
+    }
+   }
+  }
   if(sail&&!state.chart){
    // Old pages paid one point per step. Retain their bonuses and paid balance.
    state.chart=true;
@@ -82,8 +69,8 @@ const MoonBoard=(()=>{
   const level=1+Math.floor(((sail?p.sailXp:p.xp)||0)/150);
   const state=init(p,sail);
   if(state.chart)return Math.max(0,level-state.spent);
-  if(state.lake)return Math.max(0,BasicLake.budget(level)-state.owned.reduce((sum,n)=>sum+BasicLake.reward(n,types).cost,0));
-  return Math.max(0,level+1-state.owned.length)
+  const spent=state.owned.reduce((sum,n)=>sum+reward(n,false).cost,state.carryCost||0);
+  return Math.max(0,BasicLake.budget(level)-spent)
  }
  // Free travel through all acquired nodes makes every such node a BFS source.
  function route(state,target){
@@ -107,7 +94,7 @@ const MoonBoard=(()=>{
  function advance(p,sail,id,traced=false){
   const state=init(p,sail),roads=roadsFor(state);
   if(!roads[id])return false;
-  const r=state.lake?BasicLake.reward(id,types):reward(id,sail);
+  const r=reward(id,sail);
   const owned=state.owned.includes(id);
   if(owned&&(!r.glyph||state.skills.includes(r.glyph))){state.at=id;return true}
   if(!owned&&(points(p,sail)<(r.cost||1)||!adjacent(state,id)))return false;
@@ -135,40 +122,31 @@ const MoonBoard=(()=>{
     const [icon,title,value]=types[key],amount=value*([0,29].includes(id)?2:1);
     return {key,amount,icon,label:title+' ＋'+amount}
    }
-   return lake?BasicLake.reward(id,types):reward(id,sail)
+   return reward(id,sail)
   }
   const price=path=>path.slice(1).reduce((sum,n)=>sum+(itemAt(n).cost||1),0);
-  dialog.className=sail?'moonBoard chart':lake?'moonBoard lake':'moonBoard';document.body.append(dialog);
-  dialog.innerHTML='<header><strong></strong><button data-act="prev">‹</button><button data-act="pages"></button><button data-act="next">›</button><b></b><button data-act="home">現在地へ</button><button data-act="exit">×</button></header><section></section><footer></footer>';
-  if(lake)dialog.querySelector('header').innerHTML='<strong>アッシュ　月の基本盤</strong><button data-act="info">案内</button><b></b><button data-act="home">現在地へ</button><button data-act="exit">×</button>';
-  if(sail)dialog.querySelector('header').innerHTML='<strong>セイル　星渡りの海図</strong><button data-act="info">案内</button><b></b><button data-act="home">現在地へ</button><button data-act="exit">×</button>';
+  dialog.className=sail?'moonBoard chart':'moonBoard lake';document.body.append(dialog);
+  dialog.innerHTML='<header><strong>'+(sail?'セイル　星渡りの海図':'アッシュ　月の基本盤')+'</strong><button data-act="info">案内</button><b></b><button data-act="home">現在地へ</button><button data-act="exit">×</button></header><section></section><footer></footer>';
   const stage=dialog.querySelector('section'),footer=dialog.querySelector('footer');
   const q=s=>dialog.querySelector(s);
-  let selected=state.at,page=Math.floor(selected/30),scale=1,x=0,y=0,overlay;
-  const pos=id=>{
-   if(sail)return chart[id];
-   const col=Math.floor(id%30/5),row=id%5;
-   const end=row===0||row===4;
-   const cx=(end?[120,260,393,607,740,880]:[143,278,423,577,722,857])[col];
-   return [cx+Math.sin(row*2+page+col)*16,62+row*70+Math.sin(col*2+page)*10]
-  };
+  let selected=state.at,scale=1,x=0,y=0,overlay;
   function button(act,label,disabled=false){return '<button data-act="'+act+'" '+(disabled?'disabled':'')+'>'+label+'</button>'}
   function show(id){
-   selected=id;page=Math.floor(id/30);scale=1;x=y=0;draw()
+   selected=id;scale=1;x=y=0;draw()
   }
   function symbol(id,item){
    if(sail&&id===2)return '<path d="M0 -6V14M-7 -3H7M-15 3Q0 25 15 3M-15 9V3L-9 4M15 9V3L9 4" stroke="#fff3c5" stroke-width="3" fill="none"/><circle cy="-10" r="4" fill="none" stroke="#fff3c5" stroke-width="3"/>';
    if(sail&&item.key==='atk')return '<g transform="rotate(40)"><path d="M-2 17V-15H2V17Z M-3 -12L-13 -15Q-17 -6 -12 1L-3 -4Z M3 -12L13 -15Q17 -6 12 1L3 -4Z" fill="#edfbff"/></g>';
    const shapes={mp:'M0 -15 Q-20 7 -5 12 Q8 18 11 5 Q12 0 0 -15',atk:'M-12 12 L-7 4 -13 -1 -11 -3 -6 0 6 -13 14 -15 12 -7 0 5 4 10 2 12 -3 7 -10 15Z',def:'M-12 -10 L0 -14 12 -10 V0 Q12 9 0 15 Q-12 9 -12 0Z M-8 -7 V0 Q-8 6 0 10 V-10Z'};
-   if((lake||id!==2)&&shapes[item.key])return '<path d="'+shapes[item.key]+'" fill="#eaf7ff" fill-rule="evenodd"/>';
-   return '<text y="8" font-size="'+(item.glyph?30:23)+'">'+(!lake&&id===2?'☽':item.icon)+'</text>'
+   if(shapes[item.key])return '<path d="'+shapes[item.key]+'" fill="#eaf7ff" fill-rule="evenodd"/>';
+   return '<text y="8" font-size="'+(item.glyph?30:23)+'">'+item.icon+'</text>'
   }
   function draw(){
    const path=route(state,state.target),cost=price(route(state,selected));
    const own=state.owned.includes(selected),near=adjacent(state,selected),r=itemAt(selected);
    q('header b').textContent=points(p,sail)+' Pt';
    if(lake)stage.innerHTML=BasicLake.paint(state,selected,path,itemAt,symbol,adjacent);
-   else drawClassic(path);
+   else drawChart(path);
    for(const node of stage.querySelectorAll('[data-node]')){
     const orb=node.querySelector('.orb'),r=+orb.getAttribute('r');
     const lit=node.classList.contains('lit'),here=+node.dataset.node===state.at;
@@ -186,34 +164,23 @@ const MoonBoard=(()=>{
     button('move',action,!pendingSkill&&selected===state.at||!own&&near&&short)+
     (path.length?button('target','目標 '+price(path)+' Pt'):'')
   }
-  function drawClassic(path){
-   if(!sail){
-    q('strong').textContent='アッシュ　'+names[page]+'の盤';
-    q('[data-act=pages]').textContent=(page+1)+' / 10'
-   }
+  function drawChart(path){
    let edges='',nodes='';
-   function edge(a,b,end){
-    const [ax,ay]=pos(a),[bx,by]=end||pos(b);
+   function edge(a,b){
+    const [ax,ay]=chart[a],[bx,by]=chart[b];
     const i=path.indexOf(a),gold=i>=0&&Math.abs(path.indexOf(b)-i)===1&&path.includes(b);
     edges+='<line x1="'+ax+'" y1="'+ay+'" x2="'+bx+'" y2="'+by+'" class="'+(gold?'gold':state.owned.includes(a)&&state.owned.includes(b)?'lit':'')+'"/>'
    }
-   for(let id=page*30;id<page*30+30;id++){
-    for(const n of roadsFor(state)[id])if(n>id&&n<page*30+30)edge(id,n);
-    const [cx,cy]=pos(id),item=itemAt(id),done=state.owned.includes(id);
-    const radius=item.glyph||sail&&id===2?31:sail?26:23;
+   for(let id=0;id<chart.length;id++){
+    for(const n of lanes[id])if(n>id)edge(id,n);
+    const [cx,cy]=chart[id],item=itemAt(id),done=state.owned.includes(id);
+    const radius=id===2?31:26;
     nodes+='<g role="button" tabindex="0" aria-label="'+item.label+'" data-node="'+id+'" transform="translate('+cx+' '+cy+')" class="'+(done?'lit':adjacent(state,id)?'near':'')+'">'+
      '<circle r="34" fill="transparent"/><circle class="orb" r="'+radius+'"/>'+
-     (sail&&item.cost>1?'<circle r="31" fill="none" stroke="#ffdb89" stroke-width="2"/>' :'')+
-     (item.glyph?'<circle r="26" fill="none" stroke="#ffde9a"/>':'')+
+     (item.cost>1?'<circle r="31" fill="none" stroke="#ffdb89" stroke-width="2"/>' :'')+
      (id===selected||path.includes(id)?'<circle r="'+(radius+4)+'" class="'+(id===selected?'pick':'goal')+'"/>':'')+
      symbol(id,item)+
      '</g>'
-   }
-   for(const g of sail?[]:gates[page]){
-    const [gx,gy]=({北:[500,31],南:[500,369],東:[952,200],西:[48,200]})[g.dir];
-    edge(g.at,g.to,[gx,gy]);
-    const dest=names[Math.floor(g.to/30)];
-    nodes+='<g data-gate="'+g.to+'" role="button" tabindex="0" transform="translate('+gx+' '+gy+')"><rect x="-46" y="-23" width="92" height="46" rx="22" class="'+(path.includes(g.to)&&path.includes(g.at)?'goal':'portal')+'"/><text y="7" font-size="19">'+g.dir+' '+dest+'</text></g>'
    }
    stage.innerHTML='<svg viewBox="0 0 1000 400" preserveAspectRatio="none"><defs><radialGradient id="glass" cy=".18"><stop stop-color="#557398"/><stop offset="1" stop-color="#101e38"/></radialGradient></defs>'+edges+nodes+'</svg>';
   }
@@ -273,24 +240,19 @@ const MoonBoard=(()=>{
   dialog.onclick=e=>{
    const el=e.target.closest('button,[data-node],[data-gate]');
    if(!el||el.disabled||overlay&&!overlay.contains(el))return;
-   const {node,gate,act,dest}=el.dataset;
+   const {node,gate,act}=el.dataset;
    if(node!=null){selected=+node;draw();return}
    if(gate!=null&&lake){
     const [name,,,place]=BasicLake.gates[gate];
     return panel(name+'の盤　・　'+place+'<br>この先は準備中です')
    }
-   if(gate!=null)return show(+gate);
-   if(dest!=null){dismiss();return show(+dest*30+2)}
    const id=selected,r=itemAt(id);
    switch(act){
     case 'info':if(sail)return panel('セイルがレベルアップするごとに 1 Pt。<br>錨から出航し、解放済みのどのマスからでも進めます。<br>通常は 1 Pt、金の縁は 2〜3 Pt。<br>解放済みのマスへの移動は無料です。');
-     return panel('水色のチェックは解放済み。どこからでも隣へ進めます。<br>白は1 Pt、紫は2〜3 Pt、金の回・風は8 Pt。<br>開いたマスは無料で移動。ピンチで拡大。<br>知・力・守の門は準備中。<br>試遊の記録は残りません。');
-    case 'prev':return show(((page+9)%10)*30+2);
-    case 'next':return show(((page+1)%10)*30+2);
+     return panel('水色のチェックは解放済み。どこからでも隣へ進めます。<br>白は1 Pt、紫は2〜3 Pt、金の回・風は8 Pt。<br>開いたマスは無料で移動。ピンチで拡大。<br>知・力・守の門は準備中。');
     case 'home':return show(state.at);
     case 'exit':return dialog.close();
     case 'dismiss':return dismiss();
-    case 'pages':return panel('<div class="atlas">'+names.map((n,i)=>'<button data-dest="'+i+'">'+(i+1)+'　'+n+'の盤</button>').join('')+'</div>解放済みのマスの隣から進めます。移動は無料です。');
     case 'goal':state.target=state.target===id?null:id;o.commit();return draw();
     case 'target':return show(state.target);
     case 'preview':return showSkill(r);
@@ -362,7 +324,6 @@ const MoonBoard=(()=>{
   };
   stage.onpointerup=e=>{
    fingers.delete(e.pointerId);
-   if(!lake&&!sail&&start&&!fingers.size&&scale===1&&!pinch&&Math.abs(e.clientX-start.clientX)>60)show(((page+(e.clientX<start.clientX?1:9))%10)*30+2);
    if(!fingers.size)pinch=0
   };
   stage.onpointercancel=()=>{fingers.clear();pinch=0};
@@ -375,5 +336,5 @@ const MoonBoard=(()=>{
   dialog.onclose=()=>{resize.disconnect();cancelAnimationFrame(pending);dialog.remove();refresh()};
   dialog.showModal();draw();resize.observe(stage)
  }
- return {init,open,points,advance,route,reward,links}
+ return {init,open,points,advance,route,reward}
 })();
