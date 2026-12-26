@@ -45,3 +45,13 @@ dialog.moonBoard.lake{background:#041124;grid-template-rows:11% 76% 13%}
 .lake .pick{stroke-width:6;stroke-dasharray:15 8}
 .lake [data-node] g>*{fill:currentColor;filter:drop-shadow(0 0 3px currentColor)}
 .lake article{text-align:center;line-height:1.9}
+.moonBoard article.skillReveal{background:radial-gradient(ellipse,#12385bf5,#020c20fc 80%);gap:1.6dvh;line-height:1.25}
+.moonBoard .skillReveal strong{font:700 5.5dvh/1.25 serif;letter-spacing:.08em;text-shadow:0 0 14px #8bcfff}
+.moonBoard .skillReveal em{font:700 7dvh serif;color:#ffe39b;text-shadow:0 0 16px #ffa634}
+.moonBoard .skillReveal canvas{box-sizing:border-box;width:min(80vw,108dvh);border:1px solid #ffe3a2;border-radius:2dvh;box-shadow:0 0 0 4px #09203c,0 0 0 5px #b6d5ff99,0 0 30px #70c5ff55}
+.moonBoard .skillReveal span{margin-top:1dvh;color:#c8eaff}
+.moonBoard .skillReveal button{min-width:24dvh}
+@media(prefers-reduced-motion:no-preference){
+ .skillReveal strong{animation:revealGlyph .48s ease-out both}
+ @keyframes revealGlyph{from{opacity:0;transform:scale(1.3);filter:brightness(3)}to{opacity:1;transform:scale(1)}}
+}

@@ -160,11 +160,29 @@ const MoonBoard=(()=>{
      a.mp+=Ink.capacity(lv,p)-mp
     }
    }
-   o.commit();draw()
+   o.commit();draw();
+   if(traced)showSkill(itemAt(id),true)
   }
   function dismiss(){overlay?.remove();overlay=null}
   function panel(html){
    overlay=document.createElement('article');overlay.innerHTML=html+button('dismiss','戻る');dialog.append(overlay)
+  }
+  function showSkill(r,learned=false){
+   const message=learned?'<strong role="status">新技　<em>「'+r.glyph+'」</em>をおぼえた！</strong>':'';
+   const detail=learned?(p.skillSlots.includes(r.glyph)?'戦闘技にセットしました':'手帳の「技」で戦闘にセットできます'):r.label;
+   panel(message+'<canvas width="768" height="432" aria-label="'+r.label+'の実演"></canvas><span>'+detail+'</span>');
+   if(learned)overlay.className='skillReveal';
+   overlay.querySelector('button').focus();
+   const canvas=overlay.querySelector('canvas');
+   preview(canvas,r.glyph,p.rank).then(paint=>{
+    if(!paint||!canvas.isConnected)return;
+    const start=performance.now();
+    function loop(now){
+     if(!canvas.isConnected||!dialog.open)return;
+     paint(Math.max(0,now-start)/1000);requestAnimationFrame(loop)
+    }
+    requestAnimationFrame(loop)
+   }).catch(()=>canvas.replaceWith('技の映像を読み込めませんでした'))
   }
   dialog.onclick=e=>{
    const el=e.target.closest('button,[data-node],[data-gate]');
@@ -188,15 +206,7 @@ const MoonBoard=(()=>{
     case 'pages':return panel('<div class="atlas">'+names.map((n,i)=>'<button data-dest="'+i+'">'+(i+1)+'　'+n+'の盤</button>').join('')+'</div>レベルごとに1 Pt。開いたマスへの移動は無料です。');
     case 'goal':state.target=state.target===id?null:id;o.commit();return draw();
     case 'target':return show(state.target);
-    case 'preview':{
-     panel('<canvas width="768" height="432"></canvas>'+r.label);
-     const canvas=q('canvas'),start=performance.now();
-     preview(canvas,r.glyph,p.rank).then(paint=>{
-      function loop(now){if(!canvas.isConnected||!paint)return;paint((now-start)/1000);requestAnimationFrame(loop)}
-      requestAnimationFrame(loop)
-     }).catch(()=>canvas.replaceWith('読み込みに失敗しました'));
-     break
-    }
+    case 'preview':return showSkill(r);
     case 'move':{
      if(!state.owned.includes(id)&&!roads[state.at].includes(id)){
       state.target=id;o.commit();return show(route(state,id)[0])
