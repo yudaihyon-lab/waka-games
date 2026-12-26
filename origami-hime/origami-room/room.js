@@ -71,7 +71,7 @@ function enableFirst(e){
 addEventListener('keydown',enableFirst,{capture:true,once:true});
 addEventListener('pointerdown',enableFirst,{capture:true,once:true});
 onblur=()=>{key.clear();release();hallSound.walking(false)};
-if(matchMedia('(pointer:coarse)').matches)$('footer').textContent='スライドで移動　・　遠くまで引くと走る　・　表示をタップして調べる';
+
 cv.onpointerdown=e=>{if(drag||Journal.busy)return;cv.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY,a:0,b:0};stick.hidden=false;stick.style.left=e.offsetX+'px';stick.style.top=e.offsetY+'px'};
 cv.onpointermove=e=>{if(drag?.id!==e.pointerId)return;let r=AshWalk.radius(cv.clientWidth);drag.a=(e.clientX-drag.x)/r;drag.b=(e.clientY-drag.y)/r;let f=r*.65/Math.max(1,Math.hypot(drag.a,drag.b));$('#stick b').style.transform='translate('+drag.a*f+'px,'+drag.b*f+'px)'};
 cv.onlostpointercapture=e=>{if(e.pointerId===drag?.id)release()};
@@ -251,7 +251,7 @@ function enterHall(){
  Journal.hideResume();hall=true;hiddenAt=caught=null;cleared=false;x=110;y=686;cam=0;face=1;speed=phase=0;
  note.hidden=true;key.clear();release();
  $('header').innerHTML='<small>月見城　夜の廊下</small>門兵に見つからず右へ';
- $('footer').textContent=matchMedia('(pointer:coarse)').matches?'カーテンの近くで「隠れる」をタップ':'↑ カーテンに隠れる　　↓ 出る　　Shift 走る';
+ $('footer').textContent=''
  guards=[[235,1260,1190,125,'captain'],[1270,2180,2020,137,'rookie'],[2170,3690,3200,144,'captain']].map(([left,right,x,v,id])=>({left,right,x,v,dir:-1,phase:0,delay:left===235?0:left===1270?7.5:13.2,wait:0,walk:0,notice:0,skin:Watch.make(guard,id)}))
 }
 function returnRoom(){

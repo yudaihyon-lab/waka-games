@@ -392,12 +392,7 @@ body:has(#moonRoad[open].live) :is(#hud,#pad,#villageEnter,#rootSword,#notice,#a
 #moonRoad.speech[data-cut=wheel][data-who=sail] .paper::after{left:-3.3cqw;top:40%;transform:rotate(90deg)}
 #moonRoad.speech[data-cut=wheel][data-who=npc] .paper::after{left:1.6cqw}
 
-#mistRoutes{position:fixed;inset:0;margin:auto;width:min(100vw,177.77778dvh);height:min(100dvh,56.25vw);pointer-events:none;z-index:5;container-type:inline-size}
-#mistRoutes button{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;background:linear-gradient(#fff7d3,#eec688);border:2px solid #89532b;box-shadow:0 4px 8px #361f1d66;color:#522e20;font:bold clamp(12px,2.2cqw,26px) serif;border-radius:1em;padding:.55em .85em;white-space:nowrap;min-height:38px}
-#mistRoutes button:disabled{opacity:.7;filter:grayscale(1)}
-#mistRoutes #backLane{background:#291e18de;color:#fff6cf;border-color:#d9b873;font-size:clamp(11px,1.65cqw,20px)}
 
-body:has(#overlay:not([hidden])) #mistRoutes,body:has(dialog[open]) #mistRoutes{display:none}
 
 #content #kitten{display:block;margin:0 auto;width:auto;height:min(19dvh,96px)}
 #panel:has(#kitten) #art{background-position:right center}
@@ -469,3 +464,16 @@ body:has(#fieldActions[data-kind=result]) :is(#tip,#pad,#combo,#notice,#actions)
 
 body.vault.woodland #clock{display:inline}
 body.woodland #hud .location,body.woodland #tip,body.storyVault #hud .location,body.storyVault #tip{display:none}
+
+/* Common interaction bubble in viewport coordinates, above the movement pad. */
+body #villageEnter,body.vault #villageEnter{
+ position:fixed;z-index:7;left:var(--foot-x,50%);right:auto;bottom:var(--foot-y,20%);
+ transform:translateX(-50%);min-width:0;width:max-content;max-width:min(46vw,224px);
+ min-height:40px;padding:7px 15px;border-radius:20px;border:2px solid #976338;
+ background:#fff4d6;color:#482b19;box-shadow:0 3px 8px #27170766;
+ font:700 clamp(12px,1.65vw,17px) system-ui;line-height:1.3;pointer-events:auto
+}
+#villageEnter::after{content:"";position:absolute;bottom:-7px;left:50%;width:11px;height:11px;
+ background:inherit;border:solid #976338;border-width:0 2px 2px 0;transform:translateX(-50%) rotate(45deg)}
+#hud #wave{position:absolute;left:50%;transform:translateX(-50%);top:0;white-space:nowrap;
+ padding:4px 10px;font:700 clamp(11px,1.5vw,16px) system-ui;color:#fff4cc;background:#1b221de3;border-radius:16px}

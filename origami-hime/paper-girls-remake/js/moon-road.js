@@ -63,6 +63,7 @@ function moonRoad(profile,save,resetInput,readTime){
  };
  page.onclick=()=>advance();
  function scene(place,lines,done,before){
+  if(lines.some(line=>line[0]==='アッシュ'))AshAct.prepareFaces();
   resetInput();
   if(place==='guild'||place==='live')SailFaces.prepare();
   let i=0,closing=false,waiting=!!before;

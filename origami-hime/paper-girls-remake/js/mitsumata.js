@@ -14,12 +14,14 @@ const Mitsumata=(()=>{
   const cuts=[93,184,274,364,449,540];
   for(let i=0;i<5;i++){
    const u=cuts[i],w=cuts[i+1]-u;
+   if(x+.56*(u-6)>1280||x+.56*(u+w-4)<0)continue;
    const phase=time*2.3-i*.47+x;
    let y=113;
-   for(let row=0;row<12;row++){
-    const angle=(.24+.17*Math.sin(phase-row*.09))*(row+1)/12;
-    const h=13*Math.cos(angle),depth=1+.025*Math.sin(angle);
-    c.drawImage(img,u,863+row*13,w,13,u-5+w*(1-depth)/2,y,w*depth,h+.65);
+   // Each 39px strip occupies about 16 display pixels on mobile.
+   for(let row=0;row<12;row+=3){
+    const angle=(.24+.17*Math.sin(phase-(row+1)*.09))*(row+2)/12;
+    const h=39*Math.cos(angle),depth=1+.025*Math.sin(angle);
+    c.drawImage(img,u,863+row*13,w,39,u-5+w*(1-depth)/2,y,w*depth,h+.65);
     y+=h
    }
   }
@@ -85,7 +87,7 @@ const Mitsumata=(()=>{
   for(const x of [1110,2740,4180]){
    if(x-cam>-350&&x-cam<1280)dryingRack(c,props,x-cam,time)
   }
-  for(const x of lanterns)c.drawImage(props,806,645,277,580,x-cam-58,335,116,244);
+  for(const x of lanterns)if(Math.abs(x-cam-640)<699)c.drawImage(props,806,645,277,580,x-cam-58,335,116,244);
   shadeStreet(c,light);
   if(night>.01){
    c.save();c.globalCompositeOperation='lighter';c.globalAlpha=night;
@@ -122,15 +124,6 @@ const Mitsumata=(()=>{
  function front(c,img,cam,time,light,px){
   if(!near)prepare(img);
   c.save();
-  for(const [world,key,name] of gates){
-   const x=world-cam;
-   if(x<-90||x>1370)continue;
-   const near=Math.abs(px-world)<109;
-   c.fillStyle=near?'#804128':'#152e2be8';c.strokeStyle=near?'#ffe29a':'#d1b371';c.lineWidth=2;
-   const top=key==='辻'?257:key==='輪'?272:333;
-   c.beginPath();c.roundRect(x-76,top,152,39,10);c.fill();c.stroke();
-   c.font='bold 20px serif';c.textAlign='center';c.fillStyle='#fff5cc';c.fillText((key==='帰'?'← ':'')+name,x,top+27)
-  }
   c.globalAlpha=.48+.52*light.day;
   for(let i=0;i<22;i++){
    const x=i*335-cam*1.32;

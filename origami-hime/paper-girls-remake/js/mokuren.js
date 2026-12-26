@@ -1,7 +1,7 @@
 // The street supplies scenery and door coordinates. Movement and actors belong to the village.
 const Mokuren=(()=>{
  const width=3840,inn=785,palace=1910,shop=3020;
- const gates=[[120,'西','木霊の木道'],[inn,'宿','木の実の宿'],[palace,'姫','森の姫 リネ'],[shop,'兄','職人ニコ'],[width-140,'東','根の迷宮']];
+ const gates=[[120,'西','木霊の木道'],[inn,'宿','木の実の宿'],[palace,'姫','森の姫 リネ'],[shop,'兄','職人ニコ']];
  const orbit={left:395,right:885,horizon:296,peak:136,radius:36,moonCrop:[1354,79,217,217]};
  const lamps=[inn-153,inn+155,palace-146,palace+146,shop-110,shop+145];
  const assets={mokuDay:'art/mokuren-day.webp',mokuDusk:'art/mokuren-dusk.webp?v=orbit1',mokuNight:'art/mokuren-night.webp?v=orbit1',
@@ -15,7 +15,7 @@ const Mokuren=(()=>{
   [shop,760,1.51,[...right,[900,300],[900,0]],[[716,217],[850,223],[792,230],[693,146]]]
  ];
  // Reuse tinted transparent sheets across frames, even while scrolling.
- const sheets=new Map();
+ const sheets=new WeakMap();
  function shaded(image,light){
   const night=Math.round((1-light.day)*24),warm=Math.round(light.warm*24);
   if(!night&&!warm)return image;
@@ -35,7 +35,7 @@ const Mokuren=(()=>{
   }
   return g.canvas
  }
- function draw(c,A,cam,time,light,glow,caption){
+ function draw(c,A,cam,time,light,glow){
   const skyX=-cam*(1800-1280)/(width-1280);
   c.save();
   const sky=(img,alpha)=>{if(alpha>0){c.globalAlpha=alpha;c.drawImage(img,skyX,0,1800,600)}};
@@ -61,10 +61,6 @@ const Mokuren=(()=>{
     }
    }
    c.restore()
-  }
-  if(caption)for(const [world,key,name] of gates){
-   const x=world-cam;
-   if(x>65&&x<1215)caption(key==='西'?'← '+name:key==='東'?name+' →':name,x,key==='東'||key==='西'?390:404)
   }
   c.restore()
  }

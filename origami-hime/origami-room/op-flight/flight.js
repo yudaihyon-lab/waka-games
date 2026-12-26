@@ -7,9 +7,43 @@
 // Self-contained first reel. The host can drive paint() from its own clock.
 function MorningFlight(canvas,base=''){
  const c=canvas.getContext('2d'), W=1280,H=720, {sin,cos,PI}=Math;
- const plates=['fold','window','market','world','river','fire','dry','bloom','crown','family','rabbit','sisters','king','night'].map(name=>{
-  const img=new Image();img.src=base+name+'.webp';return img
- });
+ // The spring transition needs two plates, the intertitle needs none.
+ const cuts=[
+  [0,'fold'],[4.15,'window'],[10.7,'market'],[19.4,'world'],[27,'river'],
+  [37,'fire'],[43,'dry','bloom'],[49,'crown'],[54,'family'],[62],
+  [68,'rabbit'],[76,'sisters'],[86,'king'],[94,'night']
+ ];
+ const names=cuts.flatMap(cut=>cut.slice(1)),plates=[],pending=new Map(),decoded=new WeakSet();
+ let current=-1;
+ function load(name){
+  if(!pending.has(name)){
+   const img=new Image();img.src=base+name+'.webp';
+   plates[names.indexOf(name)]=img;
+   // A failed prefetch is reported only if playback reaches that cut.
+   pending.set(name,img.decode().then(()=>{decoded.add(img);return null},error=>error))
+  }
+  return pending.get(name)
+ }
+ function prepare(t){
+  if(current>=0&&t>=cuts[current][0]&&(!cuts[current+1]||t<cuts[current+1][0]))return null;
+  let next=0;
+  while(cuts[next+1]&&t>=cuts[next+1][0])next++;
+  const visible=cuts[next].slice(1),ahead=cuts[next+1]?.slice(1)||[];
+  for(const name of pending.keys()){
+   if(visible.includes(name)||ahead.includes(name))continue;
+   plates[names.indexOf(name)]=null;pending.delete(name)
+  }
+  if(visible.every(name=>decoded.has(plates[names.indexOf(name)]))){
+   current=next;ahead.forEach(load);return null
+  }
+  const ready=Promise.all(visible.map(load));
+  ahead.forEach(load);
+  return ready.then(errors=>{
+   const error=errors.find(Boolean);
+   if(error)throw error;
+   current=next
+  })
+ }
  const unit=n=>Math.max(0,Math.min(n,1)),smooth=n=>unit(n)**2*(3-2*unit(n));
  function glow(x,y,r,color){
   const g=c.createRadialGradient(x,y,0,x,y,r);
@@ -300,7 +334,7 @@ function MorningFlight(canvas,base=''){
   }
   c.restore()
  }
- return {ready:Promise.all(plates.map(img=>img.decode())),duration:104,paint}
+ return {prepare,duration:104,paint}
 }
 
 // Both the title screen and the standalone preview use the same clock.
@@ -324,6 +358,15 @@ function playMorningFlight(canvas,base,offset,onReady,onEnd,onError){
    if(music.error||stalled>2){silent=true;music.pause()}
   }
   elapsed=silent?elapsed+dt:Math.max(elapsed,music.currentTime);
+  const waiting=film.prepare(elapsed);
+  if(waiting){
+   ready=false;music.pause();
+   waiting.then(()=>{
+    if(stopped)return;
+    film.paint(elapsed);ready=true;visibility()
+   }).catch(fail);
+   return
+  }
   last=now;film.paint(elapsed);
   frameId=requestAnimationFrame(frame)
  }
@@ -337,9 +380,10 @@ function playMorningFlight(canvas,base,offset,onReady,onEnd,onError){
  // Unlock mobile audio on the start gesture, before the illustrations decode.
  music.play().catch(()=>{});music.pause();
  document.addEventListener('visibilitychange',visibility);
- film.ready.then(()=>{
+ function fail(err){if(!stopped){stop();onError(err)}}
+ Promise.resolve(film.prepare(offset)).then(()=>{
   if(stopped)return;
   ready=true;music.currentTime=offset;onReady();visibility()
- }).catch(err=>{if(!stopped){stop();onError(err)}});
+ }).catch(fail);
  return stop
 }

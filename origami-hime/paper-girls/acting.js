@@ -8,11 +8,14 @@ const AshAct=(()=>{
  const smooth=n=>{n=Math.min(1,Math.max(0,n));return n*n*(3-2*n)};
  // Map the sheet to the original brow, lash and lip sockets in body space.
  const faces=new Image();
- faces.src=new URL('assets/adventurer/expressions.png',document.currentScript.src).href;
+ const faceURL=new URL('assets/adventurer/expressions.webp',document.currentScript.src).href;
+ function prepareFaces(){
+  if(!faces.src)faces.src=faceURL
+ }
  const cells={blink:1,sigh:1,joy:2,sad:3,shock:4,angry:5,shy:6,unsure:7,cry:8};
  const mask=new Path2D('M432 202 Q443 186 448 181 L465 185 Q476 206 472 238 L471 249 Q475 276 489 286 L484 316 Q473 343 451 341 L411 323 L408 312 L416 302 Q391 280 395 239 Q420 228 432 202Z');
  function paint(ctx,w,h,mood){
-  if(!faces.naturalWidth)return;
+  if(!faces.naturalWidth){prepareFaces();return}
   const i=cells[mood],sw=faces.naturalWidth/3,sh=faces.naturalHeight/3;
   ctx.save();ctx.scale(w/514,h/680);ctx.clip(mask);
   ctx.drawImage(faces,(i%3)*sw,Math.floor(i/3)*sh,sw,sh,329,181,168,176);
@@ -58,5 +61,5 @@ const AshAct=(()=>{
   }else o.bow+=head*.65;
   return o
  }
- return {clips,groups,sample,expression:mood=>mood in cells?(c,w,h)=>paint(c,w,h,mood):null}
+ return {clips,groups,sample,prepareFaces,expression:mood=>mood in cells?(c,w,h)=>paint(c,w,h,mood):null}
 })();

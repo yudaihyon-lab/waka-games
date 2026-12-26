@@ -11,9 +11,9 @@ const hallSound=(()=>{
   walk.gain.setTargetAtTime(moving?.34:0,ctx.currentTime,.018);
   send.gain.setTargetAtTime(echo,ctx.currentTime,.03)
  }
- function init(track){
+ function init(track,context){
   if(!ctx){
-   ctx=new AudioContext();
+   ctx=context||new AudioContext();
    master=ctx.createGain();master.gain.value=.65;master.connect(ctx.destination);
    const hz=ctx.sampleRate;
    room=ctx.createConvolver();
@@ -28,7 +28,10 @@ const hallSound=(()=>{
     for(let [ms,gain] of [[37,.94],[82,.69],[141,.52],[213,.26]])a[Math.floor((ms+channel*6)*hz/1000)]=gain;
    }
    room.buffer=impulse;room.connect(master);
-   source=ctx.createMediaElementSource(track);
+   if(context){
+    // Standalone scenes reuse the decoded landing sample and the game audio context.
+    source=ctx.createBufferSource();source.buffer=track;source.loop=true;source.start()
+   }else source=ctx.createMediaElementSource(track);
    walk=ctx.createGain();walk.gain.value=0;
    send=ctx.createGain();
    source.connect(walk);walk.connect(master);walk.connect(send);send.connect(room);
@@ -45,7 +48,7 @@ const hallSound=(()=>{
     a[i]=v;
    }
   }
-  master.gain.value=.65;ctx.resume()
+  master.gain.value=.65;if(!context)ctx.resume()
  }
  function foot(distance,light=false){
   if(!ctx||ctx.state!=='running'||Math.abs(distance)>1160)return;

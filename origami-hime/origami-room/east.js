@@ -32,16 +32,17 @@ const East=(()=>{
   key.clear();release();hallSound.walking(false);note.hidden=true;hint.hidden=true;
   x=145;y=685;cam=0;speed=0;face=1;
   $('header').innerHTML='<small>月見城　東回廊</small>柱の先へ';
-  $('footer').textContent=coarse?'右へスライドして進む':'D / →　進む　　 Shift　走る'
+  $('footer').textContent=''
  }
  function cue(q){
   release();key.clear();hallSound.walking(false);speed=0;hint.hidden=true;
+  $('header').classList.toggle('practice',!!q.practice);
   if(q.pose)pose=q.pose;
   if(!q.practice)$('header').innerHTML='<small>月見城　東回廊</small>最初の剣';
   if(q.give){carry.ready();armed=true;if(audioOn)hallSound.foot(40,true)}
   if(q.practice){
    backOff=false;hint.hidden=false;hint.style.left='88%';hint.style.bottom='12%';hint.textContent=coarse?'斬る':'J　斬る';
-   $('footer').textContent=coarse?'スライドで移動　・　右のボタンで斬る':'A / D　移動　　 J　攻撃'
+   $('footer').textContent=''
   }else $('footer').textContent=q.seconds?'':coarse?'タップで進む':'E / Enter　次へ';
   if(q.finish){
    finished=true;note.classList.add('farewell');note.hidden=false;note.animate([{opacity:0},{opacity:1}],{duration:1000,easing:'ease-out'});$('#note small').textContent='月見城　東回廊';

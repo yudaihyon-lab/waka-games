@@ -15,7 +15,7 @@ const Descent=(()=>{
  }
  function label(){
   $('header').innerHTML=street?'<small>月見城下町</small>パン屋通り':'<small>月見城　大階段</small>'+(flight===1?'↙　左下へ':'↘　右下へ');
-  $('footer').textContent=coarse?'左右にスライドで移動':'A / D　移動　　 Shift　走る';
+  $('footer').textContent='';
  }
  function enter(sword,state){
   Bakery.load();Bakery.equip(sword);StreetLife.load();active=true;blade=sword;carry=state;street=false;flight=0;scroll=0;fade=1;attack=-1;

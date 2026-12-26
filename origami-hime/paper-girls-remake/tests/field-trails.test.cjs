@@ -113,7 +113,7 @@ test('三叉路は広場の斜め移動と四方向の徒歩移動をフィー�
  const p={x:640,z:512};
  const walk=vm.runInNewContext(
   section('function fieldStep(', 'function onFieldTrail(')+
-  section(' const forkPaths=', ' let forkAuto=')+
+  section(' const forkPaths=', ' function petShop(')+
   '((x,z)=>walkField(1/60,{x,z,v:255},1,forkPaths))',
   {p,inTree:true,walkPlayer(){},clamp:(x,a,b)=>Math.max(a,Math.min(b,x))});
  walk(.6,-.8);
@@ -124,5 +124,36 @@ test('三叉路は広場の斜め移動と四方向の徒歩移動をフィー�
   Object.assign(p,{x:640,z:512});
   for(let i=0;i<150&&Math.hypot(x-p.x,z-p.z)>=r;i++)walk(dx,dz);
   assert.ok(Math.hypot(x-p.x,z-p.z)<r,JSON.stringify({dx,dz,p}));
+ }
+});
+
+test('木道の両端は徒歩。宝箱と抜け道の扉は近づいて調べる',()=>{
+ const visited=[];
+ const gate=vm.runInNewContext(
+  section(' function edge(key){',' function use(k){')+'({cross,near,p})',
+  {room:1,rooms:[null,[null,null,[[120,'西','三叉路'],[620,'宝','箱'],[1550,'枝','扉'],[2110,'東','都']]]],
+   p:{x:120},live:()=>true,mistLabel:(key,name)=>name,use:key=>visited.push(key)});
+ assert.ok(!gate.near());
+ gate.cross(-1);
+ gate.p.x=620;assert.equal(gate.near().key,'宝');
+ gate.p.x=1550;assert.equal(gate.near().key,'枝');
+ gate.p.x=2110;assert.ok(!gate.near());
+ gate.cross(1);
+ assert.deepEqual(visited,['西','東'])
+});
+
+test('本編と単独起動で移動、停止、消音、暗転時の足音が一致する',()=>{
+ for(const embedded of [false,true]){
+  const calls=[];
+  const context={walking:false,sound:true,paused:false,changingScene:false,document:{hidden:false},interior:null,window:{},
+   hallSound:{walking:(...args)=>calls.push(args)},
+   journey:embedded?{walking:(_, ...args)=>calls.push(args)}:null};
+  const tick=vm.runInNewContext(section('function footAudio(){','let buddy=null;')+'footAudio',context);
+  tick();context.walking=true;tick();
+  for(const [key,value] of [['paused',true],['sound',false],['changingScene',true]]){
+   context[key]=value;tick();context[key]=!value
+  }
+  context.document.hidden=true;tick();
+  assert.deepEqual(calls.map(a=>a[0]),[false,true,false,false,false,false])
  }
 });
