@@ -234,7 +234,7 @@ function nextMove(){
 function giveAshXp(amount){
  if(amount<=0)return;
  const before=level();
- profile.xp+=amount;
+ profile.xp+=FishBook.xp(profile,amount,'ashBonus');
  if(level()===before)return;
  const extra=maxHp()-p.maxHp;
  p.maxHp=maxHp();
@@ -1445,7 +1445,7 @@ const withSail=()=>profile.sail&&!mp.paired;
 function earnSailXp(amount){
  if(!withSail()||!amount)return '';
  const before=sailStats(profile);
- profile.sailXp+=amount;
+ profile.sailXp+=FishBook.xp(profile,amount,'sailBonus');
  const after=sailStats(profile);
  if(p.sailHp>0)p.sailHp+=after.maxHp-before.maxHp;
  return 'セイル　EXP ＋'+amount+(after.level>before.level?'　Lv.'+after.level+' に上がった！':'')
@@ -1785,7 +1785,7 @@ function fishingMenu(){
   if(!btn.isConnected||$('overlay').hidden)return;
   if(!images){btn.disabled=false;btn.textContent='読み込み失敗　再試行';return}
   $('overlay').hidden=true;
-  RiverFishing.play(...images,()=>daylight,records,()=>{save();fishingMenu()},k=>sample(k,0,0,.23,1,.5))
+  RiverFishing.play(...images,()=>daylight,records,()=>{save();fishingMenu()},k=>sample(k,0,0,.23,1,.5),()=>{FishBook.state(profile).candy++})
  })
 }
 function galleryMenu(){
@@ -2981,6 +2981,7 @@ function update(dt){
   for(const npc of villageNPCs)npc.wand?.tick(dt)
  }
  if(changingScene||paused||mode==='battle'&&run?.done)return;
+ if(!trial)FishBook.tick(profile,p,dt);
  if(woods.atFork())return woods.walkFork(dt);
  if(mode!=='battle')followSail(dt);
  carrySword.tick(dt,p.melee>0||p.dash||p.slashPose>0||p.charge);
@@ -4337,7 +4338,9 @@ function menu(force=false){
   save();
   journey.journal(window,$('name').textContent,more=>{
    try{
-    const armor=JSON.parse(gameStore.getItem(saveKey))?.armor;
+    const latest=JSON.parse(gameStore.getItem(saveKey));
+    if(latest?.fishCare)profile.fishCare=latest.fishCare;
+    const armor=latest?.armor;
     if(Number.isInteger(armor)&&armor>=0&&armor<=Math.max(profile.armor,profile.armorUnlocked||0)){
      profile.armor=armor;rig=AshArmor.wear(rig,armor);save()
     }
@@ -4345,7 +4348,7 @@ function menu(force=false){
    if(more)menu(true);else close()
   });return
  }
- modal('<p class="eyebrow">冒険の手帳</p><h2>アッシュ　Lv.'+level()+'</h2><p>◆ '+profile.lint+' リント</p><p>攻撃力 '+atk()+'　守り '+def()+'　精神 '+profile.stats.spirit+'　俊敏 '+profile.stats.agility+'　EXP '+profile.xp%150+'/150</p>'+sailRecord()+'<p>くるみパン ×'+stock('bread')+'　薬草 ×'+stock('herb')+'</p><button id="bagOpen">▣ バッグを開く</button><button id="resume">冒険を続ける</button>'+(run?.forest?'':mode==='battle'?'<button id="abandon">'+(run?.storyVault?'木霊の木道へ戻る':'冒険を中断して街へ')+'</button>':'<button id="shop">所持武器を装備</button><button id="resetOptions">設定・リセット</button>'+ (mode==='village'?'<button id="supplies">道具屋で回復アイテムを買う</button><button id="forgeShop">鍛冶屋</button>':''))+(journey?(mode==='battle'||mp.paired?'':'<button id="toTown">パン屋通りに戻る</button>'):'<a href="../../">ゲーム工房</a><a href="../origami-room/">月見城へ戻る</a>'),camp+'portrait_0.webp');const qualityButton=document.createElement('button');
+ modal('<p class="eyebrow">冒険の手帳</p><h2>アッシュ　Lv.'+level()+'</h2><p>◆ '+profile.lint+' リント</p><p>攻撃力 '+atk()+'　守り '+def()+'　精神 '+profile.stats.spirit+'　俊敏 '+profile.stats.agility+'　EXP '+profile.xp%150+'/150</p>'+sailRecord()+'<p>くるみパン ×'+stock('bread')+'　薬草 ×'+stock('herb')+'</p><button id="fishOpen">魚図鑑</button><button id="bagOpen">▣ バッグを開く</button><button id="resume">冒険を続ける</button>'+(run?.forest?'':mode==='battle'?'<button id="abandon">'+(run?.storyVault?'木霊の木道へ戻る':'冒険を中断して街へ')+'</button>':'<button id="shop">所持武器を装備</button><button id="resetOptions">設定・リセット</button>'+ (mode==='village'?'<button id="supplies">道具屋で回復アイテムを買う</button><button id="forgeShop">鍛冶屋</button>':''))+(journey?(mode==='battle'||mp.paired?'':'<button id="toTown">パン屋通りに戻る</button>'):'<a href="../../">ゲーム工房</a><a href="../origami-room/">月見城へ戻る</a>'),camp+'portrait_0.webp');const qualityButton=document.createElement('button');
  if(!journey&&!debugScene){
   const mark=document.createElement('button');
   mark.textContent='しおりを挟む（パン屋通り東口から再開）';
@@ -4367,6 +4370,7 @@ function menu(force=false){
   quality();qualityButton.textContent='画質　'+screenMode;
  };
  $('resume').before(qualityButton);
+ button('fishOpen',()=>FishBook.open(profile,save));
  button('bagOpen',()=>openBag());button('resume',close);if($('toTown'))button('toTown',()=>{silenceBgm();journey.back(window,sound)});if($('abandon'))button('abandon',()=>{if(run?.storyVault)return passageExit();if(interior?.vault)return leaveVault();if(run?.mist)return woods.backFromMist(false);if(mpGuest()){close();notice('ホストが帰還を選びます',2)}else openMap(stage,'mission'+mission)});if($('shop'))button('shop',()=>shop('weapon',profile.rank,true));if($('supplies'))button('supplies',supplies);if($('forgeShop'))button('forgeShop',()=>shop());if($('resetOptions'))button('resetOptions',()=>{if(mp.paired){close();notice('協力中はリセットできません',2)}else resetOptions()})}
 $('online').onclick=partyMenu;$('menu').onclick=()=>menu();$('villageEnter').onclick=enterVillageGate;
 addEventListener('keydown',e=>{if((!fieldActions.hidden||mode==='village'||interior?.vault)&&['KeyE','Enter'].includes(e.code)&&!e.target.closest?.('button:focus-visible')){if(!e.repeat){e.preventDefault();if(!fieldActions.hidden){if(fieldActions.querySelectorAll('button').length===1)fieldActions.querySelector('button').click();else fieldActions.querySelector('button').focus()}else enterVillageGate()}return}if(!['ShiftLeft','ShiftRight','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','Space','KeyJ','KeyK','KeyH','KeyL','KeyI','Escape'].includes(e.code))return;e.preventDefault();if(paused)return;unlock();keys.add(e.code);if(e.code==='KeyJ'&&!e.repeat)beginAttack();if(e.code==='KeyH'&&!e.repeat)heal();if(!e.repeat){if(e.code==='KeyL')actionRequest('jump');if(e.code==='Space')actionRequest('dodge');if(e.code==='KeyK')actionRequest('skill');if(e.code==='KeyI'){if(journey&&mode!=='battle')menu();else actionRequest('slash')}}if(e.code==='Escape'&&!e.repeat)interior?.summit?interior.gates.find(isWalkExit).use():interior&&!interior.vault?exitInterior():menu()});addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',resetInput);document.addEventListener('visibilitychange',()=>{resetInput();if(document.hidden)silenceBgm();else if(sound&&bgmStarted){if(ac?.state==='suspended')ac.resume().catch(()=>{});syncBgm()}});

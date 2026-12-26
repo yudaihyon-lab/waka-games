@@ -68,7 +68,7 @@ const RiverFishing=(()=>{
    close(){gl.getExtension('WEBGL_lose_context')?.loseContext()}
   }
  }
- function play(bg,fish,ash,spool,clock,records,done,sound){
+ function play(bg,fish,ash,spool,clock,records,done,sound,caught=()=>{}){
   const cv=document.createElement('canvas'),g=cv.getContext('2d'),events=new AbortController();
   cv.id='river';cv.width=1280;cv.height=720;
   cv.style.cssText='position:fixed;inset:0;margin:auto;width:min(100vw,177.7778vh);height:min(100vh,56.25vw);z-index:99999;touch-action:none;box-shadow:0 0 0 100vmax #102a32';
@@ -131,6 +131,7 @@ const RiverFishing=(()=>{
     sound('poko')
    }
    if(next==='land'){
+    caught(index);
     records[index]=Math.max(records[index]||0,cm);
     pending=0;rod=0;left=right=null;sound('swing')
    }
@@ -448,7 +449,7 @@ const RiverFishing=(()=>{
    g.save();g.scale(pop,pop);g.rotate(-.26*(1-t));
    g.shadowColor='#fff6b9';g.shadowBlur=23;
    sprite(0,0,330,1);g.restore();
-   label('釣れた！',0,-232,60,'#ffe47a');
+   label('釣れた！ 金平糖＋1',0,-232,60,'#ffe47a');
    if(age>.16){
     label(name,0,211,43);
     label(cm.toFixed(1)+' cm',0,275,50,'#ffdf69')

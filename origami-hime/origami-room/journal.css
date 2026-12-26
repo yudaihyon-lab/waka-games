@@ -36,3 +36,5 @@
 #journal #wearArmor:disabled{background:#edd599;color:#824225;text-shadow:none}
 #journal .choose b{font-size:1.42cqw}
 #journal #showSail{float:right;padding:.24em .9em}
+#journal nav button{padding-inline:.55cqw;white-space:nowrap;letter-spacing:0;flex:1}
+#journal nav{gap:.36cqw}

@@ -116,6 +116,10 @@ const Journal=(()=>{
   $('#record').textContent=(Descent.active?'パン屋通り　':'アッシュの部屋　')+adventureTime.read().label+(Bakery.inside?'　店先に記録します':'');
   book.hidden=false
  }
+ $('#fishOpen').onclick=()=>{
+  const key='origami-hime-arena-v1',p=read(key)||{};
+  FishBook.open(p,()=>gameStore.setItem(key,JSON.stringify(p)))
+ };
  $('#fieldSave').onclick=()=>{
   const {dayIndex,hour}=adventureTime.read();
   try{
