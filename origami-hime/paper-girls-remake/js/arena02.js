@@ -72,7 +72,7 @@ const zones=[
  {name:'宵祭りの里',sub:'提灯の灯る夜',bg:'art/festival-field.svg',color:'#ffcf8a',palette:['#8e2f3f','#ffb45e','#3b2a5e'],portal:0,enemies:['chochin','kingyo','omen','taiko','hyoshigi','nezumi','kitsune','matsuri'],material:'祭りのかけら'}
 ];
 let A={},rig,c,art={}, mode='map', field=0, mission=0, stage=0,difficulty=0,paused=true, t=0,cam=0, noticeTime=0,hitstop=0,shake=0,flash=0,hudClock=0,combo=0,comboTime=0, modalGate=null;
-const player=()=>({id:'p1',mp:Ink.max,x:0,z:260,dir:1,phase:0,speed:0,hp:100,maxHp:100,sailHp:100,sailInv:0,melee:0,combo:1,meleeDir:1,comboQueued:false,hitDone:false,inv:0,dodge:0,dx:0,dz:0,slashCd:0,charge:null,dash:null,slashPose:0,slashFacing:1,airX:0,airZ:0,heal:0,h:0,vy:0,land:0,jumpCd:0,kx:0,kz:0});
+const player=()=>({id:'p1',mp:Ink.initial,x:0,z:260,dir:1,phase:0,speed:0,hp:100,maxHp:100,sailHp:100,sailInv:0,melee:0,combo:1,meleeDir:1,comboQueued:false,hitDone:false,inv:0,dodge:0,dx:0,dz:0,slashCd:0,charge:null,dash:null,slashPose:0,slashFacing:1,airX:0,airZ:0,heal:0,h:0,vy:0,land:0,jumpCd:0,kx:0,kz:0});
 const contacts=[];
 let players=[player()],p=players[0],monsters=[],particles=[],drops=[],floaters=[],shots=[],effects=[],run=null, input={x:0,z:0,attack:false,dodge:false,jump:false,slash:false},keys=new Set(),stick=null;
 // Private invite-only two-player session. The host owns enemies and wave progression.
@@ -121,6 +121,7 @@ function mpReceive(m){
  }
  // De-duplicate damage events (only one invited peer is accepted).
  if(mp.events.has(m.seq))return;mp.events.add(m.seq);if(mp.events.size>256)mp.events.delete(mp.events.values().next().value);
+ if(m.kind==='inkOrb'&&mpGuest()&&mpSame()&&mode==='battle'&&!run?.done){takeInkOrb();return}
  if(m.kind==='hit'&&mpHost()&&mode==='battle'&&!run?.done&&mpSame()){
   const e=monsters.find(e=>e.id===m.enemy);if(!e||!Number.isFinite(m.n)||!Number.isFinite(m.x)||!Number.isFinite(m.z)||hypot(e.x-m.x,e.z-m.z)>670)return;
   damage(e,clamp(Math.round(m.n),1,320),!!m.heavy,{dir:m.dir===-1?-1:1,remote:true,originZ:m.z});
@@ -1482,7 +1483,7 @@ function partnerHud(){
 }
 function spendInk(cost){
  if(Ink.spend(p,cost))return true;
- notice('インク不足　通常攻撃で回復！',1.4);return false
+ notice('インク不足　MP玉か墨のしずくで回復！',1.4);return false
 }
 function hud(){
  $('inkMeter').hidden=mode!=='battle';
@@ -1502,8 +1503,9 @@ function hud(){
  const slash=$('slash'),move=mp.paired?glyphMoves[0].name+' '+glyphMoves[0].cost:'長押し';
  slash.querySelector('.slash-icon').textContent=mp.paired?'':'技';
  slash.setAttribute('aria-label',mp.paired?move:'技を長押し（Iを押しながら1〜3で選択）');
- slash.disabled=p.slashCd>0;
- hudText($('slashText'),p.slashCd>0?Math.ceil(p.slashCd)+' 秒':move);
+ const wait=Math.max(p.slashCd,skillFan?.cooldown||0);
+ slash.disabled=wait>0;
+ hudText($('slashText'),wait>0?Math.ceil(wait)+' 秒':move);
  hudText($('combo'),combo>1&&comboTime>0?combo+' HIT':'');
 
 }
@@ -1854,7 +1856,7 @@ function resumePlace(a){
  if(Number.isFinite(a.x)&&Number.isFinite(a.z)){
   Object.assign(p,{x:a.x,z:a.z,dir:a.dir===-1?-1:1,inv:1.5});
   for(const k of ['hp','sailHp','heal','mp'])if(Number.isFinite(a[k]))p[k]=a[k];
-  p.hp=clamp(p.hp,1,p.maxHp);
+  p.mp=clamp(p.mp,0,Ink.max);p.hp=clamp(p.hp,1,p.maxHp);
   if(interior?.vault){
    interior.vault.arrive(RootVault.onFloor(p));
    interior.vault.resumeEncounters(a.encounters||[])
@@ -1866,7 +1868,12 @@ function bookOptions(){
  return {place:bookmarkPlace,profile,rig,actor:p,partner:withSail(),commit:()=>{
    rig=AshArmor.wear(rig,profile.armor);save();hud()
   },use:k=>{
-   if(mode!=='battle'||run?.done||!canHeal()||!stock(k)||!remedies[k])return false;
+   if(mode!=='battle'||run?.done||p.hp<=0||!stock(k)||!remedies[k])return false;
+   if(remedies[k].mp){
+    if(!Ink.recover(p))return false;
+    profile[k]--;return true
+   }
+   if(!canHeal())return false;
    profile[k]--;recoverParty(remedies[k].hp);return true
   },battle:mode==='battle'&&!run?.done}
 }
@@ -2323,6 +2330,7 @@ function damage(e,n,heavy=false,opts={}){
  }
  if(e.kind==='baku')bakuFX.horn();
  run.xp+=enemyXp(e);burst(e,e.boss||heavy);if(t-(run.lastPop||-1)>.045){play('pop');run.lastPop=t}run.kills++;
+ if(Ink.rollsOrb())addDrop(e.x,e.z,'ink',Ink.refill);
  addDrop(e.x,e.z,'coin',gladeEasy()?(e.boss?5:2):(e.boss?22:7+difficulty*2));
  if(gladeEasy()&&[2,5,8].includes(run.kills))addDrop(e.x,e.z,run.kills===5?'forest':'ore',1);
  if(!gladeEasy()&&!e.boss&&Math.random()<.48){const type=e.kind==='acorn'||e.kind==='mushroom'||e.kind==='frog'?'forest':e.kind==='thorn'||e.kind==='lantern'?'crystal':e.kind==='bat'||e.kind==='crane'?'fang':'ore';addDrop(e.x,e.z,type,1)}
@@ -2493,7 +2501,7 @@ function meleeHit(){
   damage(e,Math.round(atk()*(heavy?1.55:p.combo===2?1.08:1)),heavy)
  }
  const st=style();for(let j=0;j<7;j++)particles.push({x:p.x+p.meleeDir*rand(38,102),z:p.z+rand(-20,20),h:rand(28,85)+p.h,vx:p.meleeDir*rand(75,205),vz:rand(-65,65),vy:rand(25,110),a:rand(-3,3),spin:rand(-10,10),size:rand(3,7),color:j%2?st.color:st.light,life:rand(.18,.4)});
- if(hits){Ink.recover(p);swordFeedback(hits)}
+ if(hits){swordFeedback(hits)}
 }
 function aimDirection(){
  const [x,z]=readInput(),n=Math.hypot(x,z);return n>.08?{x:x/n,z:z/n}:{x:p.dir,z:0};
@@ -2747,7 +2755,7 @@ function createSen(dir,mult){
  }
 }
 function canSelectSkill(){
- return mode==='battle'&&!mp.paired&&!arriving()&&!interior?.vault?.area?.peaceful&&!paused&&!changingScene&&p.hp>0&&!p.slashCd&&!p.charge&&!p.dash&&!run?.done
+ return !skillFan?.cooldown&&mode==='battle'&&!mp.paired&&!arriving()&&!interior?.vault?.area?.peaceful&&!paused&&!changingScene&&p.hp>0&&!p.slashCd&&!p.charge&&!p.dash&&!run?.done
 }
 let trialPage=0;
 function preparedSkills(){
@@ -3161,7 +3169,9 @@ function update(dt){
  for(let f of particles)updateParticle(f,dt);
  particles=particles.filter(f=>f.life>0).slice(-580);
  for(let f of floaters){f.life-=dt;f.h+=dt*45}floaters=floaters.filter(f=>f.life>0);
- for(let d of drops){d.age+=dt;d.h+=d.vy*dt;d.vy-=950*dt;if(d.h<0){d.h=0;d.vy=Math.abs(d.vy)*.28;d.vx*=.64;d.vz*=.64}d.x+=d.vx*dt;d.z+=d.vz*dt;d.x=clamp(d.x,22,width()-22);d.z=clamp(d.z,14,arenaDepth()-14);let collector=mpHost()&&mpSame()&&mp.remote.hp>0&&hypot(mp.remote.x-d.x,mp.remote.z-d.z)<hypot(p.x-d.x,p.z-d.z)?mp.remote:p;let dx=collector.x-d.x,dz=collector.z-d.z,dis=hypot(dx,dz);if(d.age>.2&&(dis<155||d.age>.75)){d.x+=dx/Math.max(1,dis)*Math.min(dis,Math.max(640,dis*8)*dt);d.z+=dz/Math.max(1,dis)*Math.min(dis,Math.max(640,dis*8)*dt)}if(dis<40&&d.age>.18){const k=d.kind==='material'?(stage?'crystal':'forest'):d.kind,accepted=collectLoot(k,d.value);d.taken=true;floaters.push({x:p.x,z:p.z,h:70,s:d.kind==='coin'?'◆ リント +'+accepted:accepted?mats[k]+' +'+accepted:mats[k]+' 満杯',life:1.15,heavy:false,color:accepted?'#fff1a6':'#e1c6a1'});if(accepted)play('coin')}}
+ for(let d of drops){d.age+=dt;d.h+=d.vy*dt;d.vy-=950*dt;if(d.h<0){d.h=0;d.vy=Math.abs(d.vy)*.28;d.vx*=.64;d.vz*=.64}d.x+=d.vx*dt;d.z+=d.vz*dt;d.x=clamp(d.x,22,width()-22);d.z=clamp(d.z,14,arenaDepth()-14);let collector=mpHost()&&mpSame()&&mp.remote.hp>0&&hypot(mp.remote.x-d.x,mp.remote.z-d.z)<hypot(p.x-d.x,p.z-d.z)?mp.remote:p;let dx=collector.x-d.x,dz=collector.z-d.z,dis=hypot(dx,dz);if(d.age>.2&&(dis<155||d.age>.75)){d.x+=dx/Math.max(1,dis)*Math.min(dis,Math.max(640,dis*8)*dt);d.z+=dz/Math.max(1,dis)*Math.min(dis,Math.max(640,dis*8)*dt)}if(dis<40&&d.age>.18){
+  if(d.kind==='ink'){d.taken=true;if(collector===p)takeInkOrb();else mpSend({kind:'inkOrb'});continue}
+  const k=d.kind==='material'?(stage?'crystal':'forest'):d.kind,accepted=collectLoot(k,d.value);d.taken=true;floaters.push({x:p.x,z:p.z,h:70,s:d.kind==='coin'?'◆ リント +'+accepted:accepted?mats[k]+' +'+accepted:mats[k]+' 満杯',life:1.15,heavy:false,color:accepted?'#fff1a6':'#e1c6a1'});if(accepted)play('coin')}}
  drops=drops.filter(d=>!d.taken);if(art.ring)art.ring.life-=dt;
  if(floor){
   if(p.hp<=0)useVaultStairs(true);
@@ -3203,7 +3213,19 @@ function makeLootArt(){
  const pal={o:'#38292d',Y:'#f6ca59',y:'#d88b36',U:'#8c502c',W:'#fff1ce',w:'#fff9e4',L:'#b5df72',l:'#5f9d43',B:'#bd824c',b:'#805332',S:'#abb6c0',s:'#607483',C:'#7cd8f6',c:'#348ebc',P:'#bb8adb',p:'#7539a1',R:'#e55b36'};
  art.loot={};for(let [key,rows] of Object.entries(patterns)){let cv=mk(12,12),g=cv.getContext('2d');rows.forEach((row,y)=>[...row].forEach((ch,x)=>{if(pal[ch]){g.fillStyle=pal[ch];g.fillRect(x,y,1,1)}}));art.loot[key]=cv}
 }
+function takeInkOrb(){
+ const n=Ink.recover(p);
+ floaters.push({x:p.x,z:p.z,h:70,s:n?'インク ＋'+n:'インク満タン',life:1.15,heavy:false,color:'#82f5ff'});
+ play('coin')
+}
 function drawLoot(d){let x=sx(d.x),ground=sy(d.z),y=ground-d.h-12,kind=d.kind==='material'?(stage?'crystal':'forest'):d.kind,rare=kind==='core'||kind==='flame',size=kind==='coin'?24:36;
+ if(kind==='ink'){
+  c.save();c.translate(x,y+3*Math.sin(d.age*6));
+  const g=c.createRadialGradient(-4,-5,1,0,0,14);
+  g.addColorStop(0,'white');g.addColorStop(.32,'#71faff');g.addColorStop(.82,'#1550ce');g.addColorStop(1,'#c4ffff');
+  c.shadowColor='#38efff';c.shadowBlur=16;c.fillStyle=g;c.beginPath();c.arc(0,0,14,0,Math.PI*2);c.fill();
+  c.restore();return
+ }
  ellipse(c,x,ground,12,4,'#203b256a');if(rare){c.save();c.globalAlpha=.42+.2*Math.sin(t*6);c.shadowColor=kind==='core'?'#d6a5ff':'#ffb45f';c.shadowBlur=12;ellipse(c,x,y,15,15,kind==='core'?'#ba83f766':'#ff895366');c.restore();text(c,'✦',x+15,y-14,15,'#fff5cd','#73553d')}
  c.save();c.imageSmoothingEnabled=false;c.drawImage(art.loot[kind]||art.loot.ore,Math.round(x-size/2),Math.round(y-size/2),size,size);c.restore()
 }
@@ -4045,8 +4067,9 @@ function jumpToScene(id){
  if(debugScene)profile.medals=140;
  openMap();
  if(trial){
+  profile.inkDrop=15;
   startBattle(0,0,0);
-  modal('<p class="eyebrow">おりがみ姫　・　アッシュ Lv.6</p><h1>六技の稽古</h1><p>「技」を長押し。技へ滑らせて離すと発動。<br>左手で狙い、右指を戻すと中止。短押しで３技切替。</p><p>全6技解放　・　セーブなし<br>インク100で開始。通常攻撃の命中で＋10</p><button id="beginTrial">稽古を始める</button>');
+  modal('<p class="eyebrow">おりがみ姫　・　アッシュ Lv.6</p><h1>六技の稽古</h1><p>「技」を長押し。技へ滑らせて離すと発動。<br>左手で狙い、右指を戻すと中止。短押しで３技切替。</p><p>全6技解放　・　セーブなし<br>選択は6秒。時間切れで10秒間、技を封印。<br>インク30/100。MP玉・墨のしずくで＋15</p><button id="beginTrial">稽古を始める</button>');
   button('beginTrial',()=>{close();notice('技を長押し。短押しで３技切替',3)});
   return
  }
@@ -4136,6 +4159,13 @@ function setupGame(){
   if(paused&&!dialogue&&!interior&&($('river')||$('corkGallery')||$('trainCanvas')||$('moonRoad').open))return;
   if(paused&&!dialogue&&!holdingRabbit&&time-lastPaint<(interior?50:210))return;
   lastPaint=time;render();
+  if(skillFan.active){
+   c.save();
+   if(interior?.vault){const zoom=RootVault.zoom*RootVault.scale;c.scale(zoom,zoom)}
+   const size=sc(p.z);
+   SkillFan.focus(c,sx(p.x),sy(p.z)-p.h-size*175,size*325);
+   c.restore()
+  }
   if(skillFan.move&&canSelectSkill())previewSkill(skillFan.move.id,aimDirection());
   if(time-hudClock>130){
    hudClock=time;hud();
@@ -4277,6 +4307,7 @@ function bindAction(id,fn){
  el.addEventListener('click',e=>{if(e.detail===0&&!el.disabled){unlock();fn()}});
 }
 skillFan=SkillFan.bind($('slash'),{
+ timeout:()=>{notice('時間切れ　10秒間は技を使えません',2);hud()},
  enabled:canSelectSkill,moves:preparedSkills,ink:()=>p.mp,start:unlock,
  empty:()=>notice('手帳の「技」で戦闘技をセットしよう',2),
  tap:()=>{

@@ -20,9 +20,9 @@ const FishBook=(()=>{
   if(++f.fed===costs[f.level-1]){f.fed=0;f.level++}
   return true
  }
- const period=(i,l)=>i===0?(7-l)*60:60;
+ const period=(i,l)=>i===0?(7-l)*60:i===1?450/l:60;
  function effect(i,l){
-  return [ (7-l)+'分ごとにリント＋1','1分ごとにインク＋'+l*2,'1分ごとにHP＋'+l*2,'獲得経験値＋'+l*5+'％'][i]
+  return [ (7-l)+'分ごとにリント＋1',Math.ceil(period(i,l))+'秒ごとに墨のしずく＋1','1分ごとにHP＋'+l*2,'獲得経験値＋'+l*5+'％'][i]
  }
  function tick(p,actor,dt){
   const s=p.fishCare,i=s?.active,f=s?.fish[i];
@@ -32,7 +32,7 @@ const FishBook=(()=>{
   if(f.time<seconds)return;
   f.time-=seconds;
   if(i===0)p.lint++;
-  if(i===1)actor.mp=Math.min(Ink.max,actor.mp+2*f.level);
+  if(i===1)p.inkDrop=Math.min(99,(p.inkDrop||0)+1);
   if(i===2&&actor.hp>0)actor.hp=Math.min(actor.maxHp,actor.hp+2*f.level)
  }
  function xp(p,amount,key){

@@ -1,6 +1,32 @@
 // The initiating finger owns the gesture. The movement stick stays independent.
 const SkillFan=(()=>{
+ const limit=6000,penalty=10000;
+ function fuse(layer){
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.innerHTML='<rect x="0" y="0" width="100%" height="100%" rx="10" pathLength="1"/>';
+  layer.append(svg);
+  return svg.firstElementChild
+ }
+ function guide(layer,cx,cy,x,y,d){
+  const ray=document.createElement('span');
+  ray.className='sealRay';
+  ray.style.cssText='left:'+cx+'px;top:'+cy+'px;width:'+Math.hypot(x-cx,y-cy)+'px;font-size:'+d+'px;transform:rotate('+Math.atan2(y-cy,x-cx)+'rad)';
+  ray.innerHTML='<i></i><i></i><i></i>';
+  layer.append(ray)
+ }
  function bind(button,o){
+  let deadline=0,blockedUntil=0,frame=0;
+  const remaining=()=>Math.max(0,(blockedUntil-performance.now())/1000);
+  function expire(){
+   if(!deadline||performance.now()<deadline)return false;
+   blockedUntil=deadline+penalty;
+   cancel();o.timeout?.();return true
+  }
+  function countdown(line){
+   if(!layer||expire())return;
+   line.style.strokeDashoffset=1-(deadline-performance.now())/limit;
+   frame=requestAnimationFrame(()=>countdown(line))
+  }
   let owner=null,timer,layer,seals=[],selected,point;
   function select(seal){
    selected=seal;
@@ -11,9 +37,10 @@ const SkillFan=(()=>{
    if(layer)select(seals.find(v=>Math.hypot(v.x-e.clientX,v.y-e.clientY)<v.radius))
   }
   function cancel(){
-   clearTimeout(timer);layer?.remove();layer=null;owner=null;seals=[];selected=point=null
+   cancelAnimationFrame(frame);deadline=0;clearTimeout(timer);layer?.remove();layer=null;owner=null;seals=[];selected=point=null
   }
   function finish(){
+   if(expire())return;
    const move=selected?.move;
    cancel();
    if(move&&o.enabled())o.fire(move)
@@ -25,10 +52,16 @@ const SkillFan=(()=>{
    const r=button.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
    const d=Math.min(68,Math.max(44,innerHeight*.14),cy*.42);
    layer=document.createElement('div');layer.className='skillFan';
+   layer.setAttribute('aria-hidden','true');
    document.body.append(layer);
+   if(!o.practice){
+    deadline=performance.now()+limit;
+    countdown(fuse(layer))
+   }
    seals=moves.map((move,i)=>{
     const a=(45+(i-(moves.length-1)/2)*39)*Math.PI/180;
     const x=Math.min(innerWidth-d*.6,cx-Math.cos(a)*d*1.93),y=cy-Math.sin(a)*d*1.93;
+    guide(layer,cx,cy,x,y,d);
     const node=document.createElement('div');
     node.style.cssText='left:'+x+'px;top:'+y+'px;font-size:'+d+'px';
     node.innerHTML='<b>'+move.id+'</b><small>'+move.cost+'</small>';
@@ -40,7 +73,7 @@ const SkillFan=(()=>{
   }
   button.style.touchAction='none';
   button.addEventListener('pointerdown',e=>{
-   if(owner!==null||e.button!==0||!o.enabled())return;
+   if(remaining()||owner!==null||e.button!==0||!o.enabled())return;
    e.preventDefault();button.setPointerCapture(e.pointerId);
    owner=e.pointerId;point=e;o.start?.();timer=setTimeout(show,165)
   });
@@ -56,16 +89,25 @@ const SkillFan=(()=>{
   window.addEventListener('keydown',e=>{
    if(owner!==null&&e.code==='Escape'){e.stopImmediatePropagation();cancel();return}
    if(owner==='key'&&/^Digit[123]$/.test(e.code)){select(seals[Number(e.key)-1]);return}
-   if(e.code!=='KeyI'||e.repeat||owner!==null||!o.enabled())return;
+   if(e.code!=='KeyI'||remaining()||e.repeat||owner!==null||!o.enabled())return;
    e.stopImmediatePropagation();e.preventDefault();owner='key';o.start?.();show()
   },true);
   window.addEventListener('keyup',e=>{if(owner==='key'&&e.code==='KeyI')finish()});
-  return {cancel,get active(){return !!layer},get move(){return selected?.move}}
+  return {cancel,get cooldown(){return remaining()},get active(){return !!layer},get move(){return selected?.move}}
+ }
+ // Coordinates follow the current camera transform, including the corridor and vault.
+ function focus(c,x,y,r){
+  const glow=c.createRadialGradient(x,y,0,x,y,r);
+  glow.addColorStop(0,'rgba(255,242,164,.26)');
+  glow.addColorStop(.52,'rgba(255,213,93,.13)');
+  glow.addColorStop(.82,'rgba(12,7,31,.42)');
+  glow.addColorStop(1,'rgba(5,5,24,.61)');
+  c.save();c.fillStyle=glow;c.fillRect(x-5000,y-5000,10000,10000);c.restore()
  }
  function mark(c,draw){
   c.save();c.beginPath();draw();
   c.fillStyle='rgba(255,35,55,.17)';c.strokeStyle='rgba(255,86,85,.94)';c.lineWidth=3;
   c.fill();c.stroke();c.restore()
  }
- return {bind,mark,rate:.12}
+ return {bind,mark,focus,rate:.12}
 })();

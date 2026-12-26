@@ -13,5 +13,11 @@ test('インクは満タンを超えず、雨の連発には補充が必要',()=
  Ink.recover(p);assert.equal(p.mp,100);
  for(let i=0;i<2;i++)assert.ok(Ink.spend(p,rain.cost));
  assert.equal(Ink.spend(p,rain.cost),false);
- Ink.recover(p);Ink.recover(p);assert.ok(Ink.spend(p,rain.cost));assert.equal(p.mp,0)
+ Ink.recover(p);Ink.recover(p);assert.ok(Ink.spend(p,rain.cost));assert.equal(p.mp,10)
+});
+test('初期30、玉は15%で最大値の15%を回復',()=>{
+ const p={mp:Ink.initial};
+ assert.equal(p.mp,30);assert.equal(Ink.rollsOrb(.14999),true);assert.equal(Ink.rollsOrb(.15),false);
+ assert.equal(Ink.recover(p),15);assert.equal(p.mp,45);
+ p.mp=99;assert.equal(Ink.recover(p),1);assert.equal(Ink.recover(p),0)
 });

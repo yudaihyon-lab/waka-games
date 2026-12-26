@@ -78,7 +78,7 @@ const TravelBook=(()=>{
    const left=head('冒険の手帳')+heroes()+
     `<div class="profile">${picture(portrait)}<div><strong>Lv. ${sail?s.level:level}</strong>
     <div>HP　${hp??max} / ${max}</div><progress max="${max}" value="${hp??max}"></progress>
-    ${sail?'':'<div>インク　'+(actor?.mp??100)+'</div>'}
+    ${sail?'':'<div>インク　'+(actor?.mp??Ink.initial)+'</div>'}
     <div>攻撃　${atk}</div><div>防御　${def}</div></div></div>
     <div class="panel">経験値　${exp} / 150 <progress max="150" value="${exp}"></progress>
     ${sail?'':'<div>力 '+(stats.power||0)+'　守り '+(stats.guard||0)+'　精神 '+(stats.spirit||0)+'　俊敏 '+(stats.agility||0)+'</div>'}</div>`+
@@ -128,8 +128,9 @@ const TravelBook=(()=>{
   }
   const headRight=text=>'<div class="title">'+text+'</div>';
   function items(){
-   const names={bread:'くるみパン',herb:'薬草',...mats};
-   const all=Object.keys(names),icon=k=>token(5+all.indexOf(k));
+   const names={bread:'くるみパン',herb:'薬草',...mats,inkDrop:remedies.inkDrop.name};
+   const all=['bread','herb','inkDrop',...Object.keys(mats)];
+   const icon=k=>k==='inkDrop'?picture(asset('art/ink-drop.webp')):token(5+Object.keys(names).indexOf(k));
    const keys=all.filter(k=>shop?remedies[k]:p[k]>0&&(!tab||tab===(remedies[k]?1:2)));
    if(!keys.includes(index))index=keys[0];
    if(index)offset=Math.floor(keys.indexOf(index)/4);
@@ -139,11 +140,17 @@ const TravelBook=(()=>{
     left+='<div class="showcase large">'+icon(k)+'</div><strong>'+names[k]+'</strong><div>所持数　'+count+' / 99</div>';
     if(shop){
      const price=amount*item.price;
-     left+='<div class="panel">全員のHP＋'+item.hp+'　単価 '+item.price+' リント<div>購入後　'+(count+amount)+' 個　残金 '+(p.lint-price)+' リント</div></div>'+button('鍛冶屋へ',()=>go('gear'),'sub');
+     left+='<div class="panel">'+(item.mp?'インク＋'+Ink.refill:'全員のHP＋'+item.hp)+'　単価 '+item.price+' リント<div>購入後　'+(count+amount)+' 個　残金 '+(p.lint-price)+' リント</div></div>'+button('鍛冶屋へ',()=>go('gear'),'sub');
      action=tabs(['1個','5個','10個'],[1,5,10].indexOf(amount),n=>{amount=[1,5,10][n];render()})+
       primary(price+' リントで購入',()=>{
        if(TravelGear.buy(p,k,amount)){o.commit();o.paid?.();render();toast(names[k]+' × '+amount+' を購入')}
       },price>p.lint||count+amount>99)
+    }else if(item?.mp){
+     const can=o.battle&&actor.hp>0&&actor.mp<Ink.max;
+     left+='<div class="panel">インクを'+Ink.refill+'回復'+(o.battle?'<div>アッシュ　'+actor.mp+' → '+Math.min(Ink.max,actor.mp+Ink.refill)+'</div>':'')+'</div>';
+     action=primary(!o.battle?'戦闘中に使えます':can?'使う':'回復の必要なし',()=>{
+      if(o.use(k)){o.commit();render();toast(names[k]+' を使った')}
+     },!can)
     }else if(item){
      const max=actor?.maxHp,other=sailStats(p).maxHp;
      const hp=(n,m)=>n+' → '+Math.min(m,n+item.hp);

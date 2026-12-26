@@ -75,7 +75,7 @@ const East=(()=>{
    hint.textContent=coarse?'技':'I　技';
    $('header').innerHTML='<small>乙斬りを習得　・　戦闘技にセット</small>'+
     (coarse?'技を長押し → 乙へ滑らせて離す　左手で向きを調整':'右を向いて I を長押し → 人形を狙って離す');
-   fan??=SkillFan.bind(hint,{
+   fan??=SkillFan.bind(hint,{practice:true,
     enabled:()=>active&&lesson()&&learned&&!strike,
     moves:()=>[glyphMoves[0]],
     fire:()=>{
@@ -281,6 +281,7 @@ const East=(()=>{
    SceneLight.actor(c,officer-13*r,foot-48+15*r,lights(officer),knight)
   }
   if(!strike){
+   if(fan?.active)SkillFan.focus(c,x,foot-83,176);
    if(fan?.move){
     SkillFan.mark(c,()=>c.ellipse(x+aim()*100,foot+15,240,48,0,0,Math.PI*2));
     if(aim()>0)SkillFan.mark(c,()=>c.ellipse(target,foot+20,74,20,0,0,Math.PI*2))

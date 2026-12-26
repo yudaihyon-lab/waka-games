@@ -7,13 +7,15 @@ const glyphMoves=[
  {level:15,cost:40,id:'雨',name:'雨',desc:'紙剣の雨と巨大な一撃'},
 ];
 const Ink={
- max:100,refill:10,
+ initial:30,max:100,dropRate:.15,
+ get refill(){return Math.round(this.max*.15)},
+ rollsOrb(roll=Math.random()){return roll<this.dropRate},
  spend(actor,cost){
   if(!(actor.mp>=cost))return false;
   actor.mp-=cost;
   return true
  },
- recover(actor){actor.mp=Math.min(this.max,actor.mp+this.refill)}
+ recover(actor){const before=actor.mp;actor.mp=Math.min(this.max,before+this.refill);return actor.mp-before}
 };
 const gems=[
  {id:'力',name:'紅の魔石',desc:'攻撃力 ＋５',price:60},

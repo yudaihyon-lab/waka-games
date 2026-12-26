@@ -48,3 +48,9 @@ test('木の剣は１枠、ほかは２枠。魔石を武器間で移せる',()=
  assert.ok(setGem(p,'技',2));assert.ok(setGem(p,'力',2));
  assert.equal(p.gems.力,2);assert.equal(setGem(p,'塵',1),false)
 });
+test('墨のしずくをHP用の道具と別に購入し、所持上限を守る',()=>{
+ const p={lint:80,herb:2,bread:1,inkDrop:94};
+ assert.equal(buy(p,'inkDrop',5),true);
+ assert.equal(buy(p,'inkDrop',1),false);
+ assert.deepEqual(p,{lint:40,herb:2,bread:1,inkDrop:99})
+});

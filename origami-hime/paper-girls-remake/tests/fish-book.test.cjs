@@ -22,7 +22,7 @@ test('育成と時間を魚ごとに保持。最高レベルでは消費しな�
  assert.equal(p.fishCare.candy,1);
  book.tick(p,a,119);
  book.select(p,1);book.tick(p,a,60);
- assert.equal(a.mp,100);assert.equal(p.lint,0);
+ assert.equal(a.mp,99);book.tick(p,a,390);assert.equal(p.inkDrop,1);assert.equal(p.lint,0);
  book.select(p,2);book.tick(p,a,60);assert.equal(a.hp,5);
  a.hp=0;book.tick(p,a,60);assert.equal(a.hp,0);
  book.select(p,0);book.tick(p,a,1);assert.equal(p.lint,1)

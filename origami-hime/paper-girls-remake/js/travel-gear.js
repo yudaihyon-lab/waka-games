@@ -17,7 +17,8 @@ const armors=[{name:'旅人の服',def:0,cost:0,mat:{}},{name:'森の革鎧',def
 const mats={forest:'古木',crystal:'青水晶',ore:'鉄鉱石',fang:'魔物の牙',core:'ボスの核',flame:'炎の結晶'};
 const remedies={
  bread:{name:'くるみパン',hp:20,price:5},
- herb:{name:'薬草',hp:30,price:18}
+ herb:{name:'薬草',hp:30,price:18},
+ inkDrop:{name:'墨のしずく',mp:true,price:8}
 };
 
 const charms=[
