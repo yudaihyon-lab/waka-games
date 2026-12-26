@@ -484,7 +484,11 @@ const scenes={
  'リネ|おばあさまの作った堰よ。先週の大雨で、町が沈みそうで……私、両方閉めたの。もう、開かない。',
  'アッシュ|水、どこにたまってるの？',
  'リネ|わからない。根の中は真っ暗で、入った子たちも同じ出口に戻ってくる。',
- ['セイル','地図なら任せな。まず、下層の倉庫にある水門の鍵だ。',undefined,'grin'],
+ ['セイル','地図なら任せな。……で、どっから潜る？',undefined,'grin'],
+ 'リネ|鐘を聞いた木道に、古い扉があったでしょう？',
+ ['アッシュ','あっ、木の幹についてた、あの扉？',,'tilt'],
+ 'リネ|うん。手、出して。……これ、抜け道の鍵。',
+ 'リネ|あそこから、根の迷宮の地下に降りられるの。水門の鍵は、下の倉庫にあるはずよ。',
  ['アッシュ','私もひとつ、試したいことがあるんだ。セイル、地図の端っこ、ちょっとちょうだい。',undefined,'offer']],
  B:['アッシュ|お舟を折って、ここに浮かべて……あ、動いた！',
  ['セイル','左の水路で一回くるり。右でまた一回。……おい、戻ってきちまったぞ。',undefined,'shock'],
@@ -519,7 +523,7 @@ const scenes={
   ['双子の堰・中央水路','spring',[[130,'西','根の回廊'],[550,'左','西の堰へ'],[1080,'舟','水路を調べる'],[1620,'右','東の堰へ'],[2100,'東','大樹の心臓']]],
   ['大樹の心臓','crystalAlt',[[130,'西','双子の堰'],[2110,'東','水鏡の泉']]],
   ['水鏡の泉','spring',[[130,'西','大樹の心臓'],[1100,'泉','森の姫 リネ'],[2100,'船','町へ下る舟']]],
-  ['根の迷宮・沈んだ倉庫','crystalAlt',[[150,'枝','街道への抜け道'],[620,'鍵','水門の鍵'],[1310,'宝','漂着した箱'],[2090,'上','回廊へ戻る']]],
+  ['根の迷宮・沈んだ倉庫','crystalAlt',[[150,'枝','木霊の木道へ'],[620,'鍵','水門の鍵'],[1310,'宝','漂着した箱'],[2090,'上','根の回廊へ']]],
   ['双子の堰・西の洞穴','forestAlt',[[180,'西堰','西の歯車'],[1200,'宝','古びた箱'],[2100,'中央','中央へ戻る']]],
   ['双子の堰・東の洞穴','crystalAlt',[[140,'中央','中央へ戻る'],[1090,'宝','水晶の箱'],[2050,'東堰','東の歯車']]]
  ];
@@ -545,10 +549,14 @@ const scenes={
    if(state.boss)return '大樹の地図から水鏡の泉へ';
    return state.town?'右端の三叉路から霧笛の街道へ':'月まで届く紙を作るため、工房のトワに聞こう'
   }
+  if(state.quest&&!state.key){
+   if(room===2)return '左の木霊の木道へ戻り、抜け道の鍵を使おう';
+   if(room===1)return '木の幹の抜け道から地下の倉庫へ'
+  }
   if(room===1)return '川を上って、右の木上の都へ';
   if(room===2)return state.quest?'右へ進んで根の迷宮へ':'森の姫リネに水車のことを聞こう';
   if(room===3)return state.key?'右の水門の扉を開けよう':'下層への階段から倉庫へ';
-  if(room===7)return state.key?'右の階段から回廊へ戻ろう':'倉庫の左側で水門の鍵を探そう';
+  if(room===7)return state.key?'右の階段から根の回廊へ上がろう':'倉庫の左側で水門の鍵を探そう';
   if(room===5)return state.boss?'右へ進んで水鏡の泉へ':'水を押さえている番人を解放しよう';
   if(room===6)return state.paper?'右の舟でミツマタの工房へ':'泉でリネに話しかけよう';
   if(room===8||room===9){
@@ -573,7 +581,7 @@ const scenes={
    if(conversation.mill)cam=conversation.mill.cam;
    conversation=null;close();fn();save();hud();
    const goal=objective();
-   if(goal)notice(goal,4)
+   if(goal&&noticeTime<=0)notice(goal,4)
   },before)
  }
  function settleBeads(){
@@ -613,10 +621,17 @@ const scenes={
   const pages=state.paperTalk?[tutorial]:[...road.paperTalk,tutorial];
   say(pages,()=>{state.intro=true;state.paperTalk=true})
  }
+ // Completing Rine's request dialogue grants permanent access, including older saves.
+ const hasPassageKey=()=>state.quest||state.key;
+ function mistLabel(key,label){
+  if(key==='宝'&&state.loot[1])return '手紙を読む';
+  if(key==='枝')return hasPassageKey()?'抜け道から地下へ':'抜け道・施錠中';
+  return label
+ }
  function near(){
   if(!live())return null;
   const v=rooms[room][2].find(([x])=>Math.abs(p.x-x)<109);
-  return v&&{kind:'root'+room+v[1],x:v[0],name:room===1&&v[1]==='宝'&&state.loot[1]?'手紙を読む':v[2],key:v[1]}
+  return v&&{kind:'root'+room+v[1],x:v[0],name:room===1?mistLabel(v[1],v[2]):v[2],key:v[1]}
  }
  function use(k){
   const hint=m=>notice(m,2.3);
@@ -639,7 +654,7 @@ const scenes={
   if(k==='西')return room===1?blackout(()=>go(junction)):go(room-1,room===3?Mokuren.width-320:1930);
   if(k==='下')return go(7,1920);
   if(k==='上')return go(3,910);
-  if(k==='枝')return room===7?go(1,1390):state.key?go(7,310):hint('内側から鍵が掛かっている');
+  if(k==='枝')return room===7?go(1,1390):hasPassageKey()?go(7,310):hint('木の幹に古い扉がある。鍵が掛かっている。');
   if(k==='左')return go(8,1920);
   if(k==='右')return go(9,310);
   if(k==='中央')return go(4,room===8?720:1460);
@@ -670,7 +685,10 @@ const scenes={
 
    return hint('25 リントと薬草！　HP ＋30')
   }
-  if(k==='鍵'){state.key=true;save();return hint('水門の鍵を入手。左の抜け道も開いた！')}
+  if(k==='鍵'){
+   if(state.key)return hint('水門の鍵はもう持っている。');
+   state.key=true;save();return hint('水門の鍵を入手！　右の階段から根の回廊へ')
+  }
   if(k==='舟')return say(scenes.B,()=>state.boat=true);
   if(k==='西堰'||k==='東堰'){
    if(!state.boat)return hint('歯車が固い。中央の水路を見てみよう');
@@ -690,13 +708,16 @@ const scenes={
     lines.splice(1,1,['セイル','おっと。……そっと、だな。',,'worry'],['アッシュ',question,,'tilt'],...scenes.warning,
      ['セイル','木道の下と同じ音だ。……おい、この根っこの古い杭は？',,'think'])
    }
-   return say(lines,()=>state.quest=true)
+   return say(lines,()=>{
+    state.quest=true;
+    notice('抜け道の鍵を受け取った！　左の木霊の木道へ',4)
+   })
   }
   if(k==='泉'&&!state.paper)return say(scenes.spring,()=>state.paper=true);
   if(k==='弟'&&!state.letter)return say(['チコ|兄ちゃんに手紙を届けてくれる？　木上の都の木靴職人なんだ。','チコ|水車の音がないと眠れないって書いたのは、内緒ね。'],()=>state.letter=true);
   if(k==='兄'&&state.letter&&!state.reply)return say(['ニコ|……あいつ。よし、この靴を持ってってくれ。',['セイル','靴の裏に小さな水車か！　歩くとコトコト鳴りやがる。',undefined,'shock']],()=>state.reply=true);
   if(k==='弟'&&state.reply&&!state.boots)return say(['チコ|コトコト、コトコト！　これじゃ寝る暇がないよ！','木靴のお守り|迷宮で受けるダメージが３減った。'],()=>state.boots=true);
-  say([k==='弟'?'チコ|川の向こうまで、音、届くかな。':k==='兄'?'ニコ|弟は元気かい？':state.paper?'リネ|お返事、来るかな。':'リネ|下層の倉庫に鍵があるの。番人を、お願い。'])
+  say([k==='弟'?'チコ|川の向こうまで、音、届くかな。':k==='兄'?'ニコ|弟は元気かい？':state.paper?'リネ|お返事、来るかな。':state.key?'リネ|水門の鍵が見つかったのね。番人を、お願い。':'リネ|抜け道の鍵は、木霊の木道にある木の扉に使ってね。'])
  }
  function strike(){
   if(!danger()||paused||p.melee)return;
@@ -947,7 +968,7 @@ const scenes={
    if(x< -110||x>W+110)continue;
    const done=key==='宝'&&state.loot[1];
    if(!done)glow(x,495,64+8*Math.sin(t*3),'#ffe39576');
-   if(!conversation)text(c,done?'手紙を読む':key==='枝'&&!state.key?'抜け道・施錠中':label,x,404,22,'#fff4cd','#3e2819')
+   if(!conversation)text(c,mistLabel(key,label),x,404,22,'#fff4cd','#3e2819')
   }
  }
  function backLayer(){

@@ -10,7 +10,7 @@ test('the forest chapter points to the next playable step, including the return 
  const state={};
  for(const [room,flag,label] of [
   [0,null,'トワ'],[0,'town','三叉路'],[1,null,'木上の都'],[2,null,'リネ'],
-  [2,'quest','根の迷宮'],[3,null,'階段'],[7,null,'鍵'],[7,'key','回廊'],[3,null,'水門'],
+  [2,'quest','木霊の木道'],[1,null,'地下'],[3,null,'階段'],[7,null,'鍵'],[7,'key','回廊'],[3,null,'水門'],
   [4,null,'水路'],[4,'boat','西の堰'],[8,null,'西の歯車'],[8,'west','中央水路'],
   [4,null,'東の堰'],[9,null,'東の歯車'],[4,'east','大樹の心臓'],[5,null,'番人'],
   [5,'boss','水鏡の泉'],[6,null,'リネ'],[6,'paper','ミツマタ'],[0,null,'樹皮']
@@ -25,7 +25,7 @@ test('the forest chapter points to the next playable step, including the return 
 test('木道の鐘は街道クリア後に一度だけ。リネの話は宝箱を開けなくても進む',()=>{
  const section=(a,b)=>code.slice(code.indexOf(a),code.indexOf(b,code.indexOf(a)));
  const state={loot:{}};
- const context={state,live:()=>true,room:1,listenToBells:()=>{},say:(lines,done,before)=>({lines,done,before})};
+ const context={state,notice:msg=>state.msg=msg,live:()=>true,room:1,listenToBells:()=>{},say:(lines,done,before)=>({lines,done,before})};
  const {echo,princess}=vm.runInNewContext(section('const scenes={',' const rooms=')+
   '({echo(){'+section('  if(room===1&&state.mistClear','  if(room!==circus&&Math.abs')+
   '},princess(k="姫"){'+section("  if(k==='姫'&&!state.quest)","  if(k==='泉'")+'}})',context);
@@ -48,6 +48,8 @@ test('木道の鐘は街道クリア後に一度だけ。リネの話は宝箱�
  assert.ok(!state.quest);
  chest.done();
  assert.equal(state.quest,true);
+ assert.match(state.msg,/抜け道の鍵/);
+ assert.ok(!state.key);
  assert.equal(princess(),undefined);
 });
 
@@ -64,4 +66,27 @@ test('木道の手紙は封と本文を読み返せる。報酬と鐘の会話�
  assert.match(again[1][1],/高い枝へ/);
  assert.equal(profile.lint,25);
  assert.equal(heals,1);
+});
+
+test('リネの鍵で木道と地下を往復でき、水門は倉庫の鍵で開く',()=>{
+ const state={loot:{}};
+ const segment=(a,b)=>code.slice(code.indexOf(a),code.indexOf(b,code.indexOf(a)));
+ const use=vm.runInNewContext('(room,k)=>{'+
+  segment(' const hasPassageKey=', ' function near(){')+
+  'if(k==="label")return mistLabel("枝","");'+
+  segment("  if(k==='東'){","  if(k==='左')")+
+  segment("  if(k==='鍵'){","  if(k==='舟')")+'}',{
+   state,hint:s=>s,go:n=>n,save(){}
+  });
+ assert.match(use(1,'label'),/施錠/);
+ assert.match(use(1,'枝'),/鍵/);
+ state.quest=true;
+ assert.match(use(1,'label'),/地下/);
+ assert.equal(use(1,'枝'),7);
+ assert.equal(use(7,'枝'),1);
+ assert.match(use(3,'東'),/鍵/);
+ assert.match(use(7,'鍵'),/水門の鍵を入手/);
+ assert.equal(use(7,'上'),3);
+ assert.equal(use(3,'東'),4);
+ assert.equal(use(1,'枝'),7);
 });
