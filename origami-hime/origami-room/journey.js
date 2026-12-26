@@ -7,7 +7,7 @@ window.Journey=(()=>{
   field=document.createElement('iframe');
   field.title='こもれびの森';
   field.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:10000;opacity:0;transition:opacity .35s';
-  field.src='../paper-girls-remake/arena.html?via=town&v=walk3'+(debugScene?'&scene=continue':'');
+  field.src='../paper-girls-remake/arena.html?via=town&v=shop4'+(debugScene?'&scene=continue':'');
   veil=document.createElement('div');
   veil.style.cssText='position:fixed;inset:0;z-index:10001;display:grid;place-content:center;background:#142820;color:#fff2cd;font:20px serif;letter-spacing:.15em;transition:opacity .35s';
   veil.textContent='こもれびの森へ…';

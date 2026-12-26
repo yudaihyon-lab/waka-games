@@ -3843,6 +3843,7 @@ function setupGame(){
   const dt=Math.min(delta/1000,.055);
   if(!paused||$('river'))skyClock.tick(dt);
   daylight=skyClock.read();update(dt);footAudio();
+  if(paused&&$('aquarium'))return;
   if(paused&&!dialogue&&!interior&&($('river')||$('corkGallery')||$('trainCanvas')||$('moonRoad').open))return;
   if(paused&&!dialogue&&!holdingRabbit&&time-lastPaint<(interior?50:210))return;
   lastPaint=time;render();

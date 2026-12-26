@@ -31,7 +31,7 @@ body.overworld #game canvas{position:absolute!important;left:50%;top:50%;transfo
 @media(max-height:500px) and (orientation:landscape){#panel.shop-panel #content{padding:9px;gap:5px}.weapon-detail{padding:5px;gap:7px;grid-template-columns:85px 1fr}.weapon-detail>img{max-height:100px}.weapon-detail h3{font-size:15px}.weapon-detail button{margin-top:3px}.weapon-grid{max-height:33dvh}.weapon-card img{width:34px;height:34px;flex-basis:34px}}
 @media(orientation:portrait){#panel.shop-panel{grid-template-columns:1fr;grid-template-rows:100px minmax(0,1fr)}#panel.shop-panel #content{max-height:calc(92dvh - 100px)}.weapon-grid{max-height:37dvh}.weapon-card b{font-size:11px}.weapon-card img{width:34px;height:34px;flex-basis:34px}}
 #panel.shop-panel #art{background-position:30% center}
-#panel.shop-panel #content{height:min(600px,92dvh)}
+#panel.shop-panel{height:min(655px,94dvh)}
 .shop-head,.shop-panel .choices,.weapon-detail,.shop-panel #cancel{flex-shrink:0}
 .weapon-grid{flex:1 1 auto;min-height:110px;max-height:none}
 @media(min-width:750px){.weapon-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -293,6 +293,14 @@ body.overworld:not(.village) #notice{top:auto;bottom:13%;text-shadow:0 1px 5px #
 @media(orientation:portrait),(max-width:560px){
  #panel.with-back{grid-template-columns:minmax(0,1fr)}
  #panel.with-back #art{display:none}
+}
+/* Let the footer reserve its own row. Only the catalogue scrolls. */
+#panel.shop-panel.with-back #content{overflow:hidden}
+#panel.shop-panel.with-back #weaponGrid{flex:1 1 0;min-height:0}
+@media(max-height:500px){
+ #overlay:has(.shop-panel){padding:0}
+ #panel.shop-panel.with-back{width:100%;height:100dvh;max-height:none;border:0;border-radius:0}
+ .shop-panel #fitting{max-height:28dvh}
 }
 #overlay:has(.supply-panel){padding:0}
 #panel.supply-panel{width:100%;height:100dvh;max-height:none;grid-template-columns:32% minmax(0,1fr);border:0;border-radius:0;background:#21392f}
