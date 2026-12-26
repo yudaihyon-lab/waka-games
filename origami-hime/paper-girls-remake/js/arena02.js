@@ -450,7 +450,8 @@ function startForest(d,north=false){
  if(team)Object.assign(p,team,{heal:profile.forestHeal??p.heal});
  run.forest=new Map();run.toSpawn=0;run.spawnQueue=[];
  document.body.classList.add('indoors','vault','woodland');
- visitForest(north?9:1,north?10:0);syncBgm()
+ const glade=debugScene==='woodland'&&sceneParams.get('area')==='2'&&!north;
+ visitForest(glade?2:north?9:1,glade?1:north?10:0)
 }
 function meetTrailEnemies(area,pos){
  let delay=.55;
@@ -476,6 +477,7 @@ function visitForest(id,from){
   meetTrailEnemies(area,pos)
  }else populateForest(area);
  shots=[];effects=[];particles=[];floaters=[];buddy=null;art.ring=null;
+ syncBgm();
  $('villageEnter').hidden=true;notice('',0);hud()
 }
 function clearExploration(){
@@ -1528,12 +1530,12 @@ let daylight=skyClock.read();
 if(!profile.moonTrail)road.prepareTrail();
 let sound=journey?journey.sound:true, ac, samples={}, audioLoading=false, lastHitSound=-1,lastStep=-1,lastSwing=-1;
 // Streaming BGM: one media source per area, Web Audio gain for mobile volume control.
-const bgmTracks={map:{file:'bgm-field',level:.17},village:{file:'bgm-village',level:.20},battle:{file:'bgm-battle',level:.20}};
+const bgmTracks={map:{file:'bgm-field',level:.17},village:{file:'bgm-village',level:.20},battle:{file:'bgm-battle',level:.20},glade:{file:'misty-forest',ext:'.mp3',level:.20}};
 let bgmActive=null,bgmStarted=false;
 const bgmNodes={};
 function bgmNode(key){
  if(bgmNodes[key])return bgmNodes[key];
- const el=new Audio('audio/'+bgmTracks[key].file+'.m4a');el.loop=true;el.preload='auto';el.volume=1;
+ const el=new Audio('audio/'+bgmTracks[key].file+(bgmTracks[key].ext||'.m4a'));el.loop=true;el.preload='auto';el.volume=1;
  let gain=ac.createGain();gain.gain.value=0;ac.createMediaElementSource(el).connect(gain).connect(ac.destination);
  return bgmNodes[key]={el,gain,timer:0,playing:false};
 }
@@ -1544,7 +1546,8 @@ function bgmFade(n,value,seconds=.5){
 }
 function syncBgm(){
  if(!bgmStarted||!ac||!sound||document.hidden||$('trainCanvas')?.dataset.ambient)return;
- const key=mode==='battle'?'battle':mode==='village'?'village':'map';
+ const glade=run?.forest&&interior?.vault?.area?.id===2;
+ const key=mode==='battle'?(glade?'glade':'battle'):mode==='village'?'village':'map';
  try{
   if(bgmActive===key&&bgmNodes[key]&&!bgmNodes[key].el.paused)return;
   for(const [k,n] of Object.entries(bgmNodes))if(k!==key){clearTimeout(n.timer);bgmFade(n,0);n.timer=setTimeout(()=>{if(bgmActive!==k)n.el.pause()},550)}
@@ -1554,10 +1557,57 @@ function syncBgm(){
  }catch(e){console.warn('BGM unavailable',e)}
 }
 function silenceBgm(){
+ for(const src of combatSources)src.stop();
  bgmActive=null;
  for(const n of Object.values(bgmNodes)){clearTimeout(n.timer);try{bgmFade(n,0,.18)}catch(_){}n.timer=setTimeout(()=>{if(!sound||document.hidden)n.el.pause()},200)}
 }
-function unlock(){if(!sound)return;try{ac??=new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume().catch(()=>{});bgmStarted=true;syncBgm();if(!audioLoading){audioLoading=true;for(let [k,file] of Object.entries({poko:'poko',tan:'dojo-tan',step:'waraji-steps',swing:'sword-swings',hit:'physical-impacts',pop1:'se_wareru8',pop2:'se_garagara05',pop3:'se_smallgareki01'}))fetch('audio/'+file+'.mp3').then(r=>{if(!r.ok)throw Error(file);return r.arrayBuffer()}).then(a=>ac.decodeAudioData(a)).then(b=>{
+// One mono sprite for battle only. Offsets and lengths are source seconds.
+// Each slice has its own release fade and a 50 ms guard before the next cue.
+const combatClips={
+ sweep1:[0.05,0.35,0.23], // 振り回す1
+ sweep2:[0.45,0.35,0.22], // 振り回す2
+ sweep3:[0.85,0.35,0.31], // 振り回す3
+ cut1:[1.25,0.5,0.26], // 斬撃1
+ cut2:[1.8,0.45,0.25], // 斬撃2
+ cut3:[2.3,0.55,0.26], // 斬撃3
+ cut5:[2.9,0.65,0.27], // 斬撃5
+ cut6:[3.6,0.45,0.36], // 斬撃6
+ cut7:[4.1,0.55,0.26], // 斬撃7
+ cut9:[4.7,0.6,0.25], // 斬撃9
+ cut10:[5.35,0.6,0.33], // 斬撃10
+ cut11:[6.0,0.75,0.28], // 斬撃11
+ dash:[6.8,1.6,0.36], // 高速斬撃1
+ gale:[8.45,1.8,0.33], // 高速斬撃2
+ chop:[10.3,0.65,0.28], // 振り下ろす一撃
+ critical:[11.0,0.45,0.28], // 会心の一撃3
+ impact:[11.5,0.75,0.24], // 衝撃
+ blast:[12.3,1.6,0.19], // 爆発
+ burst:[13.95,0.95,0.16], // 爆発2
+ rubble:[14.95,1.85,0.24], // 破壊音_たくさん破壊
+ strike:[16.85,0.3,0.21], // 打撃5
+};
+let combatLoading=false;
+const combatSources=new Set();
+function loadCombatAudio(){
+ if(!sound||!ac||combatLoading||samples.combat)return;
+ combatLoading=true;
+ fetch('audio/combat-se.mp3').then(r=>{
+  if(!r.ok)throw Error('combat-se');
+  return r.arrayBuffer()
+ }).then(data=>ac.decodeAudioData(data)).then(buffer=>{samples.combat=buffer})
+ .catch(()=>{}).finally(()=>{combatLoading=false})
+}
+function combatSound(key,rate=1,level=1){
+ if(!sound||ac?.state!=='running'||!samples.combat)return false;
+ const [offset,length,volume]=combatClips[key],src=ac.createBufferSource(),gain=ac.createGain();
+ src.buffer=samples.combat;src.playbackRate.value=rate;
+ gain.gain.value=volume*level;
+ src.connect(gain).connect(ac.destination);
+ combatSources.add(src);src.onended=()=>combatSources.delete(src);
+ src.start(0,offset,length);
+ return true
+}
+function unlock(){if(!sound)return;try{ac??=new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume().catch(()=>{});bgmStarted=true;syncBgm();if(mode==='battle')loadCombatAudio();if(!audioLoading){audioLoading=true;for(let [k,file] of Object.entries({poko:'poko',tan:'dojo-tan',step:'waraji-steps',swing:'sword-swings',hit:'physical-impacts',pop1:'se_wareru8',pop2:'se_garagara05',pop3:'se_smallgareki01'}))fetch('audio/'+file+'.mp3').then(r=>{if(!r.ok)throw Error(file);return r.arrayBuffer()}).then(a=>ac.decodeAudioData(a)).then(b=>{
  samples[k]=b;
  if(k==='step'&&!journey){hallSound.init(b,ac);footAudio()}
 }).catch(()=>{});}}catch(_){}}
@@ -1843,7 +1893,7 @@ function resumePlace(a){
   }
   const room=visited.get(a.area)||Woodland.area(a.area);
   visited.set(a.area,room);
-  visitForest(a.area,room.gates[0].to);syncBgm()
+  visitForest(a.area,room.gates[0].to)
  }else if(a.kind==='vault'&&Number.isInteger(a.level)&&a.level>=1&&a.level<=RootVault.lastLevel){
   enterVault(a.level,true);run.floors={};
   for(const rec of a.floors||[]){
@@ -2083,6 +2133,7 @@ function startBattle(i,d,j=0,mist=false,crossing=false){if(!mp.sync&&!missionOpe
  if(!i&&!j&&!mist&&!crossing&&!mp.paired&&!trial&&(!debugScene||debugScene==='woodland'||debugScene==='continue'))return startForest(d);
  prepareBattle(i,d,j,mist);notice('WAVE 1　魔物の群れ！',2);syncBgm()}
 function prepareBattle(i,d,j,mist){
+ loadCombatAudio();
  clearActions();
  stage=i;field=i;mission=j;difficulty=d;mode='battle';
  document.body.classList.remove('overworld','village');
@@ -2461,7 +2512,8 @@ function beginAttack(){if(interior?.vault?.area?.peaceful)return;if(woods.live()
  if(paused||mode!=='battle'||run?.done||p.hp<=0||p.dodge||p.dash||p.charge||p.slashPose>0)return;
  let next=p.melee>0?Math.min(3,p.combo+1):p.chain>0?p.combo%3+1:1;
  if(p.melee>0){if(p.melee<.17)p.comboQueued=true;return}
- carrySword.ready();p.combo=next;p.melee=ashCombos[next].duration;p.meleeDir=p.dir;p.comboQueued=false;p.hitDone=false;p.chain=.52;play('swing')
+ carrySword.ready();p.combo=next;p.melee=ashCombos[next].duration;p.meleeDir=p.dir;p.comboQueued=false;p.hitDone=false;p.chain=.52;
+ if(!combatSound('sweep'+next,next===3?.83:1))play('swing')
 }
 function strikeCore(inRange){
  const f=interior?.vault,r=f?.roots;
@@ -2483,7 +2535,7 @@ function drawContacts(){
 function swordFeedback(count){
  const beat=SwordImpact.pulse(p.combo,count);
  const i=lastHitSound=lastHitSound===0?1:0;
- sample('hit',i,i*.4,i===0?.35:.28,beat.pitch,.57);
+ if(!combatSound('cut'+p.combo,beat.pitch))sample('hit',i,i*.4,i===0?.35:.28,beat.pitch,.57);
  tone(beat.bass,52,p.combo===3?.115:.071,p.combo===3?.105:.068,'triangle');
  hitstop=Math.max(hitstop,beat.stop);
  shake=Math.max(shake,beat.shake);
@@ -2606,6 +2658,7 @@ function createChiri(dir,mult){
    }
    while(index<Chiri.hits.length&&t>=Chiri.hits[index]){
     const big=index===Chiri.hits.length-1;
+    if(big)combatSound('critical');
     for(const q of targets)if(q.e.hp>0){
      const n=Chiri.amount(power,index),before=q.e.hp;
      damage(q.e,n,big,{dir:facing,rapid:true,smash:big});
@@ -2644,8 +2697,10 @@ function createAme(dir,mult){
    if(!charging&&t>=2.57){charging=true;tone(1400,90,.34,.1,'triangle')}
    while(index<Ame.hits.length&&t>=Ame.hits[index]){
     const big=Ame.hits[index]===Ame.final;
-    if(big){play('slash');tone(120,26,.55,.24,'triangle')}
-    sample('tan',0,0,big?.5:.17,big?.62:1.15+index*.14,big?.95:.46);
+    if(!combatSound(big?'burst':'cut6',big?1:1.15+index*.11,big?1:.7)){
+     if(big){play('slash');tone(120,26,.55,.24,'triangle')}
+     sample('tan',0,0,big?.5:.17,big?.62:1.15+index*.14,big?.95:.46)
+    }
     for(const {e} of targets)if(e.hp>0){
      damage(e,Math.round(power*(big?.63:.13)),big,{dir:Math.sign(sx(e.x)-640)||facing})
     }
@@ -2684,10 +2739,10 @@ function createYama(dir,mult){
    Yama.debris(g,t,peaks,foot,true)
   },
   update(t){
-   if(!slammed&&t>=Yama.slam){slammed=true;play('slash');tone(210,42,.3,.15)}
+   if(!slammed&&t>=Yama.slam){slammed=true;if(!combatSound('rubble'))play('slash');tone(210,42,.3,.09)}
    while(index<peaks.length&&t>=peaks[index].at){
     const peak=peaks[index++];
-    sample('tan',0,0,.32,1.1-index*.16,.88);tone(170,34,.36,.18,'triangle');
+    if(!combatSound(index===peaks.length?'blast':'strike',1.1-index*.08))sample('tan',0,0,.32,1.1-index*.16,.88);
     for(const [e,q] of targets)if(q.peak===peak){
      damage(e,power,true,{dir:Math.sign(e.x-p.x)||facing});
      e.stun=Math.max(e.stun||0,e.boss?.12:.32)
@@ -2729,8 +2784,7 @@ function createKaze(dir,mult){
    this.dark=Kaze.dark(t);
    if(!launched&&t>=.71){launched=true;sample('swing',0,0,.18,1.3,.8)}
    if(!cut&&t>=Kaze.cut){
-    cut=true;play('slash');tone(220,45,.45,.12,'triangle');
-    sample('swing',1,0,.34,.58,.85)
+    cut=true;if(!combatSound('cut11'))play('slash');tone(220,45,.45,.09,'triangle')
    }
    while(index<Kaze.hits.length&&t>=Kaze.hits[index]){
     const last=index===Kaze.hits.length-1;
@@ -2738,7 +2792,7 @@ function createKaze(dir,mult){
      damage(e,Math.max(1,Math.round(power*(last ? .55 : .21))),last,{dir:facing,rapid:!last,originZ:area.z});
      if(!last){e.vx=e.vz=0;e.wind=0}
     }
-    sample('tan',0,0,last ? .32 : .12,last ? .73 : 1.15+.1*index,.7);
+    if(!last||!combatSound('impact'))sample('tan',0,0,last ? .32 : .12,last ? .73 : 1.15+.1*index,.5);
     index++
    }
    this.impact=Math.max(0,.6-Math.abs(t-.73)/.18,1-Math.abs(t-Kaze.cut)/.19,1-Math.abs(t-Kaze.hits[3])/.21)*.49;
@@ -2758,7 +2812,7 @@ function createSen(dir,mult){
  const area=skillArea('閃',dir);
  const targets=monsters.filter(e=>e.hp>0&&area.hits(e))
   .map(e=>({e,at:Sen.hitAt(sx(e.x),facing),elapsed:0,hit:false})).sort((a,b)=>a.at-b.at);
- const music=bgmNodes.battle;
+ const track=bgmActive,music=bgmNodes[track];
  let dashed=false,cut=false,count=0;
  const pose=x=>drawIssenPose(c,x,0,.43,1);
  return {
@@ -2774,7 +2828,7 @@ function createSen(dir,mult){
    this.impact=age<0?0:Sen.unit(1-age/.46);
    this.dark=age<0?.68:.24;
    if(!cut&&age>=0){
-    cut=true;play('slash');sample('tan',0,0,.42,.73,1);tone(140,35,.4,.2,'triangle')
+    cut=true;if(!combatSound('cut9'))play('slash');tone(140,35,.4,.1,'triangle')
    }
    for(const target of targets){
     const {e,at}=target;
@@ -2793,7 +2847,7 @@ function createSen(dir,mult){
    }
   },
   finish(){
-   if(music&&sound&&bgmActive==='battle')bgmFade(music,bgmTracks.battle.level,.35);
+   if(music&&sound&&bgmActive===track)bgmFade(music,bgmTracks[track].level,.35);
    p.dir=facing;
    const end=clamp(cam+(facing>0?W-125:125),50,width()-50);
    if(interior?.vault)interior.vault.move(p,end-p.x,0);else p.x=end;
@@ -2824,10 +2878,15 @@ function cast(dir=aimDirection(),glyph){
  document.body.classList.add('otsuActive');
  const scene=glyph==='風'?createKaze(dir,mult):glyph==='塵'?createChiri(dir,mult):glyph==="雨"?createAme(dir,mult):glyph==='閃'?createSen(dir,mult):glyph==='山'?createYama(dir,mult):null;
  const draw=otsuScene(dir,kai,scene);
- let start,hit=0,swing=0,recoil=0;
+ let start,hit=0,swing=0,recoil=0,charged=false;
  function tick(now){
   start??=now;
   const sec=(now-start)/1000;
+  // Align the rising slash samples' loudest transients with the release.
+  if(!charged&&(glyph==='風'||glyph==='閃')){
+   const wind=glyph==='風',at=wind?Kaze.cut-.8:Sen.impact-.7;
+   if(sec>=at){charged=true;combatSound(wind?'gale':'dash')}
+  }
   if(scene){
    scene.update(sec);
    draw(Math.min(sec,scene.duration));
@@ -2836,11 +2895,12 @@ function cast(dir=aimDirection(),glyph){
    return
   }
   while(swing<hits.length&&sec>=hits[swing]-.105){
-   if(samples.swing)sample('swing',swing,swing*.34,.28,swing===2?.93:1.4,.77);
+   const clip=kai?['cut5','cut10'][swing]:['cut6','cut7','cut9'][swing];
+   if(!combatSound(clip,swing===2?.93:1.08)&&samples.swing)sample('swing',swing,swing*.34,.28,swing===2?.93:1.4,.77);
    swing++
   }
   while(hit<hits.length&&sec>=hits[hit]){
-   if(samples.tan)sample('tan',0,0,.3,1,.98);
+   if(!samples.combat&&samples.tan)sample('tan',0,0,.3,1,.98);
    if(kai)executeSkill(dir,mult,false,hit);
    else if(hit===hits.length-1)executeSkill(dir,mult,true);
    hit++
@@ -2921,7 +2981,7 @@ function executeSkill(dir,mult=1,otsu=false,ring=null){
  const kai=ring!==null;
  const {x:cx,z:cz,hits:inRange}=skillArea(kai?'回':'乙',dir,ring);
  if(Math.abs(dir.x)>.08)p.dir=dir.x>0?1:-1;
- if(!ring)play('skill');
+ if(!ring&&!samples.combat)play('skill');
  let n=0;
  const power=Math.round(mult*(kai ? .6 : 1)*skillPower());
  if(strikeCore(inRange))n++;
@@ -2932,7 +2992,7 @@ function executeSkill(dir,mult=1,otsu=false,ring=null){
  }
  if(kai)p.inv=Math.max(p.inv,.35);
 
- art.ring={x:cx,z:cz,life:.4,color:style().color};shake=7;if(n){play('hit');hitstop=.055}flash=.13
+ art.ring={x:cx,z:cz,life:.4,color:style().color};shake=7;if(n){if(!combatSound('strike',1,.8))play('hit');hitstop=.055}flash=.13
 }
 const remedies=TravelGear.remedies;
 const stock=k=>profile[k]||0;
@@ -3020,12 +3080,13 @@ function followSail(dt){
  if(b.breaker){
   const s=b.breaker;
   if(s.time<SailBreaker.release&&s.time+dt>=SailBreaker.release){
-   sample('swing',1,0,.47,.65,.86);tone(126,38,.36,.08,'triangle');
+   if(!combatSound('cut11',.78))sample('swing',1,0,.47,.65,.86);
+   tone(126,38,.36,.08,'triangle');
    shake=Math.max(shake,4)
   }
   SailBreaker.advance(s,dt,monsters,e=>living(e)&&vulnerable(e),(e,w)=>{
    damage(e,w.power,!e.boss,{dir:w.dir,originZ:w.z,smash:true});
-   sample('tan',0,0,.18,.78,.5)
+   if(w.hit.size===1&&!combatSound('impact',.9,.8))sample('tan',0,0,.18,.78,.5)
   });
   if(s.time>=SailBreaker.duration)b.breaker=null;
   return
@@ -3043,6 +3104,9 @@ function followSail(dt){
  }
  if(locked){
   Object.assign(b,SailMotion.advance(dt,b.speed,b.phase,0));
+  if(b.pending===1&&!b.chopped&&SailMotion.period-b.cd>=SailMotion.impact-.21){
+   b.chopped=true;combatSound('chop')
+  }
   // Each cut tests its own arc. A defeated target cannot consume the next cut.
   for(const [strike,at] of [[1,SailMotion.impact],[2,SailMotion.uppercut]]){
    if(b.pending!==strike||b.cd>SailMotion.period-at)continue;
@@ -3053,14 +3117,14 @@ function followSail(dt){
    if(strike===1){
     const landing=sailLanding(b,sc(b.z));
     effects.push({type:'sailSmash',...landing,z:b.z,life:.37});
-    shake=Math.max(shake,5);play('hit');
+    shake=Math.max(shake,5);if(!combatSound('strike',.82))play('hit');
     for(const e of monsters.slice()){
      if(!living(e)||(e!==target&&Math.hypot(e.x-landing.x,(e.z-b.z)*1.45)>119))continue;
      const dir=e.x<b.x?-1:1;
      damage(e,e===target?b.power:Math.ceil(down*.5),!e.boss,{dir,originZ:b.z,smash:true});
      e.stun=Math.max(e.stun||0,e.boss?.12:.38);
     }
-   }else if(target&&amount>0)damage(target,amount,false,{dir:b.dir,originZ:b.z})
+   }else if(target&&amount>0){combatSound('cut7',.87);damage(target,amount,false,{dir:b.dir,originZ:b.z})}
   }
   return
  }
@@ -3104,7 +3168,7 @@ function followSail(dt){
  }
  Object.assign(b,SailMotion.advance(dt,b.speed,b.phase,0));
  b.dir=dir;
- if(!b.cd){b.cd=SailMotion.period;b.pending=1;b.power=sailStats(profile).attack}
+ if(!b.cd){b.cd=SailMotion.period;b.pending=1;b.chopped=false;b.power=sailStats(profile).attack}
 }
 function paintBuddy(){
  const b=buddy;
