@@ -2287,7 +2287,7 @@ function damage(e,n,heavy=false,opts={}){
  if(mpGuest()&&!opts.remote){mpSend({kind:'hit',enemy:e.id,n,heavy,dir:opts.dir||p.meleeDir||p.dir,x:p.x,z:p.z});e.hit=.12;floaters.push({x:e.x,z:e.z,h:64,s:String(n),life:.4,heavy,color:style().light});return false}
  const st=opts.remote?(styles[mp.remote?.rank]||style()):style(),dir=opts.dir||p.meleeDir||p.dir;e.hp-=n;
  if(!opts.dot){
-  EnemyReaction.strike(e,dir,heavy,st.knock,e.z-(opts.originZ??p.z),opts.smash);
+  EnemyReaction.strike(e,dir,heavy,st.knock,e.z-(opts.originZ??p.z),opts.smash,opts.rapid);
   if(e.kind==='baku')e.hit=e.hitDuration=.09;
   e.stun=Math.max(e.stun||0,st.stun||0);
   if(heavy||st.stun)e.wind=0;
@@ -2743,7 +2743,15 @@ function otsuScene(dir,kai,scene){
   for(const e of actors)drawEnemy(e,scene?.lift?.(e)||0);
   c.restore()
  };
- return sec=>paintOtsu(c,field,A.otsuCut,pose,cx,cy,sec,kai,drawActors,scene)
+ return sec=>{
+  paintOtsu(c,field,A.otsuCut,pose,cx,cy,sec,kai,drawActors,scene);
+  c.save();c.scale(scale,scale);
+  for(const e of actors){
+   if(!e.flashMs)continue;
+   EnemyReaction.glint(c,e,sx(e.x),sy(e.z)-(scene?.lift?.(e)||0),enemyHeight(e)*sc(e.z)/.36)
+  }
+  c.restore()
+ }
 }
 function drawOtsuMark(e){
  const u=1-e.life/e.max;
@@ -3336,6 +3344,7 @@ function drawPaperEnemy(c,e,u){
  }
 }
 const enemyNames={hedgehog:'コロリン',golem:'モスゴーレム',wisp:'ウィスプ',frog:'折り紙カエル',crane:'折り鶴',lantern:'提灯おばけ',snail:'紙かたつむり'};
+function enemyHeight(e){return e.boss?200:e.kind==='golem'?150:83+(e.kind==='bat'?8:0)}
 function drawEnemy(e,lift=0){
  if(e.room!=null&&e.born>0){
   if(e.born>.48)return;
@@ -3353,7 +3362,7 @@ function drawEnemy(e,lift=0){
   c.save();c.translate(x,y-26*Math.sin(Math.PI*u));c.scale(k,k);c.translate(-x,-y);
   drawEnemy({...e,born:0},lift);c.restore();return
  }
- let x=sx(e.x),y=sy(e.z),s=sc(e.z),h=e.boss?200:e.kind==='golem'?150:83+(e.kind==='bat'?8:0),w=h,bob=e.kind==='wisp'||e.kind==='bat'||e.kind==='crane'||e.kind==='lantern'?19+8*Math.sin(t*8+e.seed):e.kind==='frog'?Math.abs(Math.sin(t*6+e.seed))*14:Math.abs(Math.sin(t*7+e.seed))*8;
+ let x=sx(e.x),y=sy(e.z),s=sc(e.z),h=enemyHeight(e),w=h,bob=e.kind==='wisp'||e.kind==='bat'||e.kind==='crane'||e.kind==='lantern'?19+8*Math.sin(t*8+e.seed):e.kind==='frog'?Math.abs(Math.sin(t*6+e.seed))*14:Math.abs(Math.sin(t*7+e.seed))*8;
  if(x<-200||x>(interior?.vault?W/(RootVault.scale*RootVault.zoom):W)+200||e.phase==='vanish'&&e.clock>.35)return;ellipse(c,x,y,e.kind==='baku'?85:e.boss?63:e.kind==='golem'?47:26,e.kind==='baku'?22:e.boss?17:e.kind==='golem'?13:7,'#152d2449');
  y-=lift;
  const baku=e.kind==='baku',beast=baku?MistBaku.spec:MistBeasts.roster[e.kind];

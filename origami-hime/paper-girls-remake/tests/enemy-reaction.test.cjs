@@ -2,7 +2,8 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
-const reaction=vm.runInNewContext(fs.readFileSync(__dirname+'/../js/enemy-reaction.js','utf8')+';EnemyReaction');
+let now=0;
+const reaction=vm.runInNewContext(fs.readFileSync(__dirname+'/../js/enemy-reaction.js','utf8')+';EnemyReaction',{performance:{now:()=>now}});
 test('同じ直撃は森とウェーブで同じ向き・同じ強さ。大型は軽減',()=>{
  const lane={k:'frog'},mob={kind:'frog'},boss={kind:'boss',boss:true},heavy={kind:'golem'},normal={kind:'frog'};
  for(const e of [lane,mob,boss,heavy])reaction.strike(e,-1,true);
@@ -53,4 +54,19 @@ test('同時に斬った敵の数で停止時間は延びず、三段目が一�
  assert.equal(sword.pulse(1,1).stop,sword.pulse(1,12).stop);
  assert.ok(sword.pulse(3,1).stop>sword.pulse(2,1).stop);
  assert.ok(sword.pulse(3,12).shake<=9)
+});
+
+test('時間停止中でも命中光は消え、連突きの最後は強く光る',()=>{
+ const e={kind:'frog'};
+ reaction.strike(e,1,false,1,0,false,true);
+ const rapid=reaction.intensity(e);
+ assert.ok(rapid>0);
+ now+=50;
+ assert.equal(reaction.intensity(e),0);
+ reaction.strike(e,1,true,1,0,true,true);
+ assert.ok(reaction.intensity(e)>rapid);
+ now+=100;
+ assert.ok(reaction.intensity(e)>0);
+ now+=70;
+ assert.equal(reaction.intensity(e),0)
 });
