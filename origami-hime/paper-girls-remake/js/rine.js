@@ -38,7 +38,7 @@ const Rine=(()=>{
    foreArm:forearm()};
   function paintBody(g,pose,phase,lean){
    const idle=pose.mode==='idle',time=pose.idleTime||0;
-   const pace=idle?0:pose.mode==='run'?1:.55;
+   const pace=pose.gust||(idle?0:pose.mode==="run"?1:.55);
    const cycle=phase*tau,breath=Math.sin(time*2.1);
    const nod=pose.headAngle??(-lean*.56+.025*breath+.038*pace*Math.sin(cycle*2-.6));
    // Cape attaches behind the collar. The plait follows the head, not the belt.
@@ -72,15 +72,16 @@ const Rine=(()=>{
    amount(){return draw?draw/.36:timer.amount()}
   }
  }
- function equip(pose,rig,stow){
+ function equip(pose,rig,stow,swing){
   if(stow>=1)return;
   const reach=Math.min(1,stow/.46),lower=Math.max(0,(stow-.61)/.39);
   const sway=.04*Math.sin((pose.idleTime||0)*2.1)*(1-reach);
   pose.nearArm=[.81-.04*reach+sway,1.83+.63*reach+sway,1-lower];
+  if(swing)pose.nearArm=swing.arm;
   if(stow>=.61)return;
   const visible=Math.min(1,(.61-stow)/.31);
   pose.weapon={paintGrip(g,b){
-   g.rotate(1.03+.47*reach-(b-1.83)*.12);
+   g.rotate(swing?.angle??(1.03+.47*reach-(b-1.83)*.12));
    g.globalAlpha*=Math.min(1,visible*3);
    g.drawImage(rig.weapon.img,-14,-117*visible,28,150*visible)
   }}
