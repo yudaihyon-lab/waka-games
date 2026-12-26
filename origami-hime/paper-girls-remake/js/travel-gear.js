@@ -33,7 +33,7 @@ function prepare(p){
  p.ownedWeapons??=Array.from({length:Math.min(p.rank,5)},(_,i)=>i+1);
  if(!p.ownedWeapons.includes(p.rank))p.ownedWeapons.push(p.rank);
  p.armorUnlocked=Math.max(p.armor,p.armorUnlocked||0);
- initCoins(p);
+ initGems(p);
  return p
 }
 function buy(p,k,n){

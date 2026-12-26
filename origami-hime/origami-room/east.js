@@ -32,7 +32,7 @@ const East=(()=>{
  }
  function enter(){
   const still=new Image();still.src='farewell.webp';
-  Journal.hideResume();carry.reset();active=true;script=null;pose='lean';armed=finished=connected=false;zoom=1;hits=shock=0;swing=-1;
+  fan?.cancel();learned=false;Journal.hideResume();carry.reset();active=true;script=null;pose='lean';armed=finished=connected=false;zoom=1;hits=shock=0;swing=-1;
   key.clear();release();hallSound.walking(false);note.hidden=true;hint.hidden=true;
   x=145;y=685;cam=0;speed=0;face=1;
   $('header').innerHTML='<small>月見城　東回廊</small>柱の先へ';
@@ -59,18 +59,33 @@ const East=(()=>{
  function loadCut(){
   return cut??=img('../paper-girls-remake/art/otsu-cut.webp').catch(()=>{cut=null;return null})
  }
+ let fan,learned=false;
+ function aim(){
+  const axis=AshWalk.input(key,drag,true).x;
+  return Math.abs(axis)>.15?Math.sign(axis):face
+ }
  function practiceOtsu(){
-  if(choosing||strike)return;
+  if(choosing||strike||learned)return;
   choosing=true;hint.hidden=true;$('header').classList.remove('practice');key.clear();release();
-  const reset=()=>{choosing=false;hint.hidden=false;$('header').classList.add('practice')};
-  glyphMenu([glyphMoves[0]],(glyph,origin)=>{
-   if(!glyph){reset();return}
-   traceGlyph(glyph,async()=>{
-    const art=await loadCut();
-    if(!art){reset();hint.textContent='再読込';return}
-    choosing=false;strike={age:0,art,hits:0}
-   },origin,true)
-  },()=>{if(audioOn)hallSound.foot(0,true)},Ink.max)
+  traceGlyph('乙',async()=>{
+   const art=await loadCut();
+   choosing=false;hint.hidden=false;$('header').classList.add('practice');
+   if(!art){hint.textContent='再読込';return}
+   Journal.setOtsu(true);learned=true;face=1;x=target-176;
+   hint.textContent=coarse?'技':'I　技';
+   $('header').innerHTML='<small>乙斬りを習得　・　戦闘技にセット</small>'+
+    (coarse?'技を長押し → 乙へ滑らせて離す　左手で向きを調整':'右を向いて I を長押し → 人形を狙って離す');
+   fan??=SkillFan.bind(hint,{
+    enabled:()=>active&&lesson()&&learned&&!strike,
+    moves:()=>[glyphMoves[0]],
+    fire:()=>{
+     face=aim();
+     if(face<0){$('header').innerHTML='<small>兵士長の稽古</small>右を向いて、もう一度！';return}
+     hint.hidden=true;$('header').classList.remove('practice');key.clear();release();
+     strike={age:0,art,hits:0}
+    }
+   })
+  },null,true)
  }
  function advanceStrike(dt){
   if(strike.demo&&!strike.forms)return;
@@ -81,7 +96,7 @@ const East=(()=>{
   }
   if(strike.age>=otsuDuration){
    if(strike.demo){strike=forms=null;script.next();return}
-   strike=cut=null;Journal.setOtsu(true);
+   strike=cut=null;
    if(audioOn)hallSound.bell();
    script.next()
   }
@@ -120,7 +135,7 @@ const East=(()=>{
    if(q.practice===1){
     loadCut();forms=img('commander-otsu.webp').catch(()=>null)
    }
-   hint.hidden=false;hint.style.left='88%';hint.style.bottom='12%';hint.textContent=lesson()?(coarse?'技の巻':'I　技の巻'):(coarse?'斬る':'J　斬る');
+   hint.hidden=false;hint.style.left='88%';hint.style.bottom='12%';hint.textContent=lesson()?(coarse?'乙を書く':'I　乙を書く'):(coarse?'斬る':'J　斬る');
    $('footer').textContent=''
   }else $('footer').textContent=q.seconds||q.demo?'':coarse?'タップで進む':'E / Enter　次へ';
   if(q.finish){
@@ -154,6 +169,8 @@ const East=(()=>{
  }
  function update(dt){
   if(finished)return;
+  if(fan?.active)dt*=SkillFan.rate;
+  if(lesson()&&learned&&!strike)face=aim();
   if(script)script.update(dt);
   if(armed)carry.tick(dt,swing>=0||!!script?.cue.give);
   let train=script?.cue.practice;
@@ -264,6 +281,10 @@ const East=(()=>{
    SceneLight.actor(c,officer-13*r,foot-48+15*r,lights(officer),knight)
   }
   if(!strike){
+   if(fan?.move){
+    SkillFan.mark(c,()=>c.ellipse(x+aim()*100,foot+15,240,48,0,0,Math.PI*2));
+    if(aim()>0)SkillFan.mark(c,()=>c.ellipse(target,foot+20,74,20,0,0,Math.PI*2))
+   }
    if(script?.cue.practice||hits)dummy();
    SceneLight.actor(c,x,foot+15,lights(x),c=>{
     if(swing>=0)castleSlash.draw(c,sword,x,foot+15,.55,swing);

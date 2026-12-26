@@ -6,6 +6,8 @@ const Journal=(()=>{
  function setOtsu(learned){
   const id='origami-hime-arena-v1',p=read(id)||{};
   p.otsuLearned=learned;
+  if(learned)p.skillSlots=['乙',...(p.skillSlots||[]).filter(id=>id!=='乙')].slice(0,3);
+  TravelGear.prepare(p);
   gameStore.setItem(id,JSON.stringify(p))
  }
  function ready(){rig=AshArmor.wear(rig,read('origami-hime-arena-v1')?.armor);resume.hidden=!valid(read(checkpoint))}

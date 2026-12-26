@@ -3,8 +3,8 @@ const glyphMoves=[
  {level:3,cost:15,id:'回',name:'回斬り',desc:'周囲を二重に斬る'},
  {level:7,cost:20,id:'塵',name:'塵',desc:'前方へ怒涛の二十五連突き'},
  {level:12,cost:25,id:'閃',name:'閃',desc:'画面を横切る居合斬り'},
- {legacySword:7,price:60,cost:30,id:'山',name:'山',desc:'三峰で敵を打ち上げる'},
- {legacySword:4,price:80,cost:40,id:'雨',name:'雨',desc:'紙剣の雨と巨大な一撃'},
+ {level:9,cost:30,id:'山',name:'山',desc:'三峰で敵を打ち上げる'},
+ {level:15,cost:40,id:'雨',name:'雨',desc:'紙剣の雨と巨大な一撃'},
 ];
 const Ink={
  max:100,refill:10,
@@ -15,67 +15,50 @@ const Ink={
  },
  recover(actor){actor.mp=Math.min(this.max,actor.mp+this.refill)}
 };
-const coinMoves=glyphMoves.filter(m=>m.legacySword);
+const gems=[
+ {id:'力',name:'紅の魔石',desc:'攻撃力 ＋５',price:60},
+ {id:'技',name:'蒼の魔石',desc:'技の威力 ＋１５％',price:80}
+];
 const slotCount=rank=>rank===1?1:2;
-// Missing key = unowned, zero = in the bag, positive = socketed sword ID.
-function initCoins(p){
- if(!p.coins){
-  p.coins={};
-  for(const m of coinMoves)if(p.ownedWeapons.includes(m.legacySword))p.coins[m.id]=m.legacySword
+function initGems(p){
+ if(!p.gems){
+  p.gems={};
+  // Preserve the old exchange, including unused coins and pre-exchange weapon saves.
+  for(const [skill,id,weapon] of [['山','力',7],['雨','技',4]]){
+   const rank=p.coins?p.coins[skill]:p.ownedWeapons.includes(weapon)?weapon:null;
+   if(rank==null)continue;
+   p.gems[id]=rank;
+   (p.legacySkills??=[]).push(skill)
+  }
+  delete p.coins
  }
  p.medals??=0
 }
-function socketed(p,rank){
- return coinMoves.filter(m=>p.coins[m.id]===rank)
-}
-function setCoin(p,id,rank){
- if(!coinMoves.some(m=>m.id===id)||!Object.hasOwn(p.coins,id))return false;
+function socketed(p,rank){return gems.filter(m=>p.gems[m.id]===rank)}
+function gemAttack(p,rank=p.rank){return p.gems['力']===rank?5:0}
+function gemSkill(p){return p.gems['技']===p.rank?1.15:1}
+function setGem(p,id,rank){
+ if(!gems.some(m=>m.id===id)||!Object.hasOwn(p.gems,id))return false;
  if(rank&&(!p.ownedWeapons.includes(rank)||socketed(p,rank).length>=slotCount(rank)))return false;
- p.coins[id]=rank;return true
+ p.gems[id]=rank;return true
 }
-function redeemCoin(p,m){
- if(!coinMoves.includes(m)||Object.hasOwn(p.coins,m.id)||p.medals<m.price)return false;
- p.medals-=m.price;p.coins[m.id]=0;return true
+function redeemGem(p,m){
+ if(!gems.includes(m)||Object.hasOwn(p.gems,m.id)||p.medals<m.price)return false;
+ p.medals-=m.price;p.gems[m.id]=0;return true
 }
-// Pre-lesson saves and standalone battle fixtures already have Otsu.
-function knowsSword(move,level,otsuLearned=true){
- return move.id==='乙'?otsuLearned:level>=move.level
+function knowsSword(m,level,p){
+ return m.id==='乙'?p.otsuLearned!==false:level>=m.level||!!p.legacySkills?.includes(m.id)
 }
-function availableGlyphs(level,rank,practice=false,coins={},otsuLearned=true){
- return glyphMoves.filter(m=>practice||(m.legacySword?coins[m.id]===rank:knowsSword(m,level,otsuLearned)))
+function availableGlyphs(p,level){return glyphMoves.filter(m=>knowsSword(m,level,p))}
+// Legacy bookmarks start with up to three available moves. An explicit empty list stays empty.
+function skillSlots(p,level){
+ const choices=availableGlyphs(p,level);
+ const ids=Array.isArray(p.skillSlots)?[...new Set(p.skillSlots)].filter(id=>glyphMoves.some(m=>m.id===id)):choices.map(m=>m.id);
+ return ids.slice(0,3)
 }
-function glyphMenu(moves,select,stampSound,mp){
- const veil=document.createElement('div');
- veil.id='otsu';veil.className='trialMenu';
- veil.innerHTML=`<section class="scrollSheet">
- <header><span>技の巻　<b>インク ${mp} / ${Ink.max}</b></span><button aria-label="戦闘に戻る">戻る</button></header>
- <nav><button>剣技</button><button>コイン技</button></nav>
- <div class="sealGrid"></div><footer>通常攻撃が当たるとインク ＋${Ink.refill}</footer></section>`;
- document.body.append(veil);
- const grid=veil.querySelector('.sealGrid'),tabs=veil.querySelectorAll('nav button');
- tabs[1].hidden=!moves.some(m=>m.legacySword);
- let busy=false;
- function show(weapon){
-  tabs.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===weapon)));
-  grid.replaceChildren();
-  for(const move of moves.filter(m=>Number(!!m.legacySword)===weapon)){
-   const b=document.createElement('button');
-   b.disabled=mp<move.cost;
-   b.innerHTML=`<span>${move.id}</span><em>${b.disabled?'不足 ・ ':''}消費 ${move.cost}</em><small>${move.desc}</small>`;
-   grid.append(b);
-   b.onclick=()=>{
-    if(busy||b.disabled)return;
-    busy=true;stampSound();
-    const r=b.querySelector('span').getBoundingClientRect();
-    const origin=(r.left+r.width/2)+'px '+(r.top+r.height/2)+'px';
-    b.classList.add('press');veil.classList.add('stamped');
-    setTimeout(()=>{veil.remove();select(move.id,origin)},370)
-   }
-  }
- }
- tabs.forEach((b,i)=>b.onclick=()=>{if(!busy)show(i)});
- veil.querySelector('header button').onclick=()=>{if(!busy){veil.remove();select(null)}};
- show(0)
+function battleMoves(p,level){
+ const choices=availableGlyphs(p,level);
+ return skillSlots(p,level).map(id=>choices.find(m=>m.id===id)).filter(Boolean)
 }
 const traceGuides={
  塵:{limit:5300,preview:true,
@@ -160,7 +143,7 @@ function traceGlyph(glyph,resolve,origin,lesson=false){
   const speed=Math.min(1,Math.max(0,(limit-ms)/(limit-350)));
   const aim=Math.round(60*coverage*precision),fast=Math.round(40*coverage*coverage*speed);
   const power=1+(aim+fast)/100;
-  hint.textContent='基本100%　正確さ＋'+aim+'%　速さ＋'+fast+'%';
+  hint.textContent=lesson?'乙斬りを覚えた！':'基本100%　正確さ＋'+aim+'%　速さ＋'+fast+'%';
   veil.className='success';
   setTimeout(()=>{veil.remove();resolve(power)},470)
  }

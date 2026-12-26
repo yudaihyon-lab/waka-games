@@ -176,7 +176,7 @@ const weapons=TravelGear.weapons;
 profile.armorUnlocked=Math.max(profile.armor,profile.armorUnlocked||0);
 profile.ownedWeapons=Array.isArray(profile.ownedWeapons)?[...new Set([1,profile.rank,...profile.ownedWeapons.filter(n=>Number.isInteger(n)&&weapons[n])])]:Array.from({length:Math.min(profile.rank,5)},(_,i)=>i+1);
 if(!profile.ownedWeapons.includes(profile.rank))profile.rank=1;
-initCoins(profile);
+initGems(profile);
 const weaponArt=n=>n===1?camp+'sword.webp':'art/weapons/weapon-'+n+'.webp';
 const carrySword=PaperGirlsRig.swordCarry();
 const heldWeapon=()=>A['weapon'+profile.rank]||A.sword;
@@ -200,7 +200,7 @@ const {armors,mats}=TravelGear;
 const MAT_CAP=99;profile.reserve=profile.reserve||{};for(const k of Object.keys(mats)){const n=Math.max(0,Math.floor(Number(profile[k])||0));if(n>MAT_CAP)profile.reserve[k]=(profile.reserve[k]||0)+n-MAT_CAP;profile[k]=Math.min(n,MAT_CAP)};
 const carried=k=>Math.min(MAT_CAP,profile[k]+(run?.shared&&!run.done?((run.bag[k]||0)+(k===(stage?'crystal':'forest')?run.material:0)):0));
 function grantMaterial(k,n){const accepted=Math.min(Math.max(0,n),MAT_CAP-profile[k]);profile[k]+=accepted;return accepted}
-const atk=()=>weapons[profile.rank].atk+profile.stats.power+TravelGear.charm(profile).atk;
+const atk=()=>weapons[profile.rank].atk+profile.stats.power+gemAttack(profile)+TravelGear.charm(profile).atk;
 const def=()=>armors[profile.armor].def+Math.floor(profile.stats.guard/3)+TravelGear.charm(profile).def;
 const trainingNames={power:'道場',guard:'防御修練場',spirit:'滝行',agility:'俊敏修練場'},statNames={power:'力',guard:'守り',spirit:'精神',agility:'俊敏'};
 const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tokyo'}).format(new Date());
@@ -210,10 +210,10 @@ const trial=debugScene==='skills';
 if(trial)document.body.classList.add('trial');
 
 function learnedMoves(before){
- return glyphMoves.filter(m=>!m.legacySword&&before<m.level&&level()>=m.level).map(m=>'　'+m.name+'を習得！').join('')
+ return glyphMoves.filter(m=>!profile.legacySkills?.includes(m.id)&&before<m.level&&level()>=m.level).map(m=>'　'+m.name+'を習得！').join('')
 }
 function nextMove(){
- const m=glyphMoves.find(m=>!m.legacySword&&level()<m.level);
+ const m=[...glyphMoves].sort((a,b)=>a.level-b.level).find(m=>m.level>level()&&!knowsSword(m,level(),profile));
  return m?'　Lv.'+m.level+'で'+m.name+'を習得':''
 
 }
@@ -769,7 +769,8 @@ function updateVillage(dt){
  if(!btn.hidden)interactionBubble(near.use||near.key?near.name:near.name+'に入る',near.x-cam,388)
 }
 function enterVillageGate(){if(paused)return;if(interior?.vault)return useVaultStairs();if(mode!=='village')return;const near=nearestVillageGate();if(near){unlock();if(near.use)return near.use();if(near.key)return woods.use(near.key);gate(near)}}
-function resetInput(){contacts.length=0;hitstop=0;walking=false;footAudio();keys.clear();input.attack=input.dodge=input.jump=input.slash=false;stick=null;input.x=input.z=0;$('base').style.display='none'}
+var skillFan;
+function resetInput(){skillFan?.cancel();contacts.length=0;hitstop=0;walking=false;footAudio();keys.clear();input.attack=input.dodge=input.jump=input.slash=false;stick=null;input.x=input.z=0;$('base').style.display='none'}
 function notice(s,sec=2){$('notice').textContent=s;noticeTime=sec}
 const road=moonRoad(profile,save,resetInput,()=>skyClock.read());
 // The forest is another set of streets in the village renderer.
@@ -1498,9 +1499,9 @@ function hud(){
  $('wave').hidden=!wave;
  if(wave)hudText($('wave'),'WAVE '+run.wave+(run.intermission?' CLEAR':' / '+finalWave()));
  $('actions').hidden=mode!=='battle'||!!run?.done||!!interior?.vault?.area?.peaceful;if(mode!=='village'&&!interior?.vault)$('villageEnter').hidden=true;$('heal').disabled=!canHeal();hudText($('healText'),'回復 ×'+(p.heal+stock('bread')+stock('herb')));
- const slash=$('slash'),move=mp.paired?glyphMoves[0].name+' '+glyphMoves[0].cost:'技の巻';
- if(trial)slash.querySelector('.slash-icon').textContent='技';
- slash.setAttribute('aria-label',(trial?'技':move)+'（Iキー）');
+ const slash=$('slash'),move=mp.paired?glyphMoves[0].name+' '+glyphMoves[0].cost:'長押し';
+ slash.querySelector('.slash-icon').textContent=mp.paired?'':'技';
+ slash.setAttribute('aria-label',mp.paired?move:'技を長押し（Iを押しながら1〜3で選択）');
  slash.disabled=p.slashCd>0;
  hudText($('slashText'),p.slashCd>0?Math.ceil(p.slashCd)+' 秒':move);
  hudText($('combo'),combo>1&&comboTime>0?combo+' HIT':'');
@@ -1776,15 +1777,15 @@ function galleryMenu(){
  })
 }
 function circusCounter(){
- const rows=coinMoves.map(m=>{
-  const owned=profile.coins[m.id]!=null;
-  return `<button id="redeem${m.id}" ${owned||profile.medals<m.price?'disabled':''}>${m.id}のコイン　${owned?'交換済み':m.price+' 枚'}<br><small>${m.desc}</small></button>`
+ const rows=gems.map(m=>{
+  const owned=profile.gems[m.id]!=null;
+  return `<button id="redeem${m.id}" ${owned||profile.medals<m.price?'disabled':''}>${m.name}　${owned?'交換済み':m.price+' 枚'}<br><small>${m.desc}</small></button>`
  });
- modal(`<h2>リスの交換所　◆ ${profile.medals} 枚</h2><p>射的や中央舞台でメダルを集めよう！　交換後はアッシュの武器にセットしてね。</p>${rows.join('')}<button id="equipCoins">装備を開く</button><button id="cancel">戻る</button>`,'art/acorn-circus.webp');
- for(const m of coinMoves)button('redeem'+m.id,()=>{
-  if(redeemCoin(profile,m)){save();circusCounter()}
+ modal(`<h2>リスの交換所　◆ ${profile.medals} 枚</h2><p>射的や中央舞台でメダルを集めよう！　交換後はアッシュの武器にセットしてね。</p>${rows.join('')}<button id="equipGems">装備を開く</button><button id="cancel">戻る</button>`,'art/acorn-circus.webp');
+ for(const m of gems)button('redeem'+m.id,()=>{
+  if(redeemGem(profile,m)){save();circusCounter()}
  });
- button('equipCoins',()=>shop('weapon',profile.rank,true));button('cancel',close)
+ button('equipGems',()=>shop('weapon',profile.rank,true));button('cancel',close)
 }
 function circusShow(){
  modal(`<h2>キツネ団長の舞台</h2><p>守りの拍子　・　盾が金の輪に重なったらタップ！</p><p>30点からメダル獲得。90点で30枚、全連続ならさらに10枚！</p><select id="dojoRank"><option>初級</option><option>中級</option><option>上級</option></select><button id="showStart">演奏する</button><button id="cancel">戻る</button>`,'art/acorn-circus.webp');
@@ -2509,12 +2510,55 @@ function chargeOtsu(dir){
 }
 let tracing=false;
 let chiriAudio;
+// Geometry is sampled again on release. Use the same predicates for markers and hits.
+function skillArea(id,dir,ring=0){
+ const facing=Math.sign(dir.x)||p.dir;
+ if(id==='乙'){
+  const x=p.x+dir.x*100,z=p.z+dir.z*72;
+  return {x,z,hits:e=>hypot(e.x-x,e.z-z)<240,draw:()=>c.ellipse(sx(x),sy(z),240,sy(z+240)-sy(z),0,0,TAU)}
+ }
+ const box=(l,r,h,pad=true)=>({
+  hits:e=>{
+   const d=pad?e.r:0;
+   return sx(e.x)>=l-d&&sx(e.x)<=r+d&&Math.abs(e.z-p.z)<=h+d
+  },
+  draw:()=>c.rect(l,sy(p.z-h),r-l,sy(p.z+h)-sy(p.z-h))
+ });
+ if(id==='回'){
+  const r=kaiRadii[ring];
+  return {...box(sx(p.x)-r,sx(p.x)+r,r,false),x:p.x,z:p.z}
+ }
+ if(id==='塵'){
+  const x=sx(p.x),end=x+facing*445;
+  return box(Math.min(x,end),Math.max(x,end),102)
+ }
+ if(id==='山'){
+  const peaks=Yama.peaks(clamp(sx(p.x)+facing*65,425,W-425),facing);
+  const hits=e=>Yama.target(peaks,sx(e.x),e.z-p.z,e.r);
+  return {peaks,hits,draw:()=>{for(const v of peaks)box(v.x-v.width/2,v.x+v.width/2,155).draw()}}
+ }
+ const visible=e=>sx(e.x)>=0&&sx(e.x)<=W;
+ if(id==='閃')return {hits:e=>visible(e)&&Math.abs(e.z-p.z)<=150+e.r,draw:box(0,W,150).draw};
+ return {hits:visible,draw:()=>c.rect(0,sy(0),W,sy(arenaDepth())-sy(0))}
+}
+function previewSkill(id,dir){
+ const area=skillArea(id,dir);
+ c.save();
+ if(interior?.vault){
+  const scale=RootVault.zoom*RootVault.scale;
+  c.scale(scale,scale)
+ }
+ SkillFan.mark(c,area.draw);
+ if(id==='回')SkillFan.mark(c,skillArea(id,dir,1).draw);
+ for(const e of monsters)if(vulnerable(e)&&area.hits(e)){
+  SkillFan.mark(c,()=>c.ellipse(sx(e.x),sy(e.z),Math.max(24,e.r),13,0,0,TAU))
+ }
+ c.restore()
+}
 function createChiri(dir,mult){
  const facing=Math.sign(dir.x)||p.dir,reach=445;
- const targets=monsters.filter(e=>{
-  const dx=(e.x-p.x)*facing;
-  return e.hp>0&&dx>=-e.r&&dx<=reach+e.r&&Math.abs(e.z-p.z)<=102+e.r
- }).map(e=>({e,total:0,last:-1}));
+ const area=skillArea('塵',dir);
+ const targets=monsters.filter(e=>e.hp>0&&area.hits(e)).map(e=>({e,total:0,last:-1}));
  const power=skillPower()*mult;
  let index=0,count=0,started=false;
  function pose(x,u){
@@ -2571,7 +2615,8 @@ function createChiri(dir,mult){
 }
 function createAme(dir,mult){
  const facing=Math.sign(dir.x)||p.dir;
- const targets=monsters.filter(e=>e.hp>0&&sx(e.x)>=0&&sx(e.x)<=W)
+ const area=skillArea('雨',dir);
+ const targets=monsters.filter(e=>e.hp>0&&area.hits(e))
   .map(e=>({e,x:sx(e.x),y:sy(e.z)}));
  const hand={x:sx(p.x)+55*facing,y:sy(p.z)-128};
  const power=skillPower()*mult;
@@ -2606,10 +2651,10 @@ function createAme(dir,mult){
 }
 function createYama(dir,mult){
  const facing=Math.sign(dir.x)||p.dir,foot=sy(p.z);
- const peaks=Yama.peaks(clamp(sx(p.x)+facing*65,425,W-425),facing);
+ const {peaks,hits}=skillArea('山',dir);
  const targets=new Map();
  for(const e of monsters){
-  const peak=Yama.target(peaks,sx(e.x),e.z-p.z,e.r);
+  const peak=hits(e);
   if(e.hp>0&&peak)targets.set(e,{peak,lift:0})
  }
  let slammed=false,index=0;
@@ -2654,7 +2699,8 @@ function createYama(dir,mult){
 function createSen(dir,mult){
  const facing=Math.sign(dir.x)||p.dir,foot=sy(p.z);
  const power=Math.round(skillPower()*mult*.94);
- const targets=monsters.filter(e=>e.hp>0&&sx(e.x)>=0&&sx(e.x)<=W&&Math.abs(e.z-p.z)<=150+e.r)
+ const area=skillArea('閃',dir);
+ const targets=monsters.filter(e=>e.hp>0&&area.hits(e))
   .map(e=>({e,at:Sen.hitAt(sx(e.x),facing),elapsed:0,hit:false})).sort((a,b)=>a.at-b.at);
  const music=bgmNodes.battle;
  let dashed=false,cut=false,count=0;
@@ -2700,67 +2746,66 @@ function createSen(dir,mult){
   }
  }
 }
-function cast(dir=aimDirection()){
- if(arriving()||interior?.vault?.area?.peaceful)return;
- // In co-op use the base Otsu strike without pausing the shared battle.
+function canSelectSkill(){
+ return mode==='battle'&&!mp.paired&&!arriving()&&!interior?.vault?.area?.peaceful&&!paused&&!changingScene&&p.hp>0&&!p.slashCd&&!p.charge&&!p.dash&&!run?.done
+}
+let trialPage=0;
+function preparedSkills(){
+ return trial?glyphMoves.slice(trialPage,trialPage+3):battleMoves(profile,level())
+}
+function cast(dir=aimDirection(),glyph){
  if(mp.paired){if(profile.otsuLearned!==false)chargeOtsu(dir);return}
- if(paused||p.hp<=0||p.slashCd>0||p.charge||p.dash||run?.done)return;
+ if(!canSelectSkill())return;
+ const move=preparedSkills().find(m=>m.id===glyph);
+ if(!move||!spendInk(move.cost))return;
  tracing=paused=true;resetInput();
  p.melee=0;p.comboQueued=false;p.chain=0;
- const moves=availableGlyphs(level(),profile.rank,trial,profile.coins,profile.otsuLearned);
- function begin(glyph,origin){
-  const move=moves.find(m=>m.id===glyph);
-  if(!move||!spendInk(move.cost)){tracing=paused=false;resetInput();hud();return}
-  const kai=glyph==='回',hits=kai?kaiHits:otsuHits;
-  traceGlyph(glyph,mult=>{
-   function release(){
-    document.body.classList.remove('otsuActive');
-    tracing=paused=false;resetInput();hud()
-   }
-   p.slashCd=trial?0:9;
-   document.body.classList.add('otsuActive');
-   const scene=glyph==='塵'?createChiri(dir,mult):glyph==="雨"?createAme(dir,mult):glyph==='閃'?createSen(dir,mult):glyph==='山'?createYama(dir,mult):null;
-   const draw=otsuScene(dir,kai,scene);
-   let start,hit=0,swing=0,recoil=0;
-   function tick(now){
-    start??=now;
-    const sec=(now-start)/1000;
-    if(scene){
-     scene.update(sec);
-     draw(Math.min(sec,scene.duration));
-     if(sec<scene.duration)requestAnimationFrame(tick);
-     else{scene.finish();release()}
-     return
-    }
-    while(swing<hits.length&&sec>=hits[swing]-.105){
-     if(samples.swing)sample('swing',swing,swing*.34,.28,swing===2?.93:1.4,.77);
-     swing++
-    }
-    while(hit<hits.length&&sec>=hits[hit]){
-     if(samples.tan)sample('tan',0,0,.3,1,.98);
-     if(kai)executeSkill(dir,mult,false,hit);
-     else if(hit===hits.length-1)executeSkill(dir,mult,true);
-     hit++
-    }
-    // Only advance recoil after the last hit so the inner square keeps its targets.
-    const elapsed=clamp((sec-hits[hits.length-1])*.36,0,.12);
-    if(elapsed>recoil){
-     const dt=elapsed-recoil;
-     for(const e of monsters)if(e.hit>0){
-      advanceImpulse(e,dt);
-      e.x=clamp(e.x,40,width()-40);e.z=clamp(e.z,25,arenaDepth()-17);
-      e.hit=Math.max(0,e.hit-dt)
-     }
-     recoil=elapsed
-    }
-    draw(Math.min(sec,otsuDuration));
-    if(sec<otsuDuration)requestAnimationFrame(tick);
-    else release()
-   }
-   requestAnimationFrame(tick)
-  },origin)
+ const kai=glyph==='回',hits=kai?kaiHits:otsuHits,mult=gemSkill(profile);
+ function release(){
+  document.body.classList.remove('otsuActive');
+  tracing=paused=false;resetInput();hud()
  }
- glyphMenu(moves,begin,()=>{sample('poko',0,0,.23,.88,.95);tone(220,60,.11,.12)},p.mp);
+ p.slashCd=trial?0:9;
+ document.body.classList.add('otsuActive');
+ const scene=glyph==='塵'?createChiri(dir,mult):glyph==="雨"?createAme(dir,mult):glyph==='閃'?createSen(dir,mult):glyph==='山'?createYama(dir,mult):null;
+ const draw=otsuScene(dir,kai,scene);
+ let start,hit=0,swing=0,recoil=0;
+ function tick(now){
+  start??=now;
+  const sec=(now-start)/1000;
+  if(scene){
+   scene.update(sec);
+   draw(Math.min(sec,scene.duration));
+   if(sec<scene.duration)requestAnimationFrame(tick);
+   else{scene.finish();release()}
+   return
+  }
+  while(swing<hits.length&&sec>=hits[swing]-.105){
+   if(samples.swing)sample('swing',swing,swing*.34,.28,swing===2?.93:1.4,.77);
+   swing++
+  }
+  while(hit<hits.length&&sec>=hits[hit]){
+   if(samples.tan)sample('tan',0,0,.3,1,.98);
+   if(kai)executeSkill(dir,mult,false,hit);
+   else if(hit===hits.length-1)executeSkill(dir,mult,true);
+   hit++
+  }
+  // Only advance recoil after the last hit so the inner square keeps its targets.
+  const elapsed=clamp((sec-hits[hits.length-1])*.36,0,.12);
+  if(elapsed>recoil){
+   const dt=elapsed-recoil;
+   for(const e of monsters)if(e.hit>0){
+    advanceImpulse(e,dt);
+    e.x=clamp(e.x,40,width()-40);e.z=clamp(e.z,25,arenaDepth()-17);
+    e.hit=Math.max(0,e.hit-dt)
+   }
+   recoil=elapsed
+  }
+  draw(Math.min(sec,otsuDuration));
+  if(sec<otsuDuration)requestAnimationFrame(tick);
+  else release()
+ }
+ requestAnimationFrame(tick)
 }
 function otsuScene(dir,kai,scene){
  render(true,true);
@@ -2819,12 +2864,11 @@ function drawOtsuMark(e){
 function skillPower(){return (48+Math.round((equipped().atk-20)*1.2)+profile.stats.spirit*2)}
 function executeSkill(dir,mult=1,otsu=false,ring=null){
  const kai=ring!==null;
- const radius=kaiRadii[ring];
+ const {x:cx,z:cz,hits:inRange}=skillArea(kai?'回':'乙',dir,ring);
  if(Math.abs(dir.x)>.08)p.dir=dir.x>0?1:-1;
  if(!ring)play('skill');
- let n=0,cx=kai?p.x:p.x+dir.x*100,cz=kai?p.z:p.z+dir.z*72;
+ let n=0;
  const power=Math.round(mult*(kai ? .6 : 1)*skillPower());
- const inRange=e=>kai?Math.max(Math.abs(e.x-cx),Math.abs(e.z-cz))<=radius:hypot(e.x-cx,e.z-cz)<240;
  if(strikeCore(inRange))n++;
  for(let e of monsters)if(e.hp>0&&inRange(e)){
   damage(e,power,true,{dir:Math.sign(kai?e.x-p.x:dir.x)||p.dir});n++;
@@ -3041,7 +3085,7 @@ function update(dt){
  if(input.jump){const d=input.jump;input.jump=false;if(!p.h&&!p.jumpCd){p.vy=535;p.h=1;p.jumpCd=.85;p.airX=d.x;p.airZ=d.z;play('swing')}}
  p.jumpCd=Math.max(0,p.jumpCd-dt);p.land=Math.max(0,p.land-dt);
  if(p.h>0){p.h+=p.vy*dt;p.vy-=1420*dt;if(p.h<=0){p.h=0;p.land=.18;p.landSpeed=-p.vy;p.vy=0;play('landing')}}
- if(input.slash){cast(input.slash);input.slash=false;if(tracing)return}if(p.charge){p.charge.time-=dt;if(p.charge.time<=0){const q=p.charge;p.charge=null;executeSkill(q.dir,1,true)}}
+ if(input.slash){cast(input.slash);input.slash=false;if(tracing)return}if(p.charge){p.charge.time-=dt;if(p.charge.time<=0){const q=p.charge;p.charge=null;executeSkill(q.dir,gemSkill(profile),true)}}
  if(input.attack||keys.has('KeyJ'))beginAttack();
  if(p.melee){const s=ashCombos[p.combo],before=p.melee;p.melee=Math.max(0,p.melee-dt*equipped().speed);if(!p.hitDone&&s.duration-p.melee>=s.hit){p.hitDone=true;meleeHit()}if(!p.melee&&p.comboQueued){p.comboQueued=false;beginAttack()} }
  }
@@ -3895,7 +3939,7 @@ function touchCooldown(){
  el.classList.toggle('recovering',left>0);
  el.style.setProperty('--ready',progress+'%')
 }
-for(const id of ['attack','jump','dodge','slash','heal']){
+for(const id of ['attack','jump','dodge','heal']){
  const button=$(id);
  button.addEventListener('pointerdown',ev=>{
   if(button.disabled||ev.pointerType==='mouse')return;
@@ -4002,8 +4046,8 @@ function jumpToScene(id){
  openMap();
  if(trial){
   startBattle(0,0,0);
-  modal('<p class="eyebrow">おりがみ姫　・　アッシュ Lv.6</p><h1>六技の稽古</h1><p>左で移動、右の「技」で時間が止まるよ。<br>朱印を選んで、金の点からなぞってみよう。</p><p>全6技解放　・　セーブなし<br>インク100で開始。通常攻撃の命中で＋10</p><button id="beginTrial">稽古を始める</button>');
-  button('beginTrial',()=>{close();notice('右の「技」から朱印を選ぼう',3)});
+  modal('<p class="eyebrow">おりがみ姫　・　アッシュ Lv.6</p><h1>六技の稽古</h1><p>「技」を長押し。技へ滑らせて離すと発動。<br>左手で狙い、右指を戻すと中止。短押しで３技切替。</p><p>全6技解放　・　セーブなし<br>インク100で開始。通常攻撃の命中で＋10</p><button id="beginTrial">稽古を始める</button>');
+  button('beginTrial',()=>{close();notice('技を長押し。短押しで３技切替',3)});
   return
  }
  if(id==='afterBaku'){
@@ -4082,7 +4126,8 @@ function setupGame(){
    total+=delta;
    if(++frames===15){if(total>15*32){slow=true;quality()}frames=total=0}
   }
-  const dt=Math.min(delta/1000,.055);
+  if(skillFan.active&&!canSelectSkill())skillFan.cancel();
+  const dt=Math.min(delta/1000,.055)*(skillFan.active?SkillFan.rate:1);
   if(!paused||$('river'))skyClock.tick(dt);
   const previousDay=daylight.dayIndex;
   daylight=skyClock.read();update(dt);footAudio();
@@ -4091,6 +4136,7 @@ function setupGame(){
   if(paused&&!dialogue&&!interior&&($('river')||$('corkGallery')||$('trainCanvas')||$('moonRoad').open))return;
   if(paused&&!dialogue&&!holdingRabbit&&time-lastPaint<(interior?50:210))return;
   lastPaint=time;render();
+  if(skillFan.move&&canSelectSkill())previewSkill(skillFan.move.id,aimDirection());
   if(time-hudClock>130){
    hudClock=time;hud();
    sideWash.hidden=light||mode==='map'||Math.abs(innerWidth/innerHeight-W/H)<.02;
@@ -4227,11 +4273,20 @@ $('attack').onpointerdown=e=>{e.preventDefault();unlock();input.attack=true;$('a
 // Pointer-down fires immediately without releasing the other thumb's captured movement pointer.
 function bindAction(id,fn){
  const el=$(id);
- if(id==='slash'){el.addEventListener('click',()=>{unlock();fn()});return}
  el.addEventListener('pointerdown',e=>{if(el.disabled)return;e.preventDefault();e.stopPropagation();unlock();fn()});
  el.addEventListener('click',e=>{if(e.detail===0&&!el.disabled){unlock();fn()}});
 }
-for(const id of ['dodge','jump','slash'])bindAction(id,()=>actionRequest(id));
+skillFan=SkillFan.bind($('slash'),{
+ enabled:canSelectSkill,moves:preparedSkills,ink:()=>p.mp,start:unlock,
+ empty:()=>notice('手帳の「技」で戦闘技をセットしよう',2),
+ tap:()=>{
+  if(trial){trialPage=3-trialPage;notice(preparedSkills().map(m=>m.id).join(' ・ '),1)}
+  else notice('長押しして技に滑らせ、離して発動',1.5)
+ },
+ fire:move=>cast(aimDirection(),move.id)
+});
+$('slash').addEventListener('click',()=>{if(mp.paired){unlock();actionRequest('slash')}});
+for(const id of ['dodge','jump'])bindAction(id,()=>actionRequest(id));
 bindAction('heal',heal);
 $('sound').onclick=()=>{sound=!sound;journey?.toggleAudio(window,sound);footAudio();$('sound').textContent=sound?'♪':'消音';if(sound)unlock();else silenceBgm()};
 $('full').onclick=async()=>{if(journey)return journey.full(window);try{if(document.fullscreenElement)await document.exitFullscreen();else{await document.documentElement.requestFullscreen();try{await screen.orientation?.lock?.('landscape')}catch(_){}}}catch(_){}};

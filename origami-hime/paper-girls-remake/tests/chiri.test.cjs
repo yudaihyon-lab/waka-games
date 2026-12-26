@@ -3,12 +3,12 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm');
 const script=name=>fs.readFileSync(__dirname+'/../js/'+name+'.js','utf8');
 const arena=script('arena02');
-const code=script('chiri')+arena.slice(arena.indexOf('function createChiri('),arena.indexOf('function createAme('));
+const code=script('chiri')+arena.slice(arena.indexOf('function skillArea('),arena.indexOf('function createAme('));
 function battle(dir){
  const monsters=[100,-100,550,215,130].map((x,i)=>({x,z:i===4?200:0,hp:i===3?1:500,r:20}));
  const blows=[],floaters=[];
  const {Chiri,createChiri}=vm.runInNewContext(code+';({Chiri,createChiri})',{
-  p:{x:0,z:0,inv:0},monsters,sound:false,skillPower:()=>48,floaters,style:()=>({}),notice(){},
+  sx:x=>x,p:{x:0,z:0,inv:0},monsters,sound:false,skillPower:()=>48,floaters,style:()=>({}),notice(){},
   damage(e,n,big,opts){blows.push([e.x,big,opts.dir]);e.hp-=n;e.vx=opts.dir*100}
  });
  return {monsters,blows,Chiri,move:createChiri({x:dir},1),floaters}

@@ -72,7 +72,7 @@ const TravelBook=(()=>{
    const max=sail?s.maxHp:100+Math.min(60,(level-1)*4);
    const hp=actor?(sail?actor.sailHp:actor.hp):max;
    const exp=sail?s.exp:(p.xp||0)%150;
-   const atk=sail?s.attack:weapons[p.rank].atk+(stats.power||0)+a.atk;
+   const atk=sail?s.attack:weapons[p.rank].atk+(stats.power||0)+a.atk+gemAttack(p);
    const def=sail?s.defense:armors[p.armor].def+Math.floor((stats.guard||0)/3)+a.def;
    const portrait=asset(sail?'art/sail-book.webp':campaign+'portrait_0.webp');
    const left=head('冒険の手帳')+heroes()+
@@ -104,16 +104,16 @@ const TravelBook=(()=>{
    const diff=tab===2?compare('atk','攻撃')+'　'+compare('def','防御'):tab?compare('def','防御'):compare('atk','攻撃');
    const stats='<div class="panel">'+diff+(w.desc?'<div>'+w.desc+'</div>':'')+(!tab&&!sail?'<div>速度 '+Math.round(w.speed*100)+'%　間合い '+Math.round(w.range*100)+'%</div>':'')+'</div>';
    const cost=crafted?'':'<div class="price">◆ '+w.cost+' リント　'+Object.entries(w.mat).map(([k,v])=>'<span class="'+((p[k]||0)<v?'loss':'gain')+'">'+mats[k]+' '+(p[k]||0)+'/'+v+'</span>').join('　')+'</div>';
-   const coins=!sail&&!tab&&crafted?socketed(p,index):null;
-   const sockets=coins?button('技コイン　'+Array.from({length:slotCount(index)},(_,i)=>'<b class="coin">'+(coins[i]?.id||'＋')+'</b>').join(''),()=>{slots=!slots;render()},'socket'):'';
+   const stones=!sail&&!tab&&crafted?socketed(p,index):null;
+   const sockets=stones?button('魔石　'+Array.from({length:slotCount(index)},(_,i)=>'<b class="gem">'+(stones[i]?.id||'＋')+'</b>').join(''),()=>{slots=!slots;render()},'socket'):'';
    const lhs=left+stats+cost+sockets;
    if(slots){
-    return [lhs,headRight('技コイン')+coinMoves.map(m=>{
-     const rank=p.coins[m.id],here=rank===index;
-     const label=here?'外す':rank==null?'大サーカスで交換':coins.length>=slotCount(index)?'空きなし':rank?'移す':'はめる';
-     return button('<b class="coin">'+m.id+'</b>'+m.name+'　'+label,()=>{
-      if(setCoin(p,m.id,here?0:index)){o.commit();render()}
-     },'entry',rank==null||!here&&coins.length>=slotCount(index))+
+    return [lhs,headRight('魔石')+gems.map(m=>{
+     const rank=p.gems[m.id],here=rank===index;
+     const label=here?'外す':rank==null?'大サーカスで交換':stones.length>=slotCount(index)?'空きなし':rank?'移す':'はめる';
+     return button('<b class="gem">'+m.id+'</b>'+m.name+'　'+label,()=>{
+      if(setGem(p,m.id,here?0:index)){o.commit();render()}
+     },'entry',rank==null||!here&&stones.length>=slotCount(index))+
      '<div>'+m.desc+'　'+(rank?weapons[rank].name:'')+'</div>'
     }).join('')+primary('装備に戻る',back)]
    }
@@ -161,15 +161,24 @@ const TravelBook=(()=>{
     list(keys,id=>row(icon(id),names[id],shop?'◆ '+remedies[id].price:'× '+p[id],()=>{index=id;amount=1;render()},k===id))+action]
   }
   function skills(){
-   const moves=glyphMoves.filter(m=>!!m.legacySword===!!tab);
-   const known=m=>tab?p.coins[m.id]!=null:knowsSword(m,level,p.otsuLearned);
-   const m=moves.find(v=>v.id===index)||moves[0],rank=p.coins[m.id];
-   const left=head('技')+(known(m)?'<canvas class="demo" width="768" height="432"></canvas><strong>'+m.name+'</strong><div>消費インク　'+m.cost+'</div><div class="panel">'+m.desc+'</div>':'<div class="empty">？？？<br>'+(tab?'大サーカスで交換':m.id==='乙'?'兵士長の稽古で習得':'Lv.'+m.level+' で習得')+'</div>');
-   const right=tabs(['習得技','コイン技'],tab,n=>go('skills',n))+
-    list(moves,v=>row('<b class="coin">'+(known(v)?v.id:'？')+'</b>',known(v)?v.name:'未習得',known(v)?'インク '+v.cost:tab?'未交換':v.id==='乙'?'兵士長の稽古':'Lv.'+v.level,()=>{index=v.id;render()},m===v))+
-    (tab&&known(m)?'<div>'+(rank?weapons[rank].name+' に装着中':'未装着')+'</div>'+primary('装備で付け替える',()=>{sail=false;page='gear';tab=0;index=rank||p.rank;slots=true;render()}):'<div class="panel">'+(tab?'大サーカスで交換':m.id==='乙'?'兵士長の稽古で習得':'レベルアップで習得')+'</div>');
+   const moves=[...glyphMoves].sort((a,b)=>a.level-b.level);
+   const known=m=>knowsSword(m,level,p);
+   const m=moves.find(v=>v.id===index)||moves[offset*4];
+   const unlock=v=>v.id==='乙'?'兵士長の稽古':'Lv.'+v.level;
+   const left=head('技')+(known(m)?'<canvas class="demo" width="768" height="432"></canvas><strong>'+m.name+'　インク '+m.cost+'</strong><div>'+m.desc+'</div>':'<div class="empty">？？？<br>'+unlock(m)+'で習得</div>');
+   const loadout=skillSlots(p,level),equipped=loadout.includes(m.id);
+   const slotsText=Array.from({length:3},(_,i)=>loadout[i]||'－').join('　');
+   const toggle=()=>{
+    if(!equipped&&loadout.length===3)return toast('セット中の技をひとつ外そう');
+    p.skillSlots=equipped?loadout.filter(id=>id!==m.id):loadout.concat(m.id);
+    o.commit();render()
+   };
+   const right=headRight('習得技')+
+    list(moves,v=>row('<b class="coin">'+(known(v)?v.id:'？')+'</b>',known(v)?(loadout.includes(v.id)?'✓ ':'')+v.name:'未習得',known(v)?'インク '+v.cost:unlock(v),()=>{index=v.id;render()},m===v))+
+    primary(!known(m)?'未習得':equipped?'セットから外す':'戦闘にセット',toggle,!known(m));
+   const setup='<div class="panel">戦闘技　'+slotsText+'</div>';
    index=m.id;
-   return [left,right]
+   return [left+setup,right]
   }
   function pet(){
    const met=p.metSumi||p.townCat;

@@ -46,6 +46,7 @@ onkeydown=e=>{
  }
  if(e.repeat)return;
  if(East.active&&East.lesson){
+  if(['KeyA','KeyD','ArrowLeft','ArrowRight'].includes(e.code))key.add(e.code);
   if(e.code==='KeyI'&&!$('#otsu'))East.action();
   if(!$('#otsu')||!['Tab','Enter','Space'].includes(e.code))e.preventDefault();
   return

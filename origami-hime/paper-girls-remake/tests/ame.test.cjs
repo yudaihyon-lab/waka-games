@@ -4,7 +4,7 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const source=file=>fs.readFileSync(__dirname+'/../js/'+file+'.js','utf8');
 const arena=source('arena02');
-const scene=arena.slice(arena.indexOf('function createAme('),arena.indexOf('function createYama('));
+const scene=arena.slice(arena.indexOf('function skillArea('),arena.indexOf('function previewSkill('))+arena.slice(arena.indexOf('function createAme('),arena.indexOf('function createYama('));
 test('雨は画面内だけに小剣4回と大剣1回。撃破後と重複フレームは除外',()=>{
  const monsters=[{x:100,hp:300},{x:900,hp:15},{x:1300,hp:300}];
  const hits=[];

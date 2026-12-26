@@ -1,0 +1,9 @@
+.skillFan{position:fixed;inset:0;pointer-events:none;z-index:10000;user-select:none}
+.skillFan>div{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;width:1em;height:1em;border-radius:50%;box-sizing:border-box;border:2px solid #ffe2a0;background:radial-gradient(circle at 40% 28%,#426577,#112639 65%);box-shadow:0 3px 7px #160f1ddd,inset 0 0 0 3px #1b202b,inset 0 0 0 4px #be9451;color:#fff1c2;transition:scale .08s;transform-origin:0 0}
+.skillFan b{font:900 .52em/1 serif;padding-bottom:.12em}
+.skillFan small{position:absolute;bottom:-.34em;color:white;background:#162435;border:1px solid #dcb267;font:bold .24em/1.2 sans-serif;border-radius:1em;padding:0 .42em}
+.skillFan .chosen{scale:1.15;background:#a32435;box-shadow:0 0 13px #ff7155,inset 0 0 0 4px #661525}
+.skillFan .dry{filter:grayscale(1);opacity:.68}
+#slash.otsu-ready .slash-icon:not(:empty){background:none;width:auto;height:auto;font:900 clamp(23px,5.7dvh,42px) serif;color:#ffe7a4}
+.travel .gem{display:inline-grid;place-items:center;width:1.6em;height:1.6em;clip-path:polygon(50% 0,96% 30%,85% 80%,50% 100%,15% 80%,4% 30%);background:linear-gradient(135deg,#c6ffff,#2186a9 40%,#142747);color:white}
+.skillFan small{letter-spacing:normal;margin:0}
