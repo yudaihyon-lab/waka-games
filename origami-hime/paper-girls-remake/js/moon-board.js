@@ -44,10 +44,13 @@ const MoonBoard=(()=>{
  }
  function points(p,sail=false){
   const level=1+Math.floor(((sail?p.sailXp:p.xp)||0)/150);
-  return Math.max(0,level+1-init(p,sail).owned.length)
+  const state=init(p,sail);
+  if(state.lake)return Math.max(0,BasicLake.budget(level)-state.owned.reduce((sum,n)=>sum+BasicLake.reward(n,types).cost,0));
+  return Math.max(0,level+1-state.owned.length)
  }
  // Free travel through all acquired nodes makes every such node a BFS source.
  function route(state,target){
+  if(state.lake)return BasicLake.route(state,target);
   if(!Number.isInteger(target)||!links[target])return [];
   const queue=state.owned.slice(),prev=new Map(queue.map(id=>[id,null]));
   for(const id of queue){
@@ -60,9 +63,11 @@ const MoonBoard=(()=>{
   return path
  }
  function advance(p,sail,id,traced=false){
-  const state=init(p,sail),r=reward(id,sail);
+  const state=init(p,sail),roads=state.lake?BasicLake.links:links;
+  if(!roads[id])return false;
+  const r=state.lake?BasicLake.reward(id,types):reward(id,sail);
   if(state.owned.includes(id)){state.at=id;return true}
-  if(!points(p,sail)||!links[state.at].includes(id))return false;
+  if(points(p,sail)<(r.cost||1)||!roads[state.at].includes(id))return false;
   if(r.glyph){
    if(!state.skills.includes(r.glyph)){
     if(!traced)return false;
@@ -77,8 +82,12 @@ const MoonBoard=(()=>{
  }
  function open(o,sail,preview,refresh){
   const p=o.profile,state=init(p,sail),dialog=document.createElement('dialog');
-  dialog.className='moonBoard';document.body.append(dialog);
+  const lake=state.lake,roads=lake?BasicLake.links:links;
+  const itemAt=id=>lake?BasicLake.reward(id,types):reward(id,sail);
+  const price=path=>path.slice(1).reduce((sum,n)=>sum+(itemAt(n).cost||1),0);
+  dialog.className=lake?'moonBoard lake':'moonBoard';document.body.append(dialog);
   dialog.innerHTML='<header><strong></strong><button data-act="prev">‹</button><button data-act="pages"></button><button data-act="next">›</button><b></b><button data-act="home">現在地へ</button><button data-act="exit">×</button></header><section></section><footer></footer>';
+  if(lake)dialog.querySelector('header').innerHTML='<strong>アッシュ　月の基本盤</strong><button data-act="info">案内</button><b></b><button data-act="home">現在地へ</button><button data-act="exit">×</button>';
   const stage=dialog.querySelector('section'),footer=dialog.querySelector('footer');
   const q=s=>dialog.querySelector(s);
   let selected=state.at,page=Math.floor(selected/30),scale=1,x=0,y=0,overlay;
@@ -94,15 +103,26 @@ const MoonBoard=(()=>{
   }
   function symbol(id,item){
    const shapes={mp:'M0 -15 Q-20 7 -5 12 Q8 18 11 5 Q12 0 0 -15',atk:'M-12 12 L-7 4 -13 -1 -11 -3 -6 0 6 -13 14 -15 12 -7 0 5 4 10 2 12 -3 7 -10 15Z',def:'M-12 -10 L0 -14 12 -10 V0 Q12 9 0 15 Q-12 9 -12 0Z M-8 -7 V0 Q-8 6 0 10 V-10Z'};
-   if(id!==2&&shapes[item.key])return '<path d="'+shapes[item.key]+'" fill="#eaf7ff" fill-rule="evenodd"/>';
-   return '<text y="8" font-size="'+(item.glyph?30:23)+'">'+(id===2?'☽':item.icon)+'</text>'
+   if((lake||id!==2)&&shapes[item.key])return '<path d="'+shapes[item.key]+'" fill="#eaf7ff" fill-rule="evenodd"/>';
+   return '<text y="8" font-size="'+(item.glyph?30:23)+'">'+(!lake&&id===2?'☽':item.icon)+'</text>'
   }
   function draw(){
-   const path=route(state,state.target),cost=route(state,selected).length-1;
-   const own=state.owned.includes(selected),near=links[state.at].includes(selected),r=reward(selected,sail);
+   const path=route(state,state.target),cost=price(route(state,selected));
+   const own=state.owned.includes(selected),near=roads[state.at].includes(selected),r=itemAt(selected);
+   q('header b').textContent=points(p,sail)+' Pt';
+   if(lake)stage.innerHTML=BasicLake.paint(state,selected,path,itemAt,symbol);
+   else drawClassic(path);
+   transform();
+   const fee=r.cost||1,short=points(p,sail)<fee;
+   const action=own?(selected===state.at?'現在地':'移動 0 Pt'):!near?'経路を見る':short?'Pt不足':(r.glyph&&!state.skills.includes(r.glyph)?'なぞる ':'進む ')+fee+' Pt';
+   footer.innerHTML='<span>'+r.label+(r.glyph&&state.skills.includes(r.glyph)?' 習得済':'')+(own?'':'　あと'+cost+' Pt')+'</span>'+
+    (r.glyph?button('preview','技を見る'):'')+(!own?button('goal',state.target===selected?'目標解除':'目標に設定'):'')+
+    button('move',action,selected===state.at||!own&&near&&short)+
+    (path.length?button('target','目標 '+price(path)+' Pt'):'')
+  }
+  function drawClassic(path){
    q('strong').textContent=(sail?'セイル':'アッシュ')+'　'+names[page]+'の盤';
    q('[data-act=pages]').textContent=(page+1)+' / 10';
-   q('header b').textContent=points(p,sail)+' Pt';
    let edges='',nodes='';
    function edge(a,b,end){
     const [ax,ay]=pos(a),[bx,by]=end||pos(b);
@@ -127,12 +147,6 @@ const MoonBoard=(()=>{
     nodes+='<g data-gate="'+g.to+'" role="button" tabindex="0" transform="translate('+gx+' '+gy+')"><rect x="-46" y="-23" width="92" height="46" rx="22" class="'+(path.includes(g.to)&&path.includes(g.at)?'goal':'portal')+'"/><text y="7" font-size="19">'+g.dir+' '+dest+'</text></g>'
    }
    stage.innerHTML='<svg viewBox="0 0 1000 400" preserveAspectRatio="none"><defs><radialGradient id="glass" cy=".18"><stop stop-color="#557398"/><stop offset="1" stop-color="#101e38"/></radialGradient></defs>'+edges+nodes+'</svg>';
-   transform();
-   const action=own?(selected===state.at?'現在地':'移動 0 Pt'):!near?'経路を見る':!points(p,sail)?'Pt不足':r.glyph&&!state.skills.includes(r.glyph)?'なぞる 1 Pt':'進む 1 Pt';
-   footer.innerHTML='<span>'+r.label+(r.glyph&&state.skills.includes(r.glyph)?' 習得済':'')+(own?'':'　あと'+cost+' Pt')+'</span>'+
-    (r.glyph?button('preview','技を見る'):'')+(!own?button('goal',state.target===selected?'目標解除':'目標に設定'):'')+
-    button('move',action,selected===state.at||!own&&near&&!points(p,sail))+
-    (path.length?button('target','目標 '+(path.length-1)+' Pt'):'')
   }
   function commit(id,traced){
    const hp=sail?sailStats(p).maxHp:o.actor?.maxHp,lv=1+Math.floor((p.xp||0)/150),mp=Ink.capacity(lv,p);
@@ -157,10 +171,15 @@ const MoonBoard=(()=>{
    if(!el||el.disabled||overlay&&!overlay.contains(el))return;
    const {node,gate,act,dest}=el.dataset;
    if(node!=null){selected=+node;draw();return}
+   if(gate!=null&&lake){
+    const [name,,,place]=BasicLake.gates[gate];
+    return panel(name+'の盤　・　'+place+'<br>この先は準備中です')
+   }
    if(gate!=null)return show(+gate);
    if(dest!=null){dismiss();return show(+dest*30+2)}
-   const id=selected,r=reward(id,sail);
+   const id=selected,r=itemAt(id);
    switch(act){
+    case 'info':return panel('中央の月から光るマスを選んで進もう。<br>白は1 Pt、紫は2〜3 Pt、金の回斬りは8 Pt。<br>開いたマスは無料で移動。ピンチで拡大。<br>風の印は精神のみ。知・力・守の門は準備中。<br>試遊の記録は残りません。');
     case 'prev':return show(((page+9)%10)*30+2);
     case 'next':return show(((page+1)%10)*30+2);
     case 'home':return show(state.at);
@@ -179,7 +198,7 @@ const MoonBoard=(()=>{
      break
     }
     case 'move':{
-     if(!state.owned.includes(id)&&!links[state.at].includes(id)){
+     if(!state.owned.includes(id)&&!roads[state.at].includes(id)){
       state.target=id;o.commit();return show(route(state,id)[0])
      }
      if(r.glyph&&!state.skills.includes(r.glyph)){
@@ -212,7 +231,7 @@ const MoonBoard=(()=>{
   };
   stage.onpointerup=e=>{
    fingers.delete(e.pointerId);
-   if(start&&!fingers.size&&scale===1&&!pinch&&Math.abs(e.clientX-start.clientX)>60)show(((page+(e.clientX<start.clientX?1:9))%10)*30+2);
+   if(!lake&&start&&!fingers.size&&scale===1&&!pinch&&Math.abs(e.clientX-start.clientX)>60)show(((page+(e.clientX<start.clientX?1:9))%10)*30+2);
    if(!fingers.size)pinch=0
   };
   stage.onpointercancel=()=>{fingers.clear();pinch=0};

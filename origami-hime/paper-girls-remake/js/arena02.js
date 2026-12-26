@@ -211,7 +211,8 @@ const trial=debugScene==='skills';
 if(trial)document.body.classList.add('trial');
 
 function learnedMoves(before){
- return level()>before?'　育成 ＋'+(level()-before)+' Pt':''
+ const gain=profile.moonBoard.lake?BasicLake.budget(level())-BasicLake.budget(before):level()-before;
+ return gain>0?'　育成 ＋'+gain+' Pt':''
 }
 function nextMove(){return '　育成 '+MoonBoard.points(profile)+' Pt'}
 function giveAshXp(amount){
@@ -4099,7 +4100,13 @@ function jumpToScene(id){
   Object.assign(profile.rootStory,{intro:true,town:true,treeOpen:true,paperTalk:true});
   return woods.mistBattle(id==='mistBridge')
  }
- if(id==='woodland'){profile.sail=sceneParams.get('ally')!=='0';return startForest(0)}
+ if(id==='woodland'){
+  if(sceneParams.get('board')==='basic'){
+   profile.moonBoard={lake:true,owned:[0],at:0,skills:[],bonus:{}};
+   profile.sail=false
+  }else profile.sail=sceneParams.get('ally')!=='0';
+  return startForest(0)
+ }
  if(/^vault[234]?$/.test(id)){
   profile.sail=sceneParams.get('ally')!=='0';restoreTeam();return enterVault(Number(id.slice(5))||1)
  }

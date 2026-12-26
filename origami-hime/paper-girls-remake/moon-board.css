@@ -34,3 +34,14 @@ dialog.moonBoard{position:fixed;inset:0;margin:auto;width:100vw;height:100dvh;ma
 .moonBoard [data-node]>*{pointer-events:none}
 .moonBoard [data-node]>circle:first-child{pointer-events:all}
 .moonBoard [data-gate]{cursor:pointer}
+dialog.moonBoard.lake{background:#041124;grid-template-rows:11% 76% 13%}
+.lake section{width:min(100vw,183dvh)}
+.lake section svg{background:url(art/basic-lake.webp) center/100% 100% no-repeat}
+.lake header,.lake footer{background:linear-gradient(90deg,#081124,#12294c,#081124);border-block:1px solid #8eb8dc66}
+.lake .orb{fill:transparent;stroke:transparent}
+.lake .near .orb{fill:#20def943;stroke:#a5faff;stroke-width:5}
+.lake .lit .orb{fill:#20eaff50;stroke:#80ffff;stroke-width:7}
+.lake .goal{stroke:#ffd462;stroke-width:9}
+.lake .pick{stroke-width:6;stroke-dasharray:15 8}
+.lake [data-node] g>*{fill:currentColor;filter:drop-shadow(0 0 3px currentColor)}
+.lake article{text-align:center;line-height:1.9}
