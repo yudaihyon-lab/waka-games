@@ -28,7 +28,7 @@ const Woodland=(()=>{
    const [x,z]=({N:[id===7?530:512,43],S:[512,475],W:[38,256],E:[982,id===5?225:250]})[dir];
    return {x,z,dir,to,gate:true}
   });
-  const props=scenery[id].map(([key,x,z,w])=>({key,x,z,w}));
+  const props=scenery[id].map(([key,x,z,w])=>({key,x,z,w:key===1?Math.round(w*.54):w}));
   const objects=[];
   if(id===3||id===4)objects.push({x:id===3?368:769,z:247,name:'宝箱を開く',type:'chest'});
   if(id===5)for(const {x,z} of props.slice(0,2))objects.push({x,z,name:'石碑に触れる',type:'stone'});
@@ -93,13 +93,11 @@ const Woodland=(()=>{
    c.restore()
   }
   const layers=[...actors];
-  function layer(x,z,w,h,image,sx,sy,sw,sh){
+  function layer(x,z,w,h,image,sx,sy,sw,sh,inset=5){
    if(x+w/2<left||x-w/2>left+590||z<top||z-h>top+335)return;
    c.save();c.fillStyle='#36230f44';c.beginPath();c.ellipse(x,z,w*.38,w*.085,0,0,Math.PI*2);c.fill();c.restore();
    layers.push({z,render(){
-    c.save();
-    if(z>p.z&&z-p.z<h+18&&Math.abs(x-p.x)<w*.49)c.globalAlpha=.39;
-    c.drawImage(image,sx,sy,sw,sh,x-w/2,z-h+5,w,h);c.restore()
+    c.drawImage(image,sx,sy,sw,sh,x-w/2,z-h+inset,w,h)
    }})
   }
   for(const {key,x,z,w} of props){
@@ -111,7 +109,11 @@ const Woodland=(()=>{
   }
   if(area.sealed())layer(512,97,114,108,A.rootTraps,0,0,512,512);
   for(const o of objects){
-   if(o.type==='chest')layer(o.x,o.z,67,67,A.rootTraps,o.used?512:0,512,512,512);
+   if(o.type==='chest'){
+    // The closed and open sprites have different transparent bottom margins.
+    const bottom=o.used?419:400;
+    layer(o.x,o.z,67,67*bottom/512,A.rootTraps,o.used?512:0,512,512,bottom,2)
+   }
    if(o.type==='spring'||o.type==='stone'&&o.used)glow(o.x,o.z-7,58,'#72ffedcc')
   }
   for(const o of layers.sort((a,b)=>a.z-b.z))o.render?o.render():paint(o);
