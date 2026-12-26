@@ -40,3 +40,23 @@ test('別の盤に移っても解放済みの道から進める',()=>{
  assert.equal(b.points(p),5);
  assert.equal(b.advance(p,false,299),false)
 });
+test('星渡りの海図は全30マス。分岐の再開と金枠の費用を保存',()=>{
+ const p={sailXp:900},s=b.init(p,true);
+ for(let i=0;i<30;i++)assert.equal(b.route(s,i).at(-1),i);
+ assert.equal(b.route(s,30).length,0);
+ assert.equal(b.advance(p,true,30),false);
+ for(const id of [1,0,5,10,12])assert.ok(b.advance(p,true,id));
+ assert.equal(b.points(p,true),0);
+ assert.ok(b.advance(p,true,2));
+ const q=JSON.parse(JSON.stringify(p));
+ q.sailXp+=150;
+ assert.ok(b.advance(q,true,4));assert.equal(b.points(q,true),0);
+ assert.equal(q.sailBoard.bonus.atk,1+1+1+3)
+});
+test('旧セイル盤の別ページの能力と残りPtを引き継ぐ',()=>{
+ const p={sailXp:1500,sailBoard:{owned:[2,7,12,11,10,44],at:44,target:80,bonus:{hp:15,atk:2},skills:[]}};
+ const s=b.init(p,true);
+ assert.equal(s.at,2);assert.equal(s.target,undefined);
+ assert.equal(b.points(p,true),6);assert.equal(s.bonus.hp,15);
+ assert.ok(b.advance(p,true,7));assert.equal(b.points(p,true),6)
+});

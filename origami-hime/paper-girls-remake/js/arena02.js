@@ -4177,6 +4177,7 @@ function jumpToScene(id){
   return woods.mistBattle(id==='mistBridge')
  }
  if(id==='woodland'){
+  if(sceneParams.get('board')==='sail')profile.sailXp=profile.xp;
   if(sceneParams.get('board')==='basic'){
    profile.moonBoard={lake:true,owned:[0],at:0,skills:[],bonus:{}};
    if(sceneParams.get('equip')==='wind'){
