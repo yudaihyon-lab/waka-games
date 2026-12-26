@@ -1122,7 +1122,7 @@ const scenes={
   axe=Math.max(0,axe-dt);p.inv=Math.max(0,p.inv-dt);
   if(buddy&&axe>0)buddy.dir=axeDir;
   if(buddy&&before>1.6-SailMotion.impact&&axe<=1.6-SailMotion.impact){
-   smash={...sailLanding(buddy,sailTownScale),life:.37};play('hit');
+   smash={...sailLanding(buddy,sailTownScale),life:.37};play('hit',sailAttackVolume);
    for(const e of foes){
     if(Math.abs(e.x-smash.x)>118&&Math.abs(e.x-buddy.x)>24)continue;
     e.hp-=sailStats(profile).attack;
@@ -1604,6 +1604,10 @@ function loadCombatAudio(){
  }).then(data=>ac.decodeAudioData(data)).then(buffer=>{samples.combat=buffer})
  .catch(()=>{}).finally(()=>{combatLoading=false})
 }
+const sailAttackVolume=.5;
+function sailAttackSound(key,rate=1,level=1){
+ return combatSound(key,rate,level*sailAttackVolume)
+}
 function combatSound(key,rate=1,level=1){
  if(!sound||ac?.state!=='running'||!samples.combat)return false;
  const [offset,length,volume]=combatClips[key],src=ac.createBufferSource(),gain=ac.createGain();
@@ -1648,7 +1652,7 @@ async function listenToBells(){
 }
 function tone(a,b,d=.1,v=.04,type='sine'){if(!sound||ac?.state!=='running')return;const time=ac.currentTime,o=ac.createOscillator(),n=ac.createGain();o.type=type;o.frequency.setValueAtTime(a,time);o.frequency.exponentialRampToValueAtTime(b,time+d);n.gain.setValueAtTime(v,time);n.gain.exponentialRampToValueAtTime(.001,time+d);o.connect(n).connect(ac.destination);o.start();o.stop(time+d+.01)}
 function sample(k,i,start,len,rate,vol){if(!sound||ac?.state!=='running')return;let b=samples[k];if(!b||start>=b.duration){if(k!=='step')tone(k==='swing'?560:180,65,.12,.06,'triangle');return}let n=ac.createBufferSource(),g=ac.createGain(),time=ac.currentTime;n.buffer=b;n.playbackRate.value=rate;g.gain.setValueAtTime(.001,time);g.gain.linearRampToValueAtTime(vol,time+.006);g.gain.exponentialRampToValueAtTime(.001,time+len/rate);n.connect(g).connect(ac.destination);n.start(time,start,Math.min(len,b.duration-start));}
-function play(k){if(k==='landing'){let i=(lastStep+1+Math.floor(rand(0,27)))%28;lastStep=i;sample('step',i,i*.29,.23,1,mode==='map'?.16:.29)}else if(k==='swing'){let i=(lastSwing+1+Math.floor(rand(0,2)))%3;lastSwing=i;sample(k,i,i*.34,.28,p.combo===3?.95:1.18,.55)}else if(k==='hit'){let i=lastHitSound=lastHitSound===0?1:0;sample(k,i,i*.4,i===0?.35:.28,rand(.96,1.17),.47)}else if(k==='pop'){let key='pop'+(1+Math.floor(Math.random()*3));if(samples[key])sample(key,0,0,Math.min(1.5,samples[key].duration),rand(.98,1.12),.36);else tone(240,90,.075,.08,'triangle')}else if(k==='coin')tone(1100,1700,.09,.06,'triangle');else if(k==='skill'){tone(420,70,.25,.115,'sawtooth');tone(950,330,.22,.05)}else if(k==='charge'){tone(350,950,.145,.038,'sine');tone(680,1350,.13,.022,'triangle')}else if(k==='slash'){tone(1850,130,.19,.095,'triangle');tone(870,70,.13,.064,'sine');sample('swing',0,0,.22,1.65,.52)}else if(k==='win'){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,f,.24,.055,'triangle'),i*100))}}
+function play(k,hitVolume=1){if(k==='landing'){let i=(lastStep+1+Math.floor(rand(0,27)))%28;lastStep=i;sample('step',i,i*.29,.23,1,mode==='map'?.16:.29)}else if(k==='swing'){let i=(lastSwing+1+Math.floor(rand(0,2)))%3;lastSwing=i;sample(k,i,i*.34,.28,p.combo===3?.95:1.18,.55)}else if(k==='hit'){let i=lastHitSound=lastHitSound===0?1:0;sample(k,i,i*.4,i===0?.35:.28,rand(.96,1.17),.47*hitVolume)}else if(k==='pop'){let key='pop'+(1+Math.floor(Math.random()*3));if(samples[key])sample(key,0,0,Math.min(1.5,samples[key].duration),rand(.98,1.12),.36);else tone(240,90,.075,.08,'triangle')}else if(k==='coin')tone(1100,1700,.09,.06,'triangle');else if(k==='skill'){tone(420,70,.25,.115,'sawtooth');tone(950,330,.22,.05)}else if(k==='charge'){tone(350,950,.145,.038,'sine');tone(680,1350,.13,.022,'triangle')}else if(k==='slash'){tone(1850,130,.19,.095,'triangle');tone(870,70,.13,.064,'sine');sample('swing',0,0,.22,1.65,.52)}else if(k==='win'){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,f,.24,.055,'triangle'),i*100))}}
 let bagSession=null;
 function stopBag(){if(bagSession){bagSession.stop();bagSession=null}$('panel').classList.remove('bag-panel')}
 function modal(html,im=camp+'forest_stage.webp'){ stopBag();$('panel').classList.remove('shop-panel','supply-panel','with-back');$('panelBack')?.remove();paused=true;resetInput();$('art').style.backgroundSize=im==='art/tsukimi.svg'?'contain':'';$('art').style.backgroundRepeat='no-repeat';$('art').style.backgroundImage='url("'+im+'")';$('content').innerHTML=html;
@@ -3087,13 +3091,13 @@ function followSail(dt){
  if(b.breaker){
   const s=b.breaker;
   if(s.time<SailBreaker.release&&s.time+dt>=SailBreaker.release){
-   if(!combatSound('cut11',.78))sample('swing',1,0,.47,.65,.86);
-   tone(126,38,.36,.08,'triangle');
+   if(!sailAttackSound('cut11',.78))sample('swing',1,0,.47,.65,.86*sailAttackVolume);
+   tone(126,38,.36,.08*sailAttackVolume,'triangle');
    shake=Math.max(shake,4)
   }
   SailBreaker.advance(s,dt,monsters,e=>living(e)&&vulnerable(e),(e,w)=>{
    damage(e,w.power,!e.boss,{dir:w.dir,originZ:w.z,smash:true});
-   if(w.hit.size===1&&!combatSound('impact',.9,.8))sample('tan',0,0,.18,.78,.5)
+   if(w.hit.size===1&&!sailAttackSound('impact',.9,.8))sample('tan',0,0,.18,.78,.5*sailAttackVolume)
   });
   if(s.time>=SailBreaker.duration)b.breaker=null;
   return
@@ -3112,7 +3116,7 @@ function followSail(dt){
  if(locked){
   Object.assign(b,SailMotion.advance(dt,b.speed,b.phase,0));
   if(b.pending===1&&!b.chopped&&SailMotion.period-b.cd>=SailMotion.impact-.21){
-   b.chopped=true;combatSound('chop')
+   b.chopped=true;sailAttackSound('chop')
   }
   // Each cut tests its own arc. A defeated target cannot consume the next cut.
   for(const [strike,at] of [[1,SailMotion.impact],[2,SailMotion.uppercut]]){
@@ -3124,14 +3128,14 @@ function followSail(dt){
    if(strike===1){
     const landing=sailLanding(b,sc(b.z));
     effects.push({type:'sailSmash',...landing,z:b.z,life:.37});
-    shake=Math.max(shake,5);if(!combatSound('strike',.82))play('hit');
+    shake=Math.max(shake,5);if(!sailAttackSound('strike',.82))play('hit',sailAttackVolume);
     for(const e of monsters.slice()){
      if(!living(e)||(e!==target&&Math.hypot(e.x-landing.x,(e.z-b.z)*1.45)>119))continue;
      const dir=e.x<b.x?-1:1;
      damage(e,e===target?b.power:Math.ceil(down*.5),!e.boss,{dir,originZ:b.z,smash:true});
      e.stun=Math.max(e.stun||0,e.boss?.12:.38);
     }
-   }else if(target&&amount>0){combatSound('cut7',.87);damage(target,amount,false,{dir:b.dir,originZ:b.z})}
+   }else if(target&&amount>0){sailAttackSound('cut7',.87);damage(target,amount,false,{dir:b.dir,originZ:b.z})}
   }
   return
  }
@@ -3166,7 +3170,7 @@ function followSail(dt){
  if(!run.breakerCd&&!b.cd&&!profile.breakerOff&&vulnerable(e)&&Math.abs(e.z-b.z)<54&&Math.abs(e.x-b.x)<390){
   b.dir=dir;b.speed=0;b.breaker=SailBreaker.cast(b,sailStats(profile).attack);
   run.breakerCd=SailBreaker.cooldown;
-  sample('swing',0,0,.32,.66,.42);
+  sample('swing',0,0,.32,.66,.42*sailAttackVolume);
   return
  }
  if(Math.abs(e.z-b.z)>18||Math.abs(e.x-b.x)>79){
