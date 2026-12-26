@@ -1539,17 +1539,19 @@ function gate(g){
  const i=field,j=g.kind==='mission1'?1:0,z=zones[i],m=missions[i][j];
  if(!missionOpen(i,j)){notice('先に「'+missions[i][0].name+'」をクリアしよう',3);return}
  battleAssets(i,j);
- const choices=[
-  ['初級　推奨Lv.'+[1,3,6][i],()=>blackout(()=>startBattle(i,0,j))],
+ const glade=i===0&&j===0;
+ const enter=()=>blackout(()=>startBattle(i,0,j));
+ const choices=glade?[['はい',enter],['いいえ',()=>{}]]:[
+  ['初級　推奨Lv.'+[1,3,6][i],enter],
   ['上級　報酬増量',()=>blackout(()=>startBattle(i,1,j))]
  ];
- if(!i&&!j&&p.z<g.z&&clearedGlade()&&!mpGuest()){
+ if(glade&&p.z<g.z&&clearedGlade()&&!mpGuest()){
   choices.push(['入口へ戻る',()=>blackout(()=>{
    startBattle(0,0,0,false,true);run.crossing=true;run.toSpawn=0;p.x=width()-220;p.dir=-1;cam=width()-W;
    notice('広場の左端から入口へ戻ろう　←',3)
   })])
  }
- offer(m.name+'　◆ '+z.material,choices)
+ offer(glade?m.name+'に入りますか？':m.name+'　◆ '+z.material,choices)
 }
 function canForge(w){return !!w&&profile.lint>=w.cost&&Object.entries(w.mat).every(([k,v])=>profile[k]>=v)}
 function coinLabel(rank){
