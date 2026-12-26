@@ -1,0 +1,52 @@
+.travel{position:fixed;inset:0;margin:auto;width:min(100vw,177.77dvh);height:auto;max-width:none;max-height:none;aspect-ratio:16/9;padding:0;border:0;container-type:inline-size;overflow:hidden;background:transparent;color:#3b2015;user-select:none}
+.travel::backdrop{background:#100819ad}
+.travel *{box-sizing:border-box}
+.travel .leaves{display:flex;height:100%;background:url(art/pages.webp) center/100% 100%;font:700 2.15cqw/1.25 "Yu Mincho",serif;text-align:center;perspective:150cqw}
+.travel .leaf{display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;gap:.6cqw;width:50%;padding:3.4cqw 3cqw 3.6cqw 5cqw}
+.travel .leaf+.leaf{padding:3.4cqw 5cqw 3.6cqw 3cqw}
+.travel .leaf+.leaf>:first-child{margin-right:5.7cqw}
+.travel .title,.travel .strip,.travel .pager{display:flex;align-items:center;justify-content:center;gap:.65cqw;min-height:5.2cqw}
+.travel .title{font-size:3.25cqw;gap:1.8cqw;border-bottom:.2cqw solid #c79459}
+.travel .title span,.travel .wallet,.travel .price{font-size:1.75cqw}
+.travel button{position:static;display:flex;align-items:center;justify-content:center;gap:1cqw;flex:1 1 auto;min-height:4.9cqw;min-width:0;width:auto;height:auto;margin:0;border:.15cqw solid #bf8a50;border-radius:1cqw;background:linear-gradient(#fffdf690,#f3c69570);box-shadow:inset 0 0 0 .16cqw #fff3d9,0 .2cqw .3cqw #59290444;color:#412313;font:700 2.1cqw/1.2 serif;text-shadow:none;padding:.3cqw .7cqw;letter-spacing:0;white-space:nowrap;touch-action:manipulation;cursor:pointer}
+.travel button:active{filter:brightness(.9)}
+.travel button:disabled{opacity:.66;cursor:default}
+.travel button.red,.travel .coin{background:linear-gradient(130deg,#8b1812,#c13521 55%,#91130e);box-shadow:inset 0 0 0 .18cqw #efbe52,0 .23cqw .4cqw #75381144;color:#fff9e5}
+.travel button.mainAction{font-size:2.55cqw;min-height:5.8cqw;max-height:7cqw}
+.travel button.round{border-radius:50%;background:#123e43;color:white;font:3.1cqw/1 sans-serif;flex:none;width:4.9cqw;height:4.9cqw}
+.travel button.exit{position:absolute;right:4.8%;top:6%}
+.travel .entries{display:grid;gap:.62cqw;grid-template-rows:repeat(4,1fr);height:28cqw;align-content:start}
+.travel button.entry{justify-content:space-between;max-height:7.5cqw;padding:0 1.2cqw}
+.travel .entry b{font-size:2.2cqw}
+.travel .entry span{color:#6e3615;font-size:1.85cqw}
+.travel button.picked{background:#ffdc92;border:.24cqw solid #b03717}
+.travel .coin{display:grid;place-items:center;width:4.7cqw;height:4.7cqw;border-radius:50%;font-size:2.6cqw}
+.travel .entry:nth-child(odd) .coin,.travel .socket .coin:first-child{background:#143e76}
+.travel .pager{font-size:1.75cqw;min-height:3.8cqw}
+.travel .pager button{flex:none;width:7cqw;min-height:3.8cqw;font-size:1.7cqw}
+.travel .token{display:block;flex:none;background:url(art/tokens.webp) no-repeat;background-size:400% 400%}
+.travel .entry .token,.travel .entry img{width:5.7cqw;height:5.7cqw;object-fit:contain}
+.travel .showcase,.travel .empty{display:grid;justify-items:center;align-content:center;gap:2cqw;flex:1;min-height:0;container-type:size}
+.travel .showcase img,.travel .showcase i,.travel .empty i{width:min(95cqh,30cqw);height:min(95cqh,30cqw);object-fit:contain;filter:drop-shadow(.2cqw .5cqw .4cqw #7f461844)}
+.travel .empty i{width:14cqw;height:14cqw}
+.travel strong{font-size:2.9cqw}
+.travel .panel{background:#fff9e76e;border:.26cqw double #c4914c;border-radius:1cqw;padding:.75cqw;font-size:2cqw;line-height:1.5}
+.travel .panel div{font-size:1.65cqw}
+.travel .gain{color:#23613c}
+.travel .loss{color:#aa2917}
+.travel .profile{display:flex;align-items:center;justify-content:space-between;text-align:left;font-size:1.86cqw;line-height:1.6}
+.travel .profile img{width:23cqw;height:22cqw;object-fit:contain;border-radius:1cqw}
+.travel progress{width:15cqw;height:1.35cqw;accent-color:#b53b2b}
+.travel .panel progress{accent-color:#237661}
+.travel .sub{flex:none;font-size:1.75cqw}
+.travel canvas{position:static;display:block;width:100%;height:auto;transform:none;aspect-ratio:16/9;background:transparent;border-radius:1cqw;object-fit:contain}
+.travel .turn{position:absolute;pointer-events:none;inset:3% 4% 4% 50%;background:url(art/pages.webp) 85% center/240% 120%;box-shadow:-1cqw 0 2cqw #35221155;transform-origin:left center}
+.travel .feedback{position:absolute;bottom:17%;left:50%;transform:translateX(-50%);background:#15373bf5;color:#fff9dc;border-radius:1cqw;padding:1.4cqw;opacity:0;pointer-events:none;white-space:nowrap}
+@media(prefers-reduced-motion:reduce){.travel .turn{display:none}}
+.travel button.socket{flex:none;height:6.65cqw}
+.travel .socket .coin{width:5.8cqw;height:5.8cqw}
+.travel .showcase.large{flex:none;height:21cqw}
+.travel .profile img{mask-image:radial-gradient(ellipse 68% 68%,black 65%,transparent 100%)}
+.travel .showcase canvas.fit{width:100%;height:100%;position:absolute;inset:0}
+.travel .showcase.large .token{width:95cqh;height:95cqh}
+.travel .showcase{position:relative}
