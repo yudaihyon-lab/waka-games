@@ -1,3 +1,9 @@
+ // The shadow enters from the right, leaving the same sliver in each window.
+ function drawMoonShadow(c,x,y,r,phase){
+  c.save();c.beginPath();c.arc(x,y,r,0,2*Math.PI);c.clip();
+  c.fillStyle='#03091af9';c.shadowBlur=r*.055;c.shadowColor='#181b35';
+  c.beginPath();c.arc(x+2*r*(1-phase),y,r,0,2*Math.PI);c.fill();c.restore()
+ }
 // Self-contained first reel. The host can drive paint() from its own clock.
 function MorningFlight(canvas,base=''){
  const c=canvas.getContext('2d'), W=1280,H=720, {sin,cos,PI}=Math;
@@ -174,12 +180,6 @@ function MorningFlight(canvas,base=''){
   plate(9,k,.998,.486);
   glow(1195-83*(k-1),390+40*(k-1),45+40*p,'#fff4bb45')
  }
- // The shadow enters from the right, leaving the same sliver in each window.
- function eclipse(x,y,r,phase){
-  c.save();c.beginPath();c.arc(x,y,r,0,2*PI);c.clip();
-  c.fillStyle='#03091af9';c.shadowBlur=r*.055;c.shadowColor='#181b35';
-  c.beginPath();c.arc(x+2*r*(1-phase),y,r,0,2*PI);c.fill();c.restore()
- }
  function moonrise(u){
   c.fillStyle='#04091c';c.fillRect(0,0,W,H);
   const r=122+u*6, x=640,y=313;
@@ -193,7 +193,7 @@ function MorningFlight(canvas,base=''){
   c.filter='saturate(.33)';
   c.drawImage(m,.875*m.width-d/2,.199*m.height-d/2,d,d,x-r,y-r,2*r,2*r);
   c.restore();
-  eclipse(x,y,r+.5,.38*smooth((u-3.6)/4.2))
+  drawMoonShadow(c,x,y,r+.5,.38*smooth((u-3.6)/4.2))
  }
  function vigil(t){
   if(t<76){moonrise(t-68);return}
@@ -204,14 +204,14 @@ function MorningFlight(canvas,base=''){
     u<4.8?[.36,.08,2.94-.09*(u-2.55)]:
     [.61,.02,1+1.94*(1-smooth((u-5.55)/4.2))];
    c.save();c.translate(W*x,H*y);c.scale(k,k);c.translate(-W*x,-H*y);
-   plate(11,1,0,0);eclipse(1194,36,18.5,.4+.34*smooth(u/9));
+   plate(11,1,0,0);drawMoonShadow(c,1194,36,18.5,.4+.34*smooth(u/9));
    c.restore()
   }else if(t<94){
    const u=t-86;
    const k=1+1.68*(1-smooth((u-.6)/2.4))+.59*smooth((u-3)/5);
    const x=u<3?.024:.55,y=u<3?.96:.28;
    c.save();c.translate(W*x,H*y);c.scale(k,k);c.translate(-W*x,-H*y);
-   plate(12,1,0,0);eclipse(196,57,34,.84+.1*smooth(u/7));
+   plate(12,1,0,0);drawMoonShadow(c,196,57,34,.84+.1*smooth(u/7));
    c.restore()
   }else{
    const u=t-94;
@@ -301,4 +301,45 @@ function MorningFlight(canvas,base=''){
   c.restore()
  }
  return {ready:Promise.all(plates.map(img=>img.decode())),duration:104,paint}
+}
+
+// Both the title screen and the standalone preview use the same clock.
+function playMorningFlight(canvas,base,offset,onReady,onEnd,onError){
+ const film=MorningFlight(canvas,base);
+ const music=new Audio(base+'morning.mp3');
+ let stopped=false,ready=false,frameId,elapsed=offset,last=0,stalled=0,silent=false;
+ const stop=()=>{
+  if(stopped)return;
+  stopped=true;cancelAnimationFrame(frameId);
+  document.removeEventListener('visibilitychange',visibility);
+  music.pause();music.removeAttribute('src');music.load()
+ };
+ function frame(now){
+  if(stopped||document.hidden)return;
+  if(music.ended||elapsed>=film.duration){stop();onEnd();return}
+  const dt=(now-last)/1000;
+  // A stalled media stream can stay paused without raising an error.
+  if(!silent){
+   stalled=music.currentTime>elapsed?0:stalled+dt;
+   if(music.error||stalled>2){silent=true;music.pause()}
+  }
+  elapsed=silent?elapsed+dt:Math.max(elapsed,music.currentTime);
+  last=now;film.paint(elapsed);
+  frameId=requestAnimationFrame(frame)
+ }
+ function visibility(){
+  cancelAnimationFrame(frameId);
+  if(document.hidden){music.pause();return}
+  if(!ready||stopped)return;
+  if(!silent)music.play().catch(()=>{if(!document.hidden)silent=true});
+  stalled=0;last=performance.now();frameId=requestAnimationFrame(frame)
+ }
+ // Unlock mobile audio on the start gesture, before the illustrations decode.
+ music.play().catch(()=>{});music.pause();
+ document.addEventListener('visibilitychange',visibility);
+ film.ready.then(()=>{
+  if(stopped)return;
+  ready=true;music.currentTime=offset;onReady();visibility()
+ }).catch(err=>{if(!stopped){stop();onError(err)}});
+ return stop
 }

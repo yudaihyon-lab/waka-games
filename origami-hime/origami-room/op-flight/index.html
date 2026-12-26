@@ -9,25 +9,15 @@ canvas{width:min(100vw,177.77778dvh);aspect-ratio:16/9}
 button{position:absolute;color:#fff1cd;background:#201621db;border:1px solid #f8cb89;border-radius:2em;padding:.7em 2em;letter-spacing:.18em;font:18px serif;cursor:pointer}
 </style>
 <canvas width="1280" height="720" aria-label="手紙を折って窓から飛ばすアッシュと、朝の王国"></canvas>
-<button disabled>読み込み中</button>
-<audio preload="auto" src="morning.mp3"></audio>
+<button>はじめる</button>
 <script src="flight.js"></script>
 <script>
-const button=document.querySelector('button'), sound=document.querySelector('audio');
-const film=MorningFlight(document.querySelector('canvas'));
-film.ready.then(()=>{button.disabled=false;button.textContent='はじめる';film.paint(2)}).catch(()=>button.textContent='読み込み失敗');
+const button=document.querySelector('button');
 button.onclick=()=>{
- button.hidden=true;film.paint(0);sound.currentTime=0;
- sound.play().catch(()=>{});
- const start=performance.now();
- function frame(now){
-  const elapsed=(now-start)/1000;
-  const time=sound.error||sound.paused||elapsed-sound.currentTime>.65?elapsed:sound.currentTime;
-  film.paint(time);
-  if(time<film.duration&&!sound.ended)requestAnimationFrame(frame);
-  else{button.textContent='もう一度';button.hidden=false}
- }
- requestAnimationFrame(frame)
+ button.disabled=true;button.textContent='読み込み中…';
+ const reset=text=>{button.hidden=false;button.disabled=false;button.textContent=text};
+ playMorningFlight(document.querySelector('canvas'),'',0,()=>button.hidden=true,
+  ()=>reset('もう一度'),()=>reset('再読み込み'))
 }
 </script>
 </html>

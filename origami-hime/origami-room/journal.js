@@ -122,5 +122,5 @@ const Journal=(()=>{
  $('#closeBook').onclick=close;button.onclick=open;
  return {field,open,ready,hideResume,showTown,get busy(){return !book.hidden}}
 })();
-window.journalLoaded=true;if(rig&&!East.active&&!hall)Journal.ready();
+window.journalLoaded=true;prepareTitle();
 
