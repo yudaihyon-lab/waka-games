@@ -89,7 +89,7 @@ function vaultMap(level){
  for(const [z,xs] of fourth?[[47,[649,879]],[300,[178,355,661,876,1178,1360]],[762,[644,882]]]:third?[157,576].map(z=>[z,[125,249,471,631,903,1064,1288,1412]]):second?[[177,[298,580,880]],[68,[1297]],[698,[207,595,918,1297]]]:[[94,[188,373,670,876,1172,1358]],[599,[193,389,671,889,1170,1353]]]){
   for(const x of xs)lights.push({x,z})
  }
- const zoom=2.18,viewW=1280/zoom,viewH=720/zoom;
+ const zoom=2.42,viewW=1280/zoom,viewH=720/zoom;
  const clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
  function glow(c,x,z,r,color){
   const g=c.createRadialGradient(x,z,0,x,z,r);

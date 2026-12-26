@@ -4068,8 +4068,8 @@ function jumpToScene(id){
  openMap();
  if(trial){
   profile.inkDrop=15;
-  startBattle(0,0,0);
-  modal('<p class="eyebrow">おりがみ姫　・　アッシュ Lv.6</p><h1>六技の稽古</h1><p>「技」を長押し。技へ滑らせて離すと発動。<br>左手で狙い、右指を戻すと中止。短押しで３技切替。</p><p>全6技解放　・　セーブなし<br>選択は6秒。時間切れで10秒間、技を封印。<br>インク30/100。MP玉・墨のしずくで＋15</p><button id="beginTrial">稽古を始める</button>');
+  startForest(0);
+  modal('<p class="eyebrow">おりがみ姫　・　アッシュ Lv.6</p><h1>木漏れ日の広場・六技の稽古</h1><p>「技」を長押し。技へ滑らせて離すと発動。<br>左手で狙い、右指を戻すと中止。短押しで３技切替。</p><p>全6技解放　・　セーブなし<br>選択は6秒。時間切れで10秒間、技を封印。<br>インク30/100。MP玉・墨のしずくで＋15</p><button id="beginTrial">稽古を始める</button>');
   button('beginTrial',()=>{close();notice('技を長押し。短押しで３技切替',3)});
   return
  }

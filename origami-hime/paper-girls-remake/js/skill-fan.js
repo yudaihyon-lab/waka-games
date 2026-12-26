@@ -1,17 +1,17 @@
 // The initiating finger owns the gesture. The movement stick stays independent.
 const SkillFan=(()=>{
  const limit=6000,penalty=10000;
- function fuse(layer){
-  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
-  svg.innerHTML='<rect x="0" y="0" width="100%" height="100%" rx="10" pathLength="1"/>';
-  layer.append(svg);
-  return svg.firstElementChild
+ function clock(layer){
+  const dial=document.createElement('aside');
+  dial.className='sealClock';
+  dial.innerHTML='<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" pathLength="1"/></svg><strong></strong>';
+  layer.append(dial);
+  return {dial,ring:dial.querySelector('circle'),label:dial.lastElementChild}
  }
  function guide(layer,cx,cy,x,y,d){
   const ray=document.createElement('span');
-  ray.className='sealRay';
   ray.style.cssText='left:'+cx+'px;top:'+cy+'px;width:'+Math.hypot(x-cx,y-cy)+'px;font-size:'+d+'px;transform:rotate('+Math.atan2(y-cy,x-cx)+'rad)';
-  ray.innerHTML='<i></i><i></i><i></i>';
+  ray.className='sealAura';
   layer.append(ray)
  }
  function bind(button,o){
@@ -24,7 +24,13 @@ const SkillFan=(()=>{
   }
   function countdown(line){
    if(!layer||expire())return;
-   line.style.strokeDashoffset=1-(deadline-performance.now())/limit;
+   const left=Math.max(0,deadline-performance.now());
+   line.ring.style.strokeDashoffset=1-left/limit;
+   const seconds=Math.ceil(left/1000)+'秒';
+   if(line.label.textContent!==seconds){
+    line.label.textContent=seconds;
+    line.dial.classList.toggle('urgent',left<=2000)
+   }
    frame=requestAnimationFrame(()=>countdown(line))
   }
   let owner=null,timer,layer,seals=[],selected,point;
@@ -56,7 +62,7 @@ const SkillFan=(()=>{
    document.body.append(layer);
    if(!o.practice){
     deadline=performance.now()+limit;
-    countdown(fuse(layer))
+    countdown(clock(layer))
    }
    seals=moves.map((move,i)=>{
     const a=(45+(i-(moves.length-1)/2)*39)*Math.PI/180;

@@ -7,16 +7,15 @@
 #slash.otsu-ready .slash-icon:not(:empty){background:none;width:auto;height:auto;font:900 clamp(23px,5.7dvh,42px) serif;color:#ffe7a4}
 .travel .gem{display:inline-grid;place-items:center;width:1.6em;height:1.6em;clip-path:polygon(50% 0,96% 30%,85% 80%,50% 100%,15% 80%,4% 30%);background:linear-gradient(135deg,#c6ffff,#2186a9 40%,#142747);color:white}
 .skillFan small{letter-spacing:normal;margin:0}
-.skillFan>svg{position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 8px);overflow:visible}
-.skillFan>svg rect{fill:none;stroke:#fff3ac;stroke-width:4;stroke-dasharray:1 1;stroke-linecap:round;filter:drop-shadow(0 0 4px #ff931e)}
-.skillFan>div{z-index:1;box-shadow:0 0 .31em #ffda79,inset 0 0 0 3px #1b202b,inset 0 0 0 4px #be9451}
-.skillFan>div::before,.skillFan>div::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid #ffeba1;animation:sealPulse 1.35s ease-out infinite}
-.skillFan>div::after{animation-delay:-.675s}
-.skillFan .chosen{box-shadow:0 0 .34em #ff7d45,inset 0 0 0 4px #771b1a}
-.sealRay{position:absolute;height:0;transform-origin:left center}
-.sealRay i{position:absolute;left:0;top:-.098em;width:.196em;height:.196em;box-sizing:border-box;border:solid #fff8be;border-width:.055em .055em 0 0;filter:drop-shadow(0 0 3px #ff9800);transform:rotate(45deg);animation:sealRay 1.05s linear infinite}
-.sealRay i:nth-child(2){animation-delay:-.35s}
-.sealRay i:nth-child(3){animation-delay:-.7s}
-@keyframes sealRay{0%{left:20%;opacity:0}25%,70%{opacity:1}100%{left:73%;opacity:0}}
-@keyframes sealPulse{from{transform:scale(1);opacity:.88}to{transform:scale(1.55);opacity:0}}
-@media(prefers-reduced-motion:reduce){.skillFan>div::before,.skillFan>div::after,.sealRay i{animation:none}.sealRay i{left:52%}}
+
+.skillFan>div{z-index:1;box-shadow:0 0 .35em #ffda79,inset 0 0 0 3px #1b202b,inset 0 0 0 4px #be9451}
+.skillFan .chosen{box-shadow:0 0 .4em #ff7d45,inset 0 0 0 4px #771b1a}
+.sealAura{position:absolute;height:0;transform-origin:left center}
+.sealAura::before,.sealAura::after{content:"";position:absolute;top:-.46em;width:100%;height:.92em;background:radial-gradient(ellipse,#fffad8bb,#ffcc644d 42%,transparent 71%)}
+.sealAura::after{width:78%;background:radial-gradient(ellipse,#fffdec,#ffe69999 26%,transparent 70%);animation:auraFlow 1.45s ease-in-out infinite}
+@keyframes auraFlow{from{transform:translateX(-10%) scaleY(.48);opacity:0}52%{opacity:.96}to{transform:translateX(80%) scaleY(1.6);opacity:0}}
+.sealClock{position:absolute;top:9%;left:50%;transform:translateX(-50%);width:clamp(54px,16dvh,86px);aspect-ratio:1;border-radius:50%;background:#10172aef;color:#ffdf86;box-shadow:0 2px 12px #0009;display:grid;place-items:center;font:bold clamp(18px,5dvh,28px) sans-serif}
+.sealClock svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.sealClock circle{fill:none;stroke:currentColor;stroke-width:4;stroke-dasharray:1 1;stroke-linecap:round}
+.sealClock.urgent{color:#fff;background:#a7212d;box-shadow:0 0 16px #ff5832}
+@media(prefers-reduced-motion:reduce){.sealAura::after{animation:none;left:22%}}
