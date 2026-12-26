@@ -237,7 +237,7 @@ function vaultMap(level){
    for(const b of chests)if(!b.lit){c.fillStyle='#ffb324';c.fillRect(b.x-32,b.z-32,64,64)}
    if(!open()){c.fillStyle='#ec7044';c.fillRect(693,236,150,52)}
   }
-  return {near,ignite,layers,mark,tick,paving,blocked,get open(){return open()}}
+  return {record:()=>[...stars,...chests].map(o=>!!o.lit),restore(bits){[...stars,...chests].forEach((o,i)=>o.lit=!!bits[i])},near,ignite,layers,mark,tick,paving,blocked,get open(){return open()}}
  }
  function create(area=null){
   const shrine=fourth?moonShrine():null;
@@ -370,7 +370,7 @@ function vaultMap(level){
    c.fillStyle='#45ffef';c.strokeStyle='#123632';c.lineWidth=20;
    c.beginPath();c.arc(p.x,p.z,42,0,2*Math.PI);c.fill();c.stroke();c.restore()
   }
-  return {level,rooms,stairs,art,roots,shrine,area,move:(a,x,z)=>move(a,x,z,canWalk,!area),walkable:canWalk,arrive,explore,frame,view,get room(){return room},get escort(){return inBattle(escort)},name:fourth?'月映えの祭殿':third?'絡み根の間':'大樹の地下迷宮',start,startZ,step,update,draw,near,visited}
+  return {encounters:()=>[...spawned],resumeEncounters(ids){for(const id of ids)spawned.add(id)},level,rooms,stairs,art,roots,shrine,area,move:(a,x,z)=>move(a,x,z,canWalk,!area),walkable:canWalk,arrive,explore,frame,view,get room(){return room},get escort(){return inBattle(escort)},name:fourth?'月映えの祭殿':third?'絡み根の間':'大樹の地下迷宮',start,startZ,step,update,draw,near,visited}
  }
  return {zoom,scale,onFloor,inBattle,move,create,step,walkable,stairs,rooms,bridges,props,near}
 }
@@ -435,5 +435,5 @@ function rootDevices(){
    c.beginPath();c.arc(core.x,core.z,55,0,Math.PI*2);c.fill()
   }else if(!opened){c.fillStyle='#ffcf43';c.fillRect(chest.x-40,chest.z-40,80,80)}
  }
- return {core,get hp(){return hp},hit,near,open,resetTrap,tick,mark,blocked,layers}
+ return {record:()=>({hp,opened}),restore(s){hp=s.hp;opened=s.opened;retract=hp?0:1},core,get hp(){return hp},hit,near,open,resetTrap,tick,mark,blocked,layers}
 }

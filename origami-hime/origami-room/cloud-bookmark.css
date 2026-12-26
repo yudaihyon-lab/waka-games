@@ -1,0 +1,16 @@
+#opening #cloudStart{font-size:clamp(13px,1.65vw,18px);min-height:32px;padding:.45em 0;letter-spacing:.08em}
+#opening:has(#cloudStart:not([hidden])) p{margin-bottom:1em}
+.cloudBook{position:fixed;inset:0;margin:auto;width:min(94vw,470px);max-height:96dvh;overflow:auto;background:linear-gradient(140deg,#222844,#14162b);color:#fff1cc;border:1px solid #d6ac65;border-radius:15px;padding:clamp(10px,3dvh,22px);font:clamp(13px,3.6dvh,16px)/1.35 system-ui;touch-action:pan-y}
+.cloudBook::backdrop{background:#090a1dcc}
+.cloudBook :is(header,section,label,.helpers):not([hidden]){display:flex;align-items:center;gap:8px}
+.cloudBook header{pointer-events:auto;justify-content:space-between;font:700 1.22em serif}
+.cloudBook :is(section,label,p){margin:clamp(5px,1.7dvh,11px) 0}
+.cloudBook button{position:static;font:inherit;padding:.38em .8em;min-height:32px;border:1px solid #a18c69;border-radius:8px;color:#ffe9bc;background:#191931}
+.cloudBook section button,.cloudBook input{flex:1;min-width:0}
+.cloudBook input{font:16px system-ui;user-select:text;-webkit-user-select:text;touch-action:auto;background:#fff7e2;color:#20172c;padding:6px;border-radius:6px;border:0}
+.cloudBook .helpers{justify-content:flex-end}
+.cloudBook .submit,.cloudBook .active{background:#ffe2a9;color:#392522;font-weight:bold}
+.cloudBook .submit{width:100%}
+.cloudBook button:disabled{opacity:.55}
+.cloudBook p{font-size:.93em;overflow-wrap:anywhere}
+@media(max-height:365px){.cloudBook{padding:6px 12px}.cloudBook button{min-height:27px;padding:.23em .7em}.cloudBook input{padding:4px}.cloudBook :is(section,label,p){margin:4px 0}}

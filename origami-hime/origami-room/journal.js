@@ -18,14 +18,14 @@ const Journal=(()=>{
   let rank=p.rank||1;if(!p.economy&&[2,3].includes(rank))rank++;
   if(rank>1&&TravelGear.weapons[rank])img('../paper-girls-remake/art/weapons/weapon-'+rank+'.webp').then(Descent.equip).catch(console.warn)
  }
- resume.onclick=()=>{const p=read(checkpoint);if(valid(p)){if(p.room){adventureTime.restore((p.dayIndex||0)*24+p.hour);Journey.bedroom()}else East.resumeTown(p)}};
+ resume.onclick=()=>{const p=read(checkpoint);if(valid(p)){if(p.room){adventureTime.restore((p.dayIndex||0)*24+p.hour);Journey.bedroom(p)}else{East.resumeTown(p);if(p.place)Journey.go(p.place)}}};
  let active=null;
  function field(label,options){
-  active=TravelBook.open({...options,label,done:more=>{active=null;options.done(more)},bookmark:()=>{
+  active=TravelBook.open({...options,label,cloud:debugScene?null:CloudBookmark,done:more=>{active=null;options.done(more)},bookmark:()=>{
    const {dayIndex,hour}=adventureTime.read();
    options.commit();
-   gameStore.setItem(checkpoint,JSON.stringify({dayIndex,hour,x:2110}));
-   return 'しおりを挟んだ。パン屋通り東口から再開'
+   gameStore.setItem(checkpoint,JSON.stringify({dayIndex,hour,x:2110,place:options.place()}));
+   return 'しおりを挟んだ。'+label+'から再開'
   }})
  }
  function open(){
@@ -34,10 +34,10 @@ const Journal=(()=>{
   key.clear();release();hallSound.walking(false);
   const id='origami-hime-arena-v1',profile=TravelGear.prepare(read(id)||{});
   const commit=()=>gameStore.setItem(id,JSON.stringify(profile));
-  active=TravelBook.open({profile,rig,commit,label:Descent.active?'パン屋通り':'アッシュの部屋',
+  active=TravelBook.open({profile,rig,commit,cloud:debugScene?null:CloudBookmark,label:Descent.active?'パン屋通り':'アッシュの部屋',
    bookmark:()=>{
     const {dayIndex,hour}=adventureTime.read();
-    commit();gameStore.setItem(checkpoint,JSON.stringify({room:!Descent.active,dayIndex,hour,x:Bakery.inside?774:x}));
+    commit();gameStore.setItem(checkpoint,JSON.stringify({room:!Descent.active,y,face,dayIndex,hour,x:Bakery.inside?774:x}));
     return Bakery.inside?'店先にしおりを挟んだ':'しおりを挟んだ'
    },
    done:()=>{

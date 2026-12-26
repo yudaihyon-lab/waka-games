@@ -1,13 +1,15 @@
 // Keep the street mounted so its camera, clock and fullscreen session survive the trip.
 window.Journey=(()=>{
  let field,veil,timer,home=false;
- function go(){
+ let arrival=null;
+ function go(place=null){
   if(field)return;
+  arrival=place;
   key.clear();release();hallSound.walking(false);
   field=document.createElement('iframe');
   field.title='こもれびの森';
   field.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:10000;opacity:0;transition:opacity .35s';
-  field.src='../paper-girls-remake/arena.html?via=town&v=crown1'+(debugScene?'&scene=continue':'');
+  field.src='../paper-girls-remake/arena.html?via=town&v=cloud1'+(debugScene?'&scene=continue':'');
   veil=document.createElement('div');
   veil.style.cssText='position:fixed;inset:0;z-index:10001;display:grid;place-content:center;background:#142820;color:#fff2cd;font:20px serif;letter-spacing:.15em;transition:opacity .35s';
   veil.textContent='こもれびの森へ…';
@@ -39,8 +41,12 @@ window.Journey=(()=>{
   $('#note p').textContent='森を読み込めませんでした。右へ進むと再試行できます。';
   $('#note span').textContent='閉じる';note.hidden=false
  }
- function bedroom(){
+ function bedroom(saved){
   home=true;read=true;Descent.leave();returnRoom();current=null;
+  if(saved){
+   x=clamp(saved.x,95,1890);y=clamp(saved.y??615,565,704);face=saved.face===1?1:-1;
+   cam=clamp(x-W*.5,0,1984-W)
+  }
   Journal.showTown()
  }
  function journal(w,label,options){
@@ -53,6 +59,6 @@ window.Journey=(()=>{
  function toggleAudio(w,enabled){
   if(field?.contentWindow===w&&audioOn!==enabled)sound.click()
  }
- return {store:gameStore,get moveWidth(){return cv.clientWidth},walking,toggleAudio,journal,bedroom,get home(){return home},clock:adventureTime,go,ready,back,fail,get active(){return !!field},get sound(){return audioOn},
+ return {takeArrival(){const a=arrival;arrival=null;return a},store:gameStore,get moveWidth(){return cv.clientWidth},walking,toggleAudio,journal,bedroom,get home(){return home},clock:adventureTime,go,ready,back,fail,get active(){return !!field},get sound(){return audioOn},
   full(w){if(field?.contentWindow===w)$('#fullView').click()}}
 })();

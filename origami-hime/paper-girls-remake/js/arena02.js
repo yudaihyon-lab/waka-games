@@ -1417,7 +1417,7 @@ const scenes={
   for(let j=0;j<32;j++){const x=(j*113+Math.sin(t+j)*16+2*W-cam*1.12)%W,y=175+(j*71)%400+Math.sin(t+j)*20;glow(x,y,7,'#ffed7b99')}
   c.restore()
  }
- return {junction,mistBattle,backFromMist,atFork,walkFork,drawFork,get conversation(){return conversation},background:()=>room===circus?'circus':rooms[room][1],street:()=>!live()?null:room===0?Mitsumata:room===2?Mokuren:null,circus,go,live,danger,near,cross,use,start,leave,strike,tick,backLayer,front,name:()=>rooms[room][0],armed:()=>axe>1.1,elapsed:()=>1.6-axe}
+ return {get room(){return room},junction,mistBattle,backFromMist,atFork,walkFork,drawFork,get conversation(){return conversation},background:()=>room===circus?'circus':rooms[room][1],street:()=>!live()?null:room===0?Mitsumata:room===2?Mokuren:null,circus,go,live,danger,near,cross,use,start,leave,strike,tick,backLayer,front,name:()=>rooms[room][0],armed:()=>axe>1.1,elapsed:()=>1.6-axe}
 })();
 
 const clearedGlade=()=>profile.fieldClears[0][0];
@@ -1791,8 +1791,78 @@ function circusShow(){
  $('dojoRank').selectedIndex=guardRank;
  button('showStart',()=>startTraining('guard',true,true));button('cancel',close)
 }
+// Bookmark world coordinates and puzzle state, never active inputs or animations.
+function bookmarkPlace(){
+ const floor=interior?.vault,area=floor?.area;
+ const kind=mp.paired?'map':area?'wood':floor?'vault':mode==='battle'?'battle':
+  mode==='map'?(inTree?'tree':'map'):woods.live()?'town':interior?(interior.summit?'hill':'guild'):'village';
+ const place={kind,field,x:p.x,z:p.z,dir:p.dir,label:interior?.name||$('name').textContent,
+  ...forestParty()};
+ if(mp.paired||kind==='battle')return {kind:'map',field,spot:'mission'+mission,label:zones[field].name+'・入口'};
+ if(kind==='town')place.room=woods.room;
+ if(area){
+  place.area=area.id;
+  if(run.trail)place.trail=Array.from(run.trail,([id,a])=>[id,a.groupIndex,
+   (a===area?monsters:a.monsters||[]).filter(e=>e.hp>0).map(({kind,x,z,hp})=>({kind,x,z,hp}))])
+ }else if(floor){
+  place.level=floor.level;
+  place.floors=Object.values({...run.floors,[floor.level]:floor}).map(f=>({
+   level:f.level,visited:[...f.visited],roots:f.roots?.record(),shrine:f.shrine?.record()
+  }));
+  place.encounters=floor.encounters();
+  place.foes=monsters.filter(e=>e.hp>0).map(({room,kind,x,z,hp,boss})=>({room,kind,x,z,hp,boss}))
+ }
+ return place
+}
+function resumePlace(a){
+ if(!a)return;
+ if(a.kind==='map')openMap(a.field,a.spot);
+ else if(a.kind==='tree')enterKingdom('resume');
+ else if(a.kind==='town'&&Number.isInteger(a.room)&&a.room>=0&&a.room<=woods.junction){
+  openVillage();woods.go(a.room,a.x)
+ }else if(a.kind==='village')openVillage();
+ else if(a.kind==='hill')enterHill();
+ else if(a.kind==='guild'){openVillage();gate({kind:'guild'})}
+ else if(a.kind==='wood'&&Number.isInteger(a.area)&&a.area>=1&&a.area<=16&&a.area!==10){
+  const trail=a.area>=11;
+  prepareBattle(0,0,0,trail);
+  const visited=new Map();
+  if(trail)run.trail=visited;else run.forest=visited;
+  run.toSpawn=0;run.spawnQueue=[];
+  document.body.classList.add('indoors','vault','woodland');
+  for(const [id,n,foes] of a.trail||[]){
+   const area=Woodland.area(id);
+   area.resumeGroups(n);
+   monsters=[];
+   for(const e of foes)spawn(e.kind==='baku'||e.kind==='fogLion',{...e,room:0,born:.55});
+   area.monsters=monsters;visited.set(id,area)
+  }
+  const room=visited.get(a.area)||Woodland.area(a.area);
+  visited.set(a.area,room);
+  visitForest(a.area,room.gates[0].to);syncBgm()
+ }else if(a.kind==='vault'&&Number.isInteger(a.level)&&a.level>=1&&a.level<=RootVault.lastLevel){
+  enterVault(a.level,true);run.floors={};
+  for(const rec of a.floors||[]){
+   const f=rec.level===a.level?interior.vault:RootVault.floor(rec.level);
+   for(const n of rec.visited)f.visited.add(n);
+   f.roots?.restore(rec.roots);f.shrine?.restore(rec.shrine);
+   run.floors[rec.level]=f
+  }
+  for(const e of a.foes||[])spawn(e.boss,{...e,born:.55})
+ }else return;
+ if(Number.isFinite(a.x)&&Number.isFinite(a.z)){
+  Object.assign(p,{x:a.x,z:a.z,dir:a.dir===-1?-1:1,inv:1.5});
+  for(const k of ['hp','sailHp','heal','mp'])if(Number.isFinite(a[k]))p[k]=a[k];
+  p.hp=clamp(p.hp,1,p.maxHp);
+  if(interior?.vault){
+   interior.vault.arrive(RootVault.onFloor(p));
+   interior.vault.resumeEncounters(a.encounters||[])
+  }else if(mode==='village')cam=clamp(p.x-W/2,0,laneWidth()-W)
+ }
+ hud()
+}
 function bookOptions(){
- return {profile,rig,actor:p,partner:withSail(),commit:()=>{
+ return {place:bookmarkPlace,profile,rig,actor:p,partner:withSail(),commit:()=>{
    rig=AshArmor.wear(rig,profile.armor);save();hud()
   },use:k=>{
    if(mode!=='battle'||run?.done||!canHeal()||!stock(k)||!remedies[k])return false;
@@ -4031,8 +4101,10 @@ function setupGame(){
  if(debugScene&&debugScene!=='continue')return jumpToScene(debugScene);
  openMap();
 if(journey){
+ const arrival=journey.takeArrival();
+ if(arrival)resumePlace(arrival);
  $('sound').textContent=sound?'♪':'消音';
- requestAnimationFrame(()=>requestAnimationFrame(()=>{journey.ready(window);if(!profile.moonTrail)readRoad()}));
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{journey.ready(window);if(!arrival&&!profile.moonTrail)readRoad()}));
  return
 }
 paused=true;modal('<p class="eyebrow">おりがみ姫</p><h1>こもれびの冒険</h1><p>森の奥には、まだ見ぬ宝物。<br>アッシュと小さな世界へ旅立とう。</p><button id="begin">冒険へ</button><a href="../origami-room/">月見城へ戻る</a><a href="../../">ゲーム工房</a>','art/paperRoute0.webp');button('begin',async()=>{try{if(!document.fullscreenElement&&innerWidth>innerHeight)await document.documentElement.requestFullscreen()}catch(_){}openMap();if(!profile.moonTrail)readRoad()})}

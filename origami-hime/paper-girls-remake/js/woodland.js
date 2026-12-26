@@ -149,7 +149,7 @@ const Woodland=(()=>{
     return [kind,x,z]
    })
   }
-  return {id,bridge,encounter,get pending(){return next<groups.length},peaceful:!!route&&!route.pack,name:route?.name??names[id],gates,props,objects,near,crossing,walkable,landing,sealed,pack:route?groups.flat():packs[id],
+  return {id,bridge,encounter,get groupIndex(){return next},resumeGroups(n){next=n;ready=3},get pending(){return next<groups.length},peaceful:!!route&&!route.pack,name:route?.name??names[id],gates,props,objects,near,crossing,walkable,landing,sealed,pack:route?groups.flat():packs[id],
    sheet:id===16?'mistMirror':bridge?'mistBridge':id>=13?'mistAltar':route?'mistTrail':Math.floor((id-1)/3),monsters:null,drops:[],time:0}
  }
  // Coordinates follow the 768 x 384 reference for the third panel of woodland1.

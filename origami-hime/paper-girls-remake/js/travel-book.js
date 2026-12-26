@@ -37,11 +37,17 @@ const TravelBook=(()=>{
   };
   dialog.onclose=()=>{cancelAnimationFrame(frame);dialog.remove();o.done(dialog.returnValue==='more')};
   function toast(text){
-   const node=find('.feedback');node.textContent=text;
+   const node=find('.feedback');if(!node)return;node.getAnimations().forEach(a=>a.cancel());node.textContent=text;
    node.animate([{opacity:1},{opacity:1,offset:.78},{opacity:0}],{duration:2100})
   }
-  function mark(){
-   try{toast(o.bookmark())}catch{toast('記録できませんでした')}
+  async function mark(){
+   if(o.cloud?.busy)return toast('雲のしおりに記録中…');
+   let result;
+   try{result=o.bookmark()}catch{return toast('記録できませんでした')}
+   if(!o.cloud?.linked)return toast(result);
+   toast('この端末に記録。雲のしおりに送信中…');
+   try{await o.cloud.sync();toast('この端末と雲にしおりを挟んだ。')}
+   catch(err){alert('この端末のみに保存しました。'+(err.name==='Error'?err.message:'通信を確認して、もう一度しおりを挟んでください。'))}
   }
   const tabs=(labels,active,choose)=>'<div class="strip">'+labels.map((v,n)=>button(v,()=>choose(n),n===active?'red':'')).join('')+'</div>';
   const heroes=()=>tabs(p.sail?['アッシュ','セイル']:['アッシュ'],+sail,n=>{
@@ -76,10 +82,11 @@ const TravelBook=(()=>{
     <div>攻撃　${atk}</div><div>防御　${def}</div></div></div>
     <div class="panel">経験値　${exp} / 150 <progress max="150" value="${exp}"></progress>
     ${sail?'':'<div>力 '+(stats.power||0)+'　守り '+(stats.guard||0)+'　精神 '+(stats.spirit||0)+'　俊敏 '+(stats.agility||0)+'</div>'}</div>`+
-    (actor?button('バッグ・その他',()=>dialog.close('more'),'sub'):'');
+    '<div style="display:flex;gap:.3em">'+(actor?button('バッグ・その他',()=>dialog.close('more'),'sub'):'')+
+    (o.cloud&&!o.cloud.linked?button('雲に登録',()=>o.cloud.show(),'sub'):'')+'</div>';
    return [left,'<div class="title">メニュー <span>◆ '+p.lint+' リント</span></div>'+
     choices.map((v,i)=>row(token(i),v,'›',()=>i===3?FishBook.open(p,o.commit):go(['gear','items','skills','','pet'][i]))).join('')+
-    primary(o.bookmark?'しおりを挟む':'確認用シーン',mark,!o.bookmark)]
+    primary(o.bookmark?(o.cloud?.linked?'端末と雲にしおりを挟む':'しおりを挟む'):'確認用シーン',mark,!o.bookmark)]
   }
   function gear(){
    const model=TravelGear.gear(p,sail,tab,shop);

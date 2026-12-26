@@ -12,7 +12,7 @@ const gameStore=(()=>{
   setItem:(k,v)=>window.localStorage.setItem(k,v),
   removeItem:k=>window.localStorage.removeItem(k)
  };
- let current;
+ let current,imported;
  function profile(){
   if(current===undefined){
    const mark=JSON.parse(disk.getItem(bookmark)||'null');
@@ -21,15 +21,19 @@ const gameStore=(()=>{
   return current
  }
  return {
-  getItem:k=>k===arena?profile():disk.getItem(k),
+  loadBookmark(value){
+   current=value.arena??null;
+   imported=JSON.stringify(value)
+  },
+  getItem:k=>k===arena?profile():k===bookmark&&imported?imported:disk.getItem(k),
   setItem(k,v){
    if(k===arena){current=String(v);return}
    if(k===bookmark)v=JSON.stringify({...JSON.parse(v),arena:profile()});
-   disk.setItem(k,v)
+   disk.setItem(k,v);if(k===bookmark)imported=null
   },
   removeItem(k){
    if(k!==arena)return disk.removeItem(k);
-   current=null;disk.removeItem(arena);disk.removeItem(bookmark)
+   current=null;imported=null;disk.removeItem(arena);disk.removeItem(bookmark)
   }
  }
 })();

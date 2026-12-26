@@ -65,6 +65,9 @@ const Opening=(()=>{
   resume.hidden=document.getElementById('resumeTown').hidden;
   start.textContent=resume.hidden?'物語をはじめる':'冒頭から';
   start.disabled=false;
+  const cloud=document.getElementById('cloudStart');
+  cloud.hidden=false;
+  cloud.onclick=()=>CloudBookmark.show(()=>{Journal.ready();begin(true)});
   resume.onclick=()=>begin(true);start.onclick=()=>begin(false)
  }
  function error(){
