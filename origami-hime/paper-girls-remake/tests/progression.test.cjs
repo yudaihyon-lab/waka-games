@@ -3,7 +3,12 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm');
 const {availableGlyphs:moves,coinMoves,initCoins,setCoin,redeemCoin}=vm.runInNewContext(fs.readFileSync(__dirname+'/../js/otsu.js','utf8')+';({availableGlyphs,coinMoves,initCoins,setCoin,redeemCoin})');
 const ids=(...args)=>moves(...args).map(m=>m.id).join('');
-test('剣技はLv.1、3、7、12で解放',()=>{
+test('新規は稽古後に乙を習得',()=>{
+ assert.equal(ids(1,1,false,{},false),'');
+ assert.equal(ids(1,1,false,{},true),'乙');
+ assert.equal(ids(3,1,false,{},false),'回')
+});
+test('旧データはLv.1、3、7、12で解放',()=>{
  for(const [level,expected] of [[1,'乙'],[2,'乙'],[3,'乙回'],[6,'乙回'],[7,'乙回塵'],[11,'乙回塵'],[12,'乙回塵閃'],[99,'乙回塵閃']])
   assert.equal(ids(level,1),expected)
 });

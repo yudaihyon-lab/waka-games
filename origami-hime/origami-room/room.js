@@ -45,6 +45,11 @@ onkeydown=e=>{
   return
  }
  if(e.repeat)return;
+ if(East.active&&East.lesson){
+  if(e.code==='KeyI'&&!$('#otsu'))East.action();
+  if(!$('#otsu')||!['Tab','Enter','Space'].includes(e.code))e.preventDefault();
+  return
+ }
  if(e.code==='KeyI'||Journal.busy&&e.code==='Escape'){e.preventDefault();Journal.open();return}
  if(Journal.busy)return;
  if(Bakery.busy){e.preventDefault();if(e.code==='Escape')Bakery.close();else if(['Enter','Space','KeyE'].includes(e.code))Bakery.action();return}
@@ -250,6 +255,7 @@ Promise.all([East.load(),img('room-fast.webp'),img('hall-fast.webp'),img('guard-
  bg=b;rig=list[0];foreground();prepareTitle();let last=performance.now();
  let wasAway=false;
  function frame(now){
+  if(East.active&&East.choosing){last=now;requestAnimationFrame(frame);return}
   if(document.hidden||!window.Journey||window.Journey.active){wasAway=true;last=now;requestAnimationFrame(frame);return}
   if(wasAway){roomQuality();wasAway=false}
   if(now-last<15){requestAnimationFrame(frame);return}

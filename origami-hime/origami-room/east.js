@@ -7,13 +7,17 @@ const castleSlash=(()=>{
  const {duration,hit}=renderer.ashCombos[1];
  let sheet;
  return {duration,hit,async load(){sheet=await img('../paper-girls-remake/art/ash-slash.webp')},
+  pose(blade,x,y,dir,step,phase,tail){
+   const seq=renderer.ashCombos[step+1];
+   renderer.drawArmoredSlash(c,sheet,blade,{combo:step+1,meleeDir:dir,melee:seq.duration-seq.hit*phase-Math.max(0,tail)},x,y,.5)
+  },
   draw(c,blade,x,y,scale,elapsed){
    renderer.drawArmoredSlash(c,sheet,blade,{combo:1,melee:duration-elapsed,meleeDir:face},x,y,scale)
   }}
 })();
 const East=(()=>{
  const carry=PaperGirlsRig.swordCarry();
- let commander,sword,paper,script,pose,armed,zoom,active=false,swing,connected,hits,shock,backOff,finished;
+ let commander,sword,paper,script,pose,armed,zoom,active=false,swing,connected,hits,shock,finished;
  const target=3430,officer=3754,foot=671,coarse=matchMedia('(pointer:coarse)').matches;
  function makePaper(){
   const p=mk(850,188),b=p.getContext('2d'),f=b.createLinearGradient(0,0,62,180);
@@ -28,22 +32,97 @@ const East=(()=>{
  }
  function enter(){
   const still=new Image();still.src='farewell.webp';
-  Journal.hideResume();carry.reset();active=true;script=null;pose='lean';armed=finished=backOff=connected=false;zoom=1;hits=shock=0;swing=-1;
+  Journal.hideResume();carry.reset();active=true;script=null;pose='lean';armed=finished=connected=false;zoom=1;hits=shock=0;swing=-1;
   key.clear();release();hallSound.walking(false);note.hidden=true;hint.hidden=true;
   x=145;y=685;cam=0;speed=0;face=1;
   $('header').innerHTML='<small>月見城　東回廊</small>柱の先へ';
   $('footer').textContent=''
  }
+ // Practice uses the combat seal, stroke matcher and attack renderer.
+ let cut,choosing=false,strike=null,forms;
+ // Source bounds and belt anchors on the captain's three painted poses.
+ const frames=[[0,282,156,243],[282,450,565,243],[732,354,895,241]];
+ function captainPose(g,art,x,y,dir,index){
+  const [left,width,belt,height]=frames[index];
+  g.save();g.translate(x,y);g.scale(-dir*.85,.85);
+  g.drawImage(art,left,0,width,362,left-belt,-height-93,width,362);g.restore()
+ }
+ function demonstrate(){
+  const demo=strike={demo:true,age:0,hits:0};
+  forms.then(art=>{
+   if(strike!==demo)return;
+   if(art)demo.forms=art;
+   else{strike=forms=null;script.next()}
+  })
+ }
+ const lesson=()=>script?.cue.practice===2;
+ function loadCut(){
+  return cut??=img('../paper-girls-remake/art/otsu-cut.webp').catch(()=>{cut=null;return null})
+ }
+ function practiceOtsu(){
+  if(choosing||strike)return;
+  choosing=true;hint.hidden=true;$('header').classList.remove('practice');key.clear();release();
+  const reset=()=>{choosing=false;hint.hidden=false;$('header').classList.add('practice')};
+  glyphMenu([glyphMoves[0]],(glyph,origin)=>{
+   if(!glyph){reset();return}
+   traceGlyph(glyph,async()=>{
+    const art=await loadCut();
+    if(!art){reset();hint.textContent='再読込';return}
+    choosing=false;strike={age:0,art,hits:0}
+   },origin,true)
+  },()=>{if(audioOn)hallSound.foot(0,true)},Ink.max)
+ }
+ function advanceStrike(dt){
+  if(strike.demo&&!strike.forms)return;
+  strike.age+=dt;
+  while(strike.hits<otsuHits.length&&strike.age>=otsuHits[strike.hits]){
+   strike.hits++;shock=.34;
+   if(audioOn)hallSound.foot(0,strike.hits<3)
+  }
+  if(strike.age>=otsuDuration){
+   if(strike.demo){strike=forms=null;script.next();return}
+   strike=cut=null;Journal.setOtsu(true);
+   if(audioOn)hallSound.bell();
+   script.next()
+  }
+ }
+ function drawStrike(){
+  if(!strike.field){
+   strike.field=mk(1280,720);
+   strike.field.getContext('2d').drawImage(cv,0,0,1280,720)
+  }
+  c.save();c.scale(W/1280,H/720);
+  const actors=()=>{
+   c.save();c.scale(1280/W,720/H);c.translate(-cam,0);dummy();c.restore()
+  };
+  const cx=(target-cam)*1280/W,cy=(foot-106)*720/H-137;
+  if(strike.demo){
+   const pose=(x,y,dir,step,u,tail)=>captainPose(c,strike.forms,x,y,dir,step===2&&tail>=0?2:1);
+   paintOtsu(c,strike.field,null,pose,cx,cy,strike.age,false,actors,null,1.5);
+   if(strike.age<otsuStart){
+    const t=strike.age/otsuStart,jump=clamp((t-.64)/.36,0,1);
+    const floor=(foot+15)*720/H,load=16*Math.min(1,t/.64)**2;
+    captainPose(c,strike.forms,cx-320+72*jump**2,cy-39+(floor+load-cy+39)*(1-jump)**2,1,0)
+   }
+  }else paintOtsu(c,strike.field,strike.art,(...args)=>castleSlash.pose(sword,...args),
+   cx,cy,strike.age,false,actors);
+  c.restore()
+ }
  function cue(q){
   release();key.clear();hallSound.walking(false);speed=0;hint.hidden=true;
   $('header').classList.toggle('practice',!!q.practice);
+  if(q.practice)$('header').innerHTML='<small>兵士長の稽古　'+q.practice+' / 2</small>'+q.task;
   if(q.pose)pose=q.pose;
+  if(q.demo)demonstrate();
   if(!q.practice)$('header').innerHTML='<small>月見城　東回廊</small>最初の剣';
   if(q.give){carry.ready();armed=true;if(audioOn)hallSound.foot(40,true)}
   if(q.practice){
-   backOff=false;hint.hidden=false;hint.style.left='88%';hint.style.bottom='12%';hint.textContent=coarse?'斬る':'J　斬る';
+   if(q.practice===1){
+    loadCut();forms=img('commander-otsu.webp').catch(()=>null)
+   }
+   hint.hidden=false;hint.style.left='88%';hint.style.bottom='12%';hint.textContent=lesson()?(coarse?'技の巻':'I　技の巻'):(coarse?'斬る':'J　斬る');
    $('footer').textContent=''
-  }else $('footer').textContent=q.seconds?'':coarse?'タップで進む':'E / Enter　次へ';
+  }else $('footer').textContent=q.seconds||q.demo?'':coarse?'タップで進む':'E / Enter　次へ';
   if(q.finish){
    finished=true;note.classList.add('farewell');note.hidden=false;note.animate([{opacity:0},{opacity:1}],{duration:1000,easing:'ease-out'});$('#note small').textContent='月見城　東回廊';
    $('#note p').textContent='振り返ると、兵士長はまだ、そこにいた。';$('#note span').textContent='大階段へ';
@@ -60,8 +139,9 @@ const East=(()=>{
    });return
   }
   if(script.cue.practice){
-   if(swing<0&&!backOff){carry.ready();swing=0;connected=false}
-  }else if(!script.cue.seconds&&script.age>.16)script.next()
+   if(lesson())return practiceOtsu();
+   if(swing<0){carry.ready();swing=0;connected=false}
+  }else if(!strike&&!script.cue.seconds&&script.age>.16)script.next()
  }
  function input(e){
   if(finished&&e.code==='Enter'&&!$('#next').hidden){$('#next').click();return true}
@@ -79,7 +159,12 @@ const East=(()=>{
   let train=script?.cue.practice;
   zoom+=((script&&!train?1.045:1)-zoom)*(1-Math.exp(-dt*6));
   shock=Math.max(0,shock-dt);
-  if(!script||train){
+  if(strike){
+   // Frame the entire follow-through, including the slide beyond the dummy.
+   if(strike.demo){zoom=1;cam=target-W*.39}
+   advanceStrike(dt);return
+  }
+  if(!script||train===1){
    const motion=AshWalk.input(key,drag,true),old=x;
    if(swing<0)x=clamp(x+dt*motion.x*motion.v,script?2850:90,script?target-78:3110);
    stepAsh(dt,motion,Math.abs(x-old));
@@ -89,17 +174,15 @@ const East=(()=>{
     script=new SceneScript(swordLesson(packedCrane),cue)
    }
   }
-  
+
   cam+=(camera()-cam)*(1-Math.exp(-dt*7));
   if(swing>=0){
    swing+=dt;
    if(!connected&&swing>=castleSlash.hit&&swing<castleSlash.duration&&face===1&&target-x<198){
     connected=true;shock=.34;hits++;if(audioOn)hallSound.foot(0);
-    if(train===2)backOff=true
    }
    if(swing>=castleSlash.duration){swing=-1;if(connected&&train===1)script.next()}
   }
-  if(backOff&&swing<0&&target-x>=290){backOff=false;script.next()}
  }
  function block(x,y,w,h,col){c.fillStyle=col;c.fillRect(x,y,w,h)}
  function oval(x,y,w,h,col){c.fillStyle=col;c.beginPath();c.ellipse(x,y,w,h,0,0,Math.PI*2);c.fill()}
@@ -170,24 +253,27 @@ const East=(()=>{
   c.save();c.translate(-cam-535*(zoom-1),0);
   for(let pos of [0,1984])c.drawImage(corridor,pos,0,1984,H);
 
-  if(W>1408){
+  if(W>1408||cam+W>3968){
    c.drawImage(corridor,3968,0,1984,H)
   }
   const pillars=[535,1270,2020,2800,3320];
   const lights=SceneLight.hall(c,cam,W,time,script?[]:pillars);
-  if(officer<cam+W+175){
+  if(!strike?.demo&&officer<cam+W+175){
    const r=rise();
    if(r<1)glow(c,officer+65,foot-159,36,88,"13,9,32",.51*(1-r));
    SceneLight.actor(c,officer-13*r,foot-48+15*r,lights(officer),knight)
   }
-  if(script?.cue.practice||hits)dummy();
-  SceneLight.actor(c,x,foot+15,lights(x),c=>{
-  if(swing>=0)castleSlash.draw(c,sword,x,foot+15,.55,swing);
-  else R.draw(c,rig,{x,y:foot+15,scale:.55,dir:face,phase,mode:AshWalk.mode(speed),speed,idleTime:time,weapon:armed?sword:null,sheathed:carry.amount()});
-  });
+  if(!strike){
+   if(script?.cue.practice||hits)dummy();
+   SceneLight.actor(c,x,foot+15,lights(x),c=>{
+    if(swing>=0)castleSlash.draw(c,sword,x,foot+15,.55,swing);
+    else R.draw(c,rig,{x,y:foot+15,scale:.55,dir:face,phase,mode:AshWalk.mode(speed),speed,idleTime:time,weapon:armed?sword:null,sheathed:carry.amount()});
+   });
+  }
   c.restore();
   for(const p of pillars)column(p);
   c.restore();
+  if(strike){drawStrike();return}
   const q=script?.cue;
   if(q?.say)bubble(q);
   if(q?.give){
@@ -195,8 +281,8 @@ const East=(()=>{
    c.translate(W/2,333);c.rotate(.09*Math.sin(time*2));c.drawImage(sword,-115,-126,230,251);c.restore();
    c.save();c.textAlign='center';c.font='bold 41px "Yu Mincho",serif';c.fillStyle='#ffedb2';c.fillText('木の剣を手に入れた！',W/2,552);c.restore()
   }
-  if(q?.practice){$('header').innerHTML='<small>兵士長の稽古　'+q.practice+' / 2</small>'+(backOff?'左へ下がって、間合いを取ろう':q.task)}
+
  }
  function resumeTown(p){active=false;carry.reset();Descent.enter(sword,carry);Descent.restore(p)}
- return {camera,get dialog(){return !!script&&!script.cue.practice},resumeTown,load,enter,update,draw,action,key:input,get active(){return active}}
+ return {camera,get lesson(){return lesson()},get choosing(){return choosing},get dialog(){return !!script&&!script.cue.practice},resumeTown,load,enter,update,draw,action,key:input,get active(){return active}}
 })();

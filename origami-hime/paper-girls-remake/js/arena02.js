@@ -72,9 +72,9 @@ const zones=[
  {name:'宵祭りの里',sub:'提灯の灯る夜',bg:'art/festival-field.svg',color:'#ffcf8a',palette:['#8e2f3f','#ffb45e','#3b2a5e'],portal:0,enemies:['chochin','kingyo','omen','taiko','hyoshigi','nezumi','kitsune','matsuri'],material:'祭りのかけら'}
 ];
 let A={},rig,c,art={}, mode='map', field=0, mission=0, stage=0,difficulty=0,paused=true, t=0,cam=0, noticeTime=0,hitstop=0,shake=0,flash=0,hudClock=0,combo=0,comboTime=0, modalGate=null;
-const player=()=>({id:'p1',mp:Ink.max,x:0,z:260,dir:1,phase:0,speed:0,hp:100,maxHp:100,sailHp:100,sailInv:0,melee:0,combo:1,meleeDir:1,comboQueued:false,hitDone:false,inv:0,dodge:0,dx:0,dz:0,skill:0,slashCd:0,charge:null,dash:null,slashPose:0,slashFacing:1,airX:0,airZ:0,heal:0,h:0,vy:0,land:0,jumpCd:0,kx:0,kz:0});
+const player=()=>({id:'p1',mp:Ink.max,x:0,z:260,dir:1,phase:0,speed:0,hp:100,maxHp:100,sailHp:100,sailInv:0,melee:0,combo:1,meleeDir:1,comboQueued:false,hitDone:false,inv:0,dodge:0,dx:0,dz:0,slashCd:0,charge:null,dash:null,slashPose:0,slashFacing:1,airX:0,airZ:0,heal:0,h:0,vy:0,land:0,jumpCd:0,kx:0,kz:0});
 const contacts=[];
-let players=[player()],p=players[0],monsters=[],particles=[],drops=[],floaters=[],shots=[],effects=[],run=null, input={x:0,z:0,attack:false,skill:false,dodge:false,jump:false,slash:false},keys=new Set(),stick=null;
+let players=[player()],p=players[0],monsters=[],particles=[],drops=[],floaters=[],shots=[],effects=[],run=null, input={x:0,z:0,attack:false,dodge:false,jump:false,slash:false},keys=new Set(),stick=null;
 // Private invite-only two-player session. The host owns enemies and wave progression.
 const mp={relay:null,role:null,remote:null,peer:null,paired:false,last:0,next:0,scene:'',sync:false,worldShots:[],worldEffects:[],runId:0,seq:0,events:new Set(),connecting:false};
 const mpGuest=()=>mp.paired&&mp.role==='guest',mpHost=()=>mp.paired&&mp.role==='host';
@@ -769,7 +769,7 @@ function updateVillage(dt){
  if(!btn.hidden)interactionBubble(near.use||near.key?near.name:near.name+'に入る',near.x-cam,388)
 }
 function enterVillageGate(){if(paused)return;if(interior?.vault)return useVaultStairs();if(mode!=='village')return;const near=nearestVillageGate();if(near){unlock();if(near.use)return near.use();if(near.key)return woods.use(near.key);gate(near)}}
-function resetInput(){contacts.length=0;hitstop=0;walking=false;footAudio();keys.clear();input.attack=input.skill=input.dodge=input.jump=input.slash=false;stick=null;input.x=input.z=0;$('base').style.display='none'}
+function resetInput(){contacts.length=0;hitstop=0;walking=false;footAudio();keys.clear();input.attack=input.dodge=input.jump=input.slash=false;stick=null;input.x=input.z=0;$('base').style.display='none'}
 function notice(s,sec=2){$('notice').textContent=s;noticeTime=sec}
 const road=moonRoad(profile,save,resetInput,()=>skyClock.read());
 // The forest is another set of streets in the village renderer.
@@ -1498,7 +1498,6 @@ function hud(){
  $('wave').hidden=!wave;
  if(wave)hudText($('wave'),'WAVE '+run.wave+(run.intermission?' CLEAR':' / '+finalWave()));
  $('actions').hidden=mode!=='battle'||!!run?.done||!!interior?.vault?.area?.peaceful;if(mode!=='village'&&!interior?.vault)$('villageEnter').hidden=true;$('heal').disabled=!canHeal();hudText($('healText'),'回復 ×'+(p.heal+stock('bread')+stock('herb')));
- if($('skill').querySelector('img').getAttribute('src')!==weaponArt(profile.rank))$('skill').querySelector('img').src=weaponArt(profile.rank);$('skill').disabled=p.skill>0;hudText($('skillText'),p.skill>0?Math.ceil(p.skill)+' 秒':'武器奥義 '+Ink.weapon);
  const slash=$('slash'),move=mp.paired?glyphMoves[0].name+' '+glyphMoves[0].cost:'技の巻';
  if(trial)slash.querySelector('.slash-icon').textContent='技';
  slash.setAttribute('aria-label',(trial?'技':move)+'（Iキー）');
@@ -2382,14 +2381,14 @@ function meleeHit(){
 function aimDirection(){
  const [x,z]=readInput(),n=Math.hypot(x,z);return n>.08?{x:x/n,z:z/n}:{x:p.dir,z:0};
 }
-function actionRequest(name){if(interior?.vault?.area?.peaceful||paused||mode!=='battle'||run?.done||p.hp<=0)return;const [x,z]=readInput();const dir=name==='jump'&&Math.hypot(x,z)<=.08?{x:0,z:0}:aimDirection();if(name==='slash'||(trial&&name==='skill')){cast(dir);return}input[name]=dir}
-function startCharge(kind,dir){
- if(paused||mode!=='battle'||run?.done||p.hp<=0||p.charge||p.dash||(kind==='slash'?p.slashCd:p.skill)>0)return;
- if(!spendInk(kind==='slash'?glyphMoves[0].cost:Ink.weapon))return;
- const duration=kind==='slash'?.09:.20;
+function actionRequest(name){if(interior?.vault?.area?.peaceful||paused||mode!=='battle'||run?.done||p.hp<=0)return;const [x,z]=readInput();const dir=name==='jump'&&Math.hypot(x,z)<=.08?{x:0,z:0}:aimDirection();if(name==='slash'){cast(dir);return}input[name]=dir}
+function chargeOtsu(dir){
+ if(paused||mode!=='battle'||run?.done||p.hp<=0||p.charge||p.dash||p.slashCd>0)return;
+ if(!spendInk(glyphMoves[0].cost))return;
+ const duration=.09;
  if(Math.abs(dir.x)>.08)p.dir=dir.x>0?1:-1;
- p.melee=0;p.comboQueued=false;p.chain=0;p.charge={kind,dir,time:duration,max:duration};
- if(kind==='slash'){p.slashCd=9;p.inv=Math.max(p.inv,.37);p.kx=p.kz=0;p.dodge=0;hitstop=0;p.slashFacing=p.dir}else p.skill=9;
+ p.melee=0;p.comboQueued=false;p.chain=0;p.charge={kind:'slash',dir,time:duration,max:duration};
+ p.slashCd=9;p.inv=Math.max(p.inv,.37);p.kx=p.kz=0;p.dodge=0;hitstop=0;p.slashFacing=p.dir;
  play('charge');
 }
 let tracing=false;
@@ -2588,11 +2587,11 @@ function createSen(dir,mult){
 function cast(dir=aimDirection()){
  if(interior?.vault?.area?.peaceful)return;
  // In co-op use the base Otsu strike without pausing the shared battle.
- if(mp.paired){startCharge('slash',dir);return}
+ if(mp.paired){if(profile.otsuLearned!==false)chargeOtsu(dir);return}
  if(paused||p.hp<=0||p.slashCd>0||p.charge||p.dash||run?.done)return;
  tracing=paused=true;resetInput();
  p.melee=0;p.comboQueued=false;p.chain=0;
- const moves=availableGlyphs(level(),profile.rank,trial,profile.coins);
+ const moves=availableGlyphs(level(),profile.rank,trial,profile.coins,profile.otsuLearned);
  function begin(glyph,origin){
   const move=moves.find(m=>m.id===glyph);
   if(!move||!spendInk(move.cost)){tracing=paused=false;resetInput();hud();return}
@@ -2916,7 +2915,7 @@ function update(dt){
   Object.assign(buddy,prev);interior.vault.move(buddy,dx,dz)
  }
  const motion=movement(),ix=p.hp>0?motion.x:0,iz=p.hp>0?motion.z:0,n=Math.hypot(ix,iz),speed=motion.v;
- p.inv=Math.max(0,p.inv-dt);p.chain=Math.max(0,(p.chain||0)-dt);p.skill=Math.max(0,p.skill-dt);p.slashCd=Math.max(0,p.slashCd-dt);p.slashPose=Math.max(0,p.slashPose-dt);comboTime=Math.max(0,comboTime-dt);if(!comboTime)combo=0;
+ p.inv=Math.max(0,p.inv-dt);p.chain=Math.max(0,(p.chain||0)-dt);p.slashCd=Math.max(0,p.slashCd-dt);p.slashPose=Math.max(0,p.slashPose-dt);comboTime=Math.max(0,comboTime-dt);if(!comboTime)combo=0;
  if(Math.abs(ix)>.1&&!p.melee&&!p.dash&&!p.slashPose&&p.charge?.kind!=='slash')p.dir=ix>0?1:-1;
  if(mode==='battle'){
  if(input.dodge){const d=input.dodge;input.dodge=false;if(!p.dodge&&!p.dash&&p.charge?.kind!=='slash'&&!(p.dodgeCd>0)){p.rollAt=t;p.dodge=.22;p.dodgeCd=Math.max(.32,.7-profile.stats.agility*.008);p.inv=Math.max(p.inv,.42);p.dx=d.x;p.dz=d.z;if(Math.abs(d.x)>.08)p.dir=d.x>0?1:-1;p.melee=0;p.comboQueued=false;play('swing')}}
@@ -2924,7 +2923,7 @@ function update(dt){
  if(input.jump){const d=input.jump;input.jump=false;if(!p.h&&!p.jumpCd){p.vy=535;p.h=1;p.jumpCd=.85;p.airX=d.x;p.airZ=d.z;play('swing')}}
  p.jumpCd=Math.max(0,p.jumpCd-dt);p.land=Math.max(0,p.land-dt);
  if(p.h>0){p.h+=p.vy*dt;p.vy-=1420*dt;if(p.h<=0){p.h=0;p.land=.18;p.landSpeed=-p.vy;p.vy=0;play('landing')}}
- if(input.skill){startCharge('skill',input.skill);input.skill=false}if(input.slash){cast(input.slash);input.slash=false;if(tracing)return}if(p.charge){p.charge.time-=dt;if(p.charge.time<=0){const q=p.charge;p.charge=null;executeSkill(q.dir,1,q.kind==='slash')}}
+ if(input.slash){cast(input.slash);input.slash=false;if(tracing)return}if(p.charge){p.charge.time-=dt;if(p.charge.time<=0){const q=p.charge;p.charge=null;executeSkill(q.dir,1,true)}}
  if(input.attack||keys.has('KeyJ'))beginAttack();
  if(p.melee){const s=ashCombos[p.combo],before=p.melee;p.melee=Math.max(0,p.melee-dt*equipped().speed);if(!p.hitDone&&s.duration-p.melee>=s.hit){p.hitDone=true;meleeHit()}if(!p.melee&&p.comboQueued){p.comboQueued=false;beginAttack()} }
  }
@@ -3336,11 +3335,11 @@ function drawEnemy(e,lift=0){
  if(e.slow>0||e.burn>0){ellipse(c,x,y-6,26,5,e.slow>0?'#88e4ff88':'#ff933688')}let yy=y-h*s/.36-bob-9;if(!e.boss&&(beast||enemyNames[e.kind]))text(c,beast?.name||enemyNames[e.kind],x,yy-4,13);if(e.hp<e.max||e.boss){let ww=e.boss?132:44;c.fillStyle='#162b25dc';c.fillRect(x-ww/2,yy,ww,6);c.fillStyle=e.boss?'#f4ae7f':'#ead99b';c.fillRect(x-ww/2+1,yy+1,(ww-2)*Math.max(0,e.hp)/e.max,4);if(e.boss)text(c,beast?.name||'デカスライム',x,yy-6,15)}
 }
 function drawCharge(x,y){
- const q=p.charge;if(!q)return;const k=clamp(1-q.time/q.max,0,1),blue=q.kind==='slash';
+ const q=p.charge;if(!q)return;const k=clamp(1-q.time/q.max,0,1);
  c.save();const g=c.createRadialGradient(x,y-52,8,x,y-52,96);
- g.addColorStop(0,blue?'#e0f9ff88':'#fff8db88');g.addColorStop(.42,blue?'#74d9ff70':'#ffe29865');g.addColorStop(1,'#ffffff00');c.fillStyle=g;c.fillRect(x-100,y-152,200,200);
- c.lineWidth=2+k*3;c.strokeStyle=blue?'#b1f1ff':'#ffeda7';c.shadowColor=blue?'#37baff':'#fff095';c.shadowBlur=13;c.beginPath();c.ellipse(x,y-5,35+k*19,12+k*6,0,0,TAU);c.stroke();
- for(let i=0;i<9;i++){let a=i*TAU/9+t*12,r=44+(1-k)*15;ellipse(c,x+Math.cos(a)*r,y-48+Math.sin(a)*r,2.5,2.5,blue?'#d5faff':'#fff8c7')}
+ g.addColorStop(0,'#e0f9ff88');g.addColorStop(.42,'#74d9ff70');g.addColorStop(1,'#ffffff00');c.fillStyle=g;c.fillRect(x-100,y-152,200,200);
+ c.lineWidth=2+k*3;c.strokeStyle='#b1f1ff';c.shadowColor='#37baff';c.shadowBlur=13;c.beginPath();c.ellipse(x,y-5,35+k*19,12+k*6,0,0,TAU);c.stroke();
+ for(let i=0;i<9;i++){let a=i*TAU/9+t*12,r=44+(1-k)*15;ellipse(c,x+Math.cos(a)*r,y-48+Math.sin(a)*r,2.5,2.5,'#d5faff')}
  c.restore()
 }
 // Calibrated to the standing character's head size, not the lunging pose's total height.
@@ -3760,7 +3759,7 @@ function touchCooldown(){
  el.classList.toggle('recovering',left>0);
  el.style.setProperty('--ready',progress+'%')
 }
-for(const id of ['attack','jump','dodge','skill','slash','heal']){
+for(const id of ['attack','jump','dodge','slash','heal']){
  const button=$(id);
  button.addEventListener('pointerdown',ev=>{
   if(button.disabled||ev.pointerType==='mouse')return;
@@ -4085,7 +4084,7 @@ function bindAction(id,fn){
  el.addEventListener('pointerdown',e=>{if(el.disabled)return;e.preventDefault();e.stopPropagation();unlock();fn()});
  el.addEventListener('click',e=>{if(e.detail===0&&!el.disabled){unlock();fn()}});
 }
-for(const id of ['skill','dodge','jump','slash'])bindAction(id,()=>actionRequest(id));
+for(const id of ['dodge','jump','slash'])bindAction(id,()=>actionRequest(id));
 bindAction('heal',heal);
 $('sound').onclick=()=>{sound=!sound;journey?.toggleAudio(window,sound);footAudio();$('sound').textContent=sound?'♪':'消音';if(sound)unlock();else silenceBgm()};
 $('full').onclick=async()=>{if(journey)return journey.full(window);try{if(document.fullscreenElement)await document.exitFullscreen();else{await document.documentElement.requestFullscreen();try{await screen.orientation?.lock?.('landscape')}catch(_){}}}catch(_){}};
@@ -4277,7 +4276,7 @@ function menu(force=false){
  button('fishOpen',()=>FishBook.open(profile,save));
  button('bagOpen',()=>openBag());button('resume',close);if($('toTown'))button('toTown',()=>{silenceBgm();journey.back(window,sound)});if($('abandon'))button('abandon',()=>{if(run?.storyVault)return passageExit();if(interior?.vault)return leaveVault();if(run?.mist)return woods.backFromMist(false);if(mpGuest()){close();notice('ホストが帰還を選びます',2)}else openMap(stage,'mission'+mission)});if($('shop'))button('shop',()=>shop('weapon',profile.rank,true));if($('supplies'))button('supplies',supplies);if($('forgeShop'))button('forgeShop',()=>shop());if($('resetOptions'))button('resetOptions',()=>{if(mp.paired){close();notice('協力中はリセットできません',2)}else resetOptions()})}
 $('online').onclick=partyMenu;$('menu').onclick=()=>menu();$('villageEnter').onclick=enterVillageGate;
-addEventListener('keydown',e=>{if((!fieldActions.hidden||mode==='village'||interior?.vault)&&['KeyE','Enter'].includes(e.code)&&!e.target.closest?.('button:focus-visible')){if(!e.repeat){e.preventDefault();if(!fieldActions.hidden){if(fieldActions.querySelectorAll('button').length===1)fieldActions.querySelector('button').click();else fieldActions.querySelector('button').focus()}else enterVillageGate()}return}if(!['ShiftLeft','ShiftRight','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','Space','KeyJ','KeyK','KeyH','KeyL','KeyI','Escape'].includes(e.code))return;e.preventDefault();if(paused)return;unlock();keys.add(e.code);if(e.code==='KeyJ'&&!e.repeat)beginAttack();if(e.code==='KeyH'&&!e.repeat)heal();if(!e.repeat){if(e.code==='KeyL')actionRequest('jump');if(e.code==='Space')actionRequest('dodge');if(e.code==='KeyK')actionRequest('skill');if(e.code==='KeyI'){if(journey&&mode!=='battle')menu();else actionRequest('slash')}}if(e.code==='Escape'&&!e.repeat)interior?.summit?interior.gates.find(isWalkExit).use():interior&&!interior.vault?exitInterior():menu()});addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',resetInput);document.addEventListener('visibilitychange',()=>{resetInput();if(document.hidden)silenceBgm();else if(sound&&bgmStarted){if(ac?.state==='suspended')ac.resume().catch(()=>{});syncBgm()}});
+addEventListener('keydown',e=>{if((!fieldActions.hidden||mode==='village'||interior?.vault)&&['KeyE','Enter'].includes(e.code)&&!e.target.closest?.('button:focus-visible')){if(!e.repeat){e.preventDefault();if(!fieldActions.hidden){if(fieldActions.querySelectorAll('button').length===1)fieldActions.querySelector('button').click();else fieldActions.querySelector('button').focus()}else enterVillageGate()}return}if(!['ShiftLeft','ShiftRight','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','Space','KeyJ','KeyH','KeyL','KeyI','Escape'].includes(e.code))return;e.preventDefault();if(paused)return;unlock();keys.add(e.code);if(e.code==='KeyJ'&&!e.repeat)beginAttack();if(e.code==='KeyH'&&!e.repeat)heal();if(!e.repeat){if(e.code==='KeyL')actionRequest('jump');if(e.code==='Space')actionRequest('dodge');if(e.code==='KeyI'){if(journey&&mode!=='battle')menu();else actionRequest('slash')}}if(e.code==='Escape'&&!e.repeat)interior?.summit?interior.gates.find(isWalkExit).use():interior&&!interior.vault?exitInterior():menu()});addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',resetInput);document.addEventListener('visibilitychange',()=>{resetInput();if(document.hidden)silenceBgm();else if(sound&&bgmStarted){if(ac?.state==='suspended')ac.resume().catch(()=>{});syncBgm()}});
 })();
 
 

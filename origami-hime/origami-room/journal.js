@@ -2,6 +2,12 @@ const Journal=(()=>{
  const checkpoint='origami-town-1',read=k=>{try{return JSON.parse(gameStore.getItem(k))}catch{return null}};
  const resume=$('#resumeTown'),button=$('#bookBtn');
  function valid(p){return p&&Number.isFinite(p.x)&&p.x>=70&&p.x<2304&&Number.isFinite(p.hour)&&p.hour>=0&&p.hour<24}
+ // Only the live copy changes here. A bookmark still requires the player's action.
+ function setOtsu(learned){
+  const id='origami-hime-arena-v1',p=read(id)||{};
+  p.otsuLearned=learned;
+  gameStore.setItem(id,JSON.stringify(p))
+ }
  function ready(){rig=AshArmor.wear(rig,read('origami-hime-arena-v1')?.armor);resume.hidden=!valid(read(checkpoint))}
  function hideResume(){resume.hidden=true}
  function showTown(){
@@ -43,6 +49,6 @@ const Journal=(()=>{
   })
  }
  button.onclick=open;
- return {field,open,ready,hideResume,showTown,get busy(){return !!active}}
+ return {field,open,ready,setOtsu,hideResume,showTown,get busy(){return !!active}}
 })();
 window.journalLoaded=true;prepareTitle();

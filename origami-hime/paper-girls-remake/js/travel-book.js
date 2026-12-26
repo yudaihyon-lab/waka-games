@@ -155,12 +155,12 @@ const TravelBook=(()=>{
   }
   function skills(){
    const moves=glyphMoves.filter(m=>!!m.legacySword===!!tab);
-   const known=m=>tab?p.coins[m.id]!=null:level>=m.level;
+   const known=m=>tab?p.coins[m.id]!=null:knowsSword(m,level,p.otsuLearned);
    const m=moves.find(v=>v.id===index)||moves[0],rank=p.coins[m.id];
-   const left=head('技')+(known(m)?'<canvas class="demo" width="768" height="432"></canvas><strong>'+m.name+'</strong><div>消費インク　'+m.cost+'</div><div class="panel">'+m.desc+'</div>':'<div class="empty">？？？<br>'+(tab?'大サーカスで交換':'Lv.'+m.level+' で習得')+'</div>');
+   const left=head('技')+(known(m)?'<canvas class="demo" width="768" height="432"></canvas><strong>'+m.name+'</strong><div>消費インク　'+m.cost+'</div><div class="panel">'+m.desc+'</div>':'<div class="empty">？？？<br>'+(tab?'大サーカスで交換':m.id==='乙'?'兵士長の稽古で習得':'Lv.'+m.level+' で習得')+'</div>');
    const right=tabs(['習得技','コイン技'],tab,n=>go('skills',n))+
-    list(moves,v=>row('<b class="coin">'+(known(v)?v.id:'？')+'</b>',known(v)?v.name:'未習得',known(v)?'インク '+v.cost:tab?'未交換':'Lv.'+v.level,()=>{index=v.id;render()},m===v))+
-    (tab&&known(m)?'<div>'+(rank?weapons[rank].name+' に装着中':'未装着')+'</div>'+primary('装備で付け替える',()=>{sail=false;page='gear';tab=0;index=rank||p.rank;slots=true;render()}):'<div class="panel">'+(tab?'大サーカスで交換':'レベルアップで習得')+'</div>');
+    list(moves,v=>row('<b class="coin">'+(known(v)?v.id:'？')+'</b>',known(v)?v.name:'未習得',known(v)?'インク '+v.cost:tab?'未交換':v.id==='乙'?'兵士長の稽古':'Lv.'+v.level,()=>{index=v.id;render()},m===v))+
+    (tab&&known(m)?'<div>'+(rank?weapons[rank].name+' に装着中':'未装着')+'</div>'+primary('装備で付け替える',()=>{sail=false;page='gear';tab=0;index=rank||p.rank;slots=true;render()}):'<div class="panel">'+(tab?'大サーカスで交換':m.id==='乙'?'兵士長の稽古で習得':'レベルアップで習得')+'</div>');
    index=m.id;
    return [left,right]
   }

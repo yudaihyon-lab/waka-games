@@ -7,7 +7,7 @@ const glyphMoves=[
  {legacySword:4,price:80,cost:40,id:'雨',name:'雨',desc:'紙剣の雨と巨大な一撃'},
 ];
 const Ink={
- max:100,refill:10,weapon:20,
+ max:100,refill:10,
  spend(actor,cost){
   if(!(actor.mp>=cost))return false;
   actor.mp-=cost;
@@ -37,15 +37,19 @@ function redeemCoin(p,m){
  if(!coinMoves.includes(m)||Object.hasOwn(p.coins,m.id)||p.medals<m.price)return false;
  p.medals-=m.price;p.coins[m.id]=0;return true
 }
-function availableGlyphs(level,rank,practice=false,coins={}){
- return glyphMoves.filter(m=>practice||(m.legacySword?coins[m.id]===rank:level>=m.level))
+// Pre-lesson saves and standalone battle fixtures already have Otsu.
+function knowsSword(move,level,otsuLearned=true){
+ return move.id==='乙'?otsuLearned:level>=move.level
+}
+function availableGlyphs(level,rank,practice=false,coins={},otsuLearned=true){
+ return glyphMoves.filter(m=>practice||(m.legacySword?coins[m.id]===rank:knowsSword(m,level,otsuLearned)))
 }
 function glyphMenu(moves,select,stampSound,mp){
  const veil=document.createElement('div');
  veil.id='otsu';veil.className='trialMenu';
  veil.innerHTML=`<section class="scrollSheet">
  <header><span>技の巻　<b>インク ${mp} / ${Ink.max}</b></span><button aria-label="戦闘に戻る">戻る</button></header>
- <nav><button>剣技</button><button>武器技</button></nav>
+ <nav><button>剣技</button><button>コイン技</button></nav>
  <div class="sealGrid"></div><footer>通常攻撃が当たるとインク ＋${Ink.refill}</footer></section>`;
  document.body.append(veil);
  const grid=veil.querySelector('.sealGrid'),tabs=veil.querySelectorAll('nav button');
@@ -105,7 +109,7 @@ const traceGuides={
   arrows:["M143 46 l14 11 -14 11","M70 149 l11 15 11 -15","M181 90 l14 11 -14 11 M228 149 l11 15 11 -15","M149 142 l11 15 11 -15"],
  },
 };
-function traceGlyph(glyph,resolve,origin){
+function traceGlyph(glyph,resolve,origin,lesson=false){
  const {paths,arrows,hints,preview,limit}=traceGuides[glyph];
  const veil=document.createElement('div');
  veil.id='otsu';
@@ -144,6 +148,11 @@ function traceGlyph(glyph,resolve,origin){
  const open=performance.now();
  function end(){
   if(done)return;
+  if(lesson&&index<count){
+   pointer=null;started=null;index=travel=error=0;prepare();
+   hint.textContent='もう一度。金の点から、最後のはねまで一筆で。';
+   return
+  }
   done=true;cancelAnimationFrame(raf);
   const coverage=(stroke+index/count)/paths.length;
   const ms=performance.now()-(started??open);
@@ -165,13 +174,14 @@ function traceGlyph(glyph,resolve,origin){
   if(done||pointer!==null)return;
   e.preventDefault();last=pos(e);
 
+  if(lesson&&dist(last,guide[0])>25){hint.textContent='左上の金の点から始めよう';return}
   started??=performance.now();pointer=e.pointerId;svg.setPointerCapture(pointer)
  };
  function move(e){
   if(done||e.pointerId!==pointer)return;
   const p=pos(e),d=dist(last,p),steps=Math.ceil(d/4);
   travel+=d;
-  if(performance.now()-started>limit)return end();
+  if(!lesson&&performance.now()-started>limit)return end();
   for(let i=1;i<=steps;i++){
    const q={x:last.x+(p.x-last.x)*i/steps,y:last.y+(p.y-last.y)*i/steps};
    let best=index;
@@ -197,7 +207,9 @@ function traceGlyph(glyph,resolve,origin){
    hint.textContent=hints[stroke]}};
  svg.onpointercancel=e=>{if(e.pointerId===pointer)end()};
  veil.oncontextmenu=e=>e.preventDefault();
- tick()
+ if(lesson){
+  bar.hidden=true;hint.textContent='金の点から、矢印に沿って一筆で。時間は気にせずに。'
+ }else tick()
 }
 
 // Draw over a snapshot of the paused field. The three cuts share one damage roll.
@@ -245,7 +257,14 @@ function paintKai(g,pose,cx,cy,sec){
  if(sec>=kaiHits[1])pose(0,15,1,2,1,.2);
  g.restore()
 }
-function paintOtsu(g,field,cut,pose,cx,cy,sec,kai,drawActors,scene){
+// Continue at the dash velocity, braking uniformly to rest over the extra distance.
+function otsuDash(phase,tail,reach=1){
+ if(phase<1||reach<=1)return phase;
+ const coast=2*(reach-1)*(otsuHits[2]-.11-otsuHits[1]);
+ const t=Math.min(1,Math.max(0,tail/coast));
+ return 1+(reach-1)*t*(2-t)
+}
+function paintOtsu(g,field,cut,pose,cx,cy,sec,kai,drawActors,scene,reach=1){
  const unit=x=>Math.max(0,Math.min(1,x)),ease=x=>1-(1-unit(x))**3;
  g.save();
  const impact=scene?scene.impact:0;
@@ -260,7 +279,7 @@ function paintOtsu(g,field,cut,pose,cx,cy,sec,kai,drawActors,scene){
  scene?.behind?.(g,sec);
  drawActors();
  g.fillStyle='rgba(6,10,28,'+((scene?.dark??.64)*unit(((scene?scene.duration:otsuDuration)-sec)/.28))+')';g.fillRect(0,0,1280,720);
- if(sec<otsuCutEnd){
+ if(cut&&sec<otsuCutEnd){
   const k=Math.min(ease(sec/.065),unit((otsuCutEnd-sec)/.055));
   g.save();g.beginPath();
   g.moveTo(0,400-219*k);g.lineTo(1280,320-219*k);g.lineTo(1280,320+219*k);g.lineTo(0,400+219*k);g.closePath();
@@ -330,7 +349,7 @@ function paintOtsu(g,field,cut,pose,cx,cy,sec,kai,drawActors,scene){
    const u=unit(phase-n*.105);
    const [px,py]=point(step,u);
    g.save();g.globalAlpha=n?.35/n:1;
-   if(step===2)g.translate(x+569*u,y+273-16*u);
+   if(step===2)g.translate(x+569*otsuDash(u,sec-end[2],reach),y+273-16*u);
    else g.translate(px,py);
    if(step===1){
     g.rotate(-2*Math.PI*u);

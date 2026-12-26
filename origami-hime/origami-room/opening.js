@@ -14,6 +14,7 @@ const Opening=(()=>{
   if(!active)return;
   stopFilm?.();stopFilm=null;
   if(!saved)AshAct.prepareFaces();
+  if(!saved&&!debugScene)Journal.setOtsu(false);
   if(saved)document.getElementById('resumeTown').click();
   Journal.hideResume();key.clear();release();
   active=false;main.inert=false;root.style.opacity='0';root.inert=true;
