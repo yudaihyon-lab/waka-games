@@ -9,9 +9,9 @@ let bg,rig,x=942,y=619,cam=238,face=1,phase=0,time=0,speed=0,read=false,drag=nul
 let packedCrane=false;
 const spots=[
  [289,'ベッド','毛布の下に枕を二つ。……うん、私そっくり。<br>朝まで寝返りは、がまんしてね。'],
- [652,'折り鶴','広間で飛べなかった、一羽目の鶴。<br>……きみも行く？　胸のポケット、空いてるよ。'],
- [1046,'月を見上げる','紙を47回折ったら、月まで届くんだって。<br>……七つ折りで、もう指が痛い。'],
- [1462,'置き手紙','「ちょっと月まで行ってきます。<br>うさぎを一匹、届ける約束をしたので。<br>朝ごはん、取っておいてね。　アッシュ」'],
+ [652,'折り鶴','初めて、お父さまに手紙を届けた鶴。<br>……きみも行く？　胸のポケット、空いてるよ。'],
+ [1046,'月を見上げる','紙を47回折ったら、月まで届くんだって。<br>……あんなに細くなっても、届くよね。'],
+ [1462,'置き手紙','「家族を助ける方法を探しに、月へ行ってきます。<br>お父さまと姉さまたちをお願いします。<br>必ず帰ります。　アッシュ」'],
  [1823,'扉','机の上に、置き手紙を残していこう。']
 ];
 const steps=new Audio('../paper-girls-remake/audio/waraji-steps.mp3');steps.loop=true;steps.volume=1;
@@ -163,7 +163,10 @@ function draw(){
  // Only the sky and distant rooftops move inside the stone reveal.
  c.save();c.beginPath();c.moveTo(894,462);c.lineTo(894,241);c.lineTo(955,104);
  c.bezierCurveTo(990,66,1070,61,1122,94);c.lineTo(1189,246);c.lineTo(1189,462);c.clip();
- c.drawImage(bg,891,68,301,397,855+(cam-288)*.098,42,375,424);c.restore();
+ const skyX=855+(cam-288)*.098;
+ c.drawImage(bg,891,68,301,397,skyX,42,375,424);
+ c.translate(skyX,42);c.scale(375/301,424/397);
+ drawMoonShadow(c,168,115,66,.92);c.restore();
  const pulse=.91+.055*Math.sin(time*9)+.04*Math.sin(time*17),cool='165,208,255',warm='255,145,53';
  c.save();c.globalCompositeOperation='lighter';
  glow(c,1038,469,319,302,cool,.12);glow(c,1035,614,316,84,cool,.22);
@@ -223,10 +226,17 @@ function foreground(){
   }
  }
 }
+// Either the room art or the deferred journal script may finish first.
+function prepareTitle(){
+ if(!rig||!window.journalLoaded)return;
+ Journal.ready();
+ if(location.hash==="#east")East.enter();
+ Opening.ready()
+}
 Promise.all([East.load(),img('room-fast.webp'),img('hall-fast.webp'),img('guard-fast.webp'),img('captain-fast.webp'),img('rookie-fast.webp'),R.load([PAPER_GIRLS[0]],img,mk,'../paper-girls/assets')]).then(([,b,hallArt,guardArt,cap,rook,list])=>{
  Watch.portrait('captain',cap);Watch.portrait('rookie',rook);
  corridor=hallArt;guard=guardArt;
- bg=b;rig=list[0];foreground();if(window.journalLoaded)Journal.ready();if(location.hash==="#east")East.enter();Opening.ready();let last=performance.now();
+ bg=b;rig=list[0];foreground();prepareTitle();let last=performance.now();
  let wasAway=false;
  function frame(now){
   if(document.hidden||window.Journey?.active){wasAway=true;last=now;requestAnimationFrame(frame);return}
