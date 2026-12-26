@@ -5,8 +5,8 @@ test('本編でも中央の月から始まり、旧ページ番号は無効',()=
  assert.equal(state.lake,true);assert.equal(state.at,0);
  assert.equal(b.points(p),2);
  for(let i=1;i<=30;i++)assert.equal(b.route(state,i)[0],0);
- assert.equal(b.route(state,31).length,0);
- assert.equal(b.advance(p,false,31),false)
+ assert.equal(b.route(state,121).length,0);
+ assert.equal(b.advance(p,false,121),false)
 });
 test('既存技を維持し、以降レベルだけで習得しない',()=>{
  const p={xp:300,legacySkills:['雨'],otsuLearned:false};
@@ -17,7 +17,7 @@ test('旧盤の能力と技を維持し、移行後の消費は一度だけ',()=
  const p={xp:1500,moonBoard:{owned:[2,7,12,11,10,44,6],at:44,target:88,skills:['回','塵','山','閃','雨'],bonus:{atk:3}}};
  const state=b.init(p);
  assert.equal(state.at,0);assert.equal(state.target,undefined);
- assert.deepEqual(state.owned.slice().join(), '0,4');
+ assert.equal(state.owned.join(), '0,4,43,70,84,118');
  assert.equal(state.skills.join(''),'回塵山閃雨');assert.equal(state.bonus.atk,3);
  assert.equal(b.points(p),23-6);
  assert.ok(b.advance(p,false,13));

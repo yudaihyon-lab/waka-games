@@ -180,8 +180,8 @@ const TravelBook=(()=>{
    const moves=[...glyphMoves].sort((a,b)=>a.level-b.level);
    const known=m=>knowsSword(m,level,p);
    const m=moves.find(v=>v.id===index)||moves[offset*4];
-   const unlock=v=>v.id==='乙'?'兵士長の稽古':BasicLake.spots.some(n=>n[2]===v.id)?'育成盤':'準備中';
-   const left=head('技')+(known(m)?'<canvas class="demo" width="768" height="432"></canvas><strong>'+m.name+'　インク '+m.cost+'</strong><div>'+m.desc+'</div>':'<div class="empty">？？？<br>'+(unlock(m)==='準備中'?'次の盤で習得予定':unlock(m)+'で習得')+'</div>');
+   const unlock=v=>v.id==='乙'?'兵士長の稽古':({雨:'知の盤',塵:'力の盤',閃:'力の盤',山:'守の盤'}[v.id]||'月の基本盤');
+   const left=head('技')+(known(m)?'<canvas class="demo" width="768" height="432"></canvas><strong>'+m.name+'　インク '+m.cost+'</strong><div>'+m.desc+'</div>':'<div class="empty">？？？<br>'+unlock(m)+'で習得</div>');
    const loadout=skillSlots(p,level),equipped=loadout.includes(m.id);
    const slotsText=Array.from({length:3},(_,i)=>loadout[i]||'－').join('　');
    const toggle=()=>{

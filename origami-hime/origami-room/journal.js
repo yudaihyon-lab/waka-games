@@ -30,13 +30,30 @@ const Journal=(()=>{
    return 'しおりを挟んだ。'+label+'から再開'
   }})
  }
+ // The town has no field audio context. Only create the stream on demand.
+ let boardTrack;
+ function syncBoard(){
+  if(!boardTrack)return;
+  if(audioOn&&!document.hidden)boardTrack.play().catch(()=>{});
+  else boardTrack.pause()
+ }
+ function boardMusic(open){
+  if(open&&audioOn){
+   boardTrack=new Audio('../paper-girls-remake/audio/sacred-board.mp3');
+   boardTrack.volume=.2;boardTrack.loop=true;
+   document.addEventListener('visibilitychange',syncBoard);syncBoard()
+  }else{
+   document.removeEventListener('visibilitychange',syncBoard);
+   boardTrack?.pause();boardTrack=null
+  }
+ }
  function open(){
   if(active){active.close();return}
   if(button.hidden||!note.hidden||StreetLife.busy||Bakery.busy)return;
   key.clear();release();hallSound.walking(false);
   const id='origami-hime-arena-v1',profile=TravelGear.prepare(read(id)||{});
   const commit=()=>gameStore.setItem(id,JSON.stringify(profile));
-  active=TravelBook.open({profile,rig,commit,cloud:debugScene?null:CloudBookmark,label:Descent.active?'パン屋通り':'アッシュの部屋',
+  active=TravelBook.open({profile,rig,commit,boardMusic,cloud:debugScene?null:CloudBookmark,label:Descent.active?'パン屋通り':'アッシュの部屋',
    bookmark:()=>{
     const {dayIndex,hour}=adventureTime.read();
     commit();gameStore.setItem(checkpoint,JSON.stringify({room:!Descent.active,y,face,dayIndex,hour,x:Bakery.inside?774:x}));

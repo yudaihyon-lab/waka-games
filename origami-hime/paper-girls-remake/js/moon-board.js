@@ -54,6 +54,16 @@ const MoonBoard=(()=>{
     }
    }
   }
+  if(!sail&&!state.branches){
+   // Skills learned on older boards already paid their cost.
+   for(const id of BasicLake.skills){
+    const r=reward(id,false);
+    if(state.skills.includes(r.glyph)&&!state.owned.includes(id)){
+     state.owned.push(id);state.carryCost=(state.carryCost||0)-r.cost
+    }
+   }
+   state.branches=true
+  }
   if(sail&&!state.chart){
    // Old pages paid one point per step. Retain their bonuses and paid balance.
    state.chart=true;
@@ -145,7 +155,15 @@ const MoonBoard=(()=>{
    const path=route(state,state.target),cost=price(route(state,selected));
    const own=state.owned.includes(selected),near=adjacent(state,selected),r=itemAt(selected);
    q('header b').textContent=points(p,sail)+' Pt';
-   if(lake)stage.innerHTML=BasicLake.paint(state,selected,path,itemAt,symbol,adjacent);
+   if(lake){
+    const page=BasicLake.pages[BasicLake.pageAt(selected)];
+    q('header strong').innerHTML=page.base?button('back','‹ 月')+page.title:'アッシュ　月の基本盤';
+    stage.innerHTML=BasicLake.paint(state,selected,path,itemAt,symbol,adjacent);
+    for(const gate of stage.querySelectorAll('[data-gate]')){
+     const dest=BasicLake.pages[+gate.dataset.gate+1];
+     if(path.includes(dest.base+dest.entry))gate.classList.add('destination')
+    }
+   }
    else drawChart(path);
    for(const node of stage.querySelectorAll('[data-node]')){
     const orb=node.querySelector('.orb'),r=+orb.getAttribute('r');
@@ -243,13 +261,14 @@ const MoonBoard=(()=>{
    const {node,gate,act}=el.dataset;
    if(node!=null){selected=+node;draw();return}
    if(gate!=null&&lake){
-    const [name,,,place]=BasicLake.gates[gate];
-    return panel(name+'の盤　・　'+place+'<br>この先は準備中です')
+    const page=BasicLake.pages[+gate+1];
+    return show(page.base+page.entry)
    }
    const id=selected,r=itemAt(id);
    switch(act){
     case 'info':if(sail)return panel('セイルがレベルアップするごとに 1 Pt。<br>錨から出航し、解放済みのどのマスからでも進めます。<br>通常は 1 Pt、金の縁は 2〜3 Pt。<br>解放済みのマスへの移動は無料です。');
-     return panel('水色のチェックは解放済み。どこからでも隣へ進めます。<br>白は1 Pt、紫は2〜3 Pt、金の回・風は8 Pt。<br>開いたマスは無料で移動。ピンチで拡大。<br>知・力・守の門は準備中。');
+     return panel('水色のチェックは解放済み。どこからでも隣へ進めます。<br>白は1 Pt、紫は2〜3 Pt、技は8 Pt。<br>開いたマスは無料で移動。ピンチで拡大。<br>知は雨、力は塵・閃、守は山。<br>門の手前のマスから進めます。');
+    case 'back':return show(BasicLake.pages[BasicLake.pageAt(selected)].from);
     case 'home':return show(state.at);
     case 'exit':return dialog.close();
     case 'dismiss':return dismiss();
@@ -333,8 +352,8 @@ const MoonBoard=(()=>{
    if(e.key==='Enter'&&e.target.tagName==='g')e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))
   };
   dialog.oncancel=e=>{if(overlay){e.preventDefault();if(!overlay.classList.contains("success"))dismiss()}};
-  dialog.onclose=()=>{resize.disconnect();cancelAnimationFrame(pending);dialog.remove();refresh()};
-  dialog.showModal();draw();resize.observe(stage)
+  dialog.onclose=()=>{o.boardMusic?.(false);resize.disconnect();cancelAnimationFrame(pending);dialog.remove();refresh()};
+  dialog.showModal();draw();resize.observe(stage);o.boardMusic?.(true)
  }
  return {init,open,points,advance,route,reward}
 })();

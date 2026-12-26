@@ -1,9 +1,9 @@
 const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
 const {BasicLake:lake,MoonBoard:board}=vm.runInNewContext(['otsu','basic-lake','moon-board'].map(k=>fs.readFileSync(__dirname+'/../js/'+k+'.js','utf8')).join('\n')+';({BasicLake,MoonBoard})');
 const player=level=>({xp:(level-1)*150,moonBoard:{lake:true,owned:[0],at:0,skills:[],bonus:{}}});
-test('湖の30マスは中央から到達でき、絵の内側で重複しない',()=>{
+test('月と3盤の120マスは中央から到達でき、絵の内側で重複しない',()=>{
  const p=player(12);
- assert.equal(lake.spots.length,31);
+ assert.equal(lake.spots.length,121);
  for(const [i,[x,y]] of lake.spots.entries()){
   assert.ok(x>0&&x<1942&&y>0&&y<809);
   const path=board.route(p.moonBoard,i);
@@ -35,4 +35,22 @@ test('離れた解放マスの隣へ直接進み、未接続のマスは取得�
  assert.equal(p.moonBoard.at,17);
  assert.ok(board.advance(p,false,8));
  assert.equal(board.points(p),21)
+});
+test('知・力・守の各30マスは門の先でつながり、なぞり確定後だけ技のPtを消費する',()=>{
+ for(const [id,glyph,gate] of [[43,'雨',10],[70,'塵',15],[84,'閃',15],[118,'山',19]]){
+  const p=player(12),s=board.init(p);
+  const path=board.route(s,id);
+  assert.ok(path.includes(gate));
+  assert.equal(board.reward(id,false).glyph,glyph);
+  assert.equal(board.advance(p,false,id,true),false);
+  for(const n of path.slice(1,-1))assert.ok(board.advance(p,false,n));
+  const before=board.points(p);
+  assert.equal(board.advance(p,false,id),false);
+  assert.equal(board.points(p),before);
+  assert.ok(board.advance(p,false,id,true));
+  assert.equal(board.points(p),before-8);
+  assert.ok(s.skills.includes(glyph));assert.ok(p.skillSlots.includes(glyph));
+  const q=JSON.parse(JSON.stringify(p));
+  assert.equal(board.points(q),before-8);assert.equal(q.moonBoard.at,id)
+ }
 });

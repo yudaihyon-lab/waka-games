@@ -1537,8 +1537,8 @@ let daylight=skyClock.read();
 if(!profile.moonTrail)road.prepareTrail();
 let sound=journey?journey.sound:true, ac, samples={}, audioLoading=false, lastHitSound=-1,lastStep=-1,lastSwing=-1;
 // Streaming BGM: one media source per area, Web Audio gain for mobile volume control.
-const bgmTracks={map:{file:'bgm-field',level:.17},village:{file:'bgm-village',level:.20},battle:{file:'bgm-battle',level:.20},glade:{file:'misty-forest',ext:'.mp3',level:.20}};
-let bgmActive=null,bgmStarted=false;
+const bgmTracks={board:{file:'sacred-board',ext:'.mp3',level:.20},map:{file:'bgm-field',level:.17},village:{file:'bgm-village',level:.20},battle:{file:'bgm-battle',level:.20},glade:{file:'misty-forest',ext:'.mp3',level:.20}};
+let bgmActive=null,bgmStarted=false,boardOpen=false;
 const bgmNodes={};
 function bgmNode(key){
  if(bgmNodes[key])return bgmNodes[key];
@@ -1554,7 +1554,7 @@ function bgmFade(n,value,seconds=.5){
 function syncBgm(){
  if(!bgmStarted||!ac||!sound||document.hidden||$('trainCanvas')?.dataset.ambient)return;
  const glade=run?.forest&&interior?.vault?.area?.id===2;
- const key=mode==='battle'?(glade?'glade':'battle'):mode==='village'?'village':'map';
+ const key=boardOpen?'board':mode==='battle'?(glade?'glade':'battle'):mode==='village'?'village':'map';
  try{
   if(bgmActive===key&&bgmNodes[key]&&!bgmNodes[key].el.paused)return;
   for(const [k,n] of Object.entries(bgmNodes))if(k!==key){clearTimeout(n.timer);bgmFade(n,0);n.timer=setTimeout(()=>{if(bgmActive!==k)n.el.pause()},550)}
@@ -1927,7 +1927,7 @@ function resumePlace(a){
  hud()
 }
 function bookOptions(){
- return {place:bookmarkPlace,profile,rig,actor:p,partner:withSail(),commit:()=>{
+ return {place:bookmarkPlace,profile,rig,actor:p,boardMusic(open){boardOpen=open;if(open)unlock();else syncBgm()},partner:withSail(),commit:()=>{
    rig=AshArmor.wear(rig,profile.armor);save();hud()
   },use:k=>{
    if(mode!=='battle'||run?.done||p.hp<=0||!stock(k)||!remedies[k])return false;

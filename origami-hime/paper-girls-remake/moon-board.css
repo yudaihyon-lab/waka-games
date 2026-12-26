@@ -92,3 +92,23 @@ dialog.moonBoard.chart{background:#041225;grid-template-rows:12% 75% 13%}
 .chart line:not(.lit,.gold){stroke:#b2deed;stroke-dasharray:5 6;stroke-linecap:round}
 .chart [data-node]:not(.lit,.near) .orb{fill:#0b213ced;stroke:#84b3c9}
 .chart article{text-align:center;line-height:1.95}
+.lake header strong{display:flex;align-items:center;gap:1.3vw}
+.lake header strong button{font-size:.8em}
+.lake section .moon-wisdom{background-image:url(art/moon-wisdom.webp);--edge:#dcbbff;--gem:#482675}
+.lake section .moon-power{background-image:url(art/moon-power.webp);--edge:#ffbc99;--gem:#822838}
+.lake section .moon-guard{background-image:url(art/moon-guard.webp);--edge:#a3f6ff;--gem:#105b85}
+.lake .threads path{stroke:#020a20;stroke-width:13;fill:none}
+.lake .threads path+path{stroke:var(--edge);stroke-width:4}
+.lake .threads .open path+path{stroke:#66ffff;stroke-width:8}
+.lake .threads .route path+path{stroke:#ffe18f;stroke-width:9}
+.lake .destination{filter:drop-shadow(0 0 16px gold)}
+.lake .destination rect+rect{stroke:#ffe597;stroke-width:10}
+.lake .rim{stroke:var(--edge);stroke-width:3;fill:none}
+.lake .facet{fill:var(--edge)}
+.lake .entryLabel{font-size:34px;fill:#fff9d6;paint-order:stroke;stroke:#06102a;stroke-width:9;pointer-events:none}
+.lake .threads~[data-node]:not(.lit,.near) .orb{fill:#07132b;stroke:var(--edge);stroke-width:2}
+.lake .threads~.glyph:not(.lit) .orb{fill:var(--gem);stroke:#ffe097;stroke-width:6}
+.lake .threads~.glyph .rim{stroke:#ffdc90;stroke-width:5;filter:drop-shadow(0 0 9px gold)}
+.lake .threads~.glyph text{fill:#fff3bc}
+.lake .threads~.near .orb{fill:var(--gem)}
+@media(max-aspect-ratio: 19/10){.lake footer{font-size:3.35dvh}.lake header strong{font-size:1em}}
