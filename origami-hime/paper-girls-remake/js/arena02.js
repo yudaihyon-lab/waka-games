@@ -2731,6 +2731,7 @@ function createKaze(dir,mult){
    g.restore()
   },
   update(t){
+   this.dark=Kaze.dark(t);
    if(!launched&&t>=.71){launched=true;sample('swing',0,0,.18,1.3,.8)}
    if(!cut&&t>=Kaze.cut){
     cut=true;play('slash');tone(220,45,.45,.12,'triangle');
@@ -2745,7 +2746,7 @@ function createKaze(dir,mult){
     sample('tan',0,0,last ? .32 : .12,last ? .73 : 1.15+.1*index,.7);
     index++
    }
-   this.impact=Math.max(0,1-Math.abs(t-Kaze.cut)/.19,1-Math.abs(t-Kaze.hits[3])/.21)*.49;
+   this.impact=Math.max(0,.6-Math.abs(t-.73)/.18,1-Math.abs(t-Kaze.cut)/.19,1-Math.abs(t-Kaze.hits[3])/.21)*.49;
    for(const [e,q] of targets){
     const height=Math.max(0,Math.min(270,sy(e.z)-105))*(e.boss ? .27 : 1);
     q.lift=Kaze.lift(t,height,q.i)

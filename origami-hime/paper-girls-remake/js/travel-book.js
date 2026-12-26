@@ -333,7 +333,7 @@ const TravelBook=(()=>{
   };
   const [skill,hits,paint]=moves[id]||[{duration:otsuDuration},id==='回'?kaiHits:[otsuHits[2]]];
   const scene=paint?{duration:skill.duration,name:id,dark:.38,paint:(g,t)=>paint(t)}:null;
-  if(id==='風')scene.behind=(g,t)=>Kaze.vortex(g,t,x,y,false);
+  if(id==='風')scene.behind=(g,t)=>{scene.dark=Kaze.dark(t);Kaze.vortex(g,t,x,y,false)};
   const e={kind:'frog'};let previous=-1;
   return elapsed=>{
    const t=elapsed%(skill.duration+.45),i=hits.findLastIndex(at=>t>=at);
