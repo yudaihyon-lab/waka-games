@@ -364,9 +364,15 @@ const Woodland=(()=>{
    for(const o of props)if(o.key===2)glow(o.x,o.z-o.w*.6,o.w*.55,'#ff894577');
    c.restore()
   }
-  for(let i=0;i<(lite?14:24);i++){
-   const x=((i*173+22*Math.sin(i+t*.55)-left*.55+1280)%1280),y=(i*73+19*Math.cos(i+t*.8)-top*.6+720)%720;
-   c.globalAlpha=(.55+.41*Math.sin(i+t*1.6))*(1-.52*sky.day);
+  // Anchor each firefly to the scenery, including while the camera scrolls.
+  const height=area.bridge?342:512;
+  for(let i=0;i<(lite?30:48);i++){
+   const seed=i*2.4+id*7;
+   const wx=18+(i*379+id*137)%988+10*Math.sin(seed+t*(.35+i%5*.06));
+   const wz=16+(i*157+id*83)%(height-32)+8*Math.cos(seed+t*(.45+i%7*.04));
+   const x=(wx-left)*RootVault.zoom,y=(wz-top)*RootVault.zoom;
+   if(x< -9||x>1289||y< -9||y>729)continue;
+   c.globalAlpha=(.55+.41*Math.sin(seed+t*1.6))*(1-.52*sky.day);
    glow(x,y,sky.day>.6?3:9,id===8?'#87ffff':'#fff79b')
   }
   haze(c,id,t,sky,left,top,lite);
