@@ -15,11 +15,27 @@ const Rine=(()=>{
    img.getContext('2d').drawImage(sheet,x,y,w,h,0,top,width,height-top);
    return {img,dark:PaperGirlsRig.createDark(img,canvas)}
   }
+  // Enlarge only the bare fist around the grip. The sleeve sits over the wrist.
+  function forearm(){
+   const img=canvas(320,585),g=img.getContext('2d');
+   function layer(hand){
+    g.save();
+    if(hand){
+     g.translate(191,446);g.scale(1.65,1.65);g.translate(-191,-446)
+    }
+    g.beginPath();g.moveTo(0,412);g.lineTo(136,412);
+    g.quadraticCurveTo(144,382,206,380);g.lineTo(265,397);
+    g.lineTo(265,hand?525:0);g.lineTo(0,hand?525:0);g.closePath();g.clip();
+    g.drawImage(sheet,770,45,265,525,0,0,265,525);g.restore()
+   }
+   layer(true);layer(false);
+   return {img,dark:PaperGirlsRig.createDark(img,canvas)}
+  }
   const tights=piece(240,632,186,580,108,216);
   const images={body:base.images.body,thigh:tights,shin:tights,
    boot:piece(736,747,402,367,238,174,20),
    upperArm:piece(193,54,298,446,168,228),
-   foreArm:piece(770,45,265,525,144,258)};
+   foreArm:forearm()};
   function paintBody(g,pose,phase,lean){
    const idle=pose.mode==='idle',time=pose.idleTime||0;
    const pace=idle?0:pose.mode==='run'?1:.55;
@@ -41,8 +57,8 @@ const Rine=(()=>{
    mount(g,ring,swing,()=>g.drawImage(parts,13,653,598,580,-43,-4,86,83));
   }
   return {weapon:{...initialWeapon,img:mitsumataWand},config:{...base.config,id:'rine',name:'森の姫 リネ',short:'リネ',motionProfile:base.config.id,
-   armWidths:[55,42],legWidths:[32,29],
-   anchors:{...base.config.anchors,upperStart:[.58,.18],upperEnd:[.32,.82],foreStart:[.38,.16],foreEnd:[.72,.85]}},
+   armWidths:[55,42*320/265],legWidths:[32,29],
+   anchors:{...base.config.anchors,upperStart:[.58,.18],upperEnd:[.32,.82],foreStart:[101/320,84/585],foreEnd:[191/320,446/585]}},
    images,paintBody}
  }
  // Draw and stow along the same path. The grip stays under the fingers
