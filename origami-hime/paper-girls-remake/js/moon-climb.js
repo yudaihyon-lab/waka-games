@@ -6,6 +6,32 @@ function moonClimb({road,leave,arrive,prop,view}){
  const room={name:'月見の丘',start:205,width,summit,
   gates:[{x:95,kind:'hillExit',name:'森へ戻る',use:leave},
    {x:summit,kind:'summit',name:'月を見上げる',use:arrive}],draw};
+ // Atlas bounds and trunk / tuft anchors in original artwork coordinates.
+ const plants=[[0,0,533,580,180],[536,0,451,553,680],[920,100,616,458,1000],
+  [0,688,457,319,126],[458,559,542,465,595],[977,622,559,386,1140]];
+ const groves=[
+  // opening grove, gaps of sky, then a last wind-bent tree below the crest
+  [1,115,620],[2,353,355],[1,760,525],[0,1270,505],[1,1450,395],[2,1840,340],
+  [0,55,825],[1,462,665],[0,950,680],[1,1700,530],[2,2230,385]
+ ];
+ let tinted,shade;
+ function foliage(image,d){
+  const tone=Math.round(12*(1-d.day)),sun=Math.round(8*d.warm),key=tone*10+sun;
+  if(!key)return image;
+  if(key!==shade){
+   if(!tinted){
+    tinted=document.createElement('canvas');tinted.width=image.width;tinted.height=image.height
+   }
+   const ctx=tinted.getContext('2d');
+   ctx.globalCompositeOperation='copy';ctx.drawImage(image,0,0);
+   ctx.globalCompositeOperation='source-atop';
+   ctx.fillStyle='rgba(239,120,38,'+sun*.032+')';ctx.fillRect(0,0,image.width,image.height);
+   ctx.fillStyle='rgba(10,24,65,'+tone*.058+')';ctx.fillRect(0,0,image.width,555*image.width/1536);
+   ctx.fillStyle='rgba(31,50,100,'+tone*.034+')';ctx.fillRect(0,555*image.width/1536,image.width,image.height);
+   shade=key
+  }
+  return tinted
+ }
  function draw(g,A,R,rig,p,buddy,time){
   const {cam,daylight:d,holding}=view(),night=1-d.day;
   const progress=cam/(width-1280),bx=-475*progress;
@@ -40,11 +66,31 @@ function moonClimb({road,leave,arrive,prop,view}){
   let dusk=g.createLinearGradient(0,340,0,720);
   dusk.addColorStop(0,'#08143400');dusk.addColorStop(1,'#071827ba');
   g.fillStyle=dusk;g.fillRect(0,340,1280,380);
-  // Forest thins into a windblown ridge.
-  for(let i=0;i<11;i++){
-   const u=i*252-160-cam*.87;
-   if(u>-680&&u<1540)prop(g,0,u,foot(cam+u)+85,880-i*35,!!(i%2))
+  const sheet=foliage(A.susuki,d),ratio=sheet.width/1536;
+  function plant(id,x,y,h,sway){
+   const [sx,sy,w,height,pivot]=plants[id],scale=h/height;
+   g.save();g.translate(x,y);g.transform(1,0,-sway,1,0,0);
+   // Keep adjacent branches outside the irregular atlas cells.
+   if(id===1||id===2){
+    const left=(sx-pivot)*scale,edge=68*scale;
+    g.beginPath();
+    if(id===1){
+     g.rect(left,-h,w*scale,.54*h);g.rect(left,-h,(w-68)*scale,h)
+    }else{
+     g.rect(left,-h*.57,w*scale,h*.57);g.rect(left+edge,-h,(w-68)*scale,h)
+    }
+    g.clip()
+   }
+   g.drawImage(sheet,sx*ratio,sy*ratio,w*ratio,height*ratio,(sx-pivot)*scale,-h,w*scale,h);
+   g.restore()
   }
+  for(let i=0;i<groves.length;i++){
+   const [id,root,height]=groves[i],far=i<6,u=root-cam*(far?.78:.94);
+   if(u< -730||u>1680)continue;
+   g.globalAlpha=far?.74:1;
+   plant(id,u,foot(cam+u)+64,height,.012*Math.sin(time*1.3+root*.005))
+  }
+  g.globalAlpha=1;
   for(let i=Math.floor(cam/115)-1;i<(cam+1410)/115;i++){
    const u=i*115;
    if(u<2730)prop(g,i%3?1:5,u-cam,foot(u)+12,148+48*Math.sin(i*19),!!(i%2))
@@ -58,20 +104,13 @@ function moonClimb({road,leave,arrive,prop,view}){
   }
   soil(-28,0);soil(-9,600);soil(30,0);
   function grass(front){
-   const step=front?9:14;
-   for(let i=Math.floor(cam/step)-10;i<(cam+1330)/step;i++){
-    const u=i*step+6*Math.sin(i*61),v=foot(u)+(front?90+33*Math.sin(i*19):-22),a=u-cam;
-    const cluster=.68+.21*Math.cos(u*.019)+.12*Math.sin(i*17);
-    const h=cluster*((front?84:80)+31*Math.sin(i*77)),wind=h*(.36+.23*Math.sin(time*2+u*.007)+.26*Math.sin(i*11));
-    g.beginPath();g.moveTo(a,v);g.quadraticCurveTo(a,v-h*.6,a+wind,v-h);
-    g.lineWidth=front?3:1.6;g.strokeStyle=front?'#8c9249':'#c0ac5f';g.stroke();
-    g.fillStyle=front?'#607039':'#93934d';g.beginPath();g.moveTo(a-4,v);g.quadraticCurveTo(a-2,v-h*.48,a-17+wind*.6,v-h*.72);g.lineTo(a+3,v);g.fill();
-    if(i%3===0&&(!front||Math.abs(u-p.x)>90)){
-     g.beginPath();g.ellipse(a+wind,v-h,3,h*.24,.46+wind/h,0,Math.PI*2);
-     g.fillStyle=i%2?'#f2dead':'#fff4ca';g.fill();
-     g.strokeStyle='#fff7da95';g.lineWidth=1;g.beginPath();
-     for(let j=0;j<6;j++){const u=a+wind+j*2,vv=v-h-j;g.moveTo(u,vv);g.lineTo(u+8,vv-12+j*2)}g.stroke()
-    }
+   const step=front?115:88;
+   for(let i=Math.floor(cam/step)-3;i<(cam+1420)/step;i++){
+    const u=i*step+17*Math.sin(i*61),v=foot(u),a=u-cam;
+    const tuft=3+Math.floor(1.49*(1+Math.sin(i*13.5+(front?1:0))));
+    const h=(front?125:98)+26*Math.cos(u*.016)+21*Math.sin(i*17);
+    const wind=.094*Math.sin(time*1.9-u*.009)+.034*Math.sin(time*3.2+i);
+    plant(tuft,a,v+(front?h*.79+42+17*Math.sin(i*9):-8),h,wind)
    }
   }
   grass(false);
