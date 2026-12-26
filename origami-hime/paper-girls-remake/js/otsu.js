@@ -1,10 +1,10 @@
 const glyphMoves=[
  {level:1,cost:5,id:'乙',name:'乙斬り',desc:'前方に集中'},
- {level:3,cost:15,id:'回',name:'回斬り',desc:'周囲を二重に斬る'},
- {level:7,cost:20,id:'塵',name:'塵',desc:'前方へ怒涛の二十五連突き'},
- {level:12,cost:25,id:'閃',name:'閃',desc:'画面を横切る居合斬り'},
- {level:9,cost:30,id:'山',name:'山',desc:'三峰で敵を打ち上げる'},
- {level:15,cost:40,id:'雨',name:'雨',desc:'紙剣の雨と巨大な一撃'},
+ {level:3,cost:8,id:'回',name:'回斬り',desc:'周囲を二重に斬る'},
+ {level:7,cost:10,id:'塵',name:'塵',desc:'前方へ怒涛の二十五連突き'},
+ {level:12,cost:13,id:'閃',name:'閃',desc:'画面を横切る居合斬り'},
+ {level:9,cost:15,id:'山',name:'山',desc:'三峰で敵を打ち上げる'},
+ {level:15,cost:20,id:'雨',name:'雨',desc:'紙剣の雨と巨大な一撃'},
 ];
 const Ink={
  initial:30,max:999,dropRate:.15,

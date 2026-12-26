@@ -11,7 +11,7 @@ test('全技に消費設定があり、残量不足は消費せず同額なら�
 test('インクは満タンを超えず、雨の連発には補充が必要',()=>{
  const p={mp:Ink.capacity(8)},rain=glyphMoves.find(m=>m.id==='雨');
  Ink.recover(p,8);assert.equal(p.mp,100);
- for(let i=0;i<2;i++)assert.ok(Ink.spend(p,rain.cost));
+ for(let i=0;i<5;i++)assert.ok(Ink.spend(p,rain.cost));
  assert.equal(Ink.spend(p,rain.cost),false);
  Ink.recover(p,8);Ink.recover(p,8);assert.ok(Ink.spend(p,rain.cost));assert.equal(p.mp,10)
 });
