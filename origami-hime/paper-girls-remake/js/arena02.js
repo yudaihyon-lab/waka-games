@@ -525,7 +525,7 @@ function forestAction(area,o){
  if(o.type==='chest'&&(danger||area.pending))return notice('周りの魔物を倒そう',1.5);
  o.used=true;forestRecord().used[area.id+'-'+area.objects.indexOf(o)]=true;play('coin');
  if(o.type==='stone')found(area.sealed()?'石碑に光が宿った　あと一つ':'北の道が開いた！');
- if(o.type==='mirror'||o.type==='spring'){restAtRecoveryPoint();recoveryLight();notice('体力とインクが全快！',2)}
+ if(o.type==='mirror'||o.type==='spring'){restAtRecoveryPoint();recoveryLight()}
 
  if(o.type==='chest'){
   if(area.id===3||area.id===14){const n=grantMaterial('forest',3);p.heal+=2;found((n?'古木 ×'+n:'古木 満杯')+'　回復薬 ×2')}
@@ -1033,7 +1033,7 @@ const scenes={
    button('cancel',close);
    button('stayNight',()=>blackout(()=>{
     close();restAtRecoveryPoint();skyClock.nextMorning();daylight=skyClock.read()
-   }).then(()=>{WorldTime.flashDate($('clock'));hint('朝になった。体力とインクが全快！')}));
+   }).then(()=>WorldTime.flashDate($('clock'))));
    return
   }
   if(k==='宝'){
@@ -1060,7 +1060,7 @@ const scenes={
    if(state.loot[room])return hint('空の宝箱');
    state.loot[room]=true;profile.lint+=25;recoverParty(remedies.herb.hp);save();
 
-   return found('◆ 25 リント　薬草で回復！')
+   return found('◆ 25 リント')
   }
   if(k==='鍵'){
    if(state.key)return hint('水門の鍵はもう持っている。');
@@ -1454,7 +1454,7 @@ function hurtSail(n){
  p.sailInv=1.28;p.sailHitAt=t;
  if(!p.sailHp){
   buddy.pending=buddy.cd=buddy.speed=0;
-  notice(mode==='battle'?'セイルが戦闘不能！ 回復で復帰':'セイルが戦闘不能！ 宿か薬草で復帰',2)
+  notice('セイルが戦闘不能',2)
  }
 }
 function canHeal(){
@@ -1484,7 +1484,7 @@ function partnerHud(){
 }
 function spendInk(cost){
  if(Ink.spend(p,cost))return true;
- notice('インク不足　MP玉か墨のしずくで回復！',1.4);return false
+ notice('インク不足',1.4);return false
 }
 function hud(){
  $('inkMeter').hidden=mode!=='battle';
@@ -2573,7 +2573,7 @@ function createChiri(dir,mult){
  const area=skillArea('塵',dir);
  const targets=monsters.filter(e=>e.hp>0&&area.hits(e)).map(e=>({e,total:0,last:-1}));
  const power=skillPower()*mult;
- let index=0,count=0,started=false;
+ let index=0,started=false;
  function pose(x,u){
   R.draw(c,rig,{x,y:0,dir:1,mode:'idle',scale:.45,weapon:heldWeapon(),
    stance:50,sink:18+u*13,bow:12+u*19,bladeAngle:12,
@@ -2606,14 +2606,12 @@ function createChiri(dir,mult){
    }
    while(index<Chiri.hits.length&&t>=Chiri.hits[index]){
     const big=index===Chiri.hits.length-1;
-    let connected=false;
     for(const q of targets)if(q.e.hp>0){
      const n=Chiri.amount(power,index),before=q.e.hp;
      damage(q.e,n,big,{dir:facing,rapid:true,smash:big});
-     q.total+=before-q.e.hp;q.last=index;connected=true;
+     q.total+=before-q.e.hp;q.last=index;
      if(!big){q.e.vx=q.e.vz=0;q.e.wind=0}
     }
-    if(connected)count++;
     index++
    }
    const age=t-Chiri.hits[index-1];
@@ -2622,7 +2620,6 @@ function createChiri(dir,mult){
   finish(){
    for(const {e,total} of targets)if(total)floaters.push({x:e.x,z:e.z,h:e.boss?130:64,s:String(total),life:.68,heavy:true,color:style().light});
    p.dir=facing;p.inv=Math.max(p.inv,.4);
-   notice('塵　'+(count?count+'連突き':'範囲外'),1.45)
   }
  }
 }
@@ -2658,7 +2655,6 @@ function createAme(dir,mult){
   },
   finish(){
    p.inv=Math.max(p.inv,.36);
-   notice('雨　威力 '+Math.round(mult*100)+'%　'+(targets.length?targets.length+'体に命中':'範囲外'),1.45)
   }
  }
 }
@@ -2705,7 +2701,6 @@ function createYama(dir,mult){
   },
   finish(){
    p.inv=Math.max(p.inv,.35);
-   notice('山　威力 '+Math.round(mult*100)+'%　'+(targets.size?targets.size+'体に命中':'範囲外'),1.45)
   }
  }
 }
@@ -2754,7 +2749,6 @@ function createKaze(dir,mult){
   },
   finish(){
    p.dir=facing;p.inv=Math.max(p.inv,.35);
-   notice('風　'+(targets.size?targets.size+'体を巻き込んだ':'範囲外'),1.4)
   }
  }
 }
@@ -2804,7 +2798,6 @@ function createSen(dir,mult){
    const end=clamp(cam+(facing>0?W-125:125),50,width()-50);
    if(interior?.vault)interior.vault.move(p,end-p.x,0);else p.x=end;
    p.kx=p.kz=p.dodge=0;p.inv=Math.max(p.inv,.45);
-   notice('閃　威力 '+Math.round(mult*100)+'%　'+(count?count+'体に命中':'範囲外'),1.45)
   }
  }
 }
@@ -3269,7 +3262,7 @@ function makeLootArt(){
 }
 function takeInkOrb(){
  const n=Ink.recover(p,level(),profile);
- floaters.push({x:p.x,z:p.z,h:70,s:n?'インク ＋'+n:'インク満タン',life:1.15,heavy:false,color:'#82f5ff'});
+ if(n)floaters.push({x:p.x,z:p.z,h:70,s:'＋'+n,life:1.15,heavy:false,color:'#82f5ff'});
  play('coin')
 }
 function drawLoot(d){let x=sx(d.x),ground=sy(d.z),y=ground-d.h-12,kind=d.kind==='material'?(stage?'crystal':'forest'):d.kind,rare=kind==='core'||kind==='flame',size=kind==='coin'?24:36;
