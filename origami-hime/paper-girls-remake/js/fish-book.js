@@ -52,7 +52,9 @@ const FishBook=(()=>{
    <section><div class="fishHead">魚図鑑 <small></small><button class="exit" aria-label="閉じる">×</button></div>
    <div class="cards"></div><div class="stock"></div><button class="feed"></button></section></div>`;
   const el=q=>dialog.querySelector(q),cards=el('.cards'),jar=el('.jar'),give=el('.feed');
-  el('.spread').style.backgroundImage='url('+art+'fish-book.webp)';
+  const cover=new Image();
+  cover.src=art+'fish-book.webp?v=3';
+  el('.spread').style.backgroundImage='url('+cover.src+')';
   const atlas=new Image();
   function sprite(i){
    const [,x,y,w,h]=species[i],cv=document.createElement('canvas');
@@ -113,7 +115,8 @@ const FishBook=(()=>{
   el('.back').onclick=el('.exit').onclick=()=>dialog.close();
   dialog.onkeydown=e=>e.stopPropagation();
   dialog.onclose=()=>dialog.remove();
-  swim();render();document.body.append(dialog);dialog.showModal()
+  swim();render();document.body.append(dialog);
+  TravelBook.reveal(dialog,[cover.decode(),atlas.decode()])
  }
  return {open,select,state,feed,tick,xp}
 })();

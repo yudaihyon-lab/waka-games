@@ -68,7 +68,7 @@ const TravelBook=(()=>{
    const exp=sail?s.exp:(p.xp||0)%150;
    const atk=sail?s.attack:weapons[p.rank].atk+(stats.power||0)+a.atk;
    const def=sail?s.defense:armors[p.armor].def+Math.floor((stats.guard||0)/3)+a.def;
-   const portrait=asset(sail?'art/sail-portrait.webp':campaign+'portrait_0.webp');
+   const portrait=asset(sail?'art/sail-book.webp':campaign+'portrait_0.webp');
    const left=head('冒険の手帳')+heroes()+
     `<div class="profile">${picture(portrait)}<div><strong>Lv. ${sail?s.level:level}</strong>
     <div>HP　${hp??max} / ${max}</div><progress max="${max}" value="${hp??max}"></progress>
@@ -202,6 +202,7 @@ const TravelBook=(()=>{
     return
    }
    function loop(draw){
+    if(!draw||!canvas.isConnected)return;
     let start,last=-Infinity;
     function play(now){
      if(!canvas.isConnected)return;
@@ -214,17 +215,54 @@ const TravelBook=(()=>{
    if(page==='pet'){
     const c=canvas.getContext('2d');c.scale(3,3);
     loop(t=>{c.clearRect(0,0,160,100);drawTownCat(c,{x:85,dir:1},t,90)})
-   }else preview(canvas,index,p.rank).then(loop).catch(err=>{
-    console.warn(err);canvas.replaceWith('プレビューを読み込めませんでした')
-   })
+   }else{
+    canvas.classList.add('loadingDemo');
+    preview(canvas,index,p.rank).then(draw=>{
+     canvas.classList.remove('loadingDemo');loop(draw)
+    }).catch(err=>{
+     console.warn(err);canvas.replaceWith('プレビューを読み込めませんでした')
+    })
+   }
   }
-  document.body.append(dialog);render();dialog.showModal();return dialog
+  document.body.append(dialog);render();
+  const art=['pages.webp'];
+  if(find('.token'))art.push('tokens.webp');
+  reveal(dialog,art.map(name=>image(asset('art/'+name+'?v=3'))));
+  return dialog
+ }
+ // Keep the spread covered until its first visible images have decoded.
+ // A missing asset must never trap a player behind the cover.
+ function reveal(dialog,assets){
+  const spread=dialog.firstElementChild;
+  dialog.classList.add('bookOpening');
+  spread.inert=true;
+  dialog.showModal();
+  let timer;
+  const cutoff=new Promise(resolve=>{timer=setTimeout(resolve,3000)});
+  const ready=Promise.allSettled([...assets,...Array.from(dialog.querySelectorAll('img'),img=>img.decode())]);
+  Promise.race([ready,cutoff]).then(()=>{
+   clearTimeout(timer);
+   if(!dialog.open)return;
+   spread.inert=false;
+   dialog.classList.remove('bookOpening');
+   dialog.classList.add('bookReady')
+  })
  }
  // Share the combat painters but never advance battle state or consume ink.
  const cache=new Map();
- function image(url){
+ let scheduled=false;
+ function warm(){
+  if(scheduled||navigator.connection?.saveData)return;
+  scheduled=true;
+  const preload=()=>Promise.allSettled([
+   asset('art/pages.webp?v=3'),asset('art/tokens.webp?v=3'),asset(campaign+'portrait_0.webp')
+  ].map(src=>image(src,'low')));
+  if(window.requestIdleCallback)window.requestIdleCallback(preload,{timeout:1500});
+  else setTimeout(preload,300)
+ }
+ function image(url,priority='auto'){
   if(!cache.has(url)){
-   const img=new Image();img.src=url;
+   const img=new Image();img.fetchPriority=priority;img.src=url;
    cache.set(url,img.decode().then(()=>img).catch(err=>{cache.delete(url);throw err}))
   }
   return cache.get(url)
@@ -234,6 +272,7 @@ const TravelBook=(()=>{
   const [bg,cut,ash,sword,frog,hurt,art]=await Promise.all([
    'field-forest.webp','otsu-cut.webp','ash-slash.webp',null,'enemy-frog.svg','enemy-hurt.webp'
   ].map(name=>image(name?asset('art/'+name):weapon(rank))).concat(file?[image(asset('art/'+file+'.webp'))]:[]));
+  if(!canvas.isConnected)return;
   const field=document.createElement('canvas');field.width=1280;field.height=720;
   field.getContext('2d').drawImage(bg,0,0,1280,720);
   const c=canvas.getContext('2d');c.scale(.6,.6);
@@ -267,5 +306,5 @@ const TravelBook=(()=>{
    if(e.hit)EnemyReaction.glint(c,e,x,y,145)
   }
  }
- return {open,weapon}
+ return {open,weapon,reveal,warm}
 })();

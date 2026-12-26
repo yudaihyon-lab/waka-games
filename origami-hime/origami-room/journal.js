@@ -5,7 +5,7 @@ const Journal=(()=>{
  function ready(){rig=AshArmor.wear(rig,read('origami-hime-arena-v1')?.armor);resume.hidden=!valid(read(checkpoint))}
  function hideResume(){resume.hidden=true}
  function showTown(){
-  hideResume();button.hidden=false;
+  hideResume();button.hidden=false;TravelBook.warm();
   const p=read('origami-hime-arena-v1')||{};
   adventureTime.moonStory(()=>WorldTime.darkness(p));
   Descent.companion(!!p.sail,p);

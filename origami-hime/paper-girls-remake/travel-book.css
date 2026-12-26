@@ -1,7 +1,7 @@
 .travel{position:fixed;inset:0;margin:auto;width:min(100vw,177.77dvh);height:auto;max-width:none;max-height:none;aspect-ratio:16/9;padding:0;border:0;container-type:inline-size;overflow:hidden;background:transparent;color:#3b2015;user-select:none}
 .travel::backdrop{background:#100819ad}
 .travel *{box-sizing:border-box}
-.travel .leaves{display:flex;height:100%;background:url(art/pages.webp) center/100% 100%;font:700 2.15cqw/1.25 "Yu Mincho",serif;text-align:center;perspective:150cqw}
+.travel .leaves{display:flex;height:100%;background:url(art/pages.webp?v=3) center/100% 100%;font:700 2.15cqw/1.25 "Yu Mincho",serif;text-align:center;perspective:150cqw}
 .travel .leaf{display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;gap:.6cqw;width:50%;padding:3.4cqw 3cqw 3.6cqw 5cqw}
 .travel .leaf+.leaf{padding:3.4cqw 5cqw 3.6cqw 3cqw}
 .travel .leaf+.leaf>:first-child{margin-right:5.7cqw}
@@ -24,7 +24,7 @@
 .travel .entry:nth-child(odd) .coin,.travel .socket .coin:first-child{background:#143e76}
 .travel .pager{font-size:1.75cqw;min-height:3.8cqw}
 .travel .pager button{flex:none;width:7cqw;min-height:3.8cqw;font-size:1.7cqw}
-.travel .token{display:block;flex:none;background:url(art/tokens.webp) no-repeat;background-size:400% 400%}
+.travel .token{display:block;flex:none;background:url(art/tokens.webp?v=3) no-repeat;background-size:400% 400%}
 .travel .entry .token,.travel .entry img{width:5.7cqw;height:5.7cqw;object-fit:contain}
 .travel .showcase,.travel .empty{display:grid;justify-items:center;align-content:center;gap:2cqw;flex:1;min-height:0;container-type:size}
 .travel .showcase img,.travel .showcase i,.travel .empty i{width:min(95cqh,30cqw);height:min(95cqh,30cqw);object-fit:contain;filter:drop-shadow(.2cqw .5cqw .4cqw #7f461844)}
@@ -40,7 +40,7 @@
 .travel .panel progress{accent-color:#237661}
 .travel .sub{flex:none;font-size:1.75cqw}
 .travel canvas{position:static;display:block;width:100%;height:auto;transform:none;aspect-ratio:16/9;background:transparent;border-radius:1cqw;object-fit:contain}
-.travel .turn{position:absolute;pointer-events:none;inset:3% 4% 4% 50%;background:url(art/pages.webp) 85% center/240% 120%;box-shadow:-1cqw 0 2cqw #35221155;transform-origin:left center}
+.travel .turn{position:absolute;pointer-events:none;inset:3% 4% 4% 50%;background:url(art/pages.webp?v=3) 85% center/240% 120%;box-shadow:-1cqw 0 2cqw #35221155;transform-origin:left center}
 .travel .feedback{position:absolute;bottom:17%;left:50%;transform:translateX(-50%);background:#15373bf5;color:#fff9dc;border-radius:1cqw;padding:1.4cqw;opacity:0;pointer-events:none;white-space:nowrap}
 @media(prefers-reduced-motion:reduce){.travel .turn{display:none}}
 .travel button.socket{flex:none;height:6.65cqw}
@@ -50,3 +50,12 @@
 .travel .showcase canvas.fit{width:100%;height:100%;position:absolute;inset:0}
 .travel .showcase.large .token{width:95cqh;height:95cqh}
 .travel .showcase{position:relative}
+dialog.bookOpening::backdrop{background:#050408!important}
+dialog.bookOpening::after,dialog.bookReady::after{content:"";position:absolute;inset:0;z-index:5;background:#050408;color:#fff1ce;display:grid;place-items:center;font:600 2cqw serif;pointer-events:none}
+dialog.bookOpening::after{content:"読み込み中…";animation:bookWait .35s step-end}
+dialog.bookReady::after{animation:bookReveal .15s ease-out forwards}
+.travel canvas.loadingDemo{background:#100e1b}
+@keyframes bookWait{from{color:transparent}}
+@keyframes bookReveal{to{opacity:0;visibility:hidden}}
+@media(prefers-reduced-motion:reduce){dialog.bookReady::after{display:none}}
+dialog.bookOpening:focus,dialog.bookReady:focus{outline:none}
