@@ -33,6 +33,12 @@ const Woodland=(()=>{
   if(id===3||id===4)objects.push({x:id===3?368:769,z:247,name:'宝箱を開く',type:'chest'});
   if(id===5)for(const {x,z} of props.slice(0,2))objects.push({x,z,name:'石碑に触れる',type:'stone'});
   if(id===8)objects.push({x:314,z:242,name:'泉に触れる',type:'spring'});
+  // A flat base plus rounded ends keeps feet off wide logs and narrow posts
+  // while leaving room to pass behind the canopy.
+  const bases=props.map(({key,x,z,w})=>({
+   x,z:z-4,half:w*[.39,.34,.32,.45,.4,.33,.37][key],depth:key===3?18:14
+  }));
+  for(const o of objects)if(o.type==='chest')bases.push({x:o.x,z:o.z-4,half:24,depth:17});
   const sealed=()=>id===5&&objects.some(o=>!o.used);
   function near(p){
    const close=(s,r)=>Math.hypot(s.x-p.x,s.z-p.z)<r;
@@ -42,7 +48,13 @@ const Woodland=(()=>{
    if(x<24||x>1000||z<35||z>482)return false;
    if(id===6)return x>=452&&x<=572;
    if(sealed()&&z<98&&Math.abs(x-512)<80)return false;
-   if(props.some(o=>o.key!==1&&o.key!==5&&((x-o.x)/(o.key===6?21:o.w*.29))**2+((z-o.z)/15)**2<1))return false;
+   // The two pennants are baked into the entrance art. Narrow the path
+   // before their tops so nobody appears to stand on the flags.
+   if(id===1&&z>348&&Math.abs(x-512)>45+Math.max(0,373-z)*10)return false;
+   for(const b of bases){
+    const dx=Math.max(0,Math.abs(x-b.x)-b.half);
+    if((dx/13)**2+((z-b.z)/b.depth)**2<1)return false
+   }
    if(id===8&&x<287||id===2&&x>760||id===4&&x>819)return false;
    return ((x-512)/399)**2+((z-257)/175)**2<=1||gates.some(g=>
     g.dir==='N'||g.dir==='S'?Math.abs(x-g.x)<46&&((z<256)===(g.dir==='N')):

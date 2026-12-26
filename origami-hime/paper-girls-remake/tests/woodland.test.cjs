@@ -59,3 +59,27 @@ for(let id=1;id<=9;id++)test('area '+id+': reachable exits, encounters and objec
   assert.equal(a.crossing(g,dx,dz).to,g.to)
  }
 });
+
+test('entrance flags stay outside the path, even during a long dash',()=>{
+ const a=forest.area(1),f=vault.create(a);
+ for(const x of [390,448,594,650]){
+  for(const z of [380,402,425])assert.equal(f.walkable(x,z),false);
+  const actor=vault.inBattle({x,z:330});
+  f.move(actor,0,450);
+  assert.ok(vault.onFloor(actor).z<380)
+ }
+ for(let z=340;z<=480;z++)for(const x of [472,512,552])assert.ok(f.walkable(x,z))
+});
+test('solid scenery and opened chests keep their footprint',()=>{
+ for(let id=1;id<=9;id++){
+  const a=forest.area(id);
+  for(const o of a.props)assert.ok(!a.walkable(o.x,o.z));
+  for(const o of a.objects.filter(o=>o.type==='chest')){
+   for(const used of [false,true]){
+    o.used=used;
+    assert.ok(!a.walkable(o.x,o.z));
+    assert.ok(a.walkable(o.x,o.z+32))
+   }
+  }
+ }
+});
