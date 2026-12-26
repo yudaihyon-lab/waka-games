@@ -27,3 +27,12 @@ test('最短経路は高額な回のマスを避けて進める',()=>{
  const path=board.route(player(12).moonBoard,3);
  assert.ok(!path.includes(4));assert.equal(path.length,4)
 });
+test('離れた解放マスの隣へ直接進み、未接続のマスは取得できない',()=>{
+ const p=player(12);
+ for(const id of [12,8,13,17])assert.ok(board.advance(p,false,id));
+ assert.equal(board.points(p),21);
+ assert.equal(board.advance(p,false,7),false);
+ assert.equal(p.moonBoard.at,17);
+ assert.ok(board.advance(p,false,8));
+ assert.equal(board.points(p),21)
+});

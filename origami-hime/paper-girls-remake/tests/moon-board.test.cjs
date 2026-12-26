@@ -34,3 +34,9 @@ test('仲間の盤と能力値は独立',()=>{
  assert.equal(b.points(p,true),0);assert.equal(b.points(p),4);
  p.moonBoard.bonus.mp=3;assert.equal(Ink.capacity(4,p),63);assert.equal(Ink.capacity(100,p),999)
 });
+test('別の盤に移っても解放済みの道から進める',()=>{
+ const p={xp:1500};b.init(p);
+ for(const id of [7,12,11,10,44,1])assert.ok(b.advance(p,false,id));
+ assert.equal(b.points(p),5);
+ assert.equal(b.advance(p,false,299),false)
+});

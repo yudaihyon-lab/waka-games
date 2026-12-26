@@ -20,7 +20,6 @@ dialog.moonBoard{position:fixed;inset:0;margin:auto;width:100vw;height:100dvh;ma
 .moonBoard circle.goal,.moonBoard .pick{fill:none}
 .moonBoard .pick{stroke:white;stroke-dasharray:6 4;stroke-width:4}
 .moonBoard .near .orb{fill:#257c9d;stroke:#adffff;animation:moonglow 1.5s infinite alternate}
-.moonBoard .crane{fill:white;stroke:#83edff;filter:drop-shadow(0 0 4px #29d3ff)}
 @keyframes moonglow{to{stroke-width:6;stroke:#fff}}
 .moonBoard article{position:absolute;inset:0;z-index:3;flex-direction:column;background:#021027f2}
 .moonBoard canvas{position:static;width:min(80vw,120dvh);height:auto}
@@ -54,4 +53,34 @@ dialog.moonBoard.lake{background:#041124;grid-template-rows:11% 76% 13%}
 @media(prefers-reduced-motion:no-preference){
  .skillReveal strong{animation:revealGlyph .48s ease-out both}
  @keyframes revealGlyph{from{opacity:0;transform:scale(1.3);filter:brightness(3)}to{opacity:1;transform:scale(1)}}
+}
+/* Silver is available, luminous turquoise is acquired, vermilion is the player. */
+.moonBoard [data-node]:not(.lit,.near) .orb{fill:#061227b3;stroke:#98a5c580}
+.moonBoard .near .orb{fill:#324266;stroke:#fff}
+.moonBoard .lit .orb{fill:#008b97;stroke:#72fff6;filter:drop-shadow(0 0 8px #00faff)}
+.moonBoard .tick circle{fill:#053a49;stroke:#9afffa;stroke-width:1.5}
+.moonBoard .tick path{fill:none;stroke:#aefff9;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.moonBoard .tick,.moonBoard .tick *{pointer-events:none}
+.moonBoard .here .orb{fill:#ae3129;stroke:#ffdf79;filter:drop-shadow(0 0 8px #ffae3c)}
+.lake .lit[data-node="0"] .orb{fill:#00acc644}
+.lake .here[data-node="0"] .orb{fill:#9d271958}
+.moonBoard .moonPin{position:absolute;z-index:1;pointer-events:none;transform:translate(-50%,-100%);border-radius:2em;padding:.18em .72em .18em 1.65em;border:1px solid #ffe096;background:linear-gradient(#dc5137,#861423);font:800 clamp(11px,3.1dvh,20px)/1.25 serif;color:#fff9d6;box-shadow:0 2px 6px #180617,0 0 8px #ffb22f9c;white-space:nowrap}
+.moonPin svg{position:absolute;width:2.25em;left:-.75em;top:-.15em;filter:drop-shadow(0 1px 2px #183755)}
+.moonPin:after{content:"";position:absolute;left:var(--tip,50%);top:100%;transform:translateX(-50%);border:6px solid transparent;border-top-color:#ffe096}
+.moonBoard .moonPin.below{transform:translateX(-50%)}
+.moonPin.below:after{top:auto;bottom:100%;border-color:transparent transparent #ffe096}
+.moonBurst{position:absolute;pointer-events:none;z-index:2}
+.moonBurst:before,.moonBurst:after,.moonBurst i{content:"";position:absolute;pointer-events:none}
+.moonBurst:before{inset:-1.5em;border-radius:50%;background:radial-gradient(white 8%,#ffed99cf 20%,#47fcff70 38%,transparent 68%);animation:moonFlash .42s ease-out both}
+.moonBurst:after{inset:-.55em;border-radius:50%;border:2px solid #fffac0;box-shadow:0 0 8px #61fffd,inset 0 0 6px white;animation:moonFlash .56s ease-out both}
+.moonBurst i{width:.12em;height:.55em;left:-.06em;top:-.275em;background:#fffad0;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);animation:moonSpark .56s ease-out both;--reach:2.1em}
+.moonBurst i:nth-child(even){--reach:1.55em;background:#88ffff;animation-duration:.44s}
+@keyframes moonFlash{from{transform:scale(.35)}to{transform:scale(2.6);opacity:0}}
+@keyframes moonSpark{from{transform:rotate(var(--angle)) translateY(.3em)}to{transform:rotate(var(--angle)) translateY(var(--reach)) scale(.25);opacity:0}}
+@media(prefers-reduced-motion:no-preference){
+ .moonBoard .here .orb{animation:moonBeacon 1.25s ease-in-out infinite alternate}
+ @keyframes moonBeacon{to{filter:drop-shadow(0 0 14px #ff9934) brightness(1.28)}}
+ .moonBoard article.skillReveal{animation:moonReveal .18s .34s both}
+ .moonBoard .skillReveal strong{animation-delay:.4s}
+ @keyframes moonReveal{from{opacity:0}to{opacity:1}}
 }

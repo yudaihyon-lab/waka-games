@@ -58,10 +58,10 @@ const BasicLake=(()=>{
   for(let n=target;n!=null;n=prev[n])path.unshift(n);
   return path
  }
- function paint(state,selected,path,reward,symbol){
+ function paint(state,selected,path,reward,symbol,adjacent){
   const nodes=spots.map(([x,y],id)=>{
    const item=reward(id),r=id?37:74;
-   const status=state.owned.includes(id)?'lit':links[state.at].includes(id)?'near':'';
+   const status=state.owned.includes(id)?'lit':adjacent(state,id)?'near':'';
    const active=selected===id,goal=path.includes(id);
    const color=item.glyph?'#ffe1a1':item.cost>1?'#d3bdff':'#e9faff';
    return '<g data-node="'+id+'" tabindex="0" role="button" aria-label="'+item.label+'" class="'+status+'" transform="translate('+x+' '+y+')">'+
@@ -69,7 +69,7 @@ const BasicLake=(()=>{
     (goal?'<circle class="goal" r="'+(r+12)+'"/>':'')+
     (active?'<circle class="pick" r="'+(r+18)+'"/>':'')+
     (id?'<g transform="scale(2)" style="color:'+color+'">'+symbol(id,item)+'</g>':'')+
-    (state.at===id?'<path class="crane" transform="translate(0 '+(y<100?105:-7)+') scale(1.38)" d="M-28 -55L-3 -42L4 -58L9 -40L23 -52L32 -48L24 -47L6 -28L-10 -32Z M-3 -42L6 -28L9 -40Z"/>':'')+'</g>'
+    '</g>'
   }).join('');
   const doors=gates.map(([label,x,y],i)=>'<g data-gate="'+i+'" tabindex="0" role="button" transform="translate('+x+' '+y+')"><rect x="-95" y="-110" width="190" height="230" fill="transparent"/><rect x="-64" y="65" width="128" height="62" rx="31" fill="#061427ec" stroke="#e2f5ff" stroke-width="3"/><text y="112" font-size="46">'+label+'</text></g>').join('');
   return '<svg viewBox="0 0 1942 809" preserveAspectRatio="none">'+nodes+doors+'</svg>'

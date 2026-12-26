@@ -62,12 +62,16 @@ const MoonBoard=(()=>{
   for(let n=target;n!=null;n=prev.get(n))path.unshift(n);
   return path
  }
+ function adjacent(state,id){
+  const roads=state.lake?BasicLake.links:links;
+  return roads[id].some(n=>state.owned.includes(n))
+ }
  function advance(p,sail,id,traced=false){
   const state=init(p,sail),roads=state.lake?BasicLake.links:links;
   if(!roads[id])return false;
   const r=state.lake?BasicLake.reward(id,types):reward(id,sail);
   if(state.owned.includes(id)){state.at=id;return true}
-  if(points(p,sail)<(r.cost||1)||!roads[state.at].includes(id))return false;
+  if(points(p,sail)<(r.cost||1)||!adjacent(state,id))return false;
   if(r.glyph){
    if(!state.skills.includes(r.glyph)){
     if(!traced)return false;
@@ -82,7 +86,7 @@ const MoonBoard=(()=>{
  }
  function open(o,sail,preview,refresh){
   const p=o.profile,state=init(p,sail),dialog=document.createElement('dialog');
-  const lake=state.lake,roads=lake?BasicLake.links:links;
+  const lake=state.lake;
   const itemAt=id=>lake?BasicLake.reward(id,types):reward(id,sail);
   const price=path=>path.slice(1).reduce((sum,n)=>sum+(itemAt(n).cost||1),0);
   dialog.className=lake?'moonBoard lake':'moonBoard';document.body.append(dialog);
@@ -108,14 +112,22 @@ const MoonBoard=(()=>{
   }
   function draw(){
    const path=route(state,state.target),cost=price(route(state,selected));
-   const own=state.owned.includes(selected),near=roads[state.at].includes(selected),r=itemAt(selected);
+   const own=state.owned.includes(selected),near=adjacent(state,selected),r=itemAt(selected);
    q('header b').textContent=points(p,sail)+' Pt';
-   if(lake)stage.innerHTML=BasicLake.paint(state,selected,path,itemAt,symbol);
+   if(lake)stage.innerHTML=BasicLake.paint(state,selected,path,itemAt,symbol,adjacent);
    else drawClassic(path);
+   for(const node of stage.querySelectorAll('[data-node]')){
+    const orb=node.querySelector('.orb'),r=+orb.getAttribute('r');
+    const lit=node.classList.contains('lit'),here=+node.dataset.node===state.at;
+    const status=here?'現在地':lit?'解放済み':node.classList.contains('near')?'進めます':'未解放';
+    node.setAttribute('aria-label',node.getAttribute('aria-label')+' '+status);
+    if(here)node.classList.add('here');
+    if(lit)node.insertAdjacentHTML('beforeend','<g class="tick" transform="translate('+r*.76+' '+r*.76+') scale('+Math.min(1.7,r/23)+')"><circle r="10"/><path d="M-5 0 L-1 4 6 -4"/></g>')
+   }
    transform();
    const fee=r.cost||1,short=points(p,sail)<fee;
    const action=own?(selected===state.at?'現在地':'移動 0 Pt'):!near?'経路を見る':short?'Pt不足':(r.glyph&&!state.skills.includes(r.glyph)?'なぞる ':'進む ')+fee+' Pt';
-   footer.innerHTML='<span>'+r.label+(r.glyph&&state.skills.includes(r.glyph)?' 習得済':'')+(own?'':'　あと'+cost+' Pt')+'</span>'+
+   footer.innerHTML='<span>'+r.label+(r.glyph&&state.skills.includes(r.glyph)?' 習得済':'')+(own?'　解放済み':'　あと'+cost+' Pt')+'</span>'+
     (r.glyph?button('preview','技を見る'):'')+(!own?button('goal',state.target===selected?'目標解除':'目標に設定'):'')+
     button('move',action,selected===state.at||!own&&near&&short)+
     (path.length?button('target','目標 '+price(path)+' Pt'):'')
@@ -131,14 +143,14 @@ const MoonBoard=(()=>{
    }
    for(let id=page*30;id<page*30+30;id++){
     for(const n of links[id])if(n>id&&n<page*30+30)edge(id,n);
-    const [cx,cy]=pos(id),item=reward(id,sail),here=id===state.at,done=state.owned.includes(id);
+    const [cx,cy]=pos(id),item=reward(id,sail),done=state.owned.includes(id);
     const radius=item.glyph?31:23;
-    nodes+='<g role="button" tabindex="0" aria-label="'+item.label+'" data-node="'+id+'" transform="translate('+cx+' '+cy+')" class="'+(done?'lit':links[state.at].includes(id)?'near':'')+'">'+
+    nodes+='<g role="button" tabindex="0" aria-label="'+item.label+'" data-node="'+id+'" transform="translate('+cx+' '+cy+')" class="'+(done?'lit':adjacent(state,id)?'near':'')+'">'+
      '<circle r="34" fill="transparent"/><circle class="orb" r="'+radius+'"/>'+
      (item.glyph?'<circle r="26" fill="none" stroke="#ffde9a"/>':'')+
      (id===selected||path.includes(id)?'<circle r="'+(radius+4)+'" class="'+(id===selected?'pick':'goal')+'"/>':'')+
      symbol(id,item)+
-     (here?'<path class="crane" d="M-28 -55L-3 -42L4 -58L9 -40L23 -52L32 -48L24 -47L6 -28L-10 -32Z M-3 -42L6 -28L9 -40Z"/>':'')+'</g>'
+     '</g>'
    }
    for(const g of gates[page]){
     const [gx,gy]=({北:[500,31],南:[500,369],東:[952,200],西:[48,200]})[g.dir];
@@ -150,6 +162,7 @@ const MoonBoard=(()=>{
   }
   function commit(id,traced){
    const hp=sail?sailStats(p).maxHp:o.actor?.maxHp,lv=1+Math.floor((p.xp||0)/150),mp=Ink.capacity(lv,p);
+   const fresh=!state.owned.includes(id);
    if(!advance(p,sail,id,traced))return;
    if(o.actor){
     const a=o.actor;
@@ -161,7 +174,23 @@ const MoonBoard=(()=>{
     }
    }
    o.commit();draw();
+   if(fresh)burst();
    if(traced)showSkill(itemAt(id),true)
+  }
+  // Place particles in screen space so zoom doesn't magnify the flash.
+  function burst(){
+   const orb=q('.here .orb');
+   if(!orb||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+   const box=orb.getBoundingClientRect(),root=dialog.getBoundingClientRect();
+   const fx=document.createElement('div');
+   fx.className='moonBurst';
+   fx.style.cssText='left:'+(box.left+box.width/2-root.left)+'px;top:'+(box.top+box.height/2-root.top)+'px;font-size:'+Math.min(70,box.width)+'px';
+   for(let i=0;i<16;i++){
+    const ray=document.createElement('i');
+    ray.style.setProperty('--angle',i*22.5+'deg');
+    fx.append(ray)
+   }
+   dialog.append(fx);setTimeout(()=>fx.remove(),700)
   }
   function dismiss(){overlay?.remove();overlay=null}
   function panel(html){
@@ -197,18 +226,18 @@ const MoonBoard=(()=>{
    if(dest!=null){dismiss();return show(+dest*30+2)}
    const id=selected,r=itemAt(id);
    switch(act){
-    case 'info':return panel('中央の月から光るマスを選んで進もう。<br>白は1 Pt、紫は2〜3 Pt、金の回斬りは8 Pt。<br>開いたマスは無料で移動。ピンチで拡大。<br>風の印は精神のみ。知・力・守の門は準備中。<br>試遊の記録は残りません。');
+    case 'info':return panel('水色のチェックは解放済み。どこからでも隣へ進めます。<br>白は1 Pt、紫は2〜3 Pt、金の回斬りは8 Pt。<br>開いたマスは無料で移動。ピンチで拡大。<br>風の印は精神のみ。知・力・守の門は準備中。<br>試遊の記録は残りません。');
     case 'prev':return show(((page+9)%10)*30+2);
     case 'next':return show(((page+1)%10)*30+2);
     case 'home':return show(state.at);
     case 'exit':return dialog.close();
     case 'dismiss':return dismiss();
-    case 'pages':return panel('<div class="atlas">'+names.map((n,i)=>'<button data-dest="'+i+'">'+(i+1)+'　'+n+'の盤</button>').join('')+'</div>レベルごとに1 Pt。開いたマスへの移動は無料です。');
+    case 'pages':return panel('<div class="atlas">'+names.map((n,i)=>'<button data-dest="'+i+'">'+(i+1)+'　'+n+'の盤</button>').join('')+'</div>解放済みのマスの隣から進めます。移動は無料です。');
     case 'goal':state.target=state.target===id?null:id;o.commit();return draw();
     case 'target':return show(state.target);
     case 'preview':return showSkill(r);
     case 'move':{
-     if(!state.owned.includes(id)&&!roads[state.at].includes(id)){
+     if(!state.owned.includes(id)&&!adjacent(state,id)){
       state.target=id;o.commit();return show(route(state,id)[0])
      }
      if(r.glyph&&!state.skills.includes(r.glyph)){
@@ -218,11 +247,45 @@ const MoonBoard=(()=>{
     }
    }
   };
+  const pin=document.createElement('div');
+  pin.className='moonPin';
+  pin.innerHTML='<svg viewBox="0 0 64 44"><path fill="#fff" d="M1 2L29 16 36 0 39 19 55 7 64 15 55 13 37 41 19 33Z"/><path fill="#91d9ff" d="M1 2L29 16 37 41 24 24ZM36 0L39 19 29 16Z"/><path fill="#3678a0" d="M19 33L24 24 37 41Z"/></svg>現在地';
+  dialog.append(pin);
+  function locate(){
+   const orb=q('.here .orb');
+   if(!orb){pin.hidden=true;return}
+   const box=orb.getBoundingClientRect(),root=dialog.getBoundingClientRect(),area=stage.getBoundingClientRect();
+   const cx=box.left+box.width/2,cy=box.top+box.height/2;
+   pin.hidden=cx<area.left||cx>area.right||cy<area.top||cy>area.bottom;
+   if(pin.hidden)return;
+   // Keep the pointer on the player while sliding the label into a gap.
+   const w=pin.offsetWidth,h=pin.offsetHeight;
+   const others=Array.from(stage.querySelectorAll('[data-node]:not(.here) .orb,[data-gate] text'),n=>n.getBoundingClientRect());
+   let best;
+   for(const below of [false,true]){
+    const top=below?box.bottom+7:box.top-7-h;
+    for(const shift of [0,w*.34,-w*.34]){
+     const left=Math.max(area.left+10,Math.min(area.right-w,cx-w/2+shift));
+     const overlap=others.reduce((sum,r)=>sum+
+      Math.max(0,Math.min(r.right+3,left+w)-Math.max(r.left-3,left-7))*
+      Math.max(0,Math.min(r.bottom+2,top+h)-Math.max(r.top-2,top)),0);
+     const score=overlap+Math.abs(shift)*.1+(top<area.top||top+h>area.bottom?10000:0);
+     if(!best||score<best.score)best={score,left,top,below}
+    }
+   }
+   pin.classList.toggle('below',best.below);
+   pin.style.setProperty('--tip',Math.max(8,Math.min(w-8,cx-best.left))+'px');
+   pin.style.left=best.left-root.left+w/2+'px';
+   pin.style.top=best.top-root.top+(best.below?0:h)+'px'
+  }
+  let pending;
   function transform(){
    const w=stage.clientWidth*(scale-1)/2,h=stage.clientHeight*(scale-1)/2;
    x=Math.max(-w,Math.min(w,x));y=Math.max(-h,Math.min(h,y));
-   stage.firstChild.style.transform='translate('+x+'px,'+y+'px) scale('+scale+')'
+   stage.firstChild.style.transform='translate('+x+'px,'+y+'px) scale('+scale+')';
+   cancelAnimationFrame(pending);pending=requestAnimationFrame(locate)
   }
+  const resize=new ResizeObserver(transform);
   const fingers=new Map();
   let start,pinch,moved=false;
   const span=()=>{const [a,b]=fingers.values();return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)};
@@ -251,8 +314,8 @@ const MoonBoard=(()=>{
    if(e.key==='Enter'&&e.target.tagName==='g')e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))
   };
   dialog.oncancel=e=>{if(overlay){e.preventDefault();if(!overlay.classList.contains("success"))dismiss()}};
-  dialog.onclose=()=>{dialog.remove();refresh()};
-  dialog.showModal();draw()
+  dialog.onclose=()=>{resize.disconnect();cancelAnimationFrame(pending);dialog.remove();refresh()};
+  dialog.showModal();draw();resize.observe(stage)
  }
  return {init,open,points,advance,route,reward,links}
 })();
