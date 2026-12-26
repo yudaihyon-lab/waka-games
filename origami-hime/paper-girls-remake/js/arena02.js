@@ -400,7 +400,7 @@ function enterInterior(room){
 }
 // Isolated B1 exploration scene. It never changes the story's dungeon flags.
 function enterVault(level=1){
- const floor=(level===2?RootVault.second:RootVault).create();
+ const floor=RootVault.floor(level);
  interior={name:floor.name,vault:floor,gates:[]};
  document.body.classList.add('indoors','vault');
  prepareBattle(0,0,0,false);
@@ -408,15 +408,15 @@ function enterVault(level=1){
  Object.assign(p,RootVault.inBattle({x:floor.start,z:floor.startZ}));
  $('villageEnter').hidden=true;hud();notice('',0);syncBgm()
 }
-function travelVault(){
+function travelVault(level){
  const current=interior.vault;
  run.floors??={};
- run.floors[current.level]={floor:current,monsters};
- const level=3-current.level,saved=run.floors[level];
- const floor=saved?.floor||(level===2?RootVault.second:RootVault).create();
- const pos=level===2?{x:floor.start,z:floor.startZ}:floor.stairs[1];
- interior.vault=floor;floor.arrive(pos);
- monsters=saved?.monsters||[];buddy=null;shots=[];effects=[];floaters=[];art.ring=null;
+ run.floors[current.level]=current;
+ const saved=run.floors[level];
+ const floor=saved||RootVault.floor(level);
+ const pos=level>current.level?{x:floor.start,z:floor.startZ}:floor.stairs[1];
+ interior.name=floor.name;interior.vault=floor;floor.arrive(pos);
+ monsters=[];buddy=null;shots=[];effects=[];floaters=[];art.ring=null;
  Object.assign(p,RootVault.inBattle(pos),{inv:1,melee:0,charge:null,dodge:0,kx:0,kz:0,h:0,vy:0});
  $('villageEnter').hidden=true;close();hud()
 }
@@ -425,15 +425,19 @@ function leaveVault(){
  else location.assign('../debug.html')
 }
 function useVaultStairs(defeated=false){
- const floor=interior.vault,stair=floor.near(RootVault.onFloor(p));
+ const floor=interior.vault,pos=RootVault.onFloor(p),stair=floor.near(pos);
+ if(!defeated&&floor.roots?.open(pos)){
+  run.lint+=60;p.heal+=2;play('coin');notice('宝箱から 60リント と 回復薬 ×2！',3);
+  $('villageEnter').hidden=true;hud();return
+ }
  if(!stair&&!defeated)return;
- const down=stair===floor.stairs[1],travel=!defeated&&(down===(floor.level===1));
+ const down=stair===floor.stairs[1],target=floor.level+(down?1:-1),travel=!defeated&&target>=1&&target<=3;
  modal('<p class="eyebrow">大樹の地下迷宮　地下'+floor.level+'階</p><h2>'+(defeated?'力尽きた…':down?'下り階段を見つけた！':'上り階段')+'</h2><p>探索した部屋　'+floor.visited.size+' / '+floor.rooms.length+'　討伐 '+run.kills+' 体</p>'+
-  (travel?'<button id="travelVault">'+(down?'地下2階へ降りる':'地下1階へ戻る')+'</button>':'')+
+  (travel?'<button id="travelVault">'+'地下'+target+(down?'階へ降りる':'階へ戻る')+'</button>':'')+
   ((down&&!travel)||defeated?'<button id="restartVault">入口からもう一度</button>':'')+
   (defeated||!down?'<button id="leaveVault">シーン選択へ戻る</button>':'')+
   (defeated?'':'<button id="cancel">探索を続ける</button>'),assets[floor.art]);
- if(travel)button('travelVault',()=>blackout(travelVault));
+ if(travel)button('travelVault',()=>blackout(()=>travelVault(target)));
  if(!defeated)button('cancel',close);
  if((down&&!travel)||defeated)button('restartVault',()=>{close();blackout(()=>enterVault(floor.level))});
  if(defeated||!down)button('leaveVault',leaveVault)
@@ -441,14 +445,25 @@ function useVaultStairs(defeated=false){
 function exploreVault(dt,m){
  const floor=interior.vault;
  floor.explore(dt,p,m,spot=>spawn(false,spot));
- const stair=floor.near(RootVault.onFloor(p)),btn=$('villageEnter');
+ const pos=RootVault.onFloor(p),roots=floor.roots;
+ if(roots){
+  roots.tick(dt,pos,floor.room>=0&&monsters.some(e=>e.room===floor.room&&e.hp>0&&!e.born),(point,inside)=>{
+   const origin=RootVault.inBattle(point);
+   play('hit');shake=Math.max(shake,5);
+   if(p.h<36&&inside(pos))hurt(16,origin.x,origin.z);
+   for(const e of monsters){
+    if(!e.born&&e.hp>0&&inside(RootVault.onFloor(e)))damage(e,65,true,{dir:e.x<origin.x?-1:1,originZ:origin.z})
+   }
+  })
+ }
+ const stair=roots?.near(pos)||floor.near(pos),btn=$('villageEnter');
  btn.hidden=!stair;
  if(stair){hudText(btn,stair.name);btn.setAttribute('aria-label',stair.name)}
 }
 function drawVault(list,sh){
  const floor=interior.vault,{left,top}=floor.view(),k=RootVault.scale;
  cam=left/k;vaultTop=top/k;
- const actors=list.map(o=>({x:o.x*k,z:o.z*k,effect:o.x==null,fn:o.fn}));
+ const actors=list.map(o=>({z:o.z*k,fn:o.fn}));
  function paint(o){
   c.save();c.translate(left,top);c.scale(k,k);o.fn();c.restore()
  }
@@ -1184,7 +1199,7 @@ function hud(){
  slash.disabled=p.slashCd>0;
  hudText($('slashText'),p.slashCd>0?Math.ceil(p.slashCd)+' 秒':move);
  hudText($('combo'),combo>1&&comboTime>0?combo+' HIT':'');
- hudText($('tip'),interior?.vault?'左側をスライドで移動　／　階段で調べる':woods.atFork()?'左側で移動　遠くまで引くと走る':mode==='village'?'左右に移動　遠くまで引くと走る':mode!=='battle'?'左側で移動　遠くまで引くと走る':'左側で移動　右側で攻撃・技・ジャンプ・回避');
+ hudText($('tip'),interior?.vault?.roots?(interior.vault.roots.hp?'左上の赤い核を攻撃　／　赤い印から離れよう':'東の橋が開通　／　赤い印から離れよう'):interior?.vault?'左側をスライドで移動　／　階段で調べる':woods.atFork()?'左側で移動　遠くまで引くと走る':mode==='village'?'左右に移動　遠くまで引くと走る':mode!=='battle'?'左側で移動　遠くまで引くと走る':'左側で移動　右側で攻撃・技・ジャンプ・回避');
 }
 const journey=window!==parent&&new URLSearchParams(location.search).get('via')==='town'?parent.Journey:null;
 // Town stops updating while the field owns the simulation.
@@ -1957,8 +1972,20 @@ function beginAttack(){if(woods.live())return woods.strike();
  if(p.melee>0){if(p.melee<.17)p.comboQueued=true;return}
  carrySword.ready();p.combo=next;p.melee=ashCombos[next].duration;p.meleeDir=p.dir;p.comboQueued=false;p.hitDone=false;p.chain=.52;play('swing')
 }
+function strikeCore(inRange){
+ const f=interior?.vault,r=f?.roots;
+ if(!r?.hp||f.room!==0||!inRange(RootVault.inBattle(r.core)))return false;
+ const left=r.hit();
+ notice(left?'根の核　あと '+left+' 撃':'根がほどけた！　東の橋が開いた',2.6);
+ if(!left){play('win');shake=9}
+ return true
+}
 function meleeHit(){
  let hits=0,kills=0;const heavy=p.combo===3,range=(heavy?172:136)*equipped().range,zrange=(heavy?116:88)*Math.sqrt(equipped().range);
+ if(strikeCore(a=>{
+  const dx=(a.x-p.x)*p.meleeDir;
+  return dx>=-55&&dx<=range+35&&Math.abs(a.z-p.z)<zrange+28
+ }))hits++;
  for(let e of monsters){if(e.hp<=0)continue;let dx=(e.x-p.x)*p.meleeDir,dz=Math.abs(e.z-p.z);
  if(dx>=-30-e.r&&dx<=range+e.r*.55&&dz<zrange+e.r*.3){hits++;if(damage(e,Math.round(atk()*(heavy?1.55:p.combo===2?1.08:1)),heavy))kills++}}
  const st=style();for(let j=0;j<7;j++)particles.push({x:p.x+p.meleeDir*rand(38,102),z:p.z+rand(-20,20),h:rand(28,85)+p.h,vx:p.meleeDir*rand(75,205),vz:rand(-65,65),vy:rand(25,110),a:rand(-3,3),spin:rand(-10,10),size:rand(3,7),color:j%2?st.color:st.light,life:rand(.18,.4)});
@@ -2271,7 +2298,9 @@ function executeSkill(dir,mult=1,otsu=false,ring=null){
  if(!ring)play('skill');
  let n=0,cx=kai?p.x:p.x+dir.x*100,cz=kai?p.z:p.z+dir.z*72;
  const power=Math.round(mult*(kai ? .6 : 1)*skillPower());
- for(let e of monsters)if(e.hp>0&&(kai?Math.max(Math.abs(e.x-cx),Math.abs(e.z-cz))<=radius:hypot(e.x-cx,e.z-cz)<240)){
+ const inRange=e=>kai?Math.max(Math.abs(e.x-cx),Math.abs(e.z-cz))<=radius:hypot(e.x-cx,e.z-cz)<240;
+ if(strikeCore(inRange))n++;
+ for(let e of monsters)if(e.hp>0&&inRange(e)){
   damage(e,power,true,{dir:Math.sign(kai?e.x-p.x:dir.x)||p.dir});n++;
   if(otsu)effects.push({type:'otsuMark',x:e.x,z:e.z,h:e.boss?78:34,life:.86,max:.86})
  }
@@ -3424,8 +3453,8 @@ function jumpToScene(id){
   return
  }
  openVillage();
- if(id==='vault'||id==='vault2'){
-  profile.sail=sceneParams.get('ally')!=='0';restoreTeam();return enterVault(id==='vault2'?2:1)
+ if(/^vault[23]?$/.test(id)){
+  profile.sail=sceneParams.get('ally')!=='0';restoreTeam();return enterVault(Number(id.slice(5))||1)
  }
  if(id==='fishing'){profile.sail=true;Object.assign(profile.rootStory,{intro:true,town:true,quest:true,boss:true});woods.go(0,2920);return fishingMenu()}
  if(id==='gallery'){woods.go(woods.circus,770);return galleryMenu()}
@@ -3489,7 +3518,7 @@ if(journey){
  return
 }
 paused=true;modal('<p class="eyebrow">おりがみ姫</p><h1>こもれびの冒険</h1><p>森の奥には、まだ見ぬ宝物。<br>アッシュと小さな世界へ旅立とう。</p><button id="begin">冒険へ</button><a href="../origami-room/">月見城へ戻る</a><a href="../../">ゲーム工房</a>','art/paperRoute0.webp');button('begin',async()=>{try{if(!document.fullscreenElement&&innerWidth>innerHeight)await document.documentElement.requestFullscreen()}catch(_){}openMap();if(!profile.moonTrail)readRoad()})}
-const assets={vaultFloor2:'art/root-vault2.webp',vaultFloor:'art/root-vault.webp',vaultProps:'art/root-props.webp',baku:'art/mist-baku.webp',mistBeasts:'art/mist-beasts.webp',forkShops:'art/fork-shops.webp',junction:'art/mist-junction.webp',towa:'art/towa.webp',kingdom:'art/canopy-garden.webp',treeIcons:'art/canopy-icons.webp',mitsuDetails:'art/mitsu-details.webp',mitsuProps:'art/mitsu-props.webp',mitsuValley:'art/mitsu-valley.webp',mitsuHouses:'art/mitsu-houses.webp',mitsuRoad:'art/mitsu-road.webp',circus:'art/acorn-circus.webp',valley:'art/hill-valley.webp',moonWindow:'../origami-room/moon.webp',ame:"art/ame.webp",yama:"art/yama.webp",enemyHurt:'art/enemy-hurt.webp',otsuCut:'art/otsu-cut.webp',canopy:'art/training-village.webp',spring:'art/spring-grotto.webp',guildRoom:'art/guild-room.webp',guildFurniture:'art/guild-furniture.webp',sailRig:'art/sail-rig.webp',sailLimbs:'art/sail-limbs-fast.webp',sailHands:'art/sail-grip-fast.webp',leaf:'art/leaf-art.webp',...Object.fromEntries([2,3,4,5].map(i=>['fight'+i,'art/paperFight'+i+'.webp'])),festival:'art/festival-field.svg',golemWalk:'art/enemy-golem-walk-fast.webp?v=34',frogJump:'art/enemy-frog-jump.svg',villageForeground:'art/village-foreground.webp',bagTray:'art/bag-tray.webp',issen:'art/ash-issen.webp',beadAtlas:'art/beads09.webp',fieldForest:'art/field-forest.webp?v=closed1',fieldCrystal:'art/field-crystal.webp',forestAlt:'art/forest-deep.webp',crystalAlt:'art/crystal-deep.webp',forest:zones[0].bg,ground:'art/ground-materials.webp',props:'art/forest-props.webp',slash:'art/ash-slash.webp',sword:camp+'sword.webp',...Object.fromEntries(weapons.slice(2).map((w,i)=>['weapon'+(i+2),weaponArt(i+2)])),...Object.fromEntries(['slime','mushroom','acorn','thorn','bat','boss'].map(k=>[k,camp+'enemy_'+k+'.webp'])),...Object.fromEntries(['hedgehog','bat','frog','crane','lantern','mushroom','golem','snail','wisp'].map(k=>[k,'art/enemy-'+k+'.svg?v=1']))};
+const assets={vaultFloor3:'art/root-vault3.webp',rootTraps:'art/root-traps.webp',vaultFloor2:'art/root-vault2.webp',vaultFloor:'art/root-vault.webp',vaultProps:'art/root-props.webp',baku:'art/mist-baku.webp',mistBeasts:'art/mist-beasts.webp',forkShops:'art/fork-shops.webp',junction:'art/mist-junction.webp',towa:'art/towa.webp',kingdom:'art/canopy-garden.webp',treeIcons:'art/canopy-icons.webp',mitsuDetails:'art/mitsu-details.webp',mitsuProps:'art/mitsu-props.webp',mitsuValley:'art/mitsu-valley.webp',mitsuHouses:'art/mitsu-houses.webp',mitsuRoad:'art/mitsu-road.webp',circus:'art/acorn-circus.webp',valley:'art/hill-valley.webp',moonWindow:'../origami-room/moon.webp',ame:"art/ame.webp",yama:"art/yama.webp",enemyHurt:'art/enemy-hurt.webp',otsuCut:'art/otsu-cut.webp',canopy:'art/training-village.webp',spring:'art/spring-grotto.webp',guildRoom:'art/guild-room.webp',guildFurniture:'art/guild-furniture.webp',sailRig:'art/sail-rig.webp',sailLimbs:'art/sail-limbs-fast.webp',sailHands:'art/sail-grip-fast.webp',leaf:'art/leaf-art.webp',...Object.fromEntries([2,3,4,5].map(i=>['fight'+i,'art/paperFight'+i+'.webp'])),festival:'art/festival-field.svg',golemWalk:'art/enemy-golem-walk-fast.webp?v=34',frogJump:'art/enemy-frog-jump.svg',villageForeground:'art/village-foreground.webp',bagTray:'art/bag-tray.webp',issen:'art/ash-issen.webp',beadAtlas:'art/beads09.webp',fieldForest:'art/field-forest.webp?v=closed1',fieldCrystal:'art/field-crystal.webp',forestAlt:'art/forest-deep.webp',crystalAlt:'art/crystal-deep.webp',forest:zones[0].bg,ground:'art/ground-materials.webp',props:'art/forest-props.webp',slash:'art/ash-slash.webp',sword:camp+'sword.webp',...Object.fromEntries(weapons.slice(2).map((w,i)=>['weapon'+(i+2),weaponArt(i+2)])),...Object.fromEntries(['slime','mushroom','acorn','thorn','bat','boss'].map(k=>[k,camp+'enemy_'+k+'.webp'])),...Object.fromEntries(['hedgehog','bat','frog','crane','lantern','mushroom','golem','snail','wisp'].map(k=>[k,'art/enemy-'+k+'.svg?v=1']))};
 // Shared requests are keyed by asset, even when several scenes use the same image.
 const loadingLabel=document.createElement('div');
 loadingLabel.hidden=true;
@@ -3526,6 +3555,7 @@ const combatKeys=['enemyHurt','slash','slime','acorn','thorn','boss',...Object.k
 const battleArt=bundle([...combatKeys,'ground','props','forest','forestAlt','crystalAlt','ame','yama','otsuCut','issen'],createBattleArt);
 const streetArt=bundle(['villageForeground'],createVillageArt);
 const images={
+ vault3:bundle(['vaultFloor3','vaultProps','rootTraps']),
  vault2:bundle(['vaultFloor2','vaultProps']),
  vault:bundle(['vaultFloor','vaultProps']),
  kingdom:bundle(['kingdom','treeIcons']),leaf:bundle(['leaf']),guild:bundle(['guildRoom','guildFurniture']),hill:bundle(['valley','moonWindow','ground','props']),
@@ -3541,7 +3571,7 @@ function battleAssets(zone,index){
  return common||background
 }
 function sceneAssets(){
- if(interior?.vault)return images[interior.vault.level===2?'vault2':'vault']()||battleArt();
+ if(interior?.vault)return images[['','vault','vault2','vault3'][interior.vault.level]]()||battleArt();
  if(mode==='map')return images[inTree?'kingdom':fieldImages[field]]();
  if(mode==='battle'){
   const beasts=bakuArena()?images.baku():run?.mist&&images.mistBeasts();

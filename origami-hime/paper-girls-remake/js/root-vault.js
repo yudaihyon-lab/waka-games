@@ -1,16 +1,22 @@
-// B1. World units are pixels of the 1536 × 1024 stone floor. Rectangles
+// Vault. World units are pixels of the 1536 × 1024 stone floor. Rectangles
 // describe where the centre of a character's feet can go (inset from edges).
 function vaultMap(level){
- const second=level===2,entry=second?2:3;
- const art=second?'vaultFloor2':'vaultFloor';
- const rooms=second?[
+ const third=level===3,second=level===2,entry=third?4:second?2:3;
+ const art=third?'vaultFloor3':second?'vaultFloor2':'vaultFloor';
+ const rooms=third?[
+  [100,189,276,425],[401,189,705,425],[832,189,1137,425],[1264,189,1440,425],
+  [100,608,276,843],[401,608,705,843],[832,608,1137,843],[1264,608,1440,843]
+ ]:second?[
   [120,213,1035,435],[1196,101,1397,534],
   [108,727,307,891],[475,727,1023,891],[1198,727,1404,891]
  ]:[
   [108,130,428,386],[594,130,940,386],[1106,130,1431,386],
   [109,636,433,910],[596,636,948,910],[1106,636,1434,910]
  ];
- const bridges=second?[
+ const bridges=third?[
+  ...[300,717].flatMap(z=>[[268,z-17,410,z+17],[698,z-17,840,z+17],[1129,z-17,1272,z+17]]),
+  ...[190,553,984,1347].map(x=>[x-17,415,x+17,617])
+ ]:second?[
   [1027,294,1205,323],[297,784,481,815],[1015,784,1205,815],
   [187,425,226,731],[715,425,752,731],[1278,526,1316,731]
  ]:[
@@ -18,7 +24,7 @@ function vaultMap(level){
   [423,733,606,768],[942,733,1114,768],
   [237,377,295,646],[1242,377,1299,646]
  ];
- const stairs=second?[{x:208,z:806,name:'上り階段'},{x:1296,z:302,name:'下り階段'}]:[{x:209,z:810,name:'上り階段'},{x:1375,z:234,name:'下り階段'}];
+ const stairs=third?[{x:140,z:811,name:'上り階段'},{x:1400,z:222,name:'下り階段'}]:second?[{x:208,z:806,name:'上り階段'},{x:1296,z:302,name:'下り階段'}]:[{x:209,z:810,name:'上り階段'},{x:1375,z:234,name:'下り階段'}];
  const inside=([l,t,r,b],x,z)=>x>=l&&x<=r&&z>=t&&z<=b;
  // Sprite atlas rectangle, displayed width, footprint radii and base inset.
  const sprites={
@@ -29,7 +35,11 @@ function vaultMap(level){
   flame:[610,514,313,451,40,23,13,4],
   wall:[1017,607,482,315,81,44,14,6]
  };
- const layout=second?[
+ const layout=third?[
+  ['flame',129,238],['flame',248,238],['crates',134,654],
+  ...[447,662,874,1094].flatMap(x=>[['pillar',x,397],['flame',x,656]]),
+  ['root',1287,237],['root',1414,400],['crates',1299,809],['flame',1405,657]
+ ]:second?[
   ['root',152,261],['flame',306,248],['pillar',396,402],['pillar',858,402],
   ['flame',885,248],['root',986,402],['crates',991,240],
   ['flame',1230,160],['flame',1362,160],['pillar',1237,430],['pillar',1362,430],
@@ -59,17 +69,17 @@ function vaultMap(level){
  }
  // Resolve axes separately along walls. Substeps also keep narrow obstacles
  // solid if the caller supplies a long stride.
- function step(x,z,dx,dz){
+ function step(x,z,dx,dz,canWalk=walkable){
   const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/3));
   for(let i=0;i<n;i++){
-   if(walkable(x+dx/n,z))x+=dx/n;
-   if(walkable(x,z+dz/n))z+=dz/n
+   if(canWalk(x+dx/n,z))x+=dx/n;
+   if(canWalk(x,z+dz/n))z+=dz/n
   }
   return {x,z}
  }
  function near(p){return stairs.find(s=>Math.hypot(s.x-p.x,s.z-p.z)<42)}
  const lights=[];
- for(const [z,xs] of second?[[177,[298,580,880]],[68,[1297]],[698,[207,595,918,1297]]]:[[94,[188,373,670,876,1172,1358]],[599,[193,389,671,889,1170,1353]]]){
+ for(const [z,xs] of third?[157,576].map(z=>[z,[125,249,471,631,903,1064,1288,1412]]):second?[[177,[298,580,880]],[68,[1297]],[698,[207,595,918,1297]]]:[[94,[188,373,670,876,1172,1358]],[599,[193,389,671,889,1170,1353]]]){
   for(const x of xs)lights.push({x,z})
  }
  const zoom=2.18,viewW=1280/zoom,viewH=720/zoom;
@@ -83,11 +93,22 @@ function vaultMap(level){
  const scale=.35;
  const onFloor=({x,z})=>({x:x*scale,z:z*scale});
  const inBattle=({x,z})=>({x:x/scale,z:z/scale});
- const packs=second?[
-  [['frog',263,367],['slime',495,278],['acorn',680,363],['golem',869,300]],
-  [['slime',1256,213],['frog',1334,370],['golem',1286,465]],
+ const packs=third?[
+  [['slime',134,341],['frog',246,336],['acorn',189,235]],
+  [['acorn',472,267],['frog',591,363],['slime',493,353],['mushroom',550,225],['slime',641,270],['frog',622,314]],
+  [['golem',974,247],['slime',904,337],['acorn',1078,250],['frog',1033,369],['slime',1009,311],['mushroom',893,239]],
+  [['golem',1350,294],['frog',1415,335],['slime',1300,360]],[],
+  [['slime',483,691],['acorn',577,781],['frog',617,699],['slime',493,794],['acorn',545,662]],
+  [['frog',925,675],['slime',1067,763],['golem',986,719],['slime',897,771],['mushroom',1028,820],['acorn',1031,654]],[]
+ ]:second?[
+  [
+   ['frog',263,367],['slime',495,278],['acorn',680,363],['golem',869,300],
+   ['slime',222,267],['frog',610,265],['slime',812,362],['acorn',386,278],
+   ['mushroom',944,343],['slime',535,385],['acorn',754,254],['frog',346,352]
+  ],
+  [['slime',1256,213],['frog',1334,370],['golem',1286,465],['acorn',1360,242],['slime',1235,355],['frog',1292,155]],
   [],
-  [['slime',608,813],['acorn',760,771],['frog',892,830]],
+  [['slime',608,813],['acorn',760,771],['frog',892,830],['slime',663,862],['acorn',831,765]],
   [['slime',1250,775],['acorn',1343,853]]
  ]:[
   [['slime',188,239],['frog',337,249]],
@@ -97,9 +118,9 @@ function vaultMap(level){
   [['slime',753,702],['acorn',791,781]],
   [['frog',1210,735],['mushroom',1350,728],['slime',1310,863]]
  ];
- function move(a,dx,dz){
+ function move(a,dx,dz,canWalk){
   const {x,z}=onFloor(a);
-  const next=step(x,z,dx*scale,dz*scale);
+  const next=step(x,z,dx*scale,dz*scale,canWalk);
   if(a.room!=null){
    const [l,t,r,b]=rooms[a.room];
    next.x=clamp(next.x,l,r);next.z=clamp(next.z,t,b)
@@ -107,10 +128,12 @@ function vaultMap(level){
   Object.assign(a,inBattle(next))
  }
  function create(){
-  const start=second?286:292,startZ=second?806:810;
+  const roots=third?rootDevices():null;
+  const canWalk=(x,z)=>walkable(x,z)&&!roots?.blocked(x,z);
+  const start=third?224:second?286:292,startZ=second?806:810;
   let cx=start,cz=startZ,shade;
   const trail=[{x:start-40,z:startZ},{x:start,z:startZ}];
-  const visited=new Set([entry]);
+  const visited=new Set([entry]),spawned=new Set();
   function update(dt,p,buddy,m){
    const k=1-Math.exp(-dt*9);
    cx+=(p.x-cx)*k;cz+=(p.z-cz)*k;
@@ -141,13 +164,17 @@ function vaultMap(level){
    const i=rooms.findIndex(r=>inside(r,pos.x,pos.z));
    if(i!==room){
     room=i;
-    if(i>=0&&!visited.has(i))packs[i].forEach(([kind,x,z],j)=>{
-     spawn({kind,room:i,...inBattle({x,z}),born:.58+j*.095})
-    })
+    if(i>=0&&!spawned.has(i)){
+     spawned.add(i);
+     packs[i].forEach(([kind,x,z],j)=>{
+      spawn({kind,room:i,...inBattle({x,z}),born:.58+j*.095})
+     })
+    }
    }
    update(dt,pos,escort,m)
   }
   function arrive(pos){
+   roots?.resetTrap();spawned.clear(); // A stair crossing resets encounters, not the map.
    cx=pos.x;cz=pos.z;room=-1;
    Object.assign(escort,{x:cx-40,z:cz});
    trail.splice(0,trail.length,{x:escort.x,z:cz},{x:cx,z:cz})
@@ -179,6 +206,7 @@ function vaultMap(level){
    glow(c,p.x,p.z-12,112,'#ffc46336');
    c.restore();
    const visible=props.filter(o=>o.x+o.w/2>left&&o.x-o.w/2<left+viewW&&o.z+o.base>top&&o.z-o.h<top+viewH);
+   if(roots)roots.layers(c,A.rootTraps,visible,t);
    // Shadows are below all feet. The alpha silhouettes are drawn as separate
    // sprites, interleaved with BOTH party members by the depth of each base.
    for(const o of visible)if(o.rx){
@@ -187,9 +215,7 @@ function vaultMap(level){
    for(const o of [...visible,...actors].sort((a,b)=>a.z-b.z)){
     if(actors.includes(o)){paint(o);continue}
     c.save();const y=o.z+o.base-o.h;
-    const hidden=actors.some(a=>!a.effect&&a.z<o.z&&a.z>y&&Math.abs(a.x-o.x)<o.w*.47);
-    if(hidden)c.globalAlpha=o.type==='arch'?.68:.72;
-    c.drawImage(A.vaultProps,o.sx,o.sy,o.sw,o.sh,o.x-o.w/2,y,o.w,o.h);
+    if(o.paint)o.paint();else c.drawImage(A.vaultProps,o.sx,o.sy,o.sw,o.sh,o.x-o.w/2,y,o.w,o.h);
     if(o.type==='flame'){
      c.globalCompositeOperation='lighter';glow(c,o.x,y+15,32+3*Math.sin(t*4+o.x),'#18fbea50')
     }
@@ -215,12 +241,72 @@ function vaultMap(level){
    rooms.forEach(([x,z,r,b],i)=>{
     c.fillStyle=visited.has(i)?'#f9d898':'#665e54';c.fillRect(x,z,r-x,b-z)
    });
+   roots?.mark(c);
    c.fillStyle='#45ffef';c.strokeStyle='#123632';c.lineWidth=20;
    c.beginPath();c.arc(p.x,p.z,42,0,2*Math.PI);c.fill();c.stroke();c.restore()
   }
-  return {level,rooms,stairs,art,move,walkable,arrive,explore,view,get room(){return room},get escort(){return inBattle(escort)},name:'大樹の地下迷宮',start,startZ,step,update,draw,near,visited}
+  return {level,rooms,stairs,art,roots,move:(a,x,z)=>move(a,x,z,canWalk),walkable:canWalk,arrive,explore,view,get room(){return room},get escort(){return inBattle(escort)},name:third?'絡み根の間':'大樹の地下迷宮',start,startZ,step,update,draw,near,visited}
  }
  return {zoom,scale,onFloor,inBattle,move,create,step,walkable,stairs,rooms,bridges,props,near}
 }
 const RootVault=vaultMap(1);
 RootVault.second=vaultMap(2);
+
+RootVault.third=vaultMap(3);
+RootVault.floor=level=>[null,RootVault,RootVault.second,RootVault.third][level].create();
+
+// All trap positions are in floor pixels. Only a new run restores the core and chest.
+function rootDevices(){
+ const core={x:189,z:299},chest={x:1350,z:739,name:'宝箱を開ける'};
+ const gates=[300,717];
+ let hp=3,opened=false,retract=0,pulse=0,trap=null,delay=2;
+ const close=(a,b,r)=>Math.hypot(a.x-b.x,a.z-b.z)<=r;
+ function blocked(x,z){
+  if(hp&&Math.abs(x-1200)<24&&gates.some(y=>Math.abs(y-z)<36))return true;
+  return (hp>0&&close(core,{x,z},18))||close(chest,{x,z},16)
+ }
+ function hit(){
+  if(!hp)return;
+  pulse=.22;
+  if(!--hp)retract=.7;
+  return hp
+ }
+ function near(pos){return !opened&&!hp&&close(pos,chest,48)?chest:null}
+ function open(pos){if(!near(pos))return false;opened=true;return true}
+ function resetTrap(){trap=null;delay=2}
+ function tick(dt,pos,active,impact){
+  retract=Math.max(0,retract-dt);pulse=Math.max(0,pulse-dt);
+  if(trap){
+   const before=trap.age;trap.age+=dt;
+   if(before<1&&trap.age>=1)impact(trap,a=>close(trap,a,48));
+   if(trap.age>=1.6)resetTrap()
+  }else if(active&&(delay-=dt)<=0)trap={x:pos.x,z:pos.z,age:0}
+ }
+ function layers(c,img,list,t){
+  function sprite(index,x,z,w,h,base=5){
+   list.push({z,paint:()=>c.drawImage(img,index%3*512,Math.floor(index/3)*512,512,512,x-w/2,z-h+base,w,h)})
+  }
+  if(hp||retract){
+   for(const z of gates)sprite(0,1200,z+26,86,128*(hp?1:retract/.7),18);
+   if(hp)sprite(1,core.x,core.z,69+pulse*60,74+3*Math.sin(4*t)+pulse*40,12)
+  }
+  sprite(opened?4:3,chest.x,chest.z,68,68,15);
+  if(!trap)return;
+  const {x,z,age}=trap;
+  if(age<1){
+   c.save();c.globalAlpha=.78+.21*Math.sin(age*26);
+   c.drawImage(img,1024,512,512,512,x-56,z-57,112,114);c.restore()
+  }else{
+   const k=Math.min(1,(age-1)*12,(1.6-age)*4);
+   sprite(2,x,z+9,106,k*111,9)
+  }
+ }
+ function mark(c){
+  if(hp){
+   c.fillStyle='#ff554e';
+   for(const z of gates)c.fillRect(1169,z-42,62,84);
+   c.beginPath();c.arc(core.x,core.z,55,0,Math.PI*2);c.fill()
+  }else if(!opened){c.fillStyle='#ffcf43';c.fillRect(chest.x-40,chest.z-40,80,80)}
+ }
+ return {core,get hp(){return hp},hit,near,open,resetTrap,tick,mark,blocked,layers}
+}

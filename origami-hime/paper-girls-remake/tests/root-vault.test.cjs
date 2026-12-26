@@ -36,7 +36,7 @@ test('B1 blocks water and pillar bases even on long steps',()=>{
 });
 test('B1 draws sprites in foot order including future actors with a type',()=>{
  const order=[];
- const c=new Proxy({drawImage(img,sx,sy,sw,sh,x,y,w){if(x+w/2===359)order.push('pillar')},
+ const c=new Proxy({globalAlpha:1,drawImage(img,sx,sy,sw,sh,x,y,w){if(x+w/2===359){assert.equal(this.globalAlpha,1);order.push('pillar')}},
  createRadialGradient:()=>({addColorStop(){}})},{get:(obj,k)=>obj[k]??(()=>{})});
  const front={type:'hero',x:359,z:735},back={type:'enemy',x:359,z:690};
  vault.create().draw(c,{},front,[front,back],a=>order.push(a.type),0);
@@ -88,21 +88,86 @@ test('B2 all six bridges are open in both directions, even near the edges',()=>{
   }
  }
 });
-test('B2 revisit keeps explored rooms and does not spawn duplicate enemies',()=>{
+test('B2 enemies respawn only after changing floors, map stays explored',()=>{
  const f=vault.second.create(),pack=[];
  const visit=(x,z)=>f.explore(.016,vault.inBattle({x,z}),{},e=>pack.push(e));
  visit(f.start,f.startZ);
  assert.equal(pack.length,0);
  visit(526,308);
- assert.equal(pack.length,4);
+ assert.equal(pack.length,12);
+ visit(f.start,f.startZ);
+ visit(526,308);
+ assert.equal(pack.length,12);
+ pack.length=0;
  f.arrive({x:f.start,z:f.startZ});
  visit(f.start,f.startZ);
  visit(526,308);
- assert.equal(pack.length,4);
+ assert.equal(pack.length,12);
  visit(1296,302);visit(760,800);visit(1300,800);
+ assert.deepEqual(Array.from(f.rooms,(_,i)=>pack.filter(e=>e.room===i).length),[12,6,0,5,2]);
  assert.equal(f.visited.size,5);
  for(const enemy of pack){
   const {x,z}=vault.onFloor(enemy);
   assert.ok(f.walkable(x,z))
  }
+});
+test('B3 core seals both east bridges, not the permanent paths',()=>{
+ const floor=vault.floor(3);
+ assert.equal(floor.rooms.length,8);
+ function cross(x,z,dx,dz,open){
+  const a=vault.inBattle({x,z});
+  floor.move(a,dx/vault.scale,dz/vault.scale);
+  const end=vault.onFloor(a);
+  assert.equal(Math.hypot(end.x-x-dx,end.z-z-dz)<.01,open)
+ }
+ for(const [l,t,r,b] of vault.third.bridges){
+  if(r-l>b-t)cross(l,(t+b)/2,r-l,0,l<1100);
+  else cross((l+r)/2,t,0,b-t,true)
+ }
+ assert.equal(floor.roots.open({x:1330,z:739}),false);
+ assert.equal(floor.roots.hit(),2);
+ assert.equal(floor.roots.hit(),1);
+ cross(1140,300,140,0,false);
+ assert.equal(floor.roots.hit(),0);
+ for(const z of [285,300,315,702,717,732])cross(1120,z,150,0,true);
+ assert.equal(floor.roots.open({x:189,z:299}),false);
+ assert.ok(floor.roots.open({x:1330,z:739}));
+ floor.arrive(floor.stairs[0]);
+ assert.equal(floor.roots.hp,0);
+ assert.equal(floor.roots.open({x:1330,z:739}),false);
+ assert.equal(vault.floor(3).roots.hp,3)
+});
+test('B3 warning stays on the ground, one impact catches a chasing enemy',()=>{
+ const roots=vault.floor(3).roots;
+ let impacts=0;
+ const hero={x:560,z:700};
+ const impact=(point,inside)=>{
+  impacts++;
+  assert.equal(inside(hero),false);
+  assert.ok(inside({x:565,z:705}))
+ };
+ roots.tick(2,hero,true,impact);
+ hero.x+=80;
+ roots.tick(.95,hero,true,impact);
+ assert.equal(impacts,0);
+ roots.tick(.1,hero,true,impact);
+ roots.tick(.6,hero,true,impact);
+ assert.equal(impacts,1);
+ roots.tick(2,hero,true,impact);
+ roots.resetTrap();
+ roots.tick(1,hero,false,impact);
+ assert.equal(impacts,1)
+});
+test('B3 monster packs spawn on walkable tiles',()=>{
+ const f=vault.floor(3);
+ f.rooms.forEach(([l,t,r,b],i)=>{
+  const pack=[];
+  f.explore(.016,vault.inBattle({x:l+45,z:t+55}),{},e=>pack.push(e));
+  assert.equal(pack.length>0,i!==4&&i!==7);
+  for(const e of pack){
+   const pos=vault.onFloor(e);
+   assert.ok(f.walkable(pos.x,pos.z));
+   assert.equal(e.room,i)
+  }
+ })
 });
