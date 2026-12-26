@@ -7,6 +7,7 @@ const TAU=Math.PI*2, clamp=(v,l,h)=>Math.max(l,Math.min(h,v)), mix=(a,b,u)=>a+(b
 const parts=['body','upperArm','foreArm','thigh','shin','boot'];
 const imageWidth=i=>i.naturalWidth||i.width, imageHeight=i=>i.naturalHeight||i.height;
 const defaults={bodyH:350,hip:[.70,.92],shoulder:[.66,.65],farShoulder:[.78,.64],arm:[28,31],armWidths:[35,29],legs:[26,29],legWidths:[38,29],bootW:68,bootPivot:[.33,.17],walkStride:34,runStride:58,walkTilt:15,runTilt:21,walkHz:1.45,runHz:2.5,armSwing:.70,bootAngles:[-.15,.26,-.25,.35]};
+const usesAshMotion=c=>(c.motionProfile||c.id)==='adventurer';
 function makeConfig(o){return Object.assign({},defaults,o);}
 function getPart(rig,n,far){let a=rig.images[n];return far?(a.dark||a.img):a.img;}
 function drawPiece(ctx,img,p,q,from,to,width){
@@ -39,7 +40,7 @@ function ashRunFoot(rig,t,hx,ground){
 }
 function gait(rig,t,hx,ground,mode,far=false,newRun=true){
  const c=rig.config,b=bootGeometry(rig);t=((t%1)+1)%1;
- if(newRun&&mode==='run'&&c.id==='adventurer')return ashRunFoot(rig,t,hx,ground);
+ if(newRun&&mode==='run'&&usesAshMotion(c))return ashRunFoot(rig,t,hx,ground);
  if(mode==='idle')return{x:hx+(far?3:0),y:ground-soleOffset(b,0),a:0};
  const run=mode==='run',stance=run?.39:.58,stride=run?c.runStride:c.walkStride,heel=c.bootAngles[run?2:0],toe=c.bootAngles[run?3:1];let x,y,a;
  if(t<stance){let u=t/stance;
@@ -121,7 +122,7 @@ function ashJumpPose(j){
 function jumpPose(c,opts){
  const profile=jumpProfiles[c.id]||jumpProfiles.adventurer;
  if(opts.cast||opts.attack!=null||!opts.jump)return null;
- const j=opts.jump;if(c.id==='adventurer')return ashJumpPose(j);let a,weight=1;
+ const j=opts.jump;if(usesAshMotion(c))return ashJumpPose(j);let a,weight=1;
  if(j.airborne){
   a=airborneKeys(j.vy);
  }else if(j.land>0){
@@ -139,12 +140,12 @@ function jumpPose(c,opts){
 }
 // Locomotion blend derived from actual speed; no switch at the run threshold.
 function ashGaitMix(c,opts){
- if(c.id!=='adventurer'||opts.airborne||opts.attack!=null||opts.cast||!Number.isFinite(opts.speed))return null;
+ if(!usesAshMotion(c)||opts.airborne||opts.attack!=null||opts.cast||!Number.isFinite(opts.speed))return null;
  const v=Math.abs(opts.speed),move=smooth(clamp((v-8)/95,0,1)),run=smooth(clamp((v-140)/155,0,1));
  return {idle:1-move,walk:move*(1-run),run:move*run};
 }
 function locomotionPose(c,opts){
- if(c.id!=='adventurer'||opts.airborne||opts.cast||opts.attack!=null||!opts.motion)return null;
+ if(!usesAshMotion(c)||opts.airborne||opts.cast||opts.attack!=null||!opts.motion)return null;
  const m=opts.motion,u=clamp(1-m.left/m.duration,0,1),w=(1-smooth(u))*(m.strength??1);
  if(w<.001)return null;
  if(m.kind==='launch')return {weight:w,tilt:32,hip:10,fall:0,motion:true,
@@ -213,12 +214,12 @@ function leg(ctx,rig,far,h,t,ground,mode,newRun=true,jump=null,blend=null,seat=0
  drawPiece(ctx,getPart(rig,'shin',far),upper,inside,A.shinStart||[.50,.10],A.shinEnd||[.50,.86],(c.legWidths[1]+1)*(far?.92:1));
  ctx.save();ctx.translate(ankle.x,ankle.y);ctx.rotate(ankle.a);ctx.drawImage(getPart(rig,'boot',far),-b.px,-b.py,b.w,b.h);ctx.restore();
 }
-function arm(ctx,rig,far,s,t,mode,casting=false,weapon=null,attack=null,newRun=true,jump=null,blend=null,belt=0,gesture=null,bladeAngle=null){
+function arm(ctx,rig,far,s,t,mode,casting=false,weapon=null,attack=null,newRun=true,jump=null,blend=null,belt=0,gesture=null,bladeAngle=null,trace=null){
  let c=rig.config,A=c.anchors||{},a,b;
  if(attack!=null){const q=attack<.4?attack/.4:Math.min(1,(attack-.4)/.6);a=far?-.35:attack<.4?-1.25+q*3.1:1.85-q*1.92;b=a+(far?.35:.18);}
  else if(casting){a=far?.95:1.17;b=far?1.15:1.55;}
  else if(c.holdWhisk&&far&&mode!=='run'){a=.32+(mode==='walk'?.12*Math.sin(TAU*t):0);b=2.02+(mode==='walk'?.11*Math.cos(TAU*t):0);}
- else if(mode==='run'){a=newRun&&c.id==='adventurer'?(far?-.45:-.88)+.25*Math.cos(TAU*t-.45):(far?-.37:-.70)+.08*Math.cos(TAU*t);b=a; /* straight rear elbow */}
+ else if(mode==='run'){a=newRun&&usesAshMotion(c)?(far?-.45:-.88)+.25*Math.cos(TAU*t-.45):(far?-.37:-.70)+.08*Math.cos(TAU*t);b=a; /* straight rear elbow */}
  else if(mode==='walk'){a=-c.armSwing*Math.cos(TAU*t-.08);b=a+.38+.14*Math.sin(TAU*t);}
  else {a=-.07;b=.12;}
  if(blend){
@@ -229,6 +230,7 @@ function arm(ctx,rig,far,s,t,mode,casting=false,weapon=null,attack=null,newRun=t
  if(gesture){a=mix(a,gesture[0],gesture[2]);b=mix(b,gesture[1],gesture[2])}
  const e={x:s.x+c.arm[0]*Math.sin(a),y:s.y+c.arm[0]*Math.cos(a)};
  const h={x:e.x+c.arm[1]*Math.sin(b),y:e.y+c.arm[1]*Math.cos(b)};
+ if(trace)trace(far,s,e,h);
  // Far arm is behind the torso; near arm covers the near shoulder.
  // Forearm first, so cuff hides the joint at the elbow.
  if(weapon&&!far){
@@ -279,7 +281,7 @@ function draw(ctx,rig,opts={}){
  // Keep the standing foot grounded; torso is free to bob and lean.
  legVertical=(c.legs[0]+c.legs[1])*(blend?mix(.50,.43,blend.run):run?.43:.50),
  breath=idle&&!opts.cast&&Number.isFinite(opts.idleTime)?Math.sin(opts.idleTime*2.1):0,
- ashRun=(blend?blend.run>0:run)&&c.id==='adventurer'&&!opts.airborne&&!opts.cast&&opts.attack==null,
+ ashRun=(blend?blend.run>0:run)&&usesAshMotion(c)&&!opts.airborne&&!opts.cast&&opts.attack==null,
  runBob=cycleValue([[0,3,20],[.12,6,0],[.31,-4,-75],[.405,-12,0],[.5,3,20]],t% .5),bob=blend?breath*2.6*blend.idle+1.8*Math.cos(TAU*2*t-.4)*blend.walk+runBob*blend.run:ashRun?runBob:idle?breath*2.6:(run?3.5:1.8)*Math.cos(TAU*2*t-(run?2.6:.4)),
  hip={x:idle?breath*1.8:0,y:(opts.sink||0)-b.h*(1-c.bootPivot[1])-legVertical+(jump?mix(bob,jump.hip,jump.weight):bob)},
  baseTilt=blend?breath*.65*blend.idle+(c.walkTilt+1.2*Math.cos(TAU*2*t))*blend.walk+(26+3*Math.cos(TAU*2*t))*blend.run:(opts.attack!=null?Math.sin(opts.attack*Math.PI)*9:idle?breath*.65:run?(ashRun?26:c.runTilt):c.walkTilt)+(idle?0:run?(ashRun?3:1.7):1.2)*Math.cos(TAU*2*t),tilt=jump?mix(baseTilt,jump.tilt,jump.weight):baseTilt,ang=(tilt+(opts.bow||0))*Math.PI/180;
@@ -288,8 +290,11 @@ function draw(ctx,rig,opts={}){
  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
  const fh={x:hip.x+(ashRun?4:9),y:hip.y-2};
  leg(ctx,rig,true,fh,t+.5,ground-2,mode,ashRun,jump,blend,opts.seat,opts.stance);if(!jump?.articulated||!jump.airborne)leg(ctx,rig,false,hip,t,ground,mode,ashRun,jump,blend,opts.seat,opts.stance);
- arm(ctx,rig,true,get(c.farShoulder),t+.5,mode,opts.cast,null,opts.attack,ashRun,jump,blend,0,opts.farArm);
- ctx.save();ctx.translate(hip.x,hip.y);ctx.rotate(ang);ctx.translate(-bodyPivot.x,-bodyPivot.y);
+ arm(ctx,rig,true,get(c.farShoulder),t+.5,mode,opts.cast,null,opts.attack,ashRun,jump,blend,0,opts.farArm,null,opts.traceArm);
+ ctx.save();ctx.translate(hip.x,hip.y);ctx.rotate(ang);
+ if(rig.paintBody)rig.paintBody(ctx,opts,t,ang);
+ else{
+ ctx.translate(-bodyPivot.x,-bodyPivot.y);
  if(ashRun||(jump?.motion||opts.headAngle)&&c.id==='adventurer'){
   // The head already exists in the body texture. Split along the scarf seam
   // in the renderer, preserving the pixels and turning it around the neck.
@@ -298,11 +303,12 @@ function draw(ctx,rig,opts={}){
   ctx.save();ctx.beginPath();ctx.rect(0,0,bw,bh);path();ctx.clip('evenodd');ctx.drawImage(img,0,0,bw,bh);ctx.restore();
   ctx.save();ctx.translate(418*hw,352*hh);ctx.rotate(opts.headAngle||((jump?.motion?mix(-11*(blend?blend.run:1),-jump.tilt*.48,jump.weight):-11*(blend?blend.run:1))*Math.PI/180-(ashRun&&!jump?.motion?0.12:0)));ctx.translate(-418*hw,-352*hh);ctx.beginPath();path();ctx.clip();ctx.drawImage(img,0,0,bw,bh);opts.facePaint?.(ctx,bw,bh);ctx.restore();
  }else {ctx.drawImage(img,0,0,bw,bh);opts.facePaint?.(ctx,bw,bh)}
+ }
  ctx.restore();
  if(jump?.articulated&&jump.airborne)leg(ctx,rig,false,hip,t,ground,mode,ashRun,jump,blend,opts.seat,opts.stance);
  const belt=c.id==='adventurer'&&opts.weapon&&opts.attack==null&&!opts.cast?opts.sheathed||0:0;
  if(belt>0)beltSword(ctx,opts.weapon,hip,ang,t,mode,belt);
- arm(ctx,rig,false,get(c.shoulder),t,mode,opts.cast,belt===1?null:opts.weapon,opts.attack,ashRun,jump,blend,belt,opts.nearArm,opts.bladeAngle);
+ arm(ctx,rig,false,get(c.shoulder),t,mode,opts.cast,belt===1?null:opts.weapon,opts.attack,ashRun,jump,blend,belt,opts.nearArm,opts.bladeAngle,opts.traceArm);
  ctx.restore();
 }
 function travelPerSecond(rig,mode){let c=rig.config;return mode==='run'?2*c.runStride/.39*c.runHz:mode==='walk'?2*c.walkStride/.58*c.walkHz:0;}
@@ -314,6 +320,6 @@ async function load(configs,loadImg,makeCanvas,base='assets'){
  for(let c of configs){const imgs=await Promise.all((c.plainForeArm?[...parts,'plainForeArm']:parts).map(async n=>{let img=await loadImg(base+'/'+c.id+'/'+n+'.webp'+(typeof module==='undefined'?(n==='body'&&['adventurer','water'].includes(c.id)?'?v=armfix1':c.portrait?'?v=2':''):''));return [n,{img,dark:n==='body'?img:createDark(img,makeCanvas)}]}));out.push({config:makeConfig(c),images:Object.fromEntries(imgs)});}
  return out;
 }
-const api={swordCarry,draw,gait,knee,makeConfig,load,parts,travelPerSecond,jumpPose,locomotionPose,ashGaitMix};
+const api={createDark,swordCarry,draw,gait,knee,makeConfig,load,parts,travelPerSecond,jumpPose,locomotionPose,ashGaitMix};
 if(typeof module!=='undefined')module.exports=api;else root.PaperGirlsRig=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
