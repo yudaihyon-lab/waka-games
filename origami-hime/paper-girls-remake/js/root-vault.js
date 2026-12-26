@@ -1,9 +1,11 @@
 // Vault. World units are pixels of the 1536 × 1024 stone floor. Rectangles
 // describe where the centre of a character's feet can go (inset from edges).
 function vaultMap(level){
- const third=level===3,second=level===2,entry=third?4:second?2:3;
- const art=third?'vaultFloor3':second?'vaultFloor2':'vaultFloor';
- const rooms=third?[
+ const fourth=level===4,third=level===3,second=level===2,entry=fourth?4:third?4:second?2:3;
+ const art=fourth?'vaultFloor4':third?'vaultFloor3':second?'vaultFloor2':'vaultFloor';
+ const rooms=fourth?[[570,78,966,169],[126,338,394,590],[578,330,958,606],[1142,338,1410,590],[570,794,966,906],
+  [335,782,457,930],[76,782,211,930],[146,61,384,190],
+  [1079,782,1201,930],[1325,782,1460,930],[1152,61,1390,190]]:third?[
   [100,189,276,425],[401,189,705,425],[832,189,1137,425],[1264,189,1440,425],
   [100,608,276,843],[401,608,705,843],[832,608,1137,843],[1264,608,1440,843]
  ]:second?[
@@ -13,7 +15,9 @@ function vaultMap(level){
   [108,130,428,386],[594,130,940,386],[1106,130,1431,386],
   [109,636,433,910],[596,636,948,910],[1106,636,1434,910]
  ];
- const bridges=third?[
+ const bridges=fourth?[[741,165,795,336],[390,449,586,486],[951,449,1149,486],[741,598,795,799],
+  [450,840,578,878],[204,840,342,878],[132,582,177,790],[242,183,288,345],
+  [958,840,1086,878],[1194,840,1332,878],[1359,582,1404,790],[1248,183,1294,345]]:third?[
   ...[300,717].flatMap(z=>[[268,z-17,410,z+17],[698,z-17,840,z+17],[1129,z-17,1272,z+17]]),
   ...[190,553,984,1347].map(x=>[x-17,415,x+17,617])
  ]:second?[
@@ -24,7 +28,7 @@ function vaultMap(level){
   [423,733,606,768],[942,733,1114,768],
   [237,377,295,646],[1242,377,1299,646]
  ];
- const stairs=third?[{x:140,z:811,name:'上り階段'},{x:1400,z:222,name:'下り階段'}]:second?[{x:208,z:806,name:'上り階段'},{x:1296,z:302,name:'下り階段'}]:[{x:209,z:810,name:'上り階段'},{x:1375,z:234,name:'下り階段'}];
+ const stairs=fourth?[{x:602,z:888,name:'上り階段'},{x:934,z:102,name:'下り階段'}]:third?[{x:140,z:811,name:'上り階段'},{x:1400,z:222,name:'下り階段'}]:second?[{x:208,z:806,name:'上り階段'},{x:1296,z:302,name:'下り階段'}]:[{x:209,z:810,name:'上り階段'},{x:1375,z:234,name:'下り階段'}];
  const inside=([l,t,r,b],x,z)=>x>=l&&x<=r&&z>=t&&z<=b;
  // Sprite atlas rectangle, displayed width, footprint radii and base inset.
  const sprites={
@@ -35,7 +39,10 @@ function vaultMap(level){
   flame:[610,514,313,451,40,23,13,4],
   wall:[1017,607,482,315,81,44,14,6]
  };
- const layout=third?[
+ const layout=fourth?[
+  ...[610,924].flatMap(x=>[['pillar',x,360],['pillar',x,580]]),
+  ...[175,355,1180,1370].map(x=>['flame',x,365])
+ ]:third?[
   ['flame',129,238],['flame',248,238],['crates',134,654],
   ...[447,662,874,1094].flatMap(x=>[['pillar',x,397],['flame',x,656]]),
   ['root',1287,237],['root',1414,400],['crates',1299,809],['flame',1405,657]
@@ -79,7 +86,7 @@ function vaultMap(level){
  }
  function near(p){return stairs.find(s=>Math.hypot(s.x-p.x,s.z-p.z)<42)}
  const lights=[];
- for(const [z,xs] of third?[157,576].map(z=>[z,[125,249,471,631,903,1064,1288,1412]]):second?[[177,[298,580,880]],[68,[1297]],[698,[207,595,918,1297]]]:[[94,[188,373,670,876,1172,1358]],[599,[193,389,671,889,1170,1353]]]){
+ for(const [z,xs] of fourth?[[47,[649,879]],[300,[178,355,661,876,1178,1360]],[762,[644,882]]]:third?[157,576].map(z=>[z,[125,249,471,631,903,1064,1288,1412]]):second?[[177,[298,580,880]],[68,[1297]],[698,[207,595,918,1297]]]:[[94,[188,373,670,876,1172,1358]],[599,[193,389,671,889,1170,1353]]]){
   for(const x of xs)lights.push({x,z})
  }
  const zoom=2.18,viewW=1280/zoom,viewH=720/zoom;
@@ -93,7 +100,14 @@ function vaultMap(level){
  const scale=.35;
  const onFloor=({x,z})=>({x:x*scale,z:z*scale});
  const inBattle=({x,z})=>({x:x/scale,z:z/scale});
- const packs=third?[
+ const packs=fourth?[
+  [['golem',801,113],['acorn',650,128],['frog',901,143]],
+  [['golem',212,488],['slime',265,391],['acorn',333,534],['frog',170,542]],
+  [['acorn',682,404],['frog',826,387],['slime',855,515],['mushroom',708,502]],
+  [['golem',1334,490],['mushroom',1280,391],['frog',1200,525],['slime',1362,551]],[],
+  [['slime',380,821],['acorn',407,900]],[['frog',120,830],['slime',163,894]],[['golem',313,131]],
+  [['acorn',1144,812],['frog',1116,893]],[['mushroom',1370,832],['slime',1424,895]],[['golem',1216,140]]
+ ]:third?[
   [['slime',134,341],['frog',246,336],['acorn',189,235]],
   [['acorn',472,267],['frog',591,363],['slime',493,353],['mushroom',550,225],['slime',641,270],['frog',622,314]],
   [['golem',974,247],['slime',904,337],['acorn',1078,250],['frog',1033,369],['slime',1009,311],['mushroom',893,239]],
@@ -127,10 +141,109 @@ function vaultMap(level){
   }
   Object.assign(a,inBattle(next))
  }
+ function moonShrine(){
+  const stars=[{x:265,z:460,room:1,name:'西の星を灯す'},{x:1272,z:460,room:3,name:'東の星を灯す'}];
+  const chests=[{x:201,z:128,room:7,name:'月の宝箱を開ける'},{x:1335,z:128,room:10,name:'月の宝箱を開ける'}];
+  const tides=[{x:154,side:0},{x:1382,side:1}];
+  let clock=0;
+  function tick(dt,p,ally){
+   clock=(clock+dt)%7;
+   for(const b of tides){
+    const crossing=a=>Math.abs(a.x-b.x)<32&&a.z>628&&a.z<740;
+    b.active=stars[b.side].lit||clock<3.5||(b.active!==false&&(crossing(p)||crossing(ally)))
+   }
+  }
+  function blocked(x,z){
+   if(!open()&&Math.abs(x-768)<45&&Math.abs(z-265)<18)return true;
+   if(stars.some((s,i)=>!s.lit&&Math.abs(x-(i?1051:483))<23&&Math.abs(z-467)<36))return true;
+   return tides.some(b=>b.active===false&&Math.abs(x-b.x)<36&&z>632&&z<736)
+  }
+  // Assemble the side chapels from the unmarked paving and matching wall ends.
+  function paving(c,base){
+   for(const y of [244,716])c.drawImage(base,730,190,76,52,730,y,76,70);
+   function chapel(x,y,w,h){
+    c.save();c.translate(x,y);
+    for(let side=0;side<2;side++){
+     c.drawImage(base,528,13,155,196,0,0,w/2,h);
+     c.translate(w,0);c.scale(-1,1)
+    }
+    c.restore()
+   }
+   function span(x,z,h){
+    for(let i=0;i<h;i+=52){
+     const n=Math.min(52,h-i);
+     c.drawImage(base,730,190,76,n,x,z+i,76,n)
+    }
+   }
+   for(const b of tides){
+    const right=b.side===1;
+    chapel(right?1115:109,11,312,213);
+    chapel(right?1288:39,730,209,234);
+    chapel(right?1042:298,730,196,234);
+    for(const [x,w] of right?[[969,118],[1172,176]]:[[180,176],[428,133]])c.drawImage(base,430,434,120,76,x,821,w,76);
+    span(right?1233:227,171,181);
+    if(b.active!==false)span(b.x-38,589,203);
+    else{
+     c.drawImage(base,730,190,76,52,b.x-38,589,76,44);
+     c.drawImage(base,730,190,76,52,b.x-38,735,76,57)
+    }
+    c.save();c.globalCompositeOperation='lighter';
+    glow(c,b.x,685,86,b.active===false?'#765aff66':clock>2.5&&!stars[b.side].lit?'#ff9138aa':'#57eaff80');
+    c.restore();
+    if(!stars[b.side].lit){
+     // A waxing moon counts down to the next crossing. The red rim warns of ebb.
+     const phase=clock/7;
+     c.save();c.translate(b.x+(right?-1:1)*76,685);
+     c.fillStyle='#151334';c.strokeStyle=clock>2.5&&clock<3.5?'#ff9463':'#efce85';c.lineWidth=2;
+     c.beginPath();c.arc(0,0,23,0,Math.PI*2);c.fill();c.stroke();
+     c.beginPath();c.arc(0,0,17,0,Math.PI*2);c.clip();
+     c.fillStyle='#fff2ae';c.fillRect(-18,-18,36,36);
+     c.fillStyle='#151334';c.beginPath();c.arc(-34*Math.abs(2*phase-1),0,17,0,Math.PI*2);c.fill();c.restore()
+    }
+   }
+  }
+  const open=()=>stars.every(s=>s.lit);
+  const near=p=>[...stars,...chests].find(s=>!s.lit&&Math.hypot(p.x-s.x,p.z-s.z)<68);
+  function ignite(p,enemies){
+   const star=near(p);
+   if(!star||enemies.some(e=>e.room===star.room&&e.hp>0))return false;
+   star.lit=true;return chests.includes(star)?'chest':'star'
+  }
+  function layers(c,img,visible,t){
+   c.save();c.globalCompositeOperation='lighter';
+   for(const s of stars){
+    glow(c,s.x,s.z,91+6*Math.sin(3*t),s.lit?'#48faffbc':'#ffb02870');
+    if(s.lit)for(let i=0;i<10;i++){
+     const u=(i*.1+t*.45)%1;
+     glow(c,s.x+33*Math.sin(i*45+t),s.z-u*64,5*(1-u),'#abfffaff')
+    }
+   }
+   for(const chest of chests)visible.push({z:chest.z,paint:()=>c.drawImage(img,chest.lit?512:0,512,512,512,chest.x-34,chest.z-53,68,68)});
+   stars.forEach((s,i)=>{
+    if(!s.lit)visible.push({z:488,paint:()=>c.drawImage(img,0,0,512,512,(i?1051:483)-43,375,86,128)})
+   });
+   if(open())glow(c,744,461,135,'#68dbff99');
+   else visible.push({z:286,paint:()=>c.drawImage(img,0,0,512,512,714,180,108,128)});
+   c.restore()
+  }
+  function mark(c){
+   for(const s of stars){
+    c.fillStyle=s.lit?'#0c918e':'#ffcf3f';c.font='bold 164px serif';c.textAlign='center';c.fillText('★',s.x,s.z+55)
+   }
+   for(const b of tides){
+    if(!stars[b.side].lit){c.fillStyle='#ec7044';c.fillRect((b.side?1051:483)-26,419,52,96)}
+    c.fillStyle=b.active===false?'#263253':'#62e8ff';c.fillRect(b.x-26,632,52,104)
+   }
+   for(const b of chests)if(!b.lit){c.fillStyle='#ffb324';c.fillRect(b.x-32,b.z-32,64,64)}
+   if(!open()){c.fillStyle='#ec7044';c.fillRect(693,236,150,52)}
+  }
+  return {near,ignite,layers,mark,tick,paving,blocked,get open(){return open()}}
+ }
  function create(){
+  const shrine=fourth?moonShrine():null;
   const roots=third?rootDevices():null;
-  const canWalk=(x,z)=>walkable(x,z)&&!roots?.blocked(x,z);
-  const start=third?224:second?286:292,startZ=second?806:810;
+  const canWalk=(x,z)=>walkable(x,z)&&!roots?.blocked(x,z)&&!shrine?.blocked(x,z);
+  const start=fourth?698:third?224:second?286:292,startZ=fourth?866:second?806:810;
   let cx=start,cz=startZ,shade;
   const trail=[{x:start-40,z:startZ},{x:start,z:startZ}];
   const visited=new Set([entry]),spawned=new Set();
@@ -161,6 +274,7 @@ function vaultMap(level){
   const escort={x:start-40,z:startZ,phase:0,speed:0};
   function explore(dt,hero,m,spawn){
    const pos=onFloor(hero);
+   shrine?.tick(dt,pos,escort);
    const i=rooms.findIndex(r=>inside(r,pos.x,pos.z));
    if(i!==room){
     room=i;
@@ -188,6 +302,7 @@ function vaultMap(level){
    const base=A[art];
    c.drawImage(base,0,0);
    // Continue the bridge paving through both wall thresholds.
+   shrine?.paving(c,base);
    if(second){
     for(const [l,,r] of bridges.slice(0,3)){
      const y=l===1027?287:778;
@@ -207,6 +322,7 @@ function vaultMap(level){
    c.restore();
    const visible=props.filter(o=>o.x+o.w/2>left&&o.x-o.w/2<left+viewW&&o.z+o.base>top&&o.z-o.h<top+viewH);
    if(roots)roots.layers(c,A.rootTraps,visible,t);
+   shrine?.layers(c,A.rootTraps,visible,t);
    // Shadows are below all feet. The alpha silhouettes are drawn as separate
    // sprites, interleaved with BOTH party members by the depth of each base.
    for(const o of visible)if(o.rx){
@@ -241,11 +357,11 @@ function vaultMap(level){
    rooms.forEach(([x,z,r,b],i)=>{
     c.fillStyle=visited.has(i)?'#f9d898':'#665e54';c.fillRect(x,z,r-x,b-z)
    });
-   roots?.mark(c);
+   roots?.mark(c);shrine?.mark(c);
    c.fillStyle='#45ffef';c.strokeStyle='#123632';c.lineWidth=20;
    c.beginPath();c.arc(p.x,p.z,42,0,2*Math.PI);c.fill();c.stroke();c.restore()
   }
-  return {level,rooms,stairs,art,roots,move:(a,x,z)=>move(a,x,z,canWalk),walkable:canWalk,arrive,explore,view,get room(){return room},get escort(){return inBattle(escort)},name:third?'絡み根の間':'大樹の地下迷宮',start,startZ,step,update,draw,near,visited}
+  return {level,rooms,stairs,art,roots,shrine,move:(a,x,z)=>move(a,x,z,canWalk),walkable:canWalk,arrive,explore,view,get room(){return room},get escort(){return inBattle(escort)},name:fourth?'月映えの祭殿':third?'絡み根の間':'大樹の地下迷宮',start,startZ,step,update,draw,near,visited}
  }
  return {zoom,scale,onFloor,inBattle,move,create,step,walkable,stairs,rooms,bridges,props,near}
 }
@@ -253,7 +369,9 @@ const RootVault=vaultMap(1);
 RootVault.second=vaultMap(2);
 
 RootVault.third=vaultMap(3);
-RootVault.floor=level=>[null,RootVault,RootVault.second,RootVault.third][level].create();
+RootVault.fourth=vaultMap(4);
+RootVault.lastLevel=4;
+RootVault.floor=level=>[null,RootVault,RootVault.second,RootVault.third,RootVault.fourth][level].create();
 
 // All trap positions are in floor pixels. Only a new run restores the core and chest.
 function rootDevices(){

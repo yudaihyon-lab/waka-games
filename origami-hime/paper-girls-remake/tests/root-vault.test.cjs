@@ -171,3 +171,41 @@ test('B3 monster packs spawn on walkable tiles',()=>{
   }
  })
 });
+
+for(const dir of [1,-1])test('B4 both routes, guarded stars and shortcuts '+dir,()=>{
+ const f=vault.floor(4),hero=vault.inBattle({x:f.start,z:f.startZ});
+ const walk=(x,z)=>{
+  const pos=vault.onFloor(hero);
+  f.move(hero,(x-pos.x)/vault.scale,(z-pos.z)/vault.scale);
+  const end=vault.onFloor(hero);
+  assert.ok(Math.hypot(end.x-x,end.z-z)<.01,JSON.stringify({x,z,end}))
+ };
+ assert.equal(f.rooms.length,11);
+ assert.equal(f.walkable(768,265),false);
+ for(const d of [dir,-dir]){
+  const west=d===1,x=west?154:1382,a=west?265:1272,room=west?1:3;
+  const gate=west?483:1051;
+  assert.equal(f.walkable(gate,467),false);
+  walk(768,859);walk(x,859);walk(x,467);walk(a,467);
+  const p=vault.onFloor(hero);
+  assert.equal(f.shrine.ignite(p,[{room,hp:1}]),false);
+  assert.equal(f.shrine.ignite(p,[]),'star');
+  assert.equal(f.shrine.ignite(p,[]),false);
+  assert.equal(f.walkable(gate,467),true);
+  walk(a,128);walk(west?201:1335,128);
+  assert.equal(f.shrine.ignite(vault.onFloor(hero),[]),'chest');
+  walk(a,128);walk(a,467);walk(768,467);
+  assert.equal(f.walkable(768,265),d!==dir)
+ }
+ walk(768,102);walk(934,102);
+ f.arrive(f.stairs[0]);assert.ok(f.shrine.open);
+ assert.equal(vault.floor(4).shrine.open,false)
+});
+test('B4 moon bridges hold for either traveller, close and reopen',()=>{
+ const f=vault.floor(4),bank={x:154,z:780},bridge={x:154,z:679};
+ f.shrine.tick(4,bank,bridge);
+ assert.ok(f.walkable(154,679));assert.ok(!f.walkable(1382,679));
+ f.shrine.tick(.1,bridge,bank);assert.ok(f.walkable(154,679));
+ f.shrine.tick(.1,bank,bank);assert.ok(!f.walkable(154,679));
+ f.shrine.tick(3,bank,bank);assert.ok(f.walkable(154,679))
+});
