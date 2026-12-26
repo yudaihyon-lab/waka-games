@@ -6,10 +6,11 @@ const TravelBook=(()=>{
  const weapon=n=>asset(n===1?campaign+'sword.webp':'art/weapons/weapon-'+n+'.webp');
  const picture=src=>'<img alt="" src="'+src+'">';
  const token=n=>'<i class="token" style="background-position:'+n%4*100/3+'% '+Math.floor(n/4)*100/3+'%"></i>';
- const choices=['装備','道具','技','魚','ペット'];
+ const choices=['装備','道具','技','魚','ペット','育成盤'];
  const {weapons,armors,mats,remedies}=TravelGear;
  function open(o){
   const p=o.profile,actor=o.actor,shop=o.shop;
+  MoonBoard.init(p);
   const level=1+Math.floor((p.xp||0)/150);
   const dialog=document.createElement('dialog');
   dialog.className='travel';
@@ -69,23 +70,23 @@ const TravelBook=(()=>{
   const primary=(label,fn,disabled)=>button(label,fn,'red mainAction',disabled);
   function home(){
    const s=sailStats(p),stats=p.stats||{},a=TravelGear.charm(p);
-   const max=sail?s.maxHp:100+Math.min(60,(level-1)*4);
+   const max=sail?s.maxHp:100+Math.min(60,(level-1)*4)+(p.moonBoard.bonus.hp||0);
    const hp=actor?(sail?actor.sailHp:actor.hp):max;
    const exp=sail?s.exp:(p.xp||0)%150;
-   const atk=sail?s.attack:weapons[p.rank].atk+(stats.power||0)+a.atk+gemAttack(p);
-   const def=sail?s.defense:armors[p.armor].def+Math.floor((stats.guard||0)/3)+a.def;
+   const atk=sail?s.attack:weapons[p.rank].atk+(stats.power||0)+a.atk+gemAttack(p)+(p.moonBoard.bonus.atk||0);
+   const def=sail?s.defense:armors[p.armor].def+Math.floor((stats.guard||0)/3)+a.def+(p.moonBoard.bonus.def||0);
    const portrait=asset(sail?'art/sail-book.webp':campaign+'portrait_0.webp');
    const left=head('冒険の手帳')+heroes()+
     `<div class="profile">${picture(portrait)}<div><strong>Lv. ${sail?s.level:level}</strong>
     <div>HP　${hp??max} / ${max}</div><progress max="${max}" value="${hp??max}"></progress>
-    ${sail?'':'<div>インク　'+(actor?.mp??Ink.capacity(level))+'/'+Ink.capacity(level)+'</div>'}
+    ${sail?'':'<div>インク　'+(actor?.mp??Ink.capacity(level,p))+'/'+Ink.capacity(level,p)+'</div>'}
     <div>攻撃　${atk}</div><div>防御　${def}</div></div></div>
     <div class="panel">経験値　${exp} / 150 <progress max="150" value="${exp}"></progress>
-    ${sail?'':'<div>力 '+(stats.power||0)+'　守り '+(stats.guard||0)+'　精神 '+(stats.spirit||0)+'　俊敏 '+(stats.agility||0)+'</div>'}</div>`+
+    ${sail?'':'<div>力 '+(stats.power||0)+'　守り '+(stats.guard||0)+'　精神 '+((stats.spirit||0)+(p.moonBoard.bonus.spirit||0))+'　俊敏 '+(stats.agility||0)+'</div>'}</div>`+
     '<div style="display:flex;gap:.3em">'+(actor?button('バッグ・その他',()=>dialog.close('more'),'sub'):'')+
     (o.cloud&&!o.cloud.linked?button('雲に登録',()=>o.cloud.show(),'sub'):'')+'</div>';
    return [left,'<div class="title">メニュー <span>◆ '+p.lint+' リント</span></div>'+
-    choices.map((v,i)=>row(token(i),v,'›',()=>i===3?FishBook.open(p,o.commit):go(['gear','items','skills','','pet'][i]))).join('')+
+    choices.map((v,i)=>row(i===5?'<b class="coin">☽</b>':token(i),v,i===5?MoonBoard.points(p,sail)+' Pt':'›',()=>i===5?MoonBoard.open(o,sail,preview,render):i===3?FishBook.open(p,o.commit):go(['gear','items','skills','','pet'][i]))).join('')+
     primary(o.bookmark?(o.cloud?.linked?'端末と雲にしおりを挟む':'しおりを挟む'):'確認用シーン',mark,!o.bookmark)]
   }
   function gear(){
@@ -140,14 +141,14 @@ const TravelBook=(()=>{
     left+='<div class="showcase large">'+icon(k)+'</div><strong>'+names[k]+'</strong><div>所持数　'+count+' / 99</div>';
     if(shop){
      const price=amount*item.price;
-     left+='<div class="panel">'+(item.mp?'インク＋'+Ink.refill(level):'全員のHP＋'+item.hp)+'　単価 '+item.price+' リント<div>購入後　'+(count+amount)+' 個　残金 '+(p.lint-price)+' リント</div></div>'+button('鍛冶屋へ',()=>go('gear'),'sub');
+     left+='<div class="panel">'+(item.mp?'インク＋'+Ink.refill(level,p):'全員のHP＋'+item.hp)+'　単価 '+item.price+' リント<div>購入後　'+(count+amount)+' 個　残金 '+(p.lint-price)+' リント</div></div>'+button('鍛冶屋へ',()=>go('gear'),'sub');
      action=tabs(['1個','5個','10個'],[1,5,10].indexOf(amount),n=>{amount=[1,5,10][n];render()})+
       primary(price+' リントで購入',()=>{
        if(TravelGear.buy(p,k,amount)){o.commit();o.paid?.();render();toast(names[k]+' × '+amount+' を購入')}
       },price>p.lint||count+amount>99)
     }else if(item?.mp){
-     const can=o.battle&&actor.hp>0&&actor.mp<Ink.capacity(level);
-     left+='<div class="panel">インクを'+Ink.refill(level)+'回復'+(o.battle?'<div>アッシュ　'+actor.mp+' → '+Math.min(Ink.capacity(level),actor.mp+Ink.refill(level))+'</div>':'')+'</div>';
+     const can=o.battle&&actor.hp>0&&actor.mp<Ink.capacity(level,p);
+     left+='<div class="panel">インクを'+Ink.refill(level,p)+'回復'+(o.battle?'<div>アッシュ　'+actor.mp+' → '+Math.min(Ink.capacity(level,p),actor.mp+Ink.refill(level,p))+'</div>':'')+'</div>';
      action=primary(!o.battle?'戦闘中に使えます':can?'使う':'回復の必要なし',()=>{
       if(o.use(k)){o.commit();render();toast(names[k]+' を使った')}
      },!can)
@@ -171,7 +172,7 @@ const TravelBook=(()=>{
    const moves=[...glyphMoves].sort((a,b)=>a.level-b.level);
    const known=m=>knowsSword(m,level,p);
    const m=moves.find(v=>v.id===index)||moves[offset*4];
-   const unlock=v=>v.id==='乙'?'兵士長の稽古':'Lv.'+v.level;
+   const unlock=v=>v.id==='乙'?'兵士長の稽古':'育成盤';
    const left=head('技')+(known(m)?'<canvas class="demo" width="768" height="432"></canvas><strong>'+m.name+'　インク '+m.cost+'</strong><div>'+m.desc+'</div>':'<div class="empty">？？？<br>'+unlock(m)+'で習得</div>');
    const loadout=skillSlots(p,level),equipped=loadout.includes(m.id);
    const slotsText=Array.from({length:3},(_,i)=>loadout[i]||'－').join('　');

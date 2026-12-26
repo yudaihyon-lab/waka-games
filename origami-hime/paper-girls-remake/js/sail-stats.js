@@ -11,9 +11,9 @@ function sailStats(profile){
  const xp=profile.sailXp||0, growth=Math.floor(xp/150);
  return {
   level:1+growth,exp:xp%150,
-  maxHp:100+Math.min(60,growth*4),
-  attack:10+sailAxes[profile.sailAxe||0].atk+Math.min(24,growth*2),
-  defense:sailCoats[profile.sailArmor||0].def+Math.min(10,Math.floor(growth/2))
+  maxHp:100+(profile.sailBoard?.bonus.hp||0)+Math.min(60,growth*4),
+  attack:10+(profile.sailBoard?.bonus.atk||0)+sailAxes[profile.sailAxe||0].atk+Math.min(24,growth*2),
+  defense:(profile.sailBoard?.bonus.def||0)+sailCoats[profile.sailArmor||0].def+Math.min(10,Math.floor(growth/2))
  }
 }
 

@@ -72,7 +72,7 @@ const zones=[
  {name:'宵祭りの里',sub:'提灯の灯る夜',bg:'art/festival-field.svg',color:'#ffcf8a',palette:['#8e2f3f','#ffb45e','#3b2a5e'],portal:0,enemies:['chochin','kingyo','omen','taiko','hyoshigi','nezumi','kitsune','matsuri'],material:'祭りのかけら'}
 ];
 let A={},rig,c,art={}, mode='map', field=0, mission=0, stage=0,difficulty=0,paused=true, t=0,cam=0, noticeTime=0,hitstop=0,shake=0,flash=0,hudClock=0,combo=0,comboTime=0, modalGate=null;
-const player=(lv=1)=>({id:'p1',mp:Ink.capacity(lv),x:0,z:260,dir:1,phase:0,speed:0,hp:100,maxHp:100,sailHp:100,sailInv:0,melee:0,combo:1,meleeDir:1,comboQueued:false,hitDone:false,inv:0,dodge:0,dx:0,dz:0,slashCd:0,charge:null,dash:null,slashPose:0,slashFacing:1,airX:0,airZ:0,heal:0,h:0,vy:0,land:0,jumpCd:0,kx:0,kz:0});
+const player=(lv=1,owner)=>({id:'p1',mp:Ink.capacity(lv,owner),x:0,z:260,dir:1,phase:0,speed:0,hp:100,maxHp:100,sailHp:100,sailInv:0,melee:0,combo:1,meleeDir:1,comboQueued:false,hitDone:false,inv:0,dodge:0,dx:0,dz:0,slashCd:0,charge:null,dash:null,slashPose:0,slashFacing:1,airX:0,airZ:0,heal:0,h:0,vy:0,land:0,jumpCd:0,kx:0,kz:0});
 const contacts=[];
 let players=[player()],p=players[0],monsters=[],particles=[],drops=[],floaters=[],shots=[],effects=[],run=null, input={x:0,z:0,attack:false,dodge:false,jump:false,slash:false},keys=new Set(),stick=null;
 // Private invite-only two-player session. The host owns enemies and wave progression.
@@ -177,7 +177,7 @@ const weapons=TravelGear.weapons;
 profile.armorUnlocked=Math.max(profile.armor,profile.armorUnlocked||0);
 profile.ownedWeapons=Array.isArray(profile.ownedWeapons)?[...new Set([1,profile.rank,...profile.ownedWeapons.filter(n=>Number.isInteger(n)&&weapons[n])])]:Array.from({length:Math.min(profile.rank,5)},(_,i)=>i+1);
 if(!profile.ownedWeapons.includes(profile.rank))profile.rank=1;
-initGems(profile);
+initGems(profile);MoonBoard.init(profile);
 const weaponArt=n=>n===1?camp+'sword.webp':'art/weapons/weapon-'+n+'.webp';
 const carrySword=PaperGirlsRig.swordCarry();
 const heldWeapon=()=>A['weapon'+profile.rank]||A.sword;
@@ -201,8 +201,8 @@ const {armors,mats}=TravelGear;
 const MAT_CAP=99;profile.reserve=profile.reserve||{};for(const k of Object.keys(mats)){const n=Math.max(0,Math.floor(Number(profile[k])||0));if(n>MAT_CAP)profile.reserve[k]=(profile.reserve[k]||0)+n-MAT_CAP;profile[k]=Math.min(n,MAT_CAP)};
 const carried=k=>Math.min(MAT_CAP,profile[k]+(run?.shared&&!run.done?((run.bag[k]||0)+(k===(stage?'crystal':'forest')?run.material:0)):0));
 function grantMaterial(k,n){const accepted=Math.min(Math.max(0,n),MAT_CAP-profile[k]);profile[k]+=accepted;return accepted}
-const atk=()=>weapons[profile.rank].atk+profile.stats.power+gemAttack(profile)+TravelGear.charm(profile).atk;
-const def=()=>armors[profile.armor].def+Math.floor(profile.stats.guard/3)+TravelGear.charm(profile).def;
+const atk=()=>(profile.moonBoard.bonus.atk||0)+weapons[profile.rank].atk+profile.stats.power+gemAttack(profile)+TravelGear.charm(profile).atk;
+const def=()=>(profile.moonBoard.bonus.def||0)+armors[profile.armor].def+Math.floor(profile.stats.guard/3)+TravelGear.charm(profile).def;
 const trainingNames={power:'道場',guard:'防御修練場',spirit:'滝行',agility:'俊敏修練場'},statNames={power:'力',guard:'守り',spirit:'精神',agility:'俊敏'};
 const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tokyo'}).format(new Date());
 function daily(){if(profile.daily.date!==today()){profile.daily={date:today(),used:{}};save()}return profile.daily.used}
@@ -211,25 +211,21 @@ const trial=debugScene==='skills';
 if(trial)document.body.classList.add('trial');
 
 function learnedMoves(before){
- return glyphMoves.filter(m=>!profile.legacySkills?.includes(m.id)&&before<m.level&&level()>=m.level).map(m=>'　'+m.name+'を習得！').join('')
+ return level()>before?'　育成 ＋'+(level()-before)+' Pt':''
 }
-function nextMove(){
- const m=[...glyphMoves].sort((a,b)=>a.level-b.level).find(m=>m.level>level()&&!knowsSword(m,level(),profile));
- return m?'　Lv.'+m.level+'で'+m.name+'を習得':''
-
-}
+function nextMove(){return '　育成 '+MoonBoard.points(profile)+' Pt'}
 function giveAshXp(amount){
  if(amount<=0)return;
  const before=level();
  profile.xp+=FishBook.xp(profile,amount,'ashBonus');
  if(level()===before)return;
- p.mp+=Ink.capacity(level())-Ink.capacity(before);
+ p.mp+=Ink.capacity(level(),profile)-Ink.capacity(before,profile);
  const extra=maxHp()-p.maxHp;
  p.maxHp=maxHp();
  if(p.hp>0)p.hp+=extra;
  notice('アッシュ Lv.'+level()+learnedMoves(before),2.5)
 }
-const maxHp=()=>100+Math.min(60,(level()-1)*4);
+const maxHp=()=>100+(profile.moonBoard.bonus.hp||0)+Math.min(60,(level()-1)*4);
 const TOWN_W=2250,TOWN_FOOT=632;
 const bakuArena=()=>mode==='battle'&&run?.mist&&run.wave===4;
 const arenaDepth=()=>interior?.vault?1024/RootVault.scale:bakuArena()?MistBaku.arena.depth:420;
@@ -1445,7 +1441,7 @@ function sailRecord(){
  return '<p>セイル　Lv.'+s.level+'　EXP '+s.exp+'/150<br>最大HP '+s.maxHp+'　攻撃力 '+s.attack+'　守り '+s.defense+'</p>'
 }
 function restAtRecoveryPoint(){
- restoreTeam();p.mp=Ink.capacity(level())
+ restoreTeam();p.mp=Ink.capacity(level(),profile)
 }
 function restoreTeam(){
  p.hp=p.maxHp;p.sailHp=sailStats(profile).maxHp;
@@ -1491,8 +1487,8 @@ function spendInk(cost){
 }
 function hud(){
  $('inkMeter').hidden=mode!=='battle';
- $('inkFill').style.width=(100*p.mp/Ink.capacity(level()))+'%';
- hudText($('inkText'),'インク '+p.mp+'/'+Ink.capacity(level()));
+ $('inkFill').style.width=(100*p.mp/Ink.capacity(level(),profile))+'%';
+ hudText($('inkText'),'インク '+p.mp+'/'+Ink.capacity(level(),profile));
  partnerHud();
  $('hud').hidden=false;mpStatus();
  WorldTime.showDate($('clock'),daylight,false);
@@ -1623,7 +1619,7 @@ function openMap(which=0,spot='start'){
  // Legacy call sites default to the forest; explicit field travel stays in the selected map.
  field=zones[which]&&(fieldOpen(which)||mp.sync)?which:0;
  mode='map';document.body.classList.add('overworld');document.body.classList.remove('village');
- run=null;monsters=[];particles=[];drops=[];floaters=[];shots=[];effects=[];p=players[0]=player(level());
+ run=null;monsters=[];particles=[];drops=[];floaters=[];shots=[];effects=[];p=players[0]=player(level(),profile);
  const points=field===2?{start:[.13,.79],prev:[.13,.79],mission0:[.22,.76],mission1:[.66,.33]}:field===0?{start:[.23,.74],village:[.63,.71],villageNorth:[.71,.55],tree:[.72,.42],hill:[.46,.25],cleared:[.40,.41],mission0:[.35,.57],mission1:[.72,.42],next:[.86,.50],prev:[.23,.74]}:{start:[.13,.59],prev:[.13,.59],mission0:[.25,.78],mission1:[.61,.32],next:[.86,.52],village:[.13,.59]};
  const pos=fieldXY(...(points[spot]||points.start));p.x=pos.x;p.z=pos.z;p.maxHp=maxHp();restoreTeam();cam=0;modalGate=null;combo=0;comboTime=0;close();hud();
  notice(field===2?'宵祭りの里に到着！':field===1?'青晶の洞窟に到着！':'',2.7);syncBgm()
@@ -1860,7 +1856,7 @@ function resumePlace(a){
  if(Number.isFinite(a.x)&&Number.isFinite(a.z)){
   Object.assign(p,{x:a.x,z:a.z,dir:a.dir===-1?-1:1,inv:1.5});
   for(const k of ['hp','sailHp','heal','mp'])if(Number.isFinite(a[k]))p[k]=a[k];
-  p.mp=clamp(p.mp,0,Ink.capacity(level()));p.hp=clamp(p.hp,1,p.maxHp);
+  p.mp=clamp(p.mp,0,Ink.capacity(level(),profile));p.hp=clamp(p.hp,1,p.maxHp);
   if(interior?.vault){
    interior.vault.arrive(RootVault.onFloor(p));
    interior.vault.resumeEncounters(a.encounters||[])
@@ -1874,7 +1870,7 @@ function bookOptions(){
   },use:k=>{
    if(mode!=='battle'||run?.done||p.hp<=0||!stock(k)||!remedies[k])return false;
    if(remedies[k].mp){
-    if(!Ink.recover(p,level()))return false;
+    if(!Ink.recover(p,level(),profile))return false;
     profile[k]--;return true
    }
    if(!canHeal())return false;
@@ -2089,7 +2085,7 @@ function prepareBattle(i,d,j,mist){
  clearActions();
  stage=i;field=i;mission=j;difficulty=d;mode='battle';
  document.body.classList.remove('overworld','village');
- p=players[0]=player(level());p.x=width()*.42;p.z=235;p.maxHp=maxHp();restoreTeam();p.heal=profile.sail&&!mp.paired?3:2;cam=clamp(p.x-W*.5,0,width()-W);
+ p=players[0]=player(level(),profile);p.x=width()*.42;p.z=235;p.maxHp=maxHp();restoreTeam();p.heal=profile.sail&&!mp.paired?3:2;cam=clamp(p.x-W*.5,0,width()-W);
  run={shared:mp.paired,mist,startLevel:level(),wave:1,intermission:false,bag:{},toSpawn:gladeEasy()?4:9+(d?4:0),spawnQueue:mist?MistBeasts.wave(1):i?['lantern','snail']:['golem','frog','crane'],spawnTimer:.2,wait:0,lint:0,material:0,kills:0,xp:0,absorbed:0,elapsed:0,done:false};
  monsters=[];particles=[];drops=[];floaters=[];shots=[];effects=[];combo=0;comboTime=0;hitstop=0;shake=0;close();hud();
 }
@@ -2334,7 +2330,7 @@ function damage(e,n,heavy=false,opts={}){
  }
  if(e.kind==='baku')bakuFX.horn();
  run.xp+=enemyXp(e);burst(e,e.boss||heavy);if(t-(run.lastPop||-1)>.045){play('pop');run.lastPop=t}run.kills++;
- if(Ink.rollsOrb())addDrop(e.x,e.z,'ink',Ink.refill(level()));
+ if(Ink.rollsOrb())addDrop(e.x,e.z,'ink',Ink.refill(level(),profile));
  addDrop(e.x,e.z,'coin',gladeEasy()?(e.boss?5:2):(e.boss?22:7+difficulty*2));
  if(gladeEasy()&&[2,5,8].includes(run.kills))addDrop(e.x,e.z,run.kills===5?'forest':'ore',1);
  if(!gladeEasy()&&!e.boss&&Math.random()<.48){const type=e.kind==='acorn'||e.kind==='mushroom'||e.kind==='frog'?'forest':e.kind==='thorn'||e.kind==='lantern'?'crystal':e.kind==='bat'||e.kind==='crane'?'fang':'ore';addDrop(e.x,e.z,type,1)}
@@ -2873,7 +2869,7 @@ function drawOtsuMark(e){
  }
  c.restore()
 }
-function skillPower(){return (48+Math.round((equipped().atk-20)*1.2)+profile.stats.spirit*2)}
+function skillPower(){return (48+Math.round((equipped().atk-20)*1.2)+(profile.stats.spirit+(profile.moonBoard.bonus.spirit||0))*2)}
 function executeSkill(dir,mult=1,otsu=false,ring=null){
  const kai=ring!==null;
  const {x:cx,z:cz,hits:inRange}=skillArea(kai?'回':'乙',dir,ring);
@@ -3218,7 +3214,7 @@ function makeLootArt(){
  art.loot={};for(let [key,rows] of Object.entries(patterns)){let cv=mk(12,12),g=cv.getContext('2d');rows.forEach((row,y)=>[...row].forEach((ch,x)=>{if(pal[ch]){g.fillStyle=pal[ch];g.fillRect(x,y,1,1)}}));art.loot[key]=cv}
 }
 function takeInkOrb(){
- const n=Ink.recover(p,level());
+ const n=Ink.recover(p,level(),profile);
  floaters.push({x:p.x,z:p.z,h:70,s:n?'インク ＋'+n:'インク満タン',life:1.15,heavy:false,color:'#82f5ff'});
  play('coin')
 }
@@ -4073,7 +4069,7 @@ function jumpToScene(id){
  if(trial){
   profile.inkDrop=15;
   startForest(0);
-  modal('<p class="eyebrow">おりがみ姫　・　アッシュ Lv.6</p><h1>木漏れ日の広場・六技の稽古</h1><p>「技」を長押し。技へ滑らせて離すと発動。<br>左手で狙い、右指を戻すと中止。短押しで３技切替。</p><p>全6技解放　・　セーブなし<br>選択は6秒。時間切れで10秒間、技を封印。<br>インク最大'+Ink.capacity(level())+'。MP玉・墨のしずくで＋'+Ink.refill(level())+'</p><button id="beginTrial">稽古を始める</button>');
+  modal('<p class="eyebrow">おりがみ姫　・　アッシュ Lv.6</p><h1>木漏れ日の広場・六技の稽古</h1><p>「技」を長押し。技へ滑らせて離すと発動。<br>左手で狙い、右指を戻すと中止。短押しで３技切替。</p><p>全6技解放　・　セーブなし<br>選択は6秒。時間切れで10秒間、技を封印。<br>インク最大'+Ink.capacity(level(),profile)+'。MP玉・墨のしずくで＋'+Ink.refill(level(),profile)+'</p><button id="beginTrial">稽古を始める</button>');
   button('beginTrial',()=>{close();notice('技を長押し。短押しで３技切替',3)});
   return
  }
@@ -4488,7 +4484,7 @@ function menu(force=false){
   }});
   return
  }
- modal('<p class="eyebrow">冒険の手帳</p><h2>アッシュ　Lv.'+level()+'</h2><p>◆ '+profile.lint+' リント</p><p>攻撃力 '+atk()+'　守り '+def()+'　精神 '+profile.stats.spirit+'　俊敏 '+profile.stats.agility+'　EXP '+profile.xp%150+'/150</p>'+sailRecord()+'<p>くるみパン ×'+stock('bread')+'　薬草 ×'+stock('herb')+'</p><button id="fishOpen">魚図鑑</button><button id="bagOpen">▣ バッグを開く</button><button id="resume">冒険を続ける</button>'+(run?.forest?'':mode==='battle'?'<button id="abandon">'+(run?.storyVault?'木霊の木道へ戻る':'冒険を中断して街へ')+'</button>':'<button id="shop">所持武器を装備</button><button id="resetOptions">設定・リセット</button>'+ (mode==='village'?'<button id="supplies">道具屋で回復アイテムを買う</button><button id="forgeShop">鍛冶屋</button>':''))+(journey?(mode==='battle'||mp.paired?'':'<button id="toTown">パン屋通りに戻る</button>'):'<a href="../../">ゲーム工房</a><a href="../origami-room/">月見城へ戻る</a>'),camp+'portrait_0.webp');const qualityButton=document.createElement('button');
+ modal('<p class="eyebrow">冒険の手帳</p><h2>アッシュ　Lv.'+level()+'</h2><p>◆ '+profile.lint+' リント</p><p>攻撃力 '+atk()+'　守り '+def()+'　精神 '+(profile.stats.spirit+(profile.moonBoard.bonus.spirit||0))+'　俊敏 '+profile.stats.agility+'　EXP '+profile.xp%150+'/150</p>'+sailRecord()+'<p>くるみパン ×'+stock('bread')+'　薬草 ×'+stock('herb')+'</p><button id="fishOpen">魚図鑑</button><button id="bagOpen">▣ バッグを開く</button><button id="resume">冒険を続ける</button>'+(run?.forest?'':mode==='battle'?'<button id="abandon">'+(run?.storyVault?'木霊の木道へ戻る':'冒険を中断して街へ')+'</button>':'<button id="shop">所持武器を装備</button><button id="resetOptions">設定・リセット</button>'+ (mode==='village'?'<button id="supplies">道具屋で回復アイテムを買う</button><button id="forgeShop">鍛冶屋</button>':''))+(journey?(mode==='battle'||mp.paired?'':'<button id="toTown">パン屋通りに戻る</button>'):'<a href="../../">ゲーム工房</a><a href="../origami-room/">月見城へ戻る</a>'),camp+'portrait_0.webp');const qualityButton=document.createElement('button');
  if(!journey&&!debugScene){
   const mark=document.createElement('button');
   mark.textContent='しおりを挟む（パン屋通り東口から再開）';

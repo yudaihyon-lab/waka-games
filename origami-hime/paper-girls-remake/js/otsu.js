@@ -8,15 +8,15 @@ const glyphMoves=[
 ];
 const Ink={
  initial:30,max:999,dropRate:.15,
- capacity(level){return Math.min(this.max,this.initial+10*(level-1))},
- refill(level){return Math.round(this.capacity(level)*.15)},
+ capacity(level,p){return Math.min(this.max,this.initial+10*(level-1)+(p?.moonBoard?.bonus.mp||0))},
+ refill(level,p){return Math.round(this.capacity(level,p)*.15)},
  rollsOrb(roll=Math.random()){return roll<this.dropRate},
  spend(actor,cost){
   if(!(actor.mp>=cost))return false;
   actor.mp-=cost;
   return true
  },
- recover(actor,level){const before=actor.mp;actor.mp=Math.min(this.capacity(level),before+this.refill(level));return actor.mp-before}
+ recover(actor,level,p){const before=actor.mp;actor.mp=Math.min(this.capacity(level,p),before+this.refill(level,p));return actor.mp-before}
 };
 const gems=[
  {id:'力',name:'紅の魔石',desc:'攻撃力 ＋５',price:60},
@@ -50,7 +50,7 @@ function redeemGem(p,m){
  p.medals-=m.price;p.gems[m.id]=0;return true
 }
 function knowsSword(m,level,p){
- return m.id==='乙'?p.otsuLearned!==false:level>=m.level||!!p.legacySkills?.includes(m.id)
+ return m.id==='乙'?p.otsuLearned!==false:p.moonBoard?p.moonBoard.skills.includes(m.id):level>=m.level||!!p.legacySkills?.includes(m.id)
 }
 function availableGlyphs(p,level){return glyphMoves.filter(m=>knowsSword(m,level,p))}
 // Legacy bookmarks start with up to three available moves. An explicit empty list stays empty.
@@ -95,7 +95,7 @@ const traceGuides={
   arrows:["M143 46 l14 11 -14 11","M70 149 l11 15 11 -15","M181 90 l14 11 -14 11 M228 149 l11 15 11 -15","M149 142 l11 15 11 -15"],
  },
 };
-function traceGlyph(glyph,resolve,origin,lesson=false){
+function traceGlyph(glyph,resolve,origin,lesson=false,parent=document.body){
  const {paths,arrows,hints,preview,limit}=traceGuides[glyph];
  const veil=document.createElement('div');
  veil.id='otsu';
@@ -116,7 +116,7 @@ function traceGlyph(glyph,resolve,origin,lesson=false){
   <circle id="nib" cx="72" cy="62" r="14" fill="#ffba36" stroke="white" stroke-width="3"/>
  </svg>
  <b>${hints[0]}</b><progress max="1" value="1"></progress>`;
- document.body.append(veil);
+ parent.append(veil);
  if(origin)veil.animate([{transform:'scale(.12)',opacity:.25},{transform:'scale(1)',opacity:1}],{duration:210,easing:'ease-out'}),veil.style.transformOrigin=origin;
  const svg=veil.querySelector('svg'),line=veil.querySelector('#otsuLine'),ink=veil.querySelector('#ink');
  const nib=veil.querySelector('#nib'),bar=veil.querySelector('progress'),hint=veil.querySelector('b');
@@ -134,9 +134,9 @@ function traceGlyph(glyph,resolve,origin,lesson=false){
  const open=performance.now();
  function end(){
   if(done)return;
-  if(lesson&&index<count){
+  if(lesson&&(index<count||stroke<paths.length-1)){
    pointer=null;started=null;index=travel=error=0;prepare();
-   hint.textContent='もう一度。金の点から、最後のはねまで一筆で。';
+   hint.textContent='もう一度、金の点から。'+hints[stroke];
    return
   }
   done=true;cancelAnimationFrame(raf);
@@ -146,7 +146,7 @@ function traceGlyph(glyph,resolve,origin,lesson=false){
   const speed=Math.min(1,Math.max(0,(limit-ms)/(limit-350)));
   const aim=Math.round(60*coverage*precision),fast=Math.round(40*coverage*coverage*speed);
   const power=1+(aim+fast)/100;
-  hint.textContent=lesson?'乙斬りを覚えた！':'基本100%　正確さ＋'+aim+'%　速さ＋'+fast+'%';
+  hint.textContent=lesson?(glyph==='乙'?'乙斬り':glyph)+'を覚えた！':'基本100%　正確さ＋'+aim+'%　速さ＋'+fast+'%';
   veil.className='success';
   setTimeout(()=>{veil.remove();resolve(power)},470)
  }
@@ -160,7 +160,7 @@ function traceGlyph(glyph,resolve,origin,lesson=false){
   if(done||pointer!==null)return;
   e.preventDefault();last=pos(e);
 
-  if(lesson&&dist(last,guide[0])>25){hint.textContent='左上の金の点から始めよう';return}
+  if(lesson&&dist(last,guide[0])>25){hint.textContent='金の点から始めよう';return}
   started??=performance.now();pointer=e.pointerId;svg.setPointerCapture(pointer)
  };
  function move(e){
@@ -194,7 +194,7 @@ function traceGlyph(glyph,resolve,origin,lesson=false){
  svg.onpointercancel=e=>{if(e.pointerId===pointer)end()};
  veil.oncontextmenu=e=>e.preventDefault();
  if(lesson){
-  bar.hidden=true;hint.textContent='金の点から、矢印に沿って一筆で。時間は気にせずに。'
+  bar.hidden=true;hint.textContent=glyph!=='乙'?'金の点から。'+hints[0]:'金の点から、矢印に沿って一筆で。時間は気にせずに。'
  }else tick()
 }
 

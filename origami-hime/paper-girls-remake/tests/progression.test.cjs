@@ -2,7 +2,7 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm');
 const {availableGlyphs,battleMoves,gems,initGems,setGem,redeemGem,gemAttack,gemSkill}=vm.runInNewContext(fs.readFileSync(__dirname+'/../js/otsu.js','utf8')+';({availableGlyphs,battleMoves,gems,initGems,setGem,redeemGem,gemAttack,gemSkill})');
 const ids=moves=>moves.map(m=>m.id).join('');
-test('乙は稽古、残りはレベル。武器は問わない',()=>{
+test('旧データの移行前は乙が稽古、残りはレベル。武器は問わない',()=>{
  for(const [level,expected] of [[1,''],[3,'回'],[7,'回塵'],[9,'回塵山'],[12,'回塵閃山'],[15,'回塵閃山雨']])
   assert.equal(ids(availableGlyphs({otsuLearned:false},level)),expected);
  assert.equal(ids(availableGlyphs({otsuLearned:true},1)),'乙')
