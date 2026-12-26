@@ -1161,7 +1161,7 @@ const scenes={
      e.cd=1.45;
      if(buddy&&Math.abs(buddy.x-e.x)<reach)hurtSail((e.boss?27:12)-(state.boots?3:0));
      if(d<reach&&!p.inv){
-      p.hp=Math.max(0,p.hp-Math.max(1,(e.boss?27:12)-def()-(state.boots?3:0)));p.inv=.8;
+      p.hp=Math.max(0,p.hp-Math.max(1,(e.boss?27:12)-def()-(state.boots?3:0)));p.inv=.8;hurtSound();
       if(!p.hp){restoreTeam();go(state.quest?2:0,620);return say([['セイル','おい、お嬢。……よし、目ぇ覚めたな。宿まで担いできたぜ。',undefined,'worry']])}
      }
     }
@@ -1450,10 +1450,17 @@ function restoreTeam(){
  p.hp=p.maxHp;p.sailHp=sailStats(profile).maxHp;
  p.sailInv=0
 }
+// One short thud even when the same attack catches both party members.
+let lastHurtSound=-Infinity;
+function hurtSound(){
+ if(!sound||ac?.state!=='running'||ac.currentTime-lastHurtSound<.12)return;
+ lastHurtSound=ac.currentTime;
+ if(!combatSound('strike',.88,.78))sample('hit',0,0,.24,.9,.32)
+}
 function hurtSail(n){
  if(!withSail()||!buddy||p.sailInv>0||!p.sailHp)return;
  p.sailHp=Math.max(0,p.sailHp-Math.max(1,n-sailStats(profile).defense));
- p.sailInv=1.28;p.sailHitAt=t;
+ p.sailInv=1.28;p.sailHitAt=t;hurtSound();
  if(!p.sailHp){
   buddy.pending=buddy.cd=buddy.speed=0;
   notice('セイルが戦闘不能',2)
@@ -2398,7 +2405,7 @@ function evadeLight(){
 function hurt(n,fromX,fromZ){
  if(p.hp>0&&p.inv&&t-p.rollAt<.42)evadeLight();
  if(p.inv||p.dodge||p.dash||p.charge?.kind==='slash'||p.slashPose>0||p.hp<=0)return false;
- p.hitAt=t;p.hp=Math.max(0,p.hp-Math.max(1,n-def()));p.inv=.78;p.melee=0;p.comboQueued=false;p.chain=0;p.charge=null;combo=0;comboTime=0;let dx=p.x-fromX,dz=p.z-fromZ,dist=Math.max(1,Math.hypot(dx,dz));p.kx=dx/dist*440;p.kz=dz/dist*280;shake=9;flash=.12;tone(130,60,.14,.079,'triangle');return true}
+ p.hitAt=t;p.hp=Math.max(0,p.hp-Math.max(1,n-def()));p.inv=.78;p.melee=0;p.comboQueued=false;p.chain=0;p.charge=null;combo=0;comboTime=0;let dx=p.x-fromX,dz=p.z-fromZ,dist=Math.max(1,Math.hypot(dx,dz));p.kx=dx/dist*440;p.kz=dz/dist*280;shake=9;flash=.12;hurtSound();return true}
 function addShot(owner,type,x,z,angle,damage,opts={}){const speed=opts.speed||360;shots.push({owner,type,x,z,px:x,pz:z,h:opts.h??38,vx:Math.cos(angle)*speed,vz:Math.sin(angle)*speed,damage,life:opts.life||1.25,r:opts.r||18,color:opts.color||'#ffc469',light:opts.light||'#fff5d4',age:0,angle})}
 function angleTo(x,z,xx,zz){return Math.atan2(zz-z,xx-x)}
 function bossTargets(fn){
@@ -2513,7 +2520,7 @@ function beginAttack(){if(interior?.vault?.area?.peaceful)return;if(woods.live()
  let next=p.melee>0?Math.min(3,p.combo+1):p.chain>0?p.combo%3+1:1;
  if(p.melee>0){if(p.melee<.17)p.comboQueued=true;return}
  carrySword.ready();p.combo=next;p.melee=ashCombos[next].duration;p.meleeDir=p.dir;p.comboQueued=false;p.hitDone=false;p.chain=.52;
- if(!combatSound('sweep'+next,next===3?.83:1))play('swing')
+ play('swing')
 }
 function strikeCore(inRange){
  const f=interior?.vault,r=f?.roots;
@@ -2535,7 +2542,7 @@ function drawContacts(){
 function swordFeedback(count){
  const beat=SwordImpact.pulse(p.combo,count);
  const i=lastHitSound=lastHitSound===0?1:0;
- if(!combatSound('cut'+p.combo,beat.pitch))sample('hit',i,i*.4,i===0?.35:.28,beat.pitch,.57);
+ sample('hit',i,i*.4,i===0?.35:.28,beat.pitch,.57);
  tone(beat.bass,52,p.combo===3?.115:.071,p.combo===3?.105:.068,'triangle');
  hitstop=Math.max(hitstop,beat.stop);
  shake=Math.max(shake,beat.shake);
