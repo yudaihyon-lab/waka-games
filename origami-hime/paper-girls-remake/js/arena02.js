@@ -461,7 +461,7 @@ function visitForest(id,from){
 }
 function leaveForest(){
  interior=null;buddy=null;$('villageEnter').hidden=true;
- document.body.classList.remove('indoors','vault','woodland','underTitle')
+ document.body.classList.remove('indoors','vault','woodland')
 }
 function returnFromForest(){
  blackout(()=>{leaveForest();openMap(0,'mission0')})
@@ -496,15 +496,7 @@ function forestAction(area,o){
 }
 function tickForest(dt,floor,pos){
  const a=floor.area;
- const cover=pos.z<123||a.id===9&&monsters.some(e=>e.z*RootVault.scale-floor.view().top<120);
- document.body.classList.toggle('underTitle',cover);
  a.time+=dt;
- if(a.id===6){
-  const wave=a.time%4*102+290;
-  if(Math.abs(pos.x-wave)<10&&p.h<14&&a.lastHit!==Math.floor(a.time/4)){
-   a.lastHit=Math.floor(a.time/4);hurt(6,p.x-100,p.z)
-  }
- }
  // Only deliberate outward motion crosses an edge.
  if(!p.h&&!p.dodge&&!p.dash){
   const g=a.crossing(pos,...readInput());
@@ -1356,14 +1348,14 @@ function hud(){
  $('inkFill').style.width=(100*p.mp/Ink.max)+'%';
  hudText($('inkText'),'インク '+p.mp+'/'+Ink.max);
  partnerHud();
- $('hud').hidden=false;mpStatus();hudText($('mode'),interior?.vault?.area?'こもれびの森　'+run.forest.size+' / 9':interior?.vault?'地下 '+interior.vault.level+' 階':run?.mist?'森の姫':inTree&&mode==='map'?'フィールド':interior?.summit?'山道':woods.live()?'森の姫':mode==='village'?'育成・装備':mode==='map'?'フィールド '+(field+1)+' / '+zones.length:(difficulty===0?'初級':'上級')+' ・ ステージ '+(mission+1));
+ $('hud').hidden=false;mpStatus();hudText($('mode'),interior?.vault?.area?'':interior?.vault?'地下 '+interior.vault.level+' 階':run?.mist?'森の姫':inTree&&mode==='map'?'フィールド':interior?.summit?'山道':woods.live()?'森の姫':mode==='village'?'育成・装備':mode==='map'?'フィールド '+(field+1)+' / '+zones.length:(difficulty===0?'初級':'上級')+' ・ ステージ '+(mission+1));
  $('hud').classList.toggle('fieldMap',mode==='map');
  hudText($('clock'),daylight.label.replaceAll(' ',''));
  hudText($('name'),run?.mist?'霧笛の街道':inTree&&mode==='map'?'大樹の王国':interior?interior.name:woods.live()?woods.name():mode==='village'?'リーフ村':mode==='map'?zones[field].name:missions[stage][mission].name);
  hudText($('level'),'Lv.'+level());$('xp').style.width=(profile.xp%150/1.5)+'%';hudText($('weapon'),weapons[profile.rank].name);
  $('hp').style.width=clamp(p.hp/p.maxHp*100,0,100)+'%';hudText($('hpText'),Math.ceil(p.hp)+' / '+p.maxHp);
  hudText($('money'),'◆ '+(profile.lint+(run?.lint||0))+' リント');
- hudText($('wave'),interior?.vault?'討伐 '+run.kills+' 体':run?.crossing?'← 広場の入口':mode==='map'?'ステージ '+profile.fieldClears[field].filter(Boolean).length+' / 2 クリア':mode!=='battle'?'':run?(run.intermission?'WAVE '+run.wave+' CLEAR　右へ進もう':'WAVE '+run.wave+' / '+finalWave()+'　残り '+(monsters.length+run.toSpawn)):'');
+ hudText($('wave'),interior?.vault?.area?'':interior?.vault?'討伐 '+run.kills+' 体':run?.crossing?'← 広場の入口':mode==='map'?'ステージ '+profile.fieldClears[field].filter(Boolean).length+' / 2 クリア':mode!=='battle'?'':run?(run.intermission?'WAVE '+run.wave+' CLEAR　右へ進もう':'WAVE '+run.wave+' / '+finalWave()+'　残り '+(monsters.length+run.toSpawn)):'');
  $('actions').hidden=mode!=='battle'||!!run?.done;if(mode!=='village'&&!interior?.vault)$('villageEnter').hidden=true;$('heal').disabled=!canHeal();hudText($('healText'),'回復 ×'+(p.heal+stock('bread')+stock('herb')));
  if($('skill').querySelector('img').getAttribute('src')!==weaponArt(profile.rank))$('skill').querySelector('img').src=weaponArt(profile.rank);$('skill').disabled=p.skill>0;hudText($('skillText'),p.skill>0?Math.ceil(p.skill)+' 秒':'武器奥義 '+Ink.weapon);
  const slash=$('slash'),move=mp.paired?glyphMoves[0].name+' '+glyphMoves[0].cost:'技の巻';
@@ -1373,7 +1365,7 @@ function hud(){
  hudText($('slashText'),p.slashCd>0?Math.ceil(p.slashCd)+' 秒':move);
  hudText($('combo'),combo>1&&comboTime>0?combo+' HIT':'');
  const area=interior?.vault?.area;
- hudText($('tip'),area?(area.id===5&&!area.sealed()?'北の橋へ進もう':area.id===9&&!monsters.length?'北の光から森を抜けよう':area.hint):interior?.vault?.roots?(interior.vault.roots.hp?'左上の赤い核を攻撃　／　赤い印から離れよう':'東の橋が開通　／　赤い印から離れよう'):interior?.vault?'左側をスライドで移動　／　階段で調べる':woods.atFork()?'左側で移動　遠くまで引くと走る':mode==='village'?'左右に移動　遠くまで引くと走る':mode!=='battle'?'左側で移動　遠くまで引くと走る':'左側で移動　右側で攻撃・技・ジャンプ・回避');
+ hudText($('tip'),area?'':interior?.vault?.roots?(interior.vault.roots.hp?'左上の赤い核を攻撃　／　赤い印から離れよう':'東の橋が開通　／　赤い印から離れよう'):interior?.vault?'左側をスライドで移動　／　階段で調べる':woods.atFork()?'左側で移動　遠くまで引くと走る':mode==='village'?'左右に移動　遠くまで引くと走る':mode!=='battle'?'左側で移動　遠くまで引くと走る':'左側で移動　右側で攻撃・技・ジャンプ・回避');
 }
 const journey=window!==parent&&new URLSearchParams(location.search).get('via')==='town'?parent.Journey:null;
 // Town stops updating while the field owns the simulation.
@@ -1934,7 +1926,7 @@ function report(won){
   if(material)loot.unshift(mats[stage?'crystal':'forest']+' ＋'+material);
   wrapUp([
    first?'✧ '+moonLetters[stage][mission]:'討伐クリア！',
-   r.kills+' 体　'+Math.floor(r.elapsed)+' 秒　◆ ＋'+lint+' リント　EXP ＋'+xp,
+   (r.forest?'':r.kills+' 体　')+Math.floor(r.elapsed)+' 秒　◆ ＋'+lint+' リント　EXP ＋'+xp,
    loot.join('　'),'アッシュ Lv.'+level()+(learned||nextMove()),sailReward,first&&unlocked
   ],[
    [forest?'森の奥へ進む':'フィールドへ戻る',()=>blackout(()=>{

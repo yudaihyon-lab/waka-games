@@ -22,7 +22,6 @@ const Woodland=(()=>{
   [[5,366,340,106],[0,646,216,157],[1,764,371,126],[5,456,153,73]],
   [[1,283,343,99],[1,727,334,114],[5,620,398,65]]
  ];
- const hints=['','沿道の魔物に気をつけて、北へ','西にキノコの森　北に遺跡','魔物を倒して宝箱を開こう','巣の主を倒して宝箱を開こう','左右の石碑に触れて封印を解こう','水しぶきが来たらジャンプ！','西に妖精の泉　北に古樹の奥地','泉のほとりに近づこう','森の主を倒し、北へ抜けよう'];
  function area(id){
   const gates=Object.entries(links[id]).map(([dir,to])=>{
    const [x,z]=({N:[id===7?530:512,43],S:[512,475],W:[38,256],E:[982,id===5?225:250]})[dir];
@@ -70,8 +69,43 @@ const Woodland=(()=>{
    const {x,z,dir}=gates.find(g=>g.to===from);
    return {x:x+(dir==='W'?103:dir==='E'?-103:0),z:z+(dir==='N'?99:dir==='S'?-94:0)}
   }
-  return {id,name:names[id],gates,props,objects,near,crossing,walkable,landing,sealed,pack:packs[id],hint:hints[id],
+  return {id,name:names[id],gates,props,objects,near,crossing,walkable,landing,sealed,pack:packs[id],
    sheet:Math.floor((id-1)/3),monsters:null,drops:[],time:0}
+ }
+ // Coordinates follow the 768 x 384 reference for the third panel of woodland1.
+ // The two banks, rock islands, ropes and deck stay in the stationary layer.
+ let channels,islands;
+ function waterMask(){
+  if(channels)return channels;
+  channels=new Path2D();
+  for(const points of [
+   [[134,91],[157,42],[191,56],[229,42],[271,45],[302,33],[302,196],[293,343],[263,365],[218,320],[150,342],[121,282],[91,266],[128,211],[104,164]],
+   [[468,40],[521,20],[549,61],[618,96],[666,72],[667,100],[721,140],[768,146],[768,235],[709,269],[672,267],[619,310],[580,319],[528,356],[479,345],[469,222]]
+  ]){
+   points.forEach(([x,z],i)=>i?channels.lineTo(x,z):channels.moveTo(x,z));channels.closePath()
+  }
+  islands=new Path2D();islands.rect(0,0,768,384);
+  for(const [x,z,r,h] of [[158,84,20,14],[218,128,22,20],[222,238,28,21],[196,335,27,18],[517,122,24,17],[525,202,29,24],[576,309,29,17],[685,276,43,26],[756,171,35,23]]){
+   islands.moveTo(x+r,z);islands.ellipse(x,z,r,h,0,0,Math.PI*2);islands.closePath()
+  }
+  return channels
+ }
+ function river(c,image,time,left,top){
+  const start=Math.max(4,Math.floor(top/3)*3),end=Math.min(506,top+335);
+  c.save();c.scale(4/3,4/3);c.clip(waterMask());c.clip(islands,'evenodd');c.scale(.75,.75);
+  for(const [lo,hi] of [[115,406],[617,1024]]){
+   const x=Math.max(lo,Math.floor(left)),w=Math.min(hi,left+590)-x;
+   if(w>0)RiverFishing.bands(c,image,time,x,w,start,end,1027,506/512)
+  }
+  c.lineCap='round';c.lineWidth=1.3;c.strokeStyle='#e4ffff';
+  for(let i=0;i<165;i++){
+   const x=(i*317+time*29)%1024,z=i*139%512;
+   if(x<left||x>left+590||z<top||z>top+335)continue;
+   const k=Math.max(0,Math.sin(i*13+time*2.6));
+   if(!k)continue;
+   c.globalAlpha=.7*k;c.beginPath();c.moveTo(x,z);c.lineTo(x+8*k,z+1.8*k);c.stroke()
+  }
+  c.restore();
  }
  function draw(c,A,area,view,p,actors,paint,t,sky,landLight){
   const {id,props,objects,time}=area,{left,top}=view;
@@ -81,17 +115,7 @@ const Woodland=(()=>{
    const g=c.createRadialGradient(x,z,0,x,z,r);g.addColorStop(0,color);g.addColorStop(1,'transparent');
    c.fillStyle=g;c.fillRect(x-r,z-r,2*r,2*r)
   };
-  if(id===6){
-   // A travelling crest crosses the bridge from the falls.
-   const x=290+time%4*102;
-   c.save();c.globalAlpha=.74;
-   for(let i=0;i<56;i++){
-    const z=i*10+6*Math.sin(t*5+i);
-    glow(x+9*Math.sin(i+t*8),z,13,'#bfffff');
-    glow(170+(i*37+t*80)%184,z,6,'#dcffff')
-   }
-   c.restore()
-  }
+  if(id===6)river(c,A.woodland1,time,left,top);
   const layers=[...actors];
   function layer(x,z,w,h,image,sx,sy,sw,sh,inset=5){
    if(x+w/2<left||x-w/2>left+590||z<top||z-h>top+335)return;
