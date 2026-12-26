@@ -477,11 +477,7 @@ const RiverFishing=(()=>{
     wet?(phase==='wait'?.22+.68*clamp(1-age):.72):0;
    if(!water?.draw(g,time,wet?target:x,wet?depth:y,power,fighting()?127:98)){
     // Canvas-only devices still get moving reflections.
-    for(let row=254;row<642;row+=3){
-     const dx=2.7*Math.sin(row*.21-time*2)+1.5*Math.sin(row*.35+time*3);
-     const dy=1.5*Math.sin(row*.17+time*2.5);
-     g.drawImage(bg,0,(row+dy)*bg.height/720,bg.width,bg.height/240,dx,row,1280,3)
-    }
+    bands(g,bg,time,0,1280,254,642,0,bg.height/720,bg.width/1280)
    }
    g.lineCap='round';
    for(let j=0;j<105;j++){
@@ -601,5 +597,13 @@ const RiverFishing=(()=>{
   }
   raf=requestAnimationFrame(frame)
  }
- return {play,species}
+ // Refract only the visible rows. Callers can clip out land and structures.
+ function bands(g,bg,time,x,width,start,end,sourceY,scaleY,scaleX=1){
+  for(let row=start;row<end;row+=3){
+   const dx=2.7*Math.sin(row*.21-time*2)+1.5*Math.sin(row*.35+time*3);
+   const dy=1.5*Math.sin(row*.17+time*2.5);
+   g.drawImage(bg,x*scaleX,sourceY+(row+dy)*scaleY,width*scaleX,3*scaleY,x+dx,row,width,3)
+  }
+ }
+ return {play,species,bands}
 })();
