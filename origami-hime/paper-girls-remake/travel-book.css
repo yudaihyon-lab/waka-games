@@ -1,7 +1,7 @@
 .travel{position:fixed;inset:0;margin:auto;width:min(100vw,177.77dvh);height:auto;max-width:none;max-height:none;aspect-ratio:16/9;padding:0;border:0;container-type:inline-size;overflow:hidden;background:transparent;color:#3b2015;user-select:none}
 .travel::backdrop{background:#100819ad}
 .travel *{box-sizing:border-box}
-.travel .leaves{display:flex;height:100%;background:url(art/pages.webp?v=3) center/100% 100%;font:700 2.15cqw/1.25 "Yu Mincho",serif;text-align:center;perspective:150cqw}
+.travel .leaves{display:flex;height:100%;background:url(art/pages.webp?v=3) center/100% 100%;font:700 2.15cqw/1.25 "Yu Mincho",serif;text-align:center}
 .travel .leaf{display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;gap:.6cqw;width:50%;padding:3.4cqw 3cqw 3.6cqw 5cqw}
 .travel .leaf+.leaf{padding:3.4cqw 5cqw 3.6cqw 3cqw}
 .travel .leaf+.leaf>:first-child{margin-right:5.7cqw}
@@ -40,9 +40,7 @@
 .travel .panel progress{accent-color:#237661}
 .travel .sub{flex:none;font-size:1.75cqw}
 .travel canvas{position:static;display:block;width:100%;height:auto;transform:none;aspect-ratio:16/9;background:transparent;border-radius:1cqw;object-fit:contain}
-.travel .turn{position:absolute;pointer-events:none;inset:3% 4% 4% 50%;background:url(art/pages.webp?v=3) 85% center/240% 120%;box-shadow:-1cqw 0 2cqw #35221155;transform-origin:left center}
 .travel .feedback{position:absolute;bottom:17%;left:50%;transform:translateX(-50%);background:#15373bf5;color:#fff9dc;border-radius:1cqw;padding:1.4cqw;opacity:0;pointer-events:none;white-space:nowrap}
-@media(prefers-reduced-motion:reduce){.travel .turn{display:none}}
 .travel button.socket{flex:none;height:6.65cqw}
 .travel .socket .coin{width:5.8cqw;height:5.8cqw}
 .travel .showcase.large{flex:none;height:21cqw}
@@ -59,3 +57,12 @@ dialog.bookReady::after{animation:bookReveal .15s ease-out forwards}
 @keyframes bookReveal{to{opacity:0;visibility:hidden}}
 @media(prefers-reduced-motion:reduce){dialog.bookReady::after{display:none}}
 dialog.bookOpening:focus,dialog.bookReady:focus{outline:none}
+.travel .leaves.outgoing{position:absolute;inset:0;background:none;pointer-events:none}
+.travel .outgoing .exit,.travel .outgoing .feedback{display:none}
+.travel .outgoing .leaf,.travel .leaf.incoming{
+ position:relative;z-index:1;background:#fff0d9 url(art/pages.webp?v=3) left center/200% 100%;
+ transform-origin:right center;backface-visibility:hidden
+}
+.travel .outgoing .leaf+.leaf,.travel .leaf+.leaf.incoming{background-position:right center;transform-origin:left center}
+.travel .leaf.incoming{z-index:2}
+.travel .leaves .exit{z-index:3}

@@ -56,7 +56,7 @@ const TravelBook=(()=>{
   function list(ids,draw){
    const pages=Math.ceil(ids.length/4);
    offset=Math.max(0,Math.min(offset,pages-1));
-   function turn(n){offset+=n;index=ids[offset*4];render()}
+   function turn(n){offset+=n;index=ids[offset*4];render(n)}
    return '<div class="entries">'+(ids.length?ids.slice(offset*4,offset*4+4).map(draw).join(''):'まだ持っていません')+'</div>'+
     (pages>1?'<div class="pager">'+button('◀',()=>turn(-1),'',!offset)+(offset+1)+' / '+pages+button('▶',()=>turn(1),'',offset===pages-1)+'</div>':'')
   }
@@ -173,21 +173,39 @@ const TravelBook=(()=>{
      p.metSumi=true;p.townCat=!p.townCat;o.commit();render()
     },!met)]
   }
-  function render(){
+  function turnSpread(old,next,direction){
+   // Keep both halves of the outgoing spread, including the current canvas frame.
+   // The incoming page is the reverse of the turning sheet.
+   const back=direction<0;
+   const front=old.children[back?0:1],reverse=next.children[back?1:0];
+   old.inert=next.inert=true;
+   old.classList.add('outgoing');
+   dialog.append(old);
+   const timing={duration:380,easing:'ease-in-out',fill:'both'};
+   function rotate(leaf,from,to){
+    const angle=d=>'perspective(150cqw) rotateY('+d+'deg)';
+    return leaf.animate([{transform:angle(from)},{transform:angle(to)}],timing)
+   }
+   reverse.classList.add('incoming');
+   rotate(front,0,back?180:-180);
+   const flip=rotate(reverse,back?-180:180,0);
+   flip.onfinish=flip.oncancel=()=>{
+    flip.oncancel=null;old.remove();reverse.classList.remove('incoming');flip.cancel();next.inert=false
+   }
+  }
+  function render(direction=0){
+   const old=find('.leaves');
    cancelAnimationFrame(frame);actions=[];
    const [left,right]=({home,gear,items,skills,pet})[page]();
    dialog.innerHTML='<div class="leaves"><div class="leaf">'+left+'</div><div class="leaf">'+right+'</div>'+
     button('×',()=>dialog.close(),'round exit')+'<div role="status" class="feedback"></div></div>';
    find('.exit').setAttribute('aria-label','閉じる');
    find('.title .round')?.setAttribute('aria-label','戻る');
-   if(previous&&previous!==page){
-    const reverse=page==='home';
-    const sheet=document.createElement('div');sheet.className='turn';
-    find('.leaves').append(sheet);
-    sheet.animate([{transform:'rotateY(0)'},{transform:'rotateY(-180deg)'}],{duration:320,easing:'ease-in-out',direction:reverse?'reverse':'normal'}).onfinish=()=>sheet.remove()
+   if(old&&(direction||previous!==page)&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    turnSpread(old,find('.leaves'),direction||(page==='home'||previous==='items'&&page==='gear'?-1:1))
    }
    previous=page;
-   const canvas=find('canvas');
+   const canvas=find('.leaves:not(.outgoing) canvas');
    if(!canvas)return;
    if(page==='gear'){
     const {key}=TravelGear.gear(p,sail,tab,shop);
@@ -205,7 +223,7 @@ const TravelBook=(()=>{
     if(!draw||!canvas.isConnected)return;
     let start,last=-Infinity;
     function play(now){
-     if(!canvas.isConnected)return;
+     if(!canvas.isConnected||canvas.closest('.outgoing'))return;
      start??=now;
      if(now-last>=32){draw((now-start)/1000);last=now}
      frame=requestAnimationFrame(play)
@@ -272,7 +290,7 @@ const TravelBook=(()=>{
   const [bg,cut,ash,sword,frog,hurt,art]=await Promise.all([
    'field-forest.webp','otsu-cut.webp','ash-slash.webp',null,'enemy-frog.svg','enemy-hurt.webp'
   ].map(name=>image(name?asset('art/'+name):weapon(rank))).concat(file?[image(asset('art/'+file+'.webp'))]:[]));
-  if(!canvas.isConnected)return;
+  if(!canvas.isConnected||canvas.closest('.outgoing'))return;
   const field=document.createElement('canvas');field.width=1280;field.height=720;
   field.getContext('2d').drawImage(bg,0,0,1280,720);
   const c=canvas.getContext('2d');c.scale(.6,.6);
