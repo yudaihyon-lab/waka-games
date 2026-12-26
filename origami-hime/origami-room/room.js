@@ -160,6 +160,7 @@ function roomQuality(){
  SceneLight.setCompact(simpleRoom)
 }
 roomQuality();
+const castleMoonPhase=.92;
 function draw(){
  if(Descent.active){Descent.draw();return}
  if(East.active){East.draw();return}
@@ -171,7 +172,7 @@ function draw(){
  const skyX=855+(cam-288)*.098;
  c.drawImage(bg,891,68,301,397,skyX,42,375,424);
  c.translate(skyX,42);c.scale(375/301,424/397);
- drawMoonShadow(c,168,115,66,.92);c.restore();
+ drawMoonShadow(c,168,115,66,castleMoonPhase);c.restore();
  const pulse=.91+.055*Math.sin(time*9)+.04*Math.sin(time*17),cool='165,208,255',warm='255,145,53';
  c.save();c.globalCompositeOperation='lighter';
  glow(c,1038,469,319,302,cool,.12);glow(c,1035,614,316,84,cool,.22);
@@ -240,11 +241,16 @@ function prepareTitle(){
 }
 Promise.all([East.load(),img('room-fast.webp'),img('hall-fast.webp'),img('guard-fast.webp'),img('captain-fast.webp'),img('rookie-fast.webp'),R.load([PAPER_GIRLS[0]],img,mk,'../paper-girls/assets')]).then(([,b,hallArt,guardArt,cap,rook,list])=>{
  Watch.portrait('captain',cap);Watch.portrait('rookie',rook);
- corridor=hallArt;guard=guardArt;
+ // The hall, east wing and staircase all sample this same painted window.
+ corridor=mk(hallArt.width,hallArt.height);
+ const hallContext=corridor.getContext('2d');
+ hallContext.drawImage(hallArt,0,0);
+ drawMoonShadow(hallContext,991.5,97.5,43,castleMoonPhase);
+ guard=guardArt;
  bg=b;rig=list[0];foreground();prepareTitle();let last=performance.now();
  let wasAway=false;
  function frame(now){
-  if(document.hidden||window.Journey?.active){wasAway=true;last=now;requestAnimationFrame(frame);return}
+  if(document.hidden||!window.Journey||window.Journey.active){wasAway=true;last=now;requestAnimationFrame(frame);return}
   if(wasAway){roomQuality();wasAway=false}
   if(now-last<15){requestAnimationFrame(frame);return}
   let dt=clamp((now-last)/1000,0,.05);last=now;if(!Opening.active&&!window.Journey?.active){update(dt);draw()}requestAnimationFrame(frame)}
