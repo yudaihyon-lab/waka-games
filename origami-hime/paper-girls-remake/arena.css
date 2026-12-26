@@ -466,3 +466,7 @@ body.vault #villageEnter{min-width:0;right:auto;left:var(--foot-x,50%);bottom:va
 }
 #fieldActions[data-kind=result]{bottom:10%;width:min(94vw,740px)}
 body:has(#fieldActions[data-kind=result]) :is(#tip,#pad,#combo,#notice,#actions){visibility:hidden}
+
+body.vault.woodland #clock{display:inline}
+body.woodland .location{transition:opacity .16s}
+body.woodland.underTitle .location{opacity:.12}

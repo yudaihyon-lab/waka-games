@@ -132,10 +132,10 @@ function vaultMap(level){
   [['slime',753,702],['acorn',791,781]],
   [['frog',1210,735],['mushroom',1350,728],['slime',1310,863]]
  ];
- function move(a,dx,dz,canWalk){
+ function move(a,dx,dz,canWalk,confine=true){
   const {x,z}=onFloor(a);
   const next=step(x,z,dx*scale,dz*scale,canWalk);
-  if(a.room!=null){
+  if(confine&&a.room!=null){
    const [l,t,r,b]=rooms[a.room];
    next.x=clamp(next.x,l,r);next.z=clamp(next.z,t,b)
   }
@@ -239,10 +239,10 @@ function vaultMap(level){
   }
   return {near,ignite,layers,mark,tick,paving,blocked,get open(){return open()}}
  }
- function create(){
+ function create(area=null){
   const shrine=fourth?moonShrine():null;
   const roots=third?rootDevices():null;
-  const canWalk=(x,z)=>walkable(x,z)&&!roots?.blocked(x,z)&&!shrine?.blocked(x,z);
+  const canWalk=area?area.walkable:(x,z)=>walkable(x,z)&&!roots?.blocked(x,z)&&!shrine?.blocked(x,z);
   const start=fourth?698:third?224:second?286:292,startZ=fourth?866:second?806:810;
   let cx=start,cz=startZ,shade;
   const trail=[{x:start-40,z:startZ},{x:start,z:startZ}];
@@ -250,7 +250,7 @@ function vaultMap(level){
   function update(dt,p,buddy,m){
    const k=1-Math.exp(-dt*9);
    cx+=(p.x-cx)*k;cz+=(p.z-cz)*k;
-   const i=rooms.findIndex(r=>inside(r,p.x,p.z));
+   const i=area?0:rooms.findIndex(r=>inside(r,p.x,p.z));
    if(i!==-1)visited.add(i);
    if(!buddy)return;
    // Follow the actual walk, including its corners, instead of cutting across water.
@@ -274,6 +274,7 @@ function vaultMap(level){
   const escort={x:start-40,z:startZ,phase:0,speed:0};
   function explore(dt,hero,m,spawn){
    const pos=onFloor(hero);
+   if(area){room=0;update(dt,pos,escort,m);return}
    shrine?.tick(dt,pos,escort);
    const i=rooms.findIndex(r=>inside(r,pos.x,pos.z));
    if(i!==room){
@@ -289,12 +290,12 @@ function vaultMap(level){
   }
   function arrive(pos){
    roots?.resetTrap();spawned.clear(); // A stair crossing resets encounters, not the map.
-   cx=pos.x;cz=pos.z;room=-1;
+   cx=pos.x;cz=pos.z;room=area?0:-1;
    Object.assign(escort,{x:cx-40,z:cz});
    trail.splice(0,trail.length,{x:escort.x,z:cz},{x:cx,z:cz})
   }
   function view(){
-   return {left:clamp(cx-viewW*.43,0,1536-viewW),top:clamp(cz-viewH*.51,0,1024-viewH)}
+   return {left:clamp(cx-viewW*.43,0,(area?1024:1536)-viewW),top:clamp(cz-viewH*.51,0,(area?512:1024)-viewH)}
   }
   function draw(c,A,p,actors,paint,t){
    const {left,top}=view();
@@ -361,7 +362,7 @@ function vaultMap(level){
    c.fillStyle='#45ffef';c.strokeStyle='#123632';c.lineWidth=20;
    c.beginPath();c.arc(p.x,p.z,42,0,2*Math.PI);c.fill();c.stroke();c.restore()
   }
-  return {level,rooms,stairs,art,roots,shrine,move:(a,x,z)=>move(a,x,z,canWalk),walkable:canWalk,arrive,explore,view,get room(){return room},get escort(){return inBattle(escort)},name:fourth?'月映えの祭殿':third?'絡み根の間':'大樹の地下迷宮',start,startZ,step,update,draw,near,visited}
+  return {level,rooms,stairs,art,roots,shrine,area,move:(a,x,z)=>move(a,x,z,canWalk,!area),walkable:canWalk,arrive,explore,view,get room(){return room},get escort(){return inBattle(escort)},name:fourth?'月映えの祭殿':third?'絡み根の間':'大樹の地下迷宮',start,startZ,step,update,draw,near,visited}
  }
  return {zoom,scale,onFloor,inBattle,move,create,step,walkable,stairs,rooms,bridges,props,near}
 }
