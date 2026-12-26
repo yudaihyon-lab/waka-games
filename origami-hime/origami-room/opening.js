@@ -1,3 +1,4 @@
+const displayDoc=window.frameElement?.id==="game"?parent.document:document;
 const Opening=(()=>{
  const root=document.getElementById('opening'),start=document.getElementById('startStory'),resume=document.getElementById('continueStory');
  if(location.hash==='#east'){root.remove();return {active:false,ready(){},error(){}}}
@@ -23,8 +24,8 @@ const Opening=(()=>{
  function begin(saved,offset=0){
   if(!active||playing)return;
   playing=true;cover.inert=true;
-  const el=document.documentElement;
-  if(!debugScene&&!document.fullscreenElement&&!document.webkitFullscreenElement){
+  const el=displayDoc.documentElement;
+  if(!debugScene&&!displayDoc.fullscreenElement&&!displayDoc.webkitFullscreenElement){
    try{(el.requestFullscreen||el.webkitRequestFullscreen)?.call(el)?.catch(()=>{})}catch{}
   }
   if(saved){finish(true);return}

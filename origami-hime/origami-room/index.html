@@ -1,69 +1,32 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><link rel="stylesheet" href="../paper-girls-remake/glyph.css?v=lesson2">
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>おりがみ姫　月見城の夜</title>
-<link rel="stylesheet" href="journal.css?v=book2"><style>
-*{box-sizing:border-box;touch-action:none;user-select:none}
-body{margin:0;background:#100e1b;display:grid;place-items:center;height:100dvh;color:#ffedc5;font-family:"Yu Mincho",serif}
-main{position:relative;width:min(100vw,177.7778dvh);aspect-ratio:16/9;overflow:hidden;container-type:inline-size}
-canvas{display:block;width:100%;height:100%}
-main>header,main>footer,main button,#hint{position:absolute;text-shadow:0 2px 5px #140c10;letter-spacing:.09em}
-main>header:not(.practice){display:none}
-main>header{top:4%;left:3%;font-size:1.65cqw;font-weight:bold}small{display:block;color:#e6bf7c;font-size:.98cqw;letter-spacing:.3em;margin-bottom:.3em}
-main>footer{bottom:3%;width:100%;text-align:center;font:1.18cqw sans-serif}
-button{background:#23162ad4;color:#ffeac4;border:1px solid #deb67f90;border-radius:2em;padding:.55em 1.1em;cursor:pointer;font:1.4cqw serif}
-#hint{left:50%;bottom:9%;transform:translateX(-50%);white-space:nowrap}
-#sound{right:3%;top:4%;font-size:1.2cqw}
-#note{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:#130d20a6;backdrop-filter:blur(4px);cursor:pointer}
-#note div{color:#583322;background:linear-gradient(125deg,#ffe2b5,#fff5d6 60%,#efca94);border:3px double #a96b36;outline:6px solid #f9dfad;padding:3cqw 5cqw;box-shadow:0 2cqw 7cqw #140a19;font:bold 2.25cqw/1.9 "Yu Mincho",serif}
-#note small{color:#814b27;font-size:1.3cqw}#note span{font-size:1.2cqw;letter-spacing:.14em}
-#next{position:absolute;left:50%;bottom:15%;transform:translateX(-50%);color:inherit}
-[hidden]{display:none!important}#stick{position:absolute;width:11cqw;height:11cqw;border:2px solid #fff9;border-radius:50%;background:#fff2;transform:translate(-50%,-50%);pointer-events:none}
-#stick b{position:absolute;left:32%;top:32%;width:36%;height:36%;background:#ffedc4bc;border-radius:50%}
-#shop{position:absolute;inset:0;text-align:center;background:#180d2944;padding-top:8%;color:#512b1e;font:bold 1.8cqw serif}
-#shop article{margin:auto;width:60%;padding:2cqw;background:linear-gradient(120deg,#fff6d7,#ffe0a6);border:5px double #ad7435;box-shadow:0 1cqw 3cqw #26131388}
-#shop button{position:static;font-size:1.7cqw;margin:0 .6cqw;background:#6d392d}#shop p{font-size:1.45cqw}
-#otsu .scrollSheet :is(header,footer,button,small){position:static;text-shadow:none;letter-spacing:normal}
-#otsu .scrollSheet header{display:flex;pointer-events:auto;max-width:none}
-#otsu button{cursor:pointer}
-</style><link rel="stylesheet" href="mobile.css?v=2">
-<link rel="stylesheet" href="opening.css?v=moon1">
-<section id="opening" aria-label="おりがみ姫　タイトル">
- <div class="night"></div><div class="ink"></div>
- <div class="dust" aria-hidden="true"></div>
- <div class="cover">
-  <div class="crest" aria-hidden="true"><span>✦</span>
-   <svg viewBox="0 0 180 106" fill="none">
-    <circle cx="90" cy="52" r="45" stroke="#efd08d" stroke-width="1.2"/>
-    <path d="M90 7A45 45 0 1 0 135 52A40 40 0 1 1 90 7" fill="#ffda8f"/>
-    <g class="bird" stroke-linejoin="round">
-     <path fill="#d54841" d="M94 62L82 13L114 67Z"/>
-     <path fill="#ffd7a2" d="M69 63L19 50L78 77L110 73L145 29L120 42L102 60Z"/>
-     <path fill="#fff5d4" d="M119 43L145 29L128 45L110 73Z"/>
-     <path fill="#da5844" d="M145 29L161 44L140 36Z"/>
-     <path fill="#bd3037" d="M42 19L106 60L82 79Z"/>
-     <path fill="#ff7963" d="M42 19L88 55L82 79Z"/>
-     <path fill="#fff6df" d="M42 19L102 47L112 64Z"/>
-     <path fill="#edbc7d" d="M82 79L112 64L110 73Z"/>
-    </g>
-   </svg><span>✦</span>
-  </div>
-  <h1>おりがみ<span>姫</span></h1>
-  <p>紙を折ったら、月まで行ける。</p>
-  <nav aria-label="物語を開く">
-   <button id="continueStory" hidden>しおりから</button>
-   <button id="startStory" disabled>読み込み中…</button>
-  </nav>
- </div>
-</section>
-<main><canvas width="1408" height="792"></canvas>
-<header><small>おりがみ姫</small>月見城　アッシュの部屋</header>
-<button id="fullView" aria-label="全画面表示">全画面</button><output id="screenInfo" hidden></output><button id="sound">音を入れる</button>
-<footer></footer>
-<button id="hint" hidden></button><div id="stick" hidden><b></b></div>
-<section id="note" hidden><div><small></small><p></p><span>閉じる</span></div><a id="next"  hidden>冒険を始める</a></section>
-<div id="shop" hidden><article><strong id="shopTitle"></strong><p id="shopText"></p><button id="yes"></button><button id="no">やめる</button></article></div>
-<button id="resumeTown" hidden>街から続ける</button><time id="townClock" hidden style="position:absolute;right:3%;top:15%;font:bold clamp(11px,1.5cqw,19px) system-ui;color:#fff2bd;background:#13251acc;border-radius:1em;padding:.3em .8em;pointer-events:none"></time><button id="bookBtn" hidden>手帳　I</button>
-</main>
-<script src="../scene-store.js?v=seasons1"></script><script src="../paper-girls/skins.js"></script><script src="../paper-girls/armor.js?v=gear1"></script><script src="../paper-girls/ash-walk.js?v=lane1"></script><script src="../paper-girls/rig.js?v=act1"></script><script src="hall-sound.js?v=walk3"></script><script src="watch.js"></script><script src="sword-lesson.js?v=lesson2"></script><script src="../paper-girls/ash-slash.js?v=1"></script><script src="lighting.js?v=fast2"></script><script src="east.js?v=lesson2"></script><script src="world-time.js?v=seasons1"></script><script src="bakery.js?v=scenes1"></script><script src="../paper-girls/cat.js?v=1"></script><script src="street-life.js?v=cat1"></script><script src="../paper-girls/bones.js?v=shortArms1"></script><script src="../paper-girls-remake/js/guild.js?v=shortArms1"></script><script src="descent.js?v=seasons1"></script><script src="../paper-girls/acting.js?v=stream1"></script><script src="direction.js?v=smooth1"></script><script src="op-flight/flight.js?v=stream1"></script><script src="opening.js?v=lesson2"></script><script src="room.js?v=lesson2" defer></script><script src="../paper-girls-remake/js/sail-stats.js?v=gear1"></script><link rel="stylesheet" href="../paper-girls-remake/fish-book.css?v=1"><script src="../paper-girls-remake/js/fishing.js?v=feed1"></script><script src="../paper-girls-remake/js/fish-book.js?v=book3"></script><link rel="stylesheet" href="../paper-girls-remake/travel-book.css?v=turn4"><script src="../paper-girls-remake/js/yama.js?v=book2"></script><script src="../paper-girls-remake/js/ame.js?v=book2"></script><script src="../paper-girls-remake/js/chiri.js?v=book2"></script><script src="../paper-girls-remake/js/sen.js?v=book2"></script><script src="../paper-girls-remake/js/combat-light.js?v=book2"></script><script src="../paper-girls-remake/js/otsu.js?v=lesson2"></script><script src="../paper-girls-remake/js/enemy-reaction.js?v=book2"></script><script src="../paper-girls-remake/js/travel-gear.js?v=book2"></script><script src="../paper-girls-remake/js/travel-book.js?v=lesson2"></script><script src="journal.js?v=lesson2" defer></script><script src="journey.js?v=susuki1" defer></script></html>
-
-
+<style>
+html,body{margin:0;overflow:hidden;background:#100e1b;overscroll-behavior:none}
+#game{display:block;position:fixed;top:0;left:0;border:0;width:100vw;height:100vh;height:100dvh;transform-origin:0 0}
+@media (orientation:portrait) and (any-pointer:coarse){
+ #game{width:100vh;width:100dvh;height:100vw;transform:translateX(100vw) rotate(90deg)}
+}
+</style>
+</head>
+<body>
+<script>
+// Rotate the viewport itself so touch coordinates, dialogs and the field stay aligned.
+const game=document.createElement('iframe');
+game.id='game';
+game.title='おりがみ姫';
+game.allow='fullscreen; autoplay';
+game.src='game.html?v=wide1'+(location.search?'&'+location.search.slice(1):'')+location.hash;
+document.body.append(game);
+game.focus();
+document.addEventListener('fullscreenchange',async()=>{
+ if(document.fullscreenElement&&matchMedia('(any-pointer:coarse)').matches){
+  try{await screen.orientation?.lock?.('landscape')}catch{/* CSS handles browsers without orientation lock. */}
+ }
+});
+</script>
+</body>
+</html>

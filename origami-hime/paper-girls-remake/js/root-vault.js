@@ -247,9 +247,17 @@ function vaultMap(level){
   let cx=start,cz=startZ,shade;
   const trail=[{x:start-40,z:startZ},{x:start,z:startZ}];
   const visited=new Set([entry]),spawned=new Set();
-  function update(dt,p,buddy,m){
-   const k=1-Math.exp(-dt*9);
-   cx+=(p.x-cx)*k;cz+=(p.z-cz)*k;
+  // Centre on the entrance, then keep the hero inside the lower safe margin.
+  function frame(dt,p,boss,reveal=0){
+   const focus=boss&&onFloor(boss);
+   const x=focus?clamp(focus.x-viewW*.07,p.x-115,p.x+115):p.x;
+   const z=focus?clamp(focus.z-54,p.z-132,p.z+60):p.z;
+   const k=1-Math.exp(-dt*(reveal?14:9));
+   cx+=((reveal?focus.x-viewW*.07:x)-cx)*k;
+   cz+=((reveal?focus.z-54:z)-cz)*k
+  }
+  function update(dt,p,buddy,m,boss){
+   frame(dt,p,boss);
    const i=area?0:rooms.findIndex(r=>inside(r,p.x,p.z));
    if(i!==-1)visited.add(i);
    if(!buddy)return;
@@ -272,9 +280,9 @@ function vaultMap(level){
   }
   let room=entry;
   const escort={x:start-40,z:startZ,phase:0,speed:0};
-  function explore(dt,hero,m,spawn){
+  function explore(dt,hero,m,spawn,boss){
    const pos=onFloor(hero);
-   if(area){room=0;update(dt,pos,escort,m);return}
+   if(area){room=0;update(dt,pos,escort,m,boss);return}
    shrine?.tick(dt,pos,escort);
    const i=rooms.findIndex(r=>inside(r,pos.x,pos.z));
    if(i!==room){
@@ -362,7 +370,7 @@ function vaultMap(level){
    c.fillStyle='#45ffef';c.strokeStyle='#123632';c.lineWidth=20;
    c.beginPath();c.arc(p.x,p.z,42,0,2*Math.PI);c.fill();c.stroke();c.restore()
   }
-  return {level,rooms,stairs,art,roots,shrine,area,move:(a,x,z)=>move(a,x,z,canWalk,!area),walkable:canWalk,arrive,explore,view,get room(){return room},get escort(){return inBattle(escort)},name:fourth?'月映えの祭殿':third?'絡み根の間':'大樹の地下迷宮',start,startZ,step,update,draw,near,visited}
+  return {level,rooms,stairs,art,roots,shrine,area,move:(a,x,z)=>move(a,x,z,canWalk,!area),walkable:canWalk,arrive,explore,frame,view,get room(){return room},get escort(){return inBattle(escort)},name:fourth?'月映えの祭殿':third?'絡み根の間':'大樹の地下迷宮',start,startZ,step,update,draw,near,visited}
  }
  return {zoom,scale,onFloor,inBattle,move,create,step,walkable,stairs,rooms,bridges,props,near}
 }

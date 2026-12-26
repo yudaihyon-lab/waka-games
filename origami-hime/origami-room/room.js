@@ -352,8 +352,8 @@ function hallDraw(){
 
 // Keep the whole document in fullscreen, including the touch controls and overlays.
 (()=>{
- const root=document.documentElement,btn=$('#fullView'),info=$('#screenInfo');
- const active=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+ const root=displayDoc.documentElement,btn=$('#fullView'),info=$('#screenInfo');
+ const active=()=>!!(displayDoc.fullscreenElement||displayDoc.webkitFullscreenElement);
  function refresh(){
   btn.textContent=active()?'戻す':'全画面';
   btn.setAttribute('aria-label',active()?'全画面を終了':'全画面表示');
@@ -365,12 +365,12 @@ function hallDraw(){
  }
  btn.onclick=async()=>{
   try{
-   if(active())await (document.exitFullscreen||document.webkitExitFullscreen).call(document);
+   if(active())await (displayDoc.exitFullscreen||displayDoc.webkitExitFullscreen).call(displayDoc);
    else if(root.requestFullscreen)await root.requestFullscreen({navigationUI:'hide'});
    else if(root.webkitRequestFullscreen)root.webkitRequestFullscreen();
    else unsupported()
   }catch{unsupported()}
  };
- for(const event of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(event,refresh);
- document.addEventListener('fullscreenerror',unsupported)
+ for(const event of ['fullscreenchange','webkitfullscreenchange'])displayDoc.addEventListener(event,refresh);
+ displayDoc.addEventListener('fullscreenerror',unsupported)
 })();
