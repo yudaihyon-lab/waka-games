@@ -430,3 +430,39 @@ body.vault #mode{color:#f8d492}
 @media (pointer:coarse), (max-width:1024px) {
  body.vault #actions{--u:clamp(.76px,min(.109vw,.22vh),1.1px)}
 }
+
+/* Leave the moving scene visible behind local actions. */
+#fieldActions{
+ position:absolute;z-index:4;bottom:max(7%,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+ display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap;
+ width:max-content;max-width:94%;pointer-events:none;animation:offerIn .22s ease-out
+}
+#fieldActions[hidden],body:has(#overlay:not([hidden])) #fieldActions{display:none}
+#fieldActions span{width:100%;text-align:center;font-weight:700;color:#fff9d7;text-shadow:0 1px 3px #061d20,0 0 5px #061d20}
+#fieldActions button,body.vault #villageEnter{
+ pointer-events:auto;min-height:42px;border:1px solid #eada99;border-radius:22px;
+ background:linear-gradient(#234c47f5,#102724f5);color:#fff4cc;padding:8px 16px;
+ font:700 clamp(12px,1.75vw,18px) system-ui;box-shadow:0 2px 6px #03191985,inset 0 0 0 3px #112a27
+}
+body.vault #villageEnter{min-width:0;right:auto;left:var(--foot-x,50%);bottom:var(--foot-y,12%);transform:translateX(-50%)}
+#fieldActions button:active,body.vault #villageEnter:active{background:#795732}
+.sceneCaption,.itemFound{
+ grid-area:1/1;position:absolute;pointer-events:none;z-index:4;text-align:center;
+ text-shadow:0 2px 5px #101511,0 0 12px #101511;color:#fff4cc;
+ font:700 clamp(22px,4vw,44px) "Yu Mincho",serif;letter-spacing:.14em;
+ top:25%;padding:6px 9vw;background:linear-gradient(90deg,transparent,#101d20ab,transparent);
+ animation:placeIn 2.3s both
+}
+.sceneCaption small{display:block;font-size:.48em;color:#f9d88b;letter-spacing:.28em}
+.itemFound{top:34%;font:bold clamp(16px,2.4vw,28px) system-ui;letter-spacing:.04em;animation:rewardIn 1.85s both}
+.itemFound i{position:absolute;left:48%;top:50%;color:#ffe399;font-size:16px;animation:scatter .84s both}
+@keyframes offerIn{from{opacity:0;transform:translate(-50%,8px)}}
+@keyframes placeIn{0%,100%{opacity:0}20%,70%{opacity:1}}
+@keyframes rewardIn{0%{opacity:0;transform:translateY(55px)}20%,76%{opacity:1}100%{opacity:0;transform:translateY(-24px)}}
+@keyframes scatter{to{transform:rotate(var(--a)) translateY(78px) scale(.4);opacity:0}}
+#fieldActions[data-kind] span{
+ white-space:pre-line;font-size:clamp(12px,min(1.8vw,3.7vh),20px);line-height:1.5;
+ padding:.5em 1.1em;background:linear-gradient(90deg,transparent,#0c2226df 12% 88%,transparent)
+}
+#fieldActions[data-kind=result]{bottom:10%;width:min(94vw,740px)}
+body:has(#fieldActions[data-kind=result]) :is(#tip,#pad,#combo,#notice,#actions){visibility:hidden}
