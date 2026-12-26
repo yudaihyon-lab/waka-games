@@ -83,3 +83,32 @@ test('solid scenery and opened chests keep their footprint',()=>{
   }
  }
 });
+
+const arena=fs.readFileSync(require.resolve('../js/arena02.js'),'utf8');
+const section=(a,b)=>arena.slice(arena.indexOf('function '+a+'('),arena.indexOf('function '+b+'('));
+test('日付が変わるまでは再入場・しおり再開で復活しない。生存中の敵は重複しない',()=>{
+ const area=forest.area(1),monsters=[],daylight={dayIndex:119};
+ const context={profile:{woodland:{used:{},defeated:{'1-0':119}}},daylight,monsters,
+  RootVault:vault,spawn:(_,e)=>monsters.push({...e,hp:1})};
+ const enter=vm.runInNewContext(section('forestRecord','startForest')+';populateForest',context);
+ enter(area);assert.equal(monsters.length,1);
+ context.profile=JSON.parse(JSON.stringify(context.profile));
+ monsters.length=0;enter(area);assert.equal(monsters.length,1);
+ daylight.dayIndex++;enter(area);enter(area);
+ assert.deepEqual(monsters.map(e=>e.forestId).sort(),['1-0','1-1']);
+});
+
+test('森で拾ったリントと古木は即時反映し、引き返しや北への再通過で重複しない',async()=>{
+ const profile={lint:0,forest:0,fieldClears:[[false]],clears:[0]},run={lint:0,bag:{}};
+ const noop=()=>{};
+ const {collectLoot,leaveForest}=vm.runInNewContext(section('collectLoot','addDrop')+
+  section('leaveForest','forestAction')+';({collectLoot,leaveForest})',{
+   profile,run,p:{},grantMaterial:(k,n)=>{profile[k]+=n;return n},forestParty:()=>({}),
+   blackout:fn=>fn(),clearedGlade:()=>profile.fieldClears[0][0],save:noop,openMap:noop,
+   clearExploration:noop,notice:noop,hud:noop,giveAshXp:noop,earnSailXp:noop});
+ collectLoot('coin',2);collectLoot('forest',1);
+ assert.equal(profile.lint,2);assert.equal(profile.forest,1);
+ await leaveForest(false);assert.equal(profile.lint,2);
+ await leaveForest(true);await leaveForest(true);
+ assert.equal(profile.lint,7);assert.equal(profile.forest,1);assert.equal(profile.clears[0],1);
+});

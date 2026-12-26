@@ -38,3 +38,17 @@ test('painted sky and castle street share a single celestial track over a full d
   assert.ok(before.x<peak.x&&peak.x<after.x);
  }
 });
+
+test('日付は30日ごとに季節が進み、冬の次は春。宿では必ず翌朝になる',()=>{
+ const c=world.create({start:23,secondsPerDay:24});
+ c.start();c.tick(1);
+ assert.equal(world.dateLabel(c.read().dayIndex),'春の月 2日');
+ for(const [month,name] of ['春','夏','秋','冬'].entries()){
+  c.restore((month*30+29)*24+3);
+  assert.equal(world.dateLabel(c.read().dayIndex),name+'の月 30日');
+  c.nextMorning();
+  assert.equal(c.read().hour,7);
+  assert.equal(c.read().dayIndex,30*(month+1));
+  assert.equal(world.dateLabel(c.read().dayIndex),'夏秋冬春'[month]+'の月 1日');
+ }
+});

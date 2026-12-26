@@ -151,12 +151,11 @@ const Descent=(()=>{
   let shade=c.createLinearGradient(0,0,0,H);
   shade.addColorStop(0,street?'#09062030':'#090620a8');shade.addColorStop(.23,'#09062000');shade.addColorStop(.86,'#09062000');shade.addColorStop(1,'#090620cc');
   c.fillStyle=shade;c.fillRect(0,0,W,H);
-  if(street){c.fillStyle='#fff3ca';c.font='bold '+Math.round(W*.016)+'px serif';c.fillText(adventureTime.read().label,W*.185,cameraCrop()+W*.05)}
   if(street)StreetLife.bubble(scroll);
   if(fade)rect(0,0,W,H,'rgba(12,9,33,'+fade+')')
  }
  function restore(p){
-  street=true;Journal.showTown();adventureTime.restore(p.hour);x=p.x;y=710;scroll=clamp(x-W*.42,0,length-W);
+  street=true;Journal.showTown();adventureTime.restore((p.dayIndex||0)*24+p.hour);x=p.x;y=710;scroll=clamp(x-W*.42,0,length-W);
   hint.style.left='88%';hint.style.bottom='12%';label()
  }
  return {leave(){active=street=false},reframe(){if(street&&!Bakery.inside)scroll=clamp(x-W*.42,0,length-W)},get street(){return street},get focus(){

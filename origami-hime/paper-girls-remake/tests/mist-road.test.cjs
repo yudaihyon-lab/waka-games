@@ -23,18 +23,24 @@ test('スミの同行・預かりを通常セーブから復元し、確認用�
    section('const saveKey=', 'migrateGrowth(profile)'),
    section('const save=()=>','const weapons='),
    section('function petShop()', 'function followCat('),
-   'petShop(); profile'
+   'petShop(); ({profile,mark:()=>gameStore.setItem("origami-town-1",JSON.stringify({hour:9,x:2100}))})'
   ].join('\n'),{window:{localStorage},location:{search},URLSearchParams,
    modal:noop,drawTownCat:noop,close:noop,notice:noop,$:()=>({getContext:noop}),
    button:(id,fn)=>buttons[id]=fn});
-  return {profile,toggle:buttons.takeCat};
+  return {...profile,toggle:buttons.takeCat};
  }
  const first=load();
  first.profile.rootStory={room:1,x:270};
  first.toggle();
+ assert.ok(!load().profile.townCat);
+ first.mark();
+ const second=load();
+ assert.equal(second.profile.townCat,true);
+ second.toggle();
  assert.equal(load().profile.townCat,true);
- load().toggle();
- load('?scene=root0&fork=1').toggle();
+ second.mark();
+ const preview=load('?scene=root0&fork=1');
+ preview.toggle();preview.mark();
  assert.equal(load().profile.townCat,false);
  assert.equal(load().profile.rootStory.room,1);
 });

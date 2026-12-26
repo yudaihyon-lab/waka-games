@@ -31,7 +31,7 @@ function interact(){
  if(id===1462)read=true;
  let leave=id===1823&&read;
  if(leave){
-  if(Journey.home){East.resumeTown({x:95,hour:adventureTime.read().hour});return}
+  if(Journey.home){East.resumeTown({x:95,hour:adventureTime.read().hour,dayIndex:adventureTime.read().dayIndex});return}
   enterHall();return
  }
  $('#note small').textContent=label;$('#note p').innerHTML=line;
@@ -126,8 +126,13 @@ function stepAsh(dt,motion,distance){
  ({speed,phase}=AshWalk.advance(dt,speed,phase,motion,moving))
 }
 function simulate(dt){
+ const clock=$('#townClock');
+ clock.hidden=Journal.busy||!note.hidden||StreetLife.busy||Bakery.busy||$('#bookBtn').hidden;
  if(Journal.busy)return;
+ const day=adventureTime.read().dayIndex;
  if(note.hidden&&!StreetLife.busy&&!Bakery.busy)adventureTime.tick(dt);
+ const state=adventureTime.read();
+ if(!clock.hidden)WorldTime.showDate(clock,state,day!==state.dayIndex);
  if(Descent.active){time+=dt;Descent.update(dt);return}
  if(East.active){time+=dt;East.update(dt);return}
  if(hall){hallUpdate(dt);return}

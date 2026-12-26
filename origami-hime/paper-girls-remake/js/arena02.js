@@ -81,7 +81,7 @@ const mpSame=()=>mp.paired&&mp.remote&&mp.remote.mode===mode&&(mode==='village'|
 const mpSend=m=>mp.relay?.send(m);
 function mpPlayer(){return {mode,field,stage,mission,wave:run?.wave||0,x:p.x,z:p.z,h:p.h,dir:p.dir,phase:p.phase,speed:p.speed,hp:p.hp,maxHp:p.maxHp,rank:profile.rank,melee:p.melee,combo:p.combo,meleeDir:p.meleeDir,slashPose:p.slashPose,slashFacing:p.slashFacing,dodge:p.dodge,inv:p.inv,charge:p.charge?.kind||''}}
 function mpShot(b){return {owner:b.owner,type:b.type,x:b.x,z:b.z,h:b.h,vx:b.vx,vz:b.vz,r:b.r,color:b.color,light:b.light}}
-function mpRun(){return {mist:!!run.mist,crossing:!!run.crossing,wave:run.wave,intermission:run.intermission,toSpawn:run.toSpawn,kills:run.kills,xp:run.xp,elapsed:run.elapsed,lint:run.lint,material:run.material,bag:{...run.bag},done:run.done,won:run.won}}
+function mpRun(){return {shared:true,mist:!!run.mist,crossing:!!run.crossing,wave:run.wave,intermission:run.intermission,toSpawn:run.toSpawn,kills:run.kills,xp:run.xp,elapsed:run.elapsed,lint:run.lint,material:run.material,bag:{...run.bag},done:run.done,won:run.won}}
 function mpWorld(){return {kind:'state',player:mpPlayer(),host:true,runId:mp.runId,difficulty,world:mode==='battle'&&run?{run:mpRun(),monsters:monsters.map(e=>({...e})),drops:drops.map(d=>({...d})),shots:shots.slice(-85).map(mpShot),beams:effects.filter(e=>e.type==='beam').map(e=>({...e}))}:null}}
 function mpStatus(){const b=$('online');if(b)b.textContent=mp.paired?'2人':mp.relay?.ready?'招待中':mp.connecting?'接続中':'協力';const badge=$('partyStatus');if(badge){badge.hidden=!mp.paired;badge.textContent=mp.paired?(mp.role==='host'?'1P':'2P')+' · '+(performance.now()-mp.last>4500?'通信待ち':'協力中'):''}}
 function mpStop(quiet=false){
@@ -211,7 +211,7 @@ const style=()=>styles[profile.rank];
 const armors=[{name:'旅人の服',def:0,cost:0,mat:{}},{name:'森の革鎧',def:2,cost:75,mat:{forest:3,ore:2}},{name:'鉄の胸当て',def:4,cost:350,mat:{ore:10,fang:4}},{name:'青晶の鎧',def:7,cost:700,mat:{crystal:10,core:1}}];
 const mats={forest:'古木',crystal:'青水晶',ore:'鉄鉱石',fang:'魔物の牙',core:'ボスの核',flame:'炎の結晶'};
 const MAT_CAP=99;profile.reserve=profile.reserve||{};for(const k of Object.keys(mats)){const n=Math.max(0,Math.floor(Number(profile[k])||0));if(n>MAT_CAP)profile.reserve[k]=(profile.reserve[k]||0)+n-MAT_CAP;profile[k]=Math.min(n,MAT_CAP)};
-const carried=k=>Math.min(MAT_CAP,profile[k]+(run&&!run.done?((run.bag[k]||0)+(k===(stage?'crystal':'forest')?run.material:0)):0));
+const carried=k=>Math.min(MAT_CAP,profile[k]+(run?.shared&&!run.done?((run.bag[k]||0)+(k===(stage?'crystal':'forest')?run.material:0)):0));
 function grantMaterial(k,n){const accepted=Math.min(Math.max(0,n),MAT_CAP-profile[k]);profile[k]+=accepted;return accepted}
 const atk=()=>weapons[profile.rank].atk+profile.stats.power;
 const def=()=>armors[profile.armor].def+Math.floor(profile.stats.guard/3);
@@ -441,24 +441,43 @@ function enterInterior(room){
  $('villageEnter').hidden=true;hud();notice('',0)
 }
 // The woodland and the underground floors share the battle renderer.
-function startForest(d){
+// Field transitions carry the party, while attacks and transient effects stay behind.
+function forestParty(){
+ return {hp:p.hp,sailHp:p.sailHp,heal:p.heal,mp:p.mp}
+}
+function forestRecord(){
+ return profile.woodland??={used:{},defeated:{}}
+}
+function populateForest(area){
+ const today=daylight.dayIndex,record=forestRecord();
+ area.day=today;
+ area.pack.forEach(([kind,x,z],slot)=>{
+  const forestId=area.id+'-'+slot;
+  if(record.defeated[forestId]===today||monsters.some(e=>e.forestId===forestId&&e.hp>0))return;
+  spawn(kind==='boss',{kind,forestId,room:0,...RootVault.inBattle({x,z}),born:.55})
+ })
+}
+function startForest(d,north=false){
+ const team=mode==='map'&&p.hp>0?forestParty():null;
  if(interior?.vault?.area)clearExploration();
  prepareBattle(0,d,0,false);
+ if(team)Object.assign(p,team,{heal:profile.forestHeal??p.heal});
  run.forest=new Map();run.toSpawn=0;run.spawnQueue=[];
  document.body.classList.add('indoors','vault','woodland');
- visitForest(1,0);syncBgm()
+ visitForest(north?9:1,north?10:0);syncBgm()
 }
 function visitForest(id,from){
  const old=interior?.vault?.area;
  if(old){old.monsters=monsters;old.drops=drops}
  const area=run.forest.get(id)||Woodland.area(id);
  run.forest.set(id,area);
+ area.objects.forEach((o,i)=>{o.used=!!forestRecord().used[id+'-'+i]});
  const floor=RootVault.create(area),pos=area.landing(from);
  interior={name:area.name,vault:floor,gates:[]};
  floor.arrive(pos);
  Object.assign(p,RootVault.inBattle(pos),{inv:1,melee:0,charge:null,dodge:0,dash:0,slashPose:0,kx:0,kz:0,h:0,vy:0});
  monsters=area.monsters||[];drops=area.drops;
- if(!area.monsters)for(const [kind,x,z] of area.pack)spawn(kind==='boss',{kind,room:0,...RootVault.inBattle({x,z}),born:.55});
+ populateForest(area);
  shots=[];effects=[];particles=[];floaters=[];buddy=null;art.ring=null;
  $('villageEnter').hidden=true;notice('',0);hud()
 }
@@ -469,39 +488,50 @@ function clearExploration(){
  btn.removeAttribute('aria-label');delete btn.dataset.kind;
  btn.style.removeProperty('--foot-x');btn.style.removeProperty('--foot-y')
 }
-function returnFromForest(){
- blackout(()=>{clearExploration();openMap(0,'mission0')})
+function leaveForest(north){
+ profile.forestHeal=p.heal;
+ const first=north&&!clearedGlade();
+ if(first){
+  profile.fieldClears[0][0]=true;profile.clears[0]++;
+  profile.moonTrail=true;profile.lint+=5;giveAshXp(17);earnSailXp(17)
+ }
+ const team=forestParty();
+ save();
+ return blackout(()=>{
+  clearExploration();openMap(0,north?'cleared':'mission0');
+  Object.assign(p,team);
+  if(first)notice('月見の丘への道が開いた！',3);
+  hud()
+ })
 }
 function forestAction(area,o){
  if(!o||changingScene||run.done||p.hp<=0)return;
  const danger=monsters.some(e=>e.hp>0);
  if(o.gate){
-  if(o.to===0){
-   resetInput();modal('<h2>森の入口に戻る？</h2><p>探索中の宝箱や仕掛けは元に戻ります。</p><button id="outside">探索をやめる</button><button id="cancel">続ける</button>');
-   button('outside',returnFromForest);button('cancel',close);return
-  }
+  if(o.to===0)return leaveForest(false);
   if(o.to===10){
    if(danger)return notice('森の主を倒そう',1.5);
-   $('villageEnter').hidden=true;report(true);return
+   return leaveForest(true)
   }
   if(o.dir==='N'&&area.sealed())return notice('左右の石碑に触れよう',2);
   blackout(()=>visitForest(o.to,area.id));return
  }
  if(o.used)return;
  if(o.type==='chest'&&danger)return notice('周りの魔物を倒そう',1.5);
- o.used=true;play('coin');
+ o.used=true;forestRecord().used[area.id+'-'+area.objects.indexOf(o)]=true;play('coin');
  if(o.type==='stone')found(area.sealed()?'石碑に光が宿った　あと一つ':'北の道が開いた！');
  if(o.type==='spring'){restoreTeam();found('妖精の泉　体力が全回復した！')}
  if(o.type==='chest'){
-  if(area.id===3){run.material+=3;p.heal+=2;found('古木 ×3　回復薬 ×2')}
+  if(area.id===3){const n=grantMaterial('forest',3);p.heal+=2;found((n?'古木 ×'+n:'古木 満杯')+'　回復薬 ×2')}
   else if(!profile.ownedWeapons.includes(3)){
    profile.ownedWeapons.push(3);save();found('森守の剣を手に入れた！')
-  }else{run.lint+=45;found('◆ 45 リント')}
+  }else{profile.lint+=45;found('◆ 45 リント')}
  }
  $('villageEnter').hidden=true;hud()
 }
 function tickForest(dt,floor,pos){
  const a=floor.area;
+ if(a.day!==daylight.dayIndex)populateForest(a);
  a.time+=dt;
  // Only deliberate outward motion crosses an edge.
  if(!p.h&&!p.dodge&&!p.dash){
@@ -521,9 +551,7 @@ function returnFromPassage(complete){
  return blackout(()=>{
   // Settle the exploration without awarding a field mission clear.
   run.done=true;
-  profile.lint+=run.lint;
-  grantMaterial('forest',run.material);
-  for(const [k,v] of Object.entries(run.bag))if(mats[k])grantMaterial(k,v);
+  // The passage credits loot at pickup.
   giveAshXp(run.xp-run.absorbed);earnSailXp(run.xp);
   clearExploration();openVillage();
   if(complete)woods.go(7,310);
@@ -600,7 +628,7 @@ async function walkStairs(stair,target){
 function useVaultStairs(defeated=false){
  const floor=interior.vault,pos=RootVault.onFloor(p);
  if(floor.area){
-  if(defeated){$('villageEnter').hidden=true;return report(false)}
+  if(defeated){profile.forestHeal=p.heal;$('villageEnter').hidden=true;return report(false)}
   const object=floor.area.near(pos);
   if(object&&!object.gate)forestAction(floor.area,object);return
  }
@@ -609,13 +637,13 @@ function useVaultStairs(defeated=false){
   const reward=floor.shrine.ignite(pos,monsters);
   if(!reward)return notice('この部屋の守り手を倒そう',2);
   p.heal++;play('coin');
-  if(reward==='chest'){run.lint+=40;found('◆ 40 リント　回復薬 ×1')}
+  if(reward==='chest'){profile.lint+=40;found('◆ 40 リント　回復薬 ×1')}
   else found(floor.shrine.open?'北の封印が解けた！　回復薬 ×1':'星が灯った　あと一つ！　回復薬 ×1');
   $('villageEnter').hidden=true;hud();return
  }
  if(!defeated&&floor.shrine&&stair===floor.stairs[1]&&monsters.some(e=>e.room===0&&e.hp>0))return notice('最後の守り手を倒そう',2);
  if(!defeated&&floor.roots?.open(pos)){
-  run.lint+=60;p.heal+=2;play('coin');found('◆ 60 リント　回復薬 ×2');
+  profile.lint+=60;p.heal+=2;play('coin');found('◆ 60 リント　回復薬 ×2');
   $('villageEnter').hidden=true;hud();return
  }
  if(!stair&&!defeated)return;
@@ -992,7 +1020,14 @@ const scenes={
   if(k==='左')return go(8,1920);
   if(k==='右')return go(9,310);
   if(k==='中央')return go(4,room===8?720:1460);
-  if(k==='宿'){restoreTeam();return hint('ひと休みした。体力全快！')}
+  if(k==='宿'){
+   modal('<h2>木の実の宿</h2><p>翌朝まで泊まりますか？</p><button id="stayNight">泊まる</button><button id="cancel">戻る</button>');
+   button('cancel',close);
+   button('stayNight',()=>blackout(()=>{
+    close();restoreTeam();skyClock.nextMorning();daylight=skyClock.read()
+   }).then(()=>{WorldTime.flashDate($('clock'));hint('朝になった。体力全快！')}));
+   return
+  }
   if(k==='宝'){
    if(room===1){
     for(const src of ['art/letter-seal.webp','art/letter-open.webp'])new Image().src=src;
@@ -1439,11 +1474,11 @@ function hud(){
  hudText($('inkText'),'インク '+p.mp+'/'+Ink.max);
  partnerHud();
  $('hud').hidden=false;mpStatus();
- hudText($('clock'),daylight.label.replaceAll(' ',''));
+ WorldTime.showDate($('clock'),daylight,false);
  hudText($('name'),run?.mist?'霧笛の街道':inTree&&mode==='map'?'大樹の王国':interior?interior.name:woods.live()?woods.name():mode==='village'?'リーフ村':mode==='map'?zones[field].name:missions[stage][mission].name);
  hudText($('level'),'Lv.'+level());$('xp').style.width=(profile.xp%150/1.5)+'%';hudText($('weapon'),weapons[profile.rank].name);
  $('hp').style.width=clamp(p.hp/p.maxHp*100,0,100)+'%';hudText($('hpText'),Math.ceil(p.hp)+' / '+p.maxHp);
- hudText($('money'),'◆ '+(profile.lint+(run?.lint||0))+' リント');
+ hudText($('money'),'◆ '+(profile.lint+(run?.shared&&!run.done?run.lint:0))+' リント');
  const wave=mode==='battle'&&!interior?.vault&&run&&!run.done&&!run.crossing;
  $('wave').hidden=!wave;
  if(wave)hudText($('wave'),'WAVE '+run.wave+(run.intermission?' CLEAR':' / '+finalWave()));
@@ -1463,7 +1498,14 @@ const castleArt=new Image();
 castleArt.src='art/tsukimi.svg';
 if(journey)fieldGates[0].push({...fieldXY(.10,.77),kind:'castle',name:'月見城',sub:'城と城下町へ'});
 const skyClock=journey?.clock||WorldTime.create({start:9});
+if(!journey&&!debugScene){
+ try{
+  const mark=JSON.parse(gameStore.getItem('origami-town-1'));
+  if(Number.isFinite(mark?.hour))skyClock.restore((mark.dayIndex||0)*24+mark.hour)
+ }catch{}
+}
 skyClock.start();
+skyClock.moonStory(()=>WorldTime.darkness(profile));
 let daylight=skyClock.read();
 if(!profile.moonTrail)road.prepareTrail();
 let sound=journey?journey.sound:true, ac, samples={}, audioLoading=false, lastHitSound=-1,lastStep=-1,lastSwing=-1;
@@ -1661,6 +1703,10 @@ function gate(g){
  if(!missionOpen(i,j)){notice('先に「'+missions[i][0].name+'」をクリアしよう',3);return}
  battleAssets(i,j);
  const glade=i===0&&j===0;
+ if(glade&&!mp.paired){
+  const north=p.z<g.z&&clearedGlade();
+  return blackout(()=>startForest(0,north))
+ }
  const enter=()=>blackout(()=>startBattle(i,0,j));
  const choices=glade?[['はい',enter],['いいえ',()=>{}]]:[
   ['初級　推奨Lv.'+[1,3,6][i],enter],
@@ -2007,7 +2053,7 @@ function prepareBattle(i,d,j,mist){
  stage=i;field=i;mission=j;difficulty=d;mode='battle';
  document.body.classList.remove('overworld','village');
  p=players[0]=player();p.x=width()*.42;p.z=235;p.maxHp=maxHp();restoreTeam();p.heal=profile.sail&&!mp.paired?3:2;cam=clamp(p.x-W*.5,0,width()-W);
- run={mist,startLevel:level(),wave:1,intermission:false,bag:{},toSpawn:gladeEasy()?4:9+(d?4:0),spawnQueue:mist?MistBeasts.wave(1):i?['lantern','snail']:['golem','frog','crane'],spawnTimer:.2,wait:0,lint:0,material:0,kills:0,xp:0,absorbed:0,elapsed:0,done:false};
+ run={shared:mp.paired,mist,startLevel:level(),wave:1,intermission:false,bag:{},toSpawn:gladeEasy()?4:9+(d?4:0),spawnQueue:mist?MistBeasts.wave(1):i?['lantern','snail']:['golem','frog','crane'],spawnTimer:.2,wait:0,lint:0,material:0,kills:0,xp:0,absorbed:0,elapsed:0,done:false};
  monsters=[];particles=[];drops=[];floaters=[];shots=[];effects=[];combo=0;comboTime=0;hitstop=0;shake=0;close();hud();
 }
 // A first-clear memory follows the parcel across the six missions.
@@ -2021,10 +2067,16 @@ function mistExit(won){
  if(!won)button('retry',woods.mistBattle);
 }
 function report(won){
- if(!run||run.done)return;if(mpGuest()&&!mp.sync)return;run.done=true;run.won=won;const r=run;const lint=won?r.lint+(gladeEasy()?5:15+difficulty*10):Math.floor(r.lint*.5),material=grantMaterial(stage?'crystal':'forest',won?r.material:Math.floor(r.material*.5));profile.lint+=lint;const earned={};for(let [k,v] of Object.entries(r.bag))if(mats[k])earned[k]=grantMaterial(k,won?v:Math.floor(v*.5));const xp=r.xp+(won?17:0);
+ if(!run||run.done)return;if(mpGuest()&&!mp.sync)return;run.done=true;run.won=won;const r=run;const bonus=won?(gladeEasy()?5:15+difficulty*10):0;
+ const credit=n=>r.shared&&!won?Math.floor(n*.5):n;
+ const lint=credit(r.lint)+bonus,earned={};
+ profile.lint+=r.shared?lint:bonus;
+ const material=r.shared?grantMaterial(stage?'crystal':'forest',credit(r.material)):0;
+ for(const [k,v] of Object.entries(r.bag))if(mats[k])earned[k]=r.shared?grantMaterial(k,credit(v)):v;
+ const xp=r.xp+(won?17:0);
  giveAshXp(xp-r.absorbed);
  const learned=learnedMoves(r.startLevel);
- const sailReward=earnSailXp(xp);
+ const sailReward=r.forest?'':earnSailXp(xp);
  if(r.mist){
   save();play(won?'win':'pop');
   if(won&&!mp.paired){
@@ -2082,6 +2134,16 @@ function spawn(boss=false,spot=null){
  const hp=kind==='baku'?MistBaku.spec.hp:MistBeasts.roster[kind]?.hp??(boss?(stage===2?980+mission*120+300*difficulty:620+mission*80+240*difficulty):({thorn:190,mushroom:168,slime:145,acorn:176,bat:145,frog:132,crane:118,lantern:158,snail:285,hedgehog:180,golem:255,wisp:155,chochin:172,kingyo:126,omen:206,taiko:238,hyoshigi:150,nezumi:118,kitsune:196,matsuri:265}[kind]||160)+difficulty*55)
  const health=gladeEasy()?Math.round(hp*(boss ? .85 : .68)):hp;
  monsters.push({id:Math.random(),kind,boss,x,z,hp:health,max:health,dir:-side,vx:0,vz:0,hit:0,wind:0,cd:rand(1.0,2.4),slow:0,burn:0,stun:0,seed:rand(0,7),born:.3,r:kind==='baku'?82:boss?(stage===2?92:68):kind==='bat'||kind==='crane'||kind==='kingyo'?27:kind==='golem'?46:kind==='snail'?38:32,...spot})
+}
+function collectLoot(k,value){
+ // Paired battles still synchronise the host's counters at the result screen.
+ if(!run.shared){
+  if(k==='coin')profile.lint+=value;
+  else value=grantMaterial(k,value);
+ }else if(k!=='coin')value=Math.max(0,Math.min(value,MAT_CAP-carried(k)));
+ if(k==='coin')run.lint+=value;
+ else run.bag[k]=(run.bag[k]||0)+value;
+ return value
 }
 function addDrop(x,z,kind,value){drops.push({x,z,h:rand(25,55),vy:rand(170,285),vx:rand(-155,155),vz:rand(-90,90),kind,value,age:0})}
 // Each enemy bead carries exactly one EXP. The clear bonus stays on the results screen.
@@ -2203,6 +2265,10 @@ function damage(e,n,heavy=false,opts={}){
  if(!opts.rapid)floaters.push({x:e.x,z:e.z,h:e.boss?130:64,s:String(n),life:.63,heavy,color:opts.dot?'#ffab68':st.light});combo++;comboTime=2.2;
  if(!opts.dot&&(!opts.rapid||heavy)){for(let i=0;i<(heavy?12:6);i++)particles.push({x:e.x,z:e.z,h:rand(20,70),vx:rand(-140,140),vz:rand(-75,75),vy:rand(70,160),a:rand(-3,3),spin:rand(-8,8),size:rand(3,7),color:i%2?st.color:st.light,life:rand(.22,.52)})}
  if(e.hp>0)return false;
+ if(e.forestId){
+  forestRecord().defeated[e.forestId]=daylight.dayIndex;
+  const xp=enemyXp(e);giveAshXp(xp);earnSailXp(xp);run.absorbed+=xp
+ }
  if(e.kind==='baku')bakuFX.horn();
  run.xp+=enemyXp(e);burst(e,e.boss||heavy);if(t-(run.lastPop||-1)>.045){play('pop');run.lastPop=t}run.kills++;
  addDrop(e.x,e.z,'coin',gladeEasy()?(e.boss?5:2):(e.boss?22:7+difficulty*2));
@@ -2922,7 +2988,7 @@ function update(dt){
  for(let f of particles)updateParticle(f,dt);
  particles=particles.filter(f=>f.life>0).slice(-580);
  for(let f of floaters){f.life-=dt;f.h+=dt*45}floaters=floaters.filter(f=>f.life>0);
- for(let d of drops){d.age+=dt;d.h+=d.vy*dt;d.vy-=950*dt;if(d.h<0){d.h=0;d.vy=Math.abs(d.vy)*.28;d.vx*=.64;d.vz*=.64}d.x+=d.vx*dt;d.z+=d.vz*dt;d.x=clamp(d.x,22,width()-22);d.z=clamp(d.z,14,arenaDepth()-14);let collector=mpHost()&&mpSame()&&mp.remote.hp>0&&hypot(mp.remote.x-d.x,mp.remote.z-d.z)<hypot(p.x-d.x,p.z-d.z)?mp.remote:p;let dx=collector.x-d.x,dz=collector.z-d.z,dis=hypot(dx,dz);if(d.age>.2&&(dis<155||d.age>.75)){d.x+=dx/Math.max(1,dis)*Math.min(dis,Math.max(640,dis*8)*dt);d.z+=dz/Math.max(1,dis)*Math.min(dis,Math.max(640,dis*8)*dt)}if(dis<40&&d.age>.18){let accepted=d.value,k=d.kind==='material'?(stage?'crystal':'forest'):d.kind;if(d.kind==='coin')run.lint+=d.value;else{accepted=Math.max(0,Math.min(d.value,MAT_CAP-carried(k)));if(d.kind==='material')run.material+=accepted;else run.bag[k]=(run.bag[k]||0)+accepted}d.taken=true;floaters.push({x:p.x,z:p.z,h:70,s:d.kind==='coin'?'◆ リント +'+accepted:accepted?mats[k]+' +'+accepted:mats[k]+' 満杯',life:1.15,heavy:false,color:accepted?'#fff1a6':'#e1c6a1'});if(accepted)play('coin')}}
+ for(let d of drops){d.age+=dt;d.h+=d.vy*dt;d.vy-=950*dt;if(d.h<0){d.h=0;d.vy=Math.abs(d.vy)*.28;d.vx*=.64;d.vz*=.64}d.x+=d.vx*dt;d.z+=d.vz*dt;d.x=clamp(d.x,22,width()-22);d.z=clamp(d.z,14,arenaDepth()-14);let collector=mpHost()&&mpSame()&&mp.remote.hp>0&&hypot(mp.remote.x-d.x,mp.remote.z-d.z)<hypot(p.x-d.x,p.z-d.z)?mp.remote:p;let dx=collector.x-d.x,dz=collector.z-d.z,dis=hypot(dx,dz);if(d.age>.2&&(dis<155||d.age>.75)){d.x+=dx/Math.max(1,dis)*Math.min(dis,Math.max(640,dis*8)*dt);d.z+=dz/Math.max(1,dis)*Math.min(dis,Math.max(640,dis*8)*dt)}if(dis<40&&d.age>.18){const k=d.kind==='material'?(stage?'crystal':'forest'):d.kind,accepted=collectLoot(k,d.value);d.taken=true;floaters.push({x:p.x,z:p.z,h:70,s:d.kind==='coin'?'◆ リント +'+accepted:accepted?mats[k]+' +'+accepted:mats[k]+' 満杯',life:1.15,heavy:false,color:accepted?'#fff1a6':'#e1c6a1'});if(accepted)play('coin')}}
  drops=drops.filter(d=>!d.taken);if(art.ring)art.ring.life-=dt;
  if(floor){
   if(p.hp<=0)useVaultStairs(true);
@@ -3842,7 +3908,9 @@ function setupGame(){
   }
   const dt=Math.min(delta/1000,.055);
   if(!paused||$('river'))skyClock.tick(dt);
+  const previousDay=daylight.dayIndex;
   daylight=skyClock.read();update(dt);footAudio();
+  if(previousDay!==daylight.dayIndex)WorldTime.showDate($('clock'),daylight,!paused&&!changingScene&&!$('moonRoad').open&&!woods.conversation&&(!interior?.vault||!!interior.vault.area));
   if(paused&&$('aquarium'))return;
   if(paused&&!dialogue&&!interior&&($('river')||$('corkGallery')||$('trainCanvas')||$('moonRoad').open))return;
   if(paused&&!dialogue&&!holdingRabbit&&time-lastPaint<(interior?50:210))return;
@@ -4132,7 +4200,9 @@ function menu(force=false){
  if(changingScene)return;
  if(paused&&!force)return;
  if(journey&&!force){
-  paused=true;resetInput();save();
+  paused=true;resetInput();
+  if(run?.forest)profile.forestHeal=p.heal;
+  save();
   journey.journal(window,$('name').textContent,more=>{
    try{
     const armor=JSON.parse(gameStore.getItem(saveKey))?.armor;
@@ -4143,7 +4213,21 @@ function menu(force=false){
    if(more)menu(true);else close()
   });return
  }
- modal('<p class="eyebrow">冒険の手帳</p><h2>アッシュ　Lv.'+level()+'</h2><p>◆ '+profile.lint+' リント</p><p>攻撃力 '+atk()+'　守り '+def()+'　精神 '+profile.stats.spirit+'　俊敏 '+profile.stats.agility+'　EXP '+profile.xp%150+'/150</p>'+sailRecord()+'<p>くるみパン ×'+stock('bread')+'　薬草 ×'+stock('herb')+'</p><button id="bagOpen">▣ バッグを開く</button><button id="resume">冒険を続ける</button>'+(mode==='battle'?'<button id="abandon">'+(run?.storyVault?'木霊の木道へ戻る':'冒険を中断して街へ')+'</button>':'<button id="shop">所持武器を装備</button><button id="resetOptions">設定・リセット</button>'+ (mode==='village'?'<button id="supplies">道具屋で回復アイテムを買う</button><button id="forgeShop">鍛冶屋</button>':''))+(journey?(mode==='battle'||mp.paired?'':'<button id="toTown">パン屋通りに戻る</button>'):'<a href="../../">ゲーム工房</a><a href="../origami-room/">月見城へ戻る</a>'),camp+'portrait_0.webp');const qualityButton=document.createElement('button');
+ modal('<p class="eyebrow">冒険の手帳</p><h2>アッシュ　Lv.'+level()+'</h2><p>◆ '+profile.lint+' リント</p><p>攻撃力 '+atk()+'　守り '+def()+'　精神 '+profile.stats.spirit+'　俊敏 '+profile.stats.agility+'　EXP '+profile.xp%150+'/150</p>'+sailRecord()+'<p>くるみパン ×'+stock('bread')+'　薬草 ×'+stock('herb')+'</p><button id="bagOpen">▣ バッグを開く</button><button id="resume">冒険を続ける</button>'+(run?.forest?'':mode==='battle'?'<button id="abandon">'+(run?.storyVault?'木霊の木道へ戻る':'冒険を中断して街へ')+'</button>':'<button id="shop">所持武器を装備</button><button id="resetOptions">設定・リセット</button>'+ (mode==='village'?'<button id="supplies">道具屋で回復アイテムを買う</button><button id="forgeShop">鍛冶屋</button>':''))+(journey?(mode==='battle'||mp.paired?'':'<button id="toTown">パン屋通りに戻る</button>'):'<a href="../../">ゲーム工房</a><a href="../origami-room/">月見城へ戻る</a>'),camp+'portrait_0.webp');const qualityButton=document.createElement('button');
+ if(!journey&&!debugScene){
+  const mark=document.createElement('button');
+  mark.textContent='しおりを挟む（パン屋通り東口から再開）';
+  mark.onclick=()=>{
+   try{
+    const {dayIndex,hour}=skyClock.read();
+    if(run?.forest)profile.forestHeal=p.heal;
+    gameStore.setItem(saveKey,JSON.stringify(profile));
+    gameStore.setItem('origami-town-1',JSON.stringify({dayIndex,hour,x:2110}));
+    mark.textContent='しおりを挟んだ。'
+   }catch{mark.textContent='記録できませんでした。'}
+  };
+  $('bagOpen').before(mark)
+ }
  qualityButton.textContent='画質　'+screenMode;
  qualityButton.onclick=()=>{
   screenMode=({'自動':'軽量','軽量':'高画質','高画質':'自動'})[screenMode]||'自動';
@@ -4151,7 +4235,7 @@ function menu(force=false){
   quality();qualityButton.textContent='画質　'+screenMode;
  };
  $('resume').before(qualityButton);
- button('bagOpen',()=>openBag());button('resume',close);if($('toTown'))button('toTown',()=>{silenceBgm();journey.back(window,sound)});if($('abandon'))button('abandon',()=>{if(interior?.vault?.area)return returnFromForest();if(run?.storyVault)return passageExit();if(interior?.vault)return leaveVault();if(run?.mist)return woods.backFromMist(false);if(mpGuest()){close();notice('ホストが帰還を選びます',2)}else openMap(stage,'mission'+mission)});if($('shop'))button('shop',()=>shop('weapon',profile.rank,true));if($('supplies'))button('supplies',supplies);if($('forgeShop'))button('forgeShop',()=>shop());if($('resetOptions'))button('resetOptions',()=>{if(mp.paired){close();notice('協力中はリセットできません',2)}else resetOptions()})}
+ button('bagOpen',()=>openBag());button('resume',close);if($('toTown'))button('toTown',()=>{silenceBgm();journey.back(window,sound)});if($('abandon'))button('abandon',()=>{if(run?.storyVault)return passageExit();if(interior?.vault)return leaveVault();if(run?.mist)return woods.backFromMist(false);if(mpGuest()){close();notice('ホストが帰還を選びます',2)}else openMap(stage,'mission'+mission)});if($('shop'))button('shop',()=>shop('weapon',profile.rank,true));if($('supplies'))button('supplies',supplies);if($('forgeShop'))button('forgeShop',()=>shop());if($('resetOptions'))button('resetOptions',()=>{if(mp.paired){close();notice('協力中はリセットできません',2)}else resetOptions()})}
 $('online').onclick=partyMenu;$('menu').onclick=()=>menu();$('villageEnter').onclick=enterVillageGate;
 addEventListener('keydown',e=>{if((!fieldActions.hidden||mode==='village'||interior?.vault)&&['KeyE','Enter'].includes(e.code)&&!e.target.closest?.('button:focus-visible')){if(!e.repeat){e.preventDefault();if(!fieldActions.hidden){if(fieldActions.querySelectorAll('button').length===1)fieldActions.querySelector('button').click();else fieldActions.querySelector('button').focus()}else enterVillageGate()}return}if(!['ShiftLeft','ShiftRight','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','Space','KeyJ','KeyK','KeyH','KeyL','KeyI','Escape'].includes(e.code))return;e.preventDefault();if(paused)return;unlock();keys.add(e.code);if(e.code==='KeyJ'&&!e.repeat)beginAttack();if(e.code==='KeyH'&&!e.repeat)heal();if(!e.repeat){if(e.code==='KeyL')actionRequest('jump');if(e.code==='Space')actionRequest('dodge');if(e.code==='KeyK')actionRequest('skill');if(e.code==='KeyI'){if(journey&&mode!=='battle')menu();else actionRequest('slash')}}if(e.code==='Escape'&&!e.repeat)interior?.summit?interior.gates.find(isWalkExit).use():interior&&!interior.vault?exitInterior():menu()});addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',resetInput);document.addEventListener('visibilitychange',()=>{resetInput();if(document.hidden)silenceBgm();else if(sound&&bgmStarted){if(ac?.state==='suspended')ac.resume().catch(()=>{});syncBgm()}});
 })();

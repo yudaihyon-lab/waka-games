@@ -4,8 +4,10 @@ const WorldTime=(()=>{
  const smooth=t=>unit(t)**2*(3-2*unit(t));
  function create({start=22,secondsPerDay=720}={}){
   if(!(secondsPerDay>0))throw RangeError('secondsPerDay');
-  let elapsed=start,started=false;
+  let elapsed=start,started=false,story=()=>.78;
   return {
+   nextMorning(){elapsed=(Math.floor(elapsed/24)+1)*24+7},
+   moonStory(read){story=read},
    waitUntil(h){elapsed+=((h-elapsed%24)+24)%24},
    restore(h){elapsed=h;started=true},
    start(){started=true},
@@ -13,7 +15,7 @@ const WorldTime=(()=>{
    read(){
     const hour=elapsed%24,minutes=Math.floor(hour*60+1e-7)%1440;
     const elevation=Math.sin((hour-6)*Math.PI/12);
-    return {hour,dayIndex:Math.floor(elapsed/24),day:smooth((elevation+.26)*1.6),
+    return {hour,shadow:story(),dayIndex:Math.floor(elapsed/24),day:smooth((elevation+.26)*1.6),
      warm:smooth(1-Math.abs(elevation)*2.8),
      label:[Math.floor(minutes/60),minutes%60].map(n=>String(n).padStart(2,'0')).join(' : ')}
    }
@@ -58,7 +60,7 @@ const WorldTime=(()=>{
   celestial(ctx,state,{left,right,horizon,peak,radius,moon})
  }
  // Use the same orbit on painted panoramas and procedural skies.
- function celestial(ctx,{hour},{left,right,horizon,peak,radius,moon,moonCrop}){
+ function celestial(ctx,{hour,shadow},{left,right,horizon,peak,radius,moon,moonCrop}){
   const night=hour<6||hour>=18;
   const stars=1-smooth((Math.sin((hour-6)*Math.PI/12)+.32)/.31);
   const t=((hour+6)%12)/12;
@@ -75,6 +77,7 @@ const WorldTime=(()=>{
   if(night&&moon&&moonCrop)ctx.drawImage(moon,...moonCrop,x-radius,y-radius,radius*2,radius*2);
   else if(night&&moon)ctx.drawImage(moon,x-radius,y-radius,radius*2,radius*2);
   else{ctx.fillStyle=night?'#dbfaff':'#fffce2';ctx.fill()}
+  if(night)shadeMoon(ctx,x,y,radius,shadow)
   ctx.restore()
  }
  function light(ctx,{day,warm,hour},width,height){
@@ -89,6 +92,47 @@ const WorldTime=(()=>{
   blush.addColorStop(0,'#ff702b');blush.addColorStop(1,'#ff702b00');
   ctx.fillStyle=blush;ctx.fillRect(0,0,width,height);ctx.restore()
  }
- return {create,sky,celestial,light}
+ function darkness(p){
+  const s=p?.rootStory;
+  return s?.end? .22:s?.boss? .36:s?.quest? .48:p?.sawMoon? .63:.78
+ }
+ function shadeMoon(ctx,x,y,r,amount){
+  if(!amount)return;
+  ctx.save();ctx.translate(x,y);ctx.scale(r,r);
+  ctx.beginPath();ctx.arc(0,0,1,0,Math.PI*2);ctx.clip();
+  ctx.rotate(-.52);ctx.translate(2*amount-1,0);
+  ctx.beginPath();ctx.moveTo(-2,-1);ctx.lineTo(-.12,-1);
+  for(let i=1;i<=18;i++)ctx.lineTo(.06*Math.sin(i*2.4)-.12*((i-9)/9)**2,i/9-1);
+  ctx.lineTo(-2,1);ctx.closePath();ctx.fillStyle='#140e32ed';ctx.fill();
+  ctx.strokeStyle='#c59bff';ctx.lineWidth=.025;ctx.stroke();
+  ctx.beginPath();ctx.moveTo(0,.08);ctx.lineTo(-.26,-.16);ctx.lineTo(-.23,-.32);ctx.lineTo(-.49,-.51);
+  ctx.moveTo(-.26,-.16);ctx.lineTo(-.57,-.1);ctx.stroke();ctx.restore()
+ }
+ function dateLabel(day){
+  return '春夏秋冬'[Math.floor(day/30)%4]+'の月 '+(day%30+1)+'日'
+ }
+ function flashDate(el){
+  el.firstChild.animate([{color:'#fff2bd'},{color:'#fff',textShadow:'0 0 9px #ffdb75',transform:'scale(1.12)',offset:.3},{color:'#fff2bd'}],1200)
+ }
+ function showDate(el,state,flash){
+  const tag=dateLabel(state.dayIndex);
+  if(!el.firstChild){
+   const date=document.createElement('span'),moon=document.createElement('canvas');
+   date.style.display='inline-block';moon.width=moon.height=40;
+   moon.style.cssText='height:1.1em;width:1.1em;vertical-align:middle;margin-right:.25em';
+   date.append(moon,document.createTextNode(''));el.append(date,document.createTextNode(''))
+  }
+  const date=el.firstChild,moon=date.firstChild;
+  if(date.lastChild.data!==tag)date.lastChild.data=tag;
+  if(moon.shadow!==state.shadow){
+   moon.shadow=state.shadow;
+   const c=moon.getContext('2d');c.clearRect(0,0,40,40);c.fillStyle='#ffe9b7';
+   c.beginPath();c.arc(20,20,19,0,Math.PI*2);c.fill();shadeMoon(c,20,20,19,state.shadow)
+  }
+  const time='　'+state.label.replaceAll(' ','');
+  if(el.lastChild.data!==time)el.lastChild.data=time;
+  if(flash)flashDate(el)
+ }
+ return {create,sky,celestial,light,shadeMoon,darkness,dateLabel,showDate,flashDate}
 })();
 const adventureTime=WorldTime.create();

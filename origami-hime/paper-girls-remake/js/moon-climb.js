@@ -36,7 +36,7 @@ function moonClimb({road,leave,arrive,prop,view}){
   g.fillStyle=halo;g.fillRect(x-4*r,y-4*r,8*r,8*r);
   dot(x,y,r,'#fffbda');
   if(moon){g.save();g.beginPath();g.arc(x,y,r-1,0,Math.PI*2);g.clip();
-   g.drawImage(A.moonWindow,1354,79,217,217,x-r,y-r,r*2,r*2);g.restore()}
+   g.drawImage(A.moonWindow,1354,79,217,217,x-r,y-r,r*2,r*2);WorldTime.shadeMoon(g,x,y,r,d.shadow);g.restore()}
   let dusk=g.createLinearGradient(0,340,0,720);
   dusk.addColorStop(0,'#08143400');dusk.addColorStop(1,'#071827ba');
   g.fillStyle=dusk;g.fillRect(0,340,1280,380);

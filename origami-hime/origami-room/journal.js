@@ -8,11 +8,12 @@ const Journal=(()=>{
  function showTown(){
   hideResume();button.hidden=false;
   const p=read('origami-hime-arena-v1')||{};
+  adventureTime.moonStory(()=>WorldTime.darkness(p));
   Descent.companion(!!p.sail,p);
   let rank=p.rank||1;if(!p.economy&&[2,3].includes(rank))rank++;
   if(rank>1&&townGear.weapons[rank-1])img('../paper-girls-remake/art/weapons/weapon-'+rank+'.webp').then(Descent.equip).catch(console.warn)
  }
- resume.onclick=()=>{const p=read(checkpoint);if(valid(p)){if(p.room){adventureTime.restore(p.hour);Journey.bedroom()}else East.resumeTown(p)}};
+ resume.onclick=()=>{const p=read(checkpoint);if(valid(p)){if(p.room){adventureTime.restore((p.dayIndex||0)*24+p.hour);Journey.bedroom()}else East.resumeTown(p)}};
  let trip=null;
  function field(label,done){
   const layer=document.createElement('div');
@@ -23,12 +24,14 @@ const Journal=(()=>{
   document.body.append(layer);layer.append(page);page.append(book);
   open();
   $('#record').textContent=label+'　'+adventureTime.read().label;
+  $('#fieldSave').hidden=false;
   $('#recordBtn').textContent='バッグ・その他';
   $('#closeBook').focus({preventScroll:true})
  }
  function close(more=false){
   book.hidden=true;key.clear();release();button.blur();
   if(trip){
+   $('#fieldSave').hidden=true;
    const prev=trip;trip=null;prev.parent.append(book);prev.layer.remove();
    $('#recordBtn').textContent='ここにしおり';prev.done(more===true)
   }
@@ -113,10 +116,17 @@ const Journal=(()=>{
   $('#record').textContent=(Descent.active?'パン屋通り　':'アッシュの部屋　')+adventureTime.read().label+(Bakery.inside?'　店先に記録します':'');
   book.hidden=false
  }
+ $('#fieldSave').onclick=()=>{
+  const {dayIndex,hour}=adventureTime.read();
+  try{
+   gameStore.setItem(checkpoint,JSON.stringify({dayIndex,hour,x:2110}));
+   $('#record').textContent='しおりを挟んだ。パン屋通りの東口から再開'
+  }catch{$('#record').textContent='記録できませんでした。'}
+ };
  $('#recordBtn').onclick=()=>{
   if(trip)return close(true);
   const state=adventureTime.read();
-  try{gameStore.setItem(checkpoint,JSON.stringify({room:!Descent.active,hour:state.hour,x:Bakery.inside?774:x}));$('#record').textContent='しおりを挟んだ。　'+(Descent.active?'パン屋通り　':'アッシュの部屋　')+state.label}
+  try{gameStore.setItem(checkpoint,JSON.stringify({room:!Descent.active,dayIndex:state.dayIndex,hour:state.hour,x:Bakery.inside?774:x}));$('#record').textContent='しおりを挟んだ。　'+(Descent.active?'パン屋通り　':'アッシュの部屋　')+state.label}
   catch{$('#record').textContent='記録できませんでした。'}
  };
  $('#closeBook').onclick=close;button.onclick=open;
