@@ -5,6 +5,7 @@ const glyphMoves=[
  {level:12,cost:13,id:'閃',name:'閃',desc:'画面を横切る居合斬り'},
  {level:9,cost:15,id:'山',name:'山',desc:'三峰で敵を打ち上げる'},
  {level:15,cost:20,id:'雨',name:'雨',desc:'紙剣の雨と巨大な一撃'},
+ {level:4,boardOnly:true,cost:9,id:'風',name:'風',desc:'跳び上がり、巨大な竜巻で敵を巻き上げる'},
 ];
 const Ink={
  initial:30,max:999,dropRate:.15,
@@ -50,7 +51,9 @@ function redeemGem(p,m){
  p.medals-=m.price;p.gems[m.id]=0;return true
 }
 function knowsSword(m,level,p){
- return m.id==='乙'?p.otsuLearned!==false:p.moonBoard?p.moonBoard.skills.includes(m.id):level>=m.level||!!p.legacySkills?.includes(m.id)
+ if(m.id==='乙')return p.otsuLearned!==false;
+ if(p.moonBoard)return p.moonBoard.skills.includes(m.id);
+ return (!m.boardOnly&&level>=m.level)||!!p.legacySkills?.includes(m.id)
 }
 function availableGlyphs(p,level){return glyphMoves.filter(m=>knowsSword(m,level,p))}
 // Legacy bookmarks start with up to three available moves. An explicit empty list stays empty.
@@ -64,6 +67,11 @@ function battleMoves(p,level){
  return skillSlots(p,level).map(id=>choices.find(m=>m.id===id)).filter(Boolean)
 }
 const traceGuides={
+ 風:{limit:6000,preview:true,
+  hints:['左を下へ払う','上を右へ、下まで進んではねる','内側を右から左へ','中央の四角を一周','真ん中を下へ','左から右へ','最後に右下へ払う'],
+  paths:['M83 60 Q87 180 57 218','M83 60 H230 Q223 222 248 221 L257 190','M197 88 L116 103','M113 126 H199 V165 H113 Z','M157 99 V202','M100 210 L203 193','M183 178 L211 214'],
+  arrows:['M68 136 l10 13 12 -11','M140 49 l14 11 -14 11 M218 149 l11 14 11 -14','M168 82 l-13 13 16 8','M146 115 l14 11 -14 11','M146 145 l11 14 11 -14','M134 193 l16 9 -12 13','M187 202 l12 2 1 -13'],
+ },
  塵:{limit:5300,preview:true,
   hints:['上の横線を右へ','左側を下に払う','中段を右・下・左へ','土の縦線を下へ','最後は右へ突き抜けろ！'],
   paths:['M90 64 H236','M90 64 Q93 165 61 210','M92 95 H226 V124 H91','M163 166 V228','M97 228 H230'],
@@ -280,7 +288,7 @@ function paintOtsu(g,field,cut,pose,cx,cy,sec,kai,drawActors,scene,reach=1){
   g.fillStyle='rgba(4,1,21,'+focus*.83+')';g.fillRect(0,0,1280,720);
   CombatLight.nova(g,cx,cy+(kai?35:137),finalAge,kai,false)
  }
- if(scene){if(sec>=otsuStart)scene.paint(g,sec)}
+ if(scene){if(sec>=otsuStart)scene.paint(g,sec,pose)}
  else if(kai&&sec>=otsuStart)paintKai(g,pose,cx,cy,sec);
  else if(sec>=otsuStart){
   const x=cx-248,y=cy-125;

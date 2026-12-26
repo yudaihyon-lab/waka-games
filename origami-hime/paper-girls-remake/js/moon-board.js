@@ -1,7 +1,7 @@
 // Global node IDs stay stable in bookmarks. Only the visible page is painted.
 const MoonBoard=(()=>{
  const names=['月','星霜','月影','氷華','薄明','十六夜','白夜','朧月','暁','満月'];
- const glyphs={6:'回',17:'塵',19:'山',43:'閃',82:'雨'};
+ const glyphs={5:'風',6:'回',17:'塵',19:'山',43:'閃',82:'雨'};
  const gates=names.map(()=>[]),links=Array.from({length:300},()=>[]);
  function join(a,b){links[a].push(b);links[b].push(a)}
  // Each column contains five nodes from north to south.
@@ -70,8 +70,9 @@ const MoonBoard=(()=>{
   const state=init(p,sail),roads=state.lake?BasicLake.links:links;
   if(!roads[id])return false;
   const r=state.lake?BasicLake.reward(id,types):reward(id,sail);
-  if(state.owned.includes(id)){state.at=id;return true}
-  if(points(p,sail)<(r.cost||1)||!adjacent(state,id))return false;
+  const owned=state.owned.includes(id);
+  if(owned&&(!r.glyph||state.skills.includes(r.glyph))){state.at=id;return true}
+  if(!owned&&(points(p,sail)<(r.cost||1)||!adjacent(state,id)))return false;
   if(r.glyph){
    if(!state.skills.includes(r.glyph)){
     if(!traced)return false;
@@ -80,7 +81,8 @@ const MoonBoard=(()=>{
     if(p.skillSlots.length<3)p.skillSlots.push(r.glyph)
    }
   }else state.bonus[r.key]=(state.bonus[r.key]||0)+r.amount;
-  state.owned.push(id);state.at=id;
+  if(!owned)state.owned.push(id);
+  state.at=id;
   if(state.target===id)delete state.target;
   return true
  }
@@ -126,10 +128,11 @@ const MoonBoard=(()=>{
    }
    transform();
    const fee=r.cost||1,short=points(p,sail)<fee;
-   const action=own?(selected===state.at?'現在地':'移動 0 Pt'):!near?'経路を見る':short?'Pt不足':(r.glyph&&!state.skills.includes(r.glyph)?'なぞる ':'進む ')+fee+' Pt';
+   const pendingSkill=own&&r.glyph&&!state.skills.includes(r.glyph);
+   const action=pendingSkill?'なぞる 0 Pt':own?(selected===state.at?'現在地':'移動 0 Pt'):!near?'経路を見る':short?'Pt不足':(r.glyph&&!state.skills.includes(r.glyph)?'なぞる ':'進む ')+fee+' Pt';
    footer.innerHTML='<span>'+r.label+(r.glyph&&state.skills.includes(r.glyph)?' 習得済':'')+(own?'　解放済み':'　あと'+cost+' Pt')+'</span>'+
     (r.glyph?button('preview','技を見る'):'')+(!own?button('goal',state.target===selected?'目標解除':'目標に設定'):'')+
-    button('move',action,selected===state.at||!own&&near&&short)+
+    button('move',action,!pendingSkill&&selected===state.at||!own&&near&&short)+
     (path.length?button('target','目標 '+price(path)+' Pt'):'')
   }
   function drawClassic(path){
@@ -226,7 +229,7 @@ const MoonBoard=(()=>{
    if(dest!=null){dismiss();return show(+dest*30+2)}
    const id=selected,r=itemAt(id);
    switch(act){
-    case 'info':return panel('水色のチェックは解放済み。どこからでも隣へ進めます。<br>白は1 Pt、紫は2〜3 Pt、金の回斬りは8 Pt。<br>開いたマスは無料で移動。ピンチで拡大。<br>風の印は精神のみ。知・力・守の門は準備中。<br>試遊の記録は残りません。');
+    case 'info':return panel('水色のチェックは解放済み。どこからでも隣へ進めます。<br>白は1 Pt、紫は2〜3 Pt、金の回・風は8 Pt。<br>開いたマスは無料で移動。ピンチで拡大。<br>知・力・守の門は準備中。<br>試遊の記録は残りません。');
     case 'prev':return show(((page+9)%10)*30+2);
     case 'next':return show(((page+1)%10)*30+2);
     case 'home':return show(state.at);

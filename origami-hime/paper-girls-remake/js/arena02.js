@@ -2533,6 +2533,10 @@ function skillArea(id,dir,ring=0){
   },
   draw:()=>c.rect(l,sy(p.z-h),r-l,sy(p.z+h)-sy(p.z-h))
  });
+ if(id==='風'){
+  const area=Kaze.area(p.x,p.z,dir);
+  return {...area,draw:()=>c.ellipse(sx(area.x),sy(area.z),area.rx,sy(area.z+area.rz)-sy(area.z),0,0,TAU)}
+ }
  if(id==='回'){
   const r=kaiRadii[ring];
   return {...box(sx(p.x)-r,sx(p.x)+r,r,false),x:p.x,z:p.z}
@@ -2705,6 +2709,54 @@ function createYama(dir,mult){
   }
  }
 }
+function createKaze(dir,mult){
+ const area=skillArea('風',dir),facing=Math.sign(dir.x)||p.dir;
+ const scale=interior?.vault?RootVault.zoom*RootVault.scale:1;
+ const x=sx(p.x),foot=sy(p.z),cx=sx(area.x),cy=sy(area.z);
+ const power=skillPower()*mult;
+ const targets=new Map(monsters.filter(e=>vulnerable(e)&&area.hits(e)).map((e,i)=>[e,{i,lift:0}]));
+ let launched=false,cut=false,index=0;
+ return {
+  name:'風',duration:Kaze.duration,dark:.28,impact:0,
+  lift:e=>targets.get(e)?.lift||0,
+  behind(g,t){
+   g.save();g.scale(scale,scale);Kaze.vortex(g,t,cx,cy,false);g.restore()
+  },
+  paint(g,t){
+   g.save();g.scale(scale,scale);
+   Kaze.paint(g,t,x,foot,facing,cx,cy,(px,py,d,k,u,end)=>{
+    const seq=ashCombos[k+1];
+    drawArmoredSlash(g,A.slash,heldWeapon(),{combo:k+1,meleeDir:d,melee:seq.duration-seq.hit*u-end},px,py,.45)
+   });
+   g.restore()
+  },
+  update(t){
+   if(!launched&&t>=.71){launched=true;sample('swing',0,0,.18,1.3,.8)}
+   if(!cut&&t>=Kaze.cut){
+    cut=true;play('slash');tone(220,45,.45,.12,'triangle');
+    sample('swing',1,0,.34,.58,.85)
+   }
+   while(index<Kaze.hits.length&&t>=Kaze.hits[index]){
+    const last=index===Kaze.hits.length-1;
+    for(const e of targets.keys())if(vulnerable(e)){
+     damage(e,Math.max(1,Math.round(power*(last ? .55 : .21))),last,{dir:facing,rapid:!last,originZ:area.z});
+     if(!last){e.vx=e.vz=0;e.wind=0}
+    }
+    sample('tan',0,0,last ? .32 : .12,last ? .73 : 1.15+.1*index,.7);
+    index++
+   }
+   this.impact=Math.max(0,1-Math.abs(t-Kaze.cut)/.19,1-Math.abs(t-Kaze.hits[3])/.21)*.49;
+   for(const [e,q] of targets){
+    const height=Math.max(0,Math.min(270,sy(e.z)-105))*(e.boss ? .27 : 1);
+    q.lift=Kaze.lift(t,height,q.i)
+   }
+  },
+  finish(){
+   p.dir=facing;p.inv=Math.max(p.inv,.35);
+   notice('風　'+(targets.size?targets.size+'体を巻き込んだ':'範囲外'),1.4)
+  }
+ }
+}
 function createSen(dir,mult){
  const facing=Math.sign(dir.x)||p.dir,foot=sy(p.z);
  const power=Math.round(skillPower()*mult*.94);
@@ -2776,7 +2828,7 @@ function cast(dir=aimDirection(),glyph){
  }
  p.slashCd=trial?0:9;
  document.body.classList.add('otsuActive');
- const scene=glyph==='塵'?createChiri(dir,mult):glyph==="雨"?createAme(dir,mult):glyph==='閃'?createSen(dir,mult):glyph==='山'?createYama(dir,mult):null;
+ const scene=glyph==='風'?createKaze(dir,mult):glyph==='塵'?createChiri(dir,mult):glyph==="雨"?createAme(dir,mult):glyph==='閃'?createSen(dir,mult):glyph==='山'?createYama(dir,mult):null;
  const draw=otsuScene(dir,kai,scene);
  let start,hit=0,swing=0,recoil=0;
  function tick(now){
@@ -4103,6 +4155,10 @@ function jumpToScene(id){
  if(id==='woodland'){
   if(sceneParams.get('board')==='basic'){
    profile.moonBoard={lake:true,owned:[0],at:0,skills:[],bonus:{}};
+   if(sceneParams.get('equip')==='wind'){
+    for(const node of [12,8,3,2])MoonBoard.advance(profile,false,node,true);
+    if(profile.moonBoard.skills.includes('風'))profile.skillSlots=['風','乙']
+   }
    profile.sail=false
   }else profile.sail=sceneParams.get('ally')!=='0';
   return startForest(0)

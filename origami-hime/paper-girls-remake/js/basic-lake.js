@@ -2,7 +2,7 @@
 const BasicLake=(()=>{
  const spots=[
   [973,321],
-  [397,141,'mp',2],[566,76,'spirit'],[774,110,'hp'],[974,79,'回',8],[1175,110,'atk'],[1378,69,'def'],[1547,146,'atk',2],
+  [397,141,'mp',2],[566,76,'風',8],[774,110,'hp'],[974,79,'回',8],[1175,110,'atk'],[1378,69,'def'],[1547,146,'atk',2],
   [645,218,'spirit',2],[1300,218,'hp',2],
   [321,278,'spirit',3],[500,318,'mp'],[778,300,'mp'],[1168,299,'atk'],[1439,319,'spirit'],[1613,279,'atk',3],
   [372,432,'hp'],[645,415,'def'],[816,445,'hp'],[971,495,'def'],[1132,445,'def'],[1300,415,'mp'],
@@ -24,10 +24,8 @@ const BasicLake=(()=>{
  function reward(id,types){
   if(!id)return {label:'月の起点',cost:0};
   const [,,key,cost=1]=spots[id];
-  if(key==='回')return {label:'回斬り',icon:key,glyph:key,cost};
+  if(key==='回'||key==='風')return {label:glyphMoves.find(m=>m.id===key).name,icon:key,glyph:key,cost};
   const [icon,name,value]=types[key],amount=value*cost;
-  // Keep the wind seal traversable until its combat technique is available.
-  if(id===2)return {key,icon:'風',amount,label:'風の印・精神 ＋1',cost};
   return {key,icon,amount,label:name+' ＋'+amount,cost}
  }
  function budget(level){

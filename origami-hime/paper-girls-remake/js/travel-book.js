@@ -325,6 +325,7 @@ const TravelBook=(()=>{
   };
   const y=462,x=762,peaks=Yama.peaks(640,1);
   const moves={
+   風:[Kaze,Kaze.hits,t=>Kaze.paint(c,t,340,y,1,x,y,pose)],
    塵:[Chiri,Chiri.hits,t=>Chiri.paint(c,t,360,y,1,520,sword,(base,u)=>pose(base,0,1,0,u))],
    閃:[Sen,[Sen.hitAt(x,1)],t=>Sen.paint(c,t,1,y,v=>pose(v,60,1,1,1))],
    雨:[Ame,Ame.hits,t=>{pose(330,y,1,0,1);Ame.paint(c,t,art,{x:385,y:y-128},[{x,y}])}],
@@ -332,20 +333,22 @@ const TravelBook=(()=>{
   };
   const [skill,hits,paint]=moves[id]||[{duration:otsuDuration},id==='回'?kaiHits:[otsuHits[2]]];
   const scene=paint?{duration:skill.duration,name:id,dark:.38,paint:(g,t)=>paint(t)}:null;
+  if(id==='風')scene.behind=(g,t)=>Kaze.vortex(g,t,x,y,false);
   const e={kind:'frog'};let previous=-1;
   return elapsed=>{
    const t=elapsed%(skill.duration+.45),i=hits.findLastIndex(at=>t>=at);
    if(i>=0&&i!==previous)EnemyReaction.strike(e,1,i===hits.length-1,1,0,false,id==='塵');
    previous=i;
    e.hit=i<0?0:Math.max(0,e.hitDuration-(t-hits[i]));
+   const lift=id==='風'?Kaze.lift(t,242):0;
    const actors=()=>{
-    c.save();c.translate(x,y);
+    c.save();c.translate(x,y-lift);
     if(!EnemyReaction.draw(c,e,hurt,145))c.drawImage(frog,-85,-145,170,145);
     c.restore()
    };
    if(t>=skill.duration){c.drawImage(field,0,0);pose(370,y,1);actors();return}
    paintOtsu(c,field,cut,pose,640,320,t,id==='回',actors,scene);
-   if(e.hit)EnemyReaction.glint(c,e,x,y,145)
+   if(e.hit)EnemyReaction.glint(c,e,x,y-lift,145)
   }
  }
  return {open,weapon,reveal,warm}
