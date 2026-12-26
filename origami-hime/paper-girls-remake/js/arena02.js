@@ -3016,6 +3016,20 @@ function followSail(dt){
  const living=e=>e&&e.hp>0&&!(e.born>0)&&(!interior?.vault||e.room===interior.vault.room);
  const range=(a,e)=>Math.hypot(e.x-a.x,e.z-a.z);
  const ready=e=>living(e)&&Math.abs(e.z-b.z)<39&&Math.abs(e.x-b.x)<94;
+ run.breakerCd=Math.max(0,(run.breakerCd||0)-dt);
+ if(b.breaker){
+  const s=b.breaker;
+  if(s.time<SailBreaker.release&&s.time+dt>=SailBreaker.release){
+   sample('swing',1,0,.47,.65,.86);tone(126,38,.36,.08,'triangle');
+   shake=Math.max(shake,4)
+  }
+  SailBreaker.advance(s,dt,monsters,e=>living(e)&&vulnerable(e),(e,w)=>{
+   damage(e,w.power,!e.boss,{dir:w.dir,originZ:w.z,smash:true});
+   sample('tan',0,0,.18,.78,.5)
+  });
+  if(s.time>=SailBreaker.duration)b.breaker=null;
+  return
+ }
  const locked=b.cd>SailMotion.period-1.21;
  if(run.intermission){b.target=null;b.pending=0}
  if(!locked){
@@ -3078,6 +3092,12 @@ function followSail(dt){
  }
  // Approach from this side and line up in depth before planting the boots.
  const dir=Math.sign(e.x-b.x)||b.dir;
+ if(!run.breakerCd&&!b.cd&&!profile.breakerOff&&vulnerable(e)&&Math.abs(e.z-b.z)<54&&Math.abs(e.x-b.x)<390){
+  b.dir=dir;b.speed=0;b.breaker=SailBreaker.cast(b,sailStats(profile).attack);
+  run.breakerCd=SailBreaker.cooldown;
+  sample('swing',0,0,.32,.66,.42);
+  return
+ }
  if(Math.abs(e.z-b.z)>18||Math.abs(e.x-b.x)>79){
   SailMotion.move(b,dt,clamp(e.x-dir*75,35,width()-35),e.z,345);
   b.dir=dir;return
@@ -3088,11 +3108,17 @@ function followSail(dt){
 }
 function paintBuddy(){
  const b=buddy;
- if(!b||b.mode!==mode||mp.paired||!p.sailHp||p.sailInv>0&&Math.floor(p.sailInv*12)%2)return;
+ if(!b||b.mode!==mode||mp.paired||!p.sailHp||!b.breaker&&p.sailInv>0&&Math.floor(p.sailInv*12)%2)return;
  const battle=mode==='battle',village=mode==='village';
  const x=battle||village?sx(b.x):b.x,y=village?TOWN_FOOT-6:battle?sy(b.z):b.z;
  const size=village?sailTownScale:battle?sc(b.z):.15;
  ellipse(c,x,y,82*size,18*size,'#28162366');
+ if(b.breaker){
+  const age=b.breaker.time;
+  SceneLight.actor(c,x,y,fieldLight(x,y),ctx=>
+   drawSail(ctx,A.sailRig,A.sailLimbs,A.sailHands,x,y,size,b.dir,t,b.phase,true,false,age,0,false,SailSkin,false,profile,SailBreaker.pose));
+  return
+ }
  SceneLight.actor(c,x,y,fieldLight(x,y),ctx=>drawSail(ctx,A.sailRig,A.sailLimbs,A.sailHands,x,y,size,b.dir,t,b.phase,battle||woods.armed(),false,woods.live()?woods.elapsed():SailMotion.period-b.cd,woods.armed()?0:b.speed,false,SailSkin,false,profile))
 }
 function update(dt){
@@ -4044,6 +4070,10 @@ function render(hideAsh=false,hideEnemies=false){
  // Midplane entities are sorted by their feet, including props and gates.
  let list=hideEnemies?[]:monsters.map(e=>({x:e.x,z:e.z,fn:()=>drawEnemy(e)}));
  if(!hideEnemies)for(const e of monsters)if(e.zones?.length)list.push({z:-1,fn:()=>BossStage.floor(c,e,bossView())});
+ if(buddy?.breaker){
+  const s=buddy.breaker;
+  list.push({x:s.x,z:Math.min(s.z,p.z)-1,fn:()=>SailBreaker.paint(c,s.time,sx(s.x),sy(s.z),s.dir)})
+ }
  if(buddy)list.push({x:buddy.x,z:buddy.z,fn:paintBuddy});
  if(!hideAsh)list.push({x:p.x,z:p.z,fn:()=>{drawPlayer();if(mp.paired)drawPartyTag(sx(p.x),sy(p.z)-p.h-sc(p.z)*410,mp.role==='host'?'1P':'2P')}});if(mpSame())list.push({z:mp.remote.z,fn:drawPartyRemote});
  for(let d of drops)list.push({z:d.z,fn:()=>drawLoot(d)});

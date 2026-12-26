@@ -123,8 +123,8 @@ function sailReach(chest,lean,elapsed,hx,hy,angle,skin,bob=0,cycle=0,move=0,run=
  const grip=PaperBones.toolGrip(near,farRoot,target,angle,spacing,skin.height);
  return {near,farRoot,grip,spacing}
 }
-function sailSkeleton(time,phase,armed,laugh,elapsed,speed,skin=SailSkin,seated=false){
- const {at,joint,point}=PaperBones,{rig,pose}=SailMotion;
+function sailSkeleton(time,phase,armed,laugh,elapsed,speed,skin=SailSkin,seated=false,pose=SailMotion.pose){
+ const {at,joint,point}=PaperBones,{rig}=SailMotion;
  const blend=SailMotion.gaitMix(speed),move=1-blend.idle;
  const cycle=phase*Math.PI*2,breath=Math.sin(time*2.1);
  const [hx,hy,angle,shift,sink,tilt]=pose(elapsed);
@@ -292,12 +292,12 @@ function sailLeather(g){
  g.strokeStyle='#bb8652';g.lineWidth=9;g.stroke(new Path2D('M-51 -91L30 -23M50 -93L-31 -22'));
  g.fillStyle='#e2b465';g.fillRect(-9,-64,18,17);g.restore()
 }
-function drawSail(g,img,limbs,hands,x,y,s,dir,time,phase=0,armed=false,face=false,elapsed=0,speed=0,debug=false,skin=SailSkin,seated=false,gear={}){
+function drawSail(g,img,limbs,hands,x,y,s,dir,time,phase=0,armed=false,face=false,elapsed=0,speed=0,debug=false,skin=SailSkin,seated=false,gear={},pose=SailMotion.pose){
  const {mount,at,bone}=PaperBones;
  const laugh=face===true||face==='laugh';
- const {hip,chest,neck,head,lean,waist,grip,angle,cape,pack,legs,arms}=sailSkeleton(time,phase,armed,laugh,elapsed,speed,skin,seated);
+ const {hip,chest,neck,head,lean,waist,grip,angle,cape,pack,legs,arms}=sailSkeleton(time,phase,armed,laugh,elapsed,speed,skin,seated,pose);
  g.save();g.translate(x,y);g.scale(-dir*s,s);
- if(armed&&!debug)sailStroke(g,elapsed);
+ if(armed&&!debug&&pose===SailMotion.pose)sailStroke(g,elapsed);
  const slot=id=>g.drawImage(skin.sheets?.[id]||img,...skin.slots[id]);
  function axe(){slot('axe');sailBlade(g,gear.sailAxe)}
  function boot({ankle,r,flex,cuff}){
@@ -392,7 +392,7 @@ function drawSail(g,img,limbs,hands,x,y,s,dir,time,phase=0,armed=false,face=fals
   }
   // Keep the face intact. Only the upper tuft trails the head.
   const u=laugh?430:21,scale=240/410;
-  const lag=SailMotion.pose(Math.max(0,elapsed-.09))[5]+lean;
+  const lag=pose(Math.max(0,elapsed-.09))[5]+lean;
   const sway=.025*Math.sin(time*3)+.36*lag;
   g.drawImage(img,u,90,405,320,-123,-200+90*scale,237,320*scale);
   g.translate(0,-200+90*scale);g.transform(1,0,sway,1,0,0);

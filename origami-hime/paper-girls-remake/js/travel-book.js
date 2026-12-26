@@ -169,6 +169,14 @@ const TravelBook=(()=>{
     list(keys,id=>row(icon(id),names[id],shop?'◆ '+remedies[id].price:'× '+p[id],()=>{index=id;amount=1;render()},k===id))+action]
   }
   function skills(){
+   if(sail){
+    const m=SailBreaker;
+    index=m.name;
+    return [head('セイルの技')+'<canvas class="demo" width="768" height="432"></canvas><strong>'+m.name+'</strong><div>大波で前方の敵を押し流す。</div>',
+     headRight('習得技')+row(token(2),m.name,p.breakerOff?'未セット':'自動発動',()=>render(),true)+
+     '<div class="panel">再使用まで '+m.cooldown+'秒</div>'+
+     primary(p.breakerOff?'戦闘にセット':'セットから外す',()=>{p.breakerOff=!p.breakerOff;o.commit();render()})]
+   }
    const moves=[...glyphMoves].sort((a,b)=>a.level-b.level);
    const known=m=>knowsSword(m,level,p);
    const m=moves.find(v=>v.id===index)||moves[offset*4];
@@ -259,7 +267,7 @@ const TravelBook=(()=>{
     loop(t=>{c.clearRect(0,0,160,100);drawTownCat(c,{x:85,dir:1},t,90)})
    }else{
     canvas.classList.add('loadingDemo');
-    preview(canvas,index,p.rank).then(draw=>{
+    (sail?breakerPreview(canvas,p):preview(canvas,index,p.rank)).then(draw=>{
      canvas.classList.remove('loadingDemo');loop(draw)
     }).catch(err=>{
      console.warn(err);canvas.replaceWith('プレビューを読み込めませんでした')
@@ -308,6 +316,28 @@ const TravelBook=(()=>{
    cache.set(url,img.decode().then(()=>img).catch(err=>{cache.delete(url);throw err}))
   }
   return cache.get(url)
+ }
+ async function breakerPreview(canvas,p){
+  const [bg,frog,hurt,...parts]=await Promise.all(['field-forest.webp','enemy-frog.svg','enemy-hurt.webp',
+   'sail-rig.webp','sail-limbs-fast.webp','sail-grip-fast.webp'].map(n=>image(asset('art/'+n))));
+  const g=canvas.getContext('2d'),m=SailBreaker,y=460;
+  g.scale(.76,.76);
+  const enemy={kind:'frog',x:590,z:y,r:24};
+  let s,impact;
+  return elapsed=>{
+   const t=elapsed%(m.duration+.65);
+   if(!s||t<s.time){s=m.cast({x:258,z:y,dir:1},1);impact=-10}
+   m.advance(s,t-s.time,[enemy],()=>true,e=>{impact=t;EnemyReaction.strike(e,1,true,1,0,true)});
+   g.drawImage(bg,0,0,1011,569);
+   m.paint(g,t,s.x,y,1);
+   drawSail(g,...parts,s.x,y,.53,1,t,0,true,false,t,0,false,SailSkin,false,p,m.pose);
+   const x=enemy.x+Math.min(120,Math.max(0,t-impact)*460)*(impact<0?0:1);
+   enemy.hit=Math.max(0,(enemy.hitDuration||0)-(t-impact));
+   g.save();g.translate(x,y);
+   if(!EnemyReaction.draw(g,enemy,hurt,130))g.drawImage(frog,-76,-130,152,130);
+   g.restore();
+   if(enemy.hit)EnemyReaction.glint(g,enemy,x,y,130)
+  }
  }
  async function preview(canvas,id,rank){
   const file={'雨':'ame','山':'yama'}[id];
