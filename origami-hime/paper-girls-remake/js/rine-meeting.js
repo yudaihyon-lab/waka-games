@@ -45,6 +45,8 @@ const RineMeeting=(()=>{
    c.shadowColor='#120d04';c.shadowBlur=8;c.shadowOffsetY=3;c.fillStyle=color;c.fillText(text,x,y);c.restore()
   }
   caption('斧を置いて。',fade(t,2,4.58,.18),640,625,53);
+  caption('え？',fade(t,4.68,6.24,.15),340,625,51);
+  caption('なんだぁ？？',fade(t,5.31,6.67,.15),916,625,51);
   caption('……この子、今は足音だけでも痛がるの。',fade(t,7.38,11.65,.5),640,625,43);
   const name=fade(t,11.44,13.95,.48);
   caption('森 の 姫',name,214,494,32,'center','#ffe4a5');
