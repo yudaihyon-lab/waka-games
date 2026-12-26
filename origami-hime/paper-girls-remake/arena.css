@@ -468,4 +468,4 @@ body.vault #villageEnter{min-width:0;right:auto;left:var(--foot-x,50%);bottom:va
 body:has(#fieldActions[data-kind=result]) :is(#tip,#pad,#combo,#notice,#actions){visibility:hidden}
 
 body.vault.woodland #clock{display:inline}
-body.woodland #hud .location,body.woodland #tip{display:none}
+body.woodland #hud .location,body.woodland #tip,body.storyVault #hud .location,body.storyVault #tip{display:none}

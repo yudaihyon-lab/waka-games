@@ -77,20 +77,20 @@ test('リネの鍵で木道と地下を往復でき、水門は倉庫の鍵で�
   'if(k==="label")return mistLabel("枝","");'+
   segment("  if(k==='東'){","  if(k==='左')")+
   segment("  if(k==='鍵'){","  if(k==='舟')")+'}',{
-   state,hint:s=>s,go:n=>n,save(){},found:text=>state.reward=text
+   state,enterPassage:()=> 'vault1',hint:s=>s,go:n=>n,save(){},found:text=>state.reward=text
   });
  assert.match(use(1,'label'),/施錠/);
  assert.match(use(1,'枝'),/鍵/);
  state.quest=true;
  assert.match(use(1,'label'),/地下/);
- assert.equal(use(1,'枝'),7);
+ assert.equal(use(1,'枝'),'vault1');
  assert.equal(use(7,'枝'),1);
  assert.match(use(3,'東'),/鍵/);
  assert.match(use(7,'鍵'),/右の階段/);
  assert.match(state.reward,/水門の鍵を入手/);
  assert.equal(use(7,'上'),3);
  assert.equal(use(3,'東'),4);
- assert.equal(use(1,'枝'),7);
+ assert.equal(use(1,'枝'),'vault1');
 });
 
 test('リネの初対面でだけ再生し、絵が読めない場合は元の台詞を残す',async()=>{
