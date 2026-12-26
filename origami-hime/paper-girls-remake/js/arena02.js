@@ -629,7 +629,7 @@ function drawVault(list,sh){
   c.save();c.translate(left,top);c.scale(k,k);o.fn();c.restore()
  }
  c.save();c.translate(sh,sh*.3);
- if(floor.area)Woodland.draw(c,A,floor.area,{left,top},RootVault.onFloor(p),actors,paint,t,daylight,landLight);
+ if(floor.area)Woodland.draw(c,A,floor.area,{left,top},RootVault.onFloor(p),actors,paint,t,daylight,landLight,light);
  else floor.draw(c,A,RootVault.onFloor(p),actors,paint,t);
  c.scale(RootVault.zoom*k,RootVault.zoom*k);drawBattleEffects();c.restore()
 }

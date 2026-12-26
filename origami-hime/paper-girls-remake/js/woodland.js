@@ -107,7 +107,80 @@ const Woodland=(()=>{
   }
   c.restore();
  }
- function draw(c,A,area,view,p,actors,paint,t,sky,landLight){
+ // Small transparent overlay in world coordinates, refreshed only near the spring.
+ function canvas(w,h){
+  const image=document.createElement('canvas');
+  image.width=w;image.height=h;return image
+ }
+ let springFrame,waterfall,pool,springTick=-1;
+ function spring(c,image,time,lite){
+  if(!springFrame){
+   springFrame=canvas(264,360);
+   waterfall=new Path2D('M29 49 Q65 66 83 78 Q96 97 101 197 L96 207 L61 211 Q57 128 50 91 Z');
+   pool=new Path2D('M21 250 L52 221 L79 203 L132 185 L182 187 L224 202 Q263 227 255 270 L211 319 L151 346 L74 333 L32 302 Z');
+   // Keep the painted butterfly still above the moving water.
+   pool.moveTo(78,271);pool.ellipse(58,271,20,18,0,0,Math.PI*2);pool.closePath()
+  }
+  const fps=lite?18:30,tick=Math.floor(time*fps);
+  if(tick!==springTick){
+   springTick=tick;
+   const g=springFrame.getContext('2d'),t=tick/fps;
+   g.clearRect(0,0,264,360);
+   g.save();g.clip(pool,'evenodd');
+   RiverFishing.bands(g,image,t,16,248,182,348,515,506/512);
+   g.strokeStyle='#edffff';
+   for(let i=0;i<4;i++){
+    const u=(t*.37+i*.25)%1;
+    g.globalAlpha=.65*(1-u);
+    g.lineWidth=1.8-u;
+    g.beginPath();g.ellipse(88,206,17+u*137,6+u*64,-.16,.02,Math.PI+.42);g.stroke()
+   }
+   g.restore();
+   g.save();g.clip(waterfall);
+   g.lineCap='round';g.strokeStyle='#e2ffff';
+   for(let i=0;i<22;i++){
+    const u=(i*.619+t*(.83+.06*(i%5)))%1;
+    const v=Math.min(1,u+.08+.021*(i%4)),offset=(i*17%43)-21;
+    g.lineWidth=1+i%3;g.globalAlpha=.28+.22*Math.sin(i+u*7);
+    g.beginPath();g.moveTo(44+offset+39*Math.sqrt(u),53+156*u*u);
+    g.lineTo(44+offset+39*Math.sqrt(v),53+156*v*v);g.stroke()
+   }
+   g.restore();
+   g.fillStyle='#eaffffe6';g.beginPath();
+   for(let i=0;i<26;i++){
+    const u=(i*.38+t*1.6)%1,x=82+(i*29%59-29)*(.6+u),z=203+i%8-(57+i%5*12)*u*(1-u);
+    const r=2.2*(1-u);
+    g.moveTo(x+r,z);g.arc(x,z,r,0,Math.PI*2)
+   }
+   g.fill()
+  }
+  c.drawImage(springFrame,0,0)
+ }
+ // Reuse one feathered texture. Drift is independent of the camera and game clock.
+ let mist;
+ function haze(c,id,t,sky,left,top,lite){
+  if(!mist){
+   mist=canvas(256,72);
+   const g=mist.getContext('2d');
+   for(let i=0;i<19;i++){
+    const x=42+i*9.5,y=36+7*Math.sin(i*1.43),r=19+8*Math.sin(i*2.3);
+    const grad=g.createRadialGradient(x,y,0,x,y,r);
+    grad.addColorStop(0,'#e0f6ff84');grad.addColorStop(1,'#c3e9ff00');
+    g.fillStyle=grad;g.fillRect(x-r,y-r,r*2,r*2)
+   }
+  }
+  const morning=Math.max(0,1-Math.abs(sky.hour-6.5)/2.5);
+  const density=(id===7 ? .29 : (id===8||id===6) ? .18 : .115)+morning*.12;
+  for(let i=0;i<(lite?4:6);i++){
+   const w=810+(i%3)*90;
+   const x=((i*583+id*257+t*(14+i*3)-left*.48+2400)%2400)-w;
+   const y=(i%2?517:13)+(i%3)*27+38*Math.sin(.25*t+i*4)-top*.28;
+   if(x>1280||x+w<0)continue;
+   c.globalAlpha=density*(.83+.17*Math.sin(i+t*.34));
+   c.drawImage(mist,x,y,w,172+42*(i%2))
+  }
+ }
+ function draw(c,A,area,view,p,actors,paint,t,sky,landLight,lite){
   const {id,props,objects,time}=area,{left,top}=view;
   c.save();c.scale(RootVault.zoom,RootVault.zoom);c.translate(-left,-top);
   c.drawImage(A['woodland'+area.sheet],0,(id-1)%3*512+3,1024,506,0,0,1024,512);
@@ -115,6 +188,7 @@ const Woodland=(()=>{
    const g=c.createRadialGradient(x,z,0,x,z,r);g.addColorStop(0,color);g.addColorStop(1,'transparent');
    c.fillStyle=g;c.fillRect(x-r,z-r,2*r,2*r)
   };
+  if(id===8&&left<264)spring(c,A.woodland2,time,lite);
   if(id===6)river(c,A.woodland1,time,left,top);
   const layers=[...actors];
   function layer(x,z,w,h,image,sx,sy,sw,sh,inset=5){
@@ -153,15 +227,12 @@ const Woodland=(()=>{
    for(const o of props)if(o.key===2)glow(o.x,o.z-o.w*.6,o.w*.55,'#ff894577');
    c.restore()
   }
-  for(let i=0;i<24;i++){
+  for(let i=0;i<(lite?14:24);i++){
    const x=((i*173+22*Math.sin(i+t*.55)-left*.55+1280)%1280),y=(i*73+19*Math.cos(i+t*.8)-top*.6+720)%720;
    c.globalAlpha=(.55+.41*Math.sin(i+t*1.6))*(1-.52*sky.day);
    glow(x,y,sky.day>.6?3:9,id===8?'#87ffff':'#fff79b')
   }
-  if(id===7||sky.hour>=5&&sky.hour<8){
-   c.globalAlpha=id===7?.28:.12;
-   for(let i=0;i<6;i++)glow((i*321+t*13)%1700-210,590+82*Math.sin(i),325,'#b1dbfd')
-  }
+  haze(c,id,t,sky,left,top,lite);
   c.restore();
  }
  return {area,draw}
