@@ -243,10 +243,10 @@ function giveAshXp(amount){
 const maxHp=()=>100+Math.min(60,(level()-1)*4);
 const TOWN_W=2250,TOWN_FOOT=632;
 const bakuArena=()=>mode==='battle'&&run?.mist&&run.wave===4;
-const arenaDepth=()=>bakuArena()?MistBaku.arena.depth:420;
+const arenaDepth=()=>interior?.vault?1024/RootVault.scale:bakuArena()?MistBaku.arena.depth:420;
 const finalWave=()=>run.mist?4:3;
-const width=()=>bakuArena()?MistBaku.arena.width:mode==='village'?laneWidth():mode==='map'?2350:2110;
-const sx=x=>x-cam, sy=z=>back+z/arenaDepth()*depth, sc=z=>.34+.044*z/arenaDepth();
+const width=()=>interior?.vault?1536/RootVault.scale:bakuArena()?MistBaku.arena.width:mode==='village'?laneWidth():mode==='map'?2350:2110;
+const sx=x=>x-cam, sy=z=>interior?.vault?z-vaultTop:back+z/arenaDepth()*depth, sc=z=>interior?.vault ? .34 : .34+.044*z/arenaDepth();
 const rand=(a,b)=>a+Math.random()*(b-a), hypot=(x,z)=>Math.hypot(x,z*1.15);
 // An orthographic illustrated overworld, separate from combat projection.
 const mapXY=(x,y)=>({x:x/1672*W,z:y/941*H});
@@ -392,11 +392,69 @@ const villageGates=[
  {x:1730,z:TOWN_FOOT,kind:'dojo',name:'修練道場',sub:'力・守り・俊敏を鍛える'},
  {x:2140,z:TOWN_FOOT,kind:'spirit',name:'星の祠',sub:'精神を鍛える'}
 ];
-let interior=null;
+let interior=null,vaultTop=0;
 const laneWidth=()=>interior?.width??(woods.mainStreet()?Mitsumata.width:TOWN_W);
 function enterInterior(room){
  resetInput();buddy=null;interior=room;document.body.classList.add('indoors');p.x=room.start;p.speed=cam=0;p.dir=1;paused=false;
  $('villageEnter').hidden=true;hud();notice('左右に歩いて、掲示板や椅子のそばで調べよう',3)
+}
+// Isolated B1 exploration scene. It never changes the story's dungeon flags.
+function enterVault(level=1){
+ const floor=(level===2?RootVault.second:RootVault).create();
+ interior={name:floor.name,vault:floor,gates:[]};
+ document.body.classList.add('indoors','vault');
+ prepareBattle(0,0,0,false);
+ run.toSpawn=0;run.spawnQueue=[];buddy=null;art.ring=null;
+ Object.assign(p,RootVault.inBattle({x:floor.start,z:floor.startZ}));
+ $('villageEnter').hidden=true;hud();notice('',0);syncBgm()
+}
+function travelVault(){
+ const current=interior.vault;
+ run.floors??={};
+ run.floors[current.level]={floor:current,monsters};
+ const level=3-current.level,saved=run.floors[level];
+ const floor=saved?.floor||(level===2?RootVault.second:RootVault).create();
+ const pos=level===2?{x:floor.start,z:floor.startZ}:floor.stairs[1];
+ interior.vault=floor;floor.arrive(pos);
+ monsters=saved?.monsters||[];buddy=null;shots=[];effects=[];floaters=[];art.ring=null;
+ Object.assign(p,RootVault.inBattle(pos),{inv:1,melee:0,charge:null,dodge:0,kx:0,kz:0,h:0,vy:0});
+ $('villageEnter').hidden=true;close();hud()
+}
+function leaveVault(){
+ if(parent!==window)parent.postMessage('leaveRootVault',location.origin);
+ else location.assign('../debug.html')
+}
+function useVaultStairs(defeated=false){
+ const floor=interior.vault,stair=floor.near(RootVault.onFloor(p));
+ if(!stair&&!defeated)return;
+ const down=stair===floor.stairs[1],travel=!defeated&&(down===(floor.level===1));
+ modal('<p class="eyebrow">大樹の地下迷宮　地下'+floor.level+'階</p><h2>'+(defeated?'力尽きた…':down?'下り階段を見つけた！':'上り階段')+'</h2><p>探索した部屋　'+floor.visited.size+' / '+floor.rooms.length+'　討伐 '+run.kills+' 体</p>'+
+  (travel?'<button id="travelVault">'+(down?'地下2階へ降りる':'地下1階へ戻る')+'</button>':'')+
+  ((down&&!travel)||defeated?'<button id="restartVault">入口からもう一度</button>':'')+
+  (defeated||!down?'<button id="leaveVault">シーン選択へ戻る</button>':'')+
+  (defeated?'':'<button id="cancel">探索を続ける</button>'),assets[floor.art]);
+ if(travel)button('travelVault',()=>blackout(travelVault));
+ if(!defeated)button('cancel',close);
+ if((down&&!travel)||defeated)button('restartVault',()=>{close();blackout(()=>enterVault(floor.level))});
+ if(defeated||!down)button('leaveVault',leaveVault)
+}
+function exploreVault(dt,m){
+ const floor=interior.vault;
+ floor.explore(dt,p,m,spot=>spawn(false,spot));
+ const stair=floor.near(RootVault.onFloor(p)),btn=$('villageEnter');
+ btn.hidden=!stair;
+ if(stair){hudText(btn,stair.name);btn.setAttribute('aria-label',stair.name)}
+}
+function drawVault(list,sh){
+ const floor=interior.vault,{left,top}=floor.view(),k=RootVault.scale;
+ cam=left/k;vaultTop=top/k;
+ const actors=list.map(o=>({x:o.x*k,z:o.z*k,effect:o.x==null,fn:o.fn}));
+ function paint(o){
+  c.save();c.translate(left,top);c.scale(k,k);o.fn();c.restore()
+ }
+ c.save();c.translate(sh,sh*.3);
+ floor.draw(c,A,RootVault.onFloor(p),actors,paint,t);
+ c.scale(RootVault.zoom*k,RootVault.zoom*k);drawBattleEffects();c.restore()
 }
 function exitInterior(){
  interior=null;document.body.classList.remove('indoors');resetInput();buddy=null;p.x=1170;p.speed=0;cam=p.x-W/2;close();hud()
@@ -432,7 +490,7 @@ function updateVillage(dt){
  }
  const near=nearestVillageGate(),btn=$('villageEnter');btn.hidden=!near; if(near&&btn.dataset.kind!==near.kind){btn.dataset.kind=near.kind;btn.textContent=near.use||near.key?near.name:near.kind==='exit'?'フィールドへ出る':near.name+' に入る'}
 }
-function enterVillageGate(){if(paused||mode!=='village')return;const near=nearestVillageGate();if(near){unlock();if(near.use)return near.use();if(near.key)return woods.use(near.key);gate(near)}}
+function enterVillageGate(){if(paused)return;if(interior?.vault)return useVaultStairs();if(mode!=='village')return;const near=nearestVillageGate();if(near){unlock();if(near.use)return near.use();if(near.key)return woods.use(near.key);gate(near)}}
 function resetInput(){walking=false;footAudio();keys.clear();input.attack=input.skill=input.dodge=input.jump=input.slash=false;stick=null;input.x=input.z=0;$('base').style.display='none'}
 function notice(s,sec=2){$('notice').textContent=s;noticeTime=sec}
 const road=moonRoad(profile,save,resetInput,()=>skyClock.read());
@@ -1110,15 +1168,15 @@ function hud(){
  $('inkFill').style.width=(100*p.mp/Ink.max)+'%';
  hudText($('inkText'),'インク '+p.mp+'/'+Ink.max);
  partnerHud();
- $('hud').hidden=false;mpStatus();hudText($('mode'),run?.mist?'森の姫':inTree&&mode==='map'?'フィールド':interior?.summit?'山道':woods.live()?'森の姫':mode==='village'?'育成・装備':mode==='map'?'フィールド '+(field+1)+' / '+zones.length:(difficulty===0?'初級':'上級')+' ・ ステージ '+(mission+1));
+ $('hud').hidden=false;mpStatus();hudText($('mode'),interior?.vault?'地下 '+interior.vault.level+' 階':run?.mist?'森の姫':inTree&&mode==='map'?'フィールド':interior?.summit?'山道':woods.live()?'森の姫':mode==='village'?'育成・装備':mode==='map'?'フィールド '+(field+1)+' / '+zones.length:(difficulty===0?'初級':'上級')+' ・ ステージ '+(mission+1));
  $('hud').classList.toggle('fieldMap',mode==='map');
  hudText($('clock'),daylight.label.replaceAll(' ',''));
  hudText($('name'),run?.mist?'霧笛の街道':inTree&&mode==='map'?'大樹の王国':interior?interior.name:woods.live()?woods.name():mode==='village'?'リーフ村':mode==='map'?zones[field].name:missions[stage][mission].name);
  hudText($('level'),'Lv.'+level());$('xp').style.width=(profile.xp%150/1.5)+'%';hudText($('weapon'),weapons[profile.rank].name);
  $('hp').style.width=clamp(p.hp/p.maxHp*100,0,100)+'%';hudText($('hpText'),Math.ceil(p.hp)+' / '+p.maxHp);
  hudText($('money'),'◆ '+(profile.lint+(run?.lint||0))+' リント');
- hudText($('wave'),run?.crossing?'← 広場の入口':mode==='map'?'ステージ '+profile.fieldClears[field].filter(Boolean).length+' / 2 クリア':mode!=='battle'?'':run?(run.intermission?'WAVE '+run.wave+' CLEAR　右へ進もう':'WAVE '+run.wave+' / '+finalWave()+'　残り '+(monsters.length+run.toSpawn)):'');
- $('actions').hidden=mode!=='battle';if(mode!=='village')$('villageEnter').hidden=true;$('heal').disabled=!canHeal();hudText($('healText'),'回復 ×'+(p.heal+stock('bread')+stock('herb')));
+ hudText($('wave'),interior?.vault?'討伐 '+run.kills+' 体':run?.crossing?'← 広場の入口':mode==='map'?'ステージ '+profile.fieldClears[field].filter(Boolean).length+' / 2 クリア':mode!=='battle'?'':run?(run.intermission?'WAVE '+run.wave+' CLEAR　右へ進もう':'WAVE '+run.wave+' / '+finalWave()+'　残り '+(monsters.length+run.toSpawn)):'');
+ $('actions').hidden=mode!=='battle';if(mode!=='village'&&!interior?.vault)$('villageEnter').hidden=true;$('heal').disabled=!canHeal();hudText($('healText'),'回復 ×'+(p.heal+stock('bread')+stock('herb')));
  if($('skill').querySelector('img').getAttribute('src')!==weaponArt(profile.rank))$('skill').querySelector('img').src=weaponArt(profile.rank);$('skill').disabled=p.skill>0;hudText($('skillText'),p.skill>0?Math.ceil(p.skill)+' 秒':'武器奥義 '+Ink.weapon);
  const slash=$('slash'),move=mp.paired?glyphMoves[0].name+' '+glyphMoves[0].cost:'技の巻';
  if(trial)slash.querySelector('.slash-icon').textContent='技';
@@ -1126,7 +1184,7 @@ function hud(){
  slash.disabled=p.slashCd>0;
  hudText($('slashText'),p.slashCd>0?Math.ceil(p.slashCd)+' 秒':move);
  hudText($('combo'),combo>1&&comboTime>0?combo+' HIT':'');
- hudText($('tip'),woods.atFork()?'左側で移動　遠くまで引くと走る':mode==='village'?'左右に移動　遠くまで引くと走る':mode!=='battle'?'左側で移動　遠くまで引くと走る':'左側で移動　右側で攻撃・技・ジャンプ・回避');
+ hudText($('tip'),interior?.vault?'左側をスライドで移動　／　階段で調べる':woods.atFork()?'左側で移動　遠くまで引くと走る':mode==='village'?'左右に移動　遠くまで引くと走る':mode!=='battle'?'左側で移動　遠くまで引くと走る':'左側で移動　右側で攻撃・技・ジャンプ・回避');
 }
 const journey=window!==parent&&new URLSearchParams(location.search).get('via')==='town'?parent.Journey:null;
 // Town stops updating while the field owns the simulation.
@@ -1628,7 +1686,14 @@ function startTraining(kind,practice,show=false){
  raf=requestAnimationFrame(loop)
 }
 
-function startBattle(i,d,j=0,mist=false){if(!mp.sync&&!missionOpen(i,j))return;if(mpGuest()&&!mp.sync){notice('ホストが冒険先を選びます',2);return}if(!mpGuest())mp.runId++;stage=i;field=i;mission=j;difficulty=d;mode='battle';document.body.classList.remove('overworld','village');p=players[0]=player();p.x=width()*.42;p.z=235;p.maxHp=maxHp();restoreTeam();p.heal=profile.sail&&!mp.paired?3:2;cam=clamp(p.x-W*.5,0,width()-W);run={mist,startLevel:level(),wave:1,intermission:false,bag:{},toSpawn:gladeEasy()?4:9+(d?4:0),spawnQueue:mist?MistBeasts.wave(1):i?['lantern','snail']:['golem','frog','crane'],spawnTimer:.2,wait:0,lint:0,material:0,kills:0,xp:0,absorbed:0,elapsed:0,done:false};monsters=[];particles=[];drops=[];floaters=[];shots=[];effects=[];combo=0;comboTime=0;hitstop=0;shake=0;close();hud();notice('WAVE 1　魔物の群れ！',2);syncBgm()}
+function startBattle(i,d,j=0,mist=false){if(!mp.sync&&!missionOpen(i,j))return;if(mpGuest()&&!mp.sync){notice('ホストが冒険先を選びます',2);return}if(!mpGuest())mp.runId++;prepareBattle(i,d,j,mist);notice('WAVE 1　魔物の群れ！',2);syncBgm()}
+function prepareBattle(i,d,j,mist){
+ stage=i;field=i;mission=j;difficulty=d;mode='battle';
+ document.body.classList.remove('overworld','village');
+ p=players[0]=player();p.x=width()*.42;p.z=235;p.maxHp=maxHp();restoreTeam();p.heal=profile.sail&&!mp.paired?3:2;cam=clamp(p.x-W*.5,0,width()-W);
+ run={mist,startLevel:level(),wave:1,intermission:false,bag:{},toSpawn:gladeEasy()?4:9+(d?4:0),spawnQueue:mist?MistBeasts.wave(1):i?['lantern','snail']:['golem','frog','crane'],spawnTimer:.2,wait:0,lint:0,material:0,kills:0,xp:0,absorbed:0,elapsed:0,done:false};
+ monsters=[];particles=[];drops=[];floaters=[];shots=[];effects=[];combo=0;comboTime=0;hitstop=0;shake=0;close();hud();
+}
 // A first-clear memory follows the parcel across the six missions.
 const moonLetters=[
  ['水たまりに、月がひとつ。紙の耳をそっと映してみた。','風が吹いた。水の中のうさぎだけ、ぴょんと跳ねた。'],
@@ -1666,13 +1731,13 @@ function report(won){
   if(mpGuest()){close();notice('ホストの帰還を待っています',2)}else openMap(stage,'mission'+mission)});button('retry',()=>{if(mpGuest()){close();notice('ホストの再挑戦を待っています',2)}else startBattle(stage,difficulty,mission)})
 }
 function gladeEasy(){return stage===0&&mission===0&&!difficulty&&!mp.paired}
-function spawn(boss=false){
- const kinds=mission===1?[...zones[stage].enemies,zones[stage].enemies[2],zones[stage].enemies[1]]:zones[stage].enemies,queued=!boss&&run?.spawnQueue?.length?run.spawnQueue.shift():null,kind=bakuArena()?'baku':run.mist?(boss?'fogLion':queued||'bellFox'):boss?(stage===2?'ryu':'boss'):queued||kinds[Math.floor(rand(0,kinds.length))],side=Math.random()<.5?-1:1;
+function spawn(boss=false,spot=null){
+ const kinds=mission===1?[...zones[stage].enemies,zones[stage].enemies[2],zones[stage].enemies[1]]:zones[stage].enemies,queued=!boss&&run?.spawnQueue?.length?run.spawnQueue.shift():null,kind=spot?.kind||(bakuArena()?'baku':run.mist?(boss?'fogLion':queued||'bellFox'):boss?(stage===2?'ryu':'boss'):queued||kinds[Math.floor(rand(0,kinds.length))]),side=Math.random()<.5?-1:1;
  let x=clamp(p.x+side*(queued?rand(340,500):rand(470,690)),65,width()-65),z=rand(45,arenaDepth()-35);
  if(kind==='baku'){x=p.x+750;z=p.z}
  const hp=kind==='baku'?MistBaku.spec.hp:MistBeasts.roster[kind]?.hp??(boss?(stage===2?980+mission*120+300*difficulty:620+mission*80+240*difficulty):({thorn:190,mushroom:168,slime:145,acorn:176,bat:145,frog:132,crane:118,lantern:158,snail:285,hedgehog:180,golem:255,wisp:155,chochin:172,kingyo:126,omen:206,taiko:238,hyoshigi:150,nezumi:118,kitsune:196,matsuri:265}[kind]||160)+difficulty*55)
  const health=gladeEasy()?Math.round(hp*(boss ? .85 : .68)):hp;
- monsters.push({id:Math.random(),kind,boss,x,z,hp:health,max:health,dir:-side,vx:0,vz:0,hit:0,wind:0,cd:rand(1.0,2.4),slow:0,burn:0,stun:0,seed:rand(0,7),born:.3,r:kind==='baku'?82:boss?(stage===2?92:68):kind==='bat'||kind==='crane'||kind==='kingyo'?27:kind==='golem'?46:kind==='snail'?38:32})
+ monsters.push({id:Math.random(),kind,boss,x,z,hp:health,max:health,dir:-side,vx:0,vz:0,hit:0,wind:0,cd:rand(1.0,2.4),slow:0,burn:0,stun:0,seed:rand(0,7),born:.3,r:kind==='baku'?82:boss?(stage===2?92:68):kind==='bat'||kind==='crane'||kind==='kingyo'?27:kind==='golem'?46:kind==='snail'?38:32,...spot})
 }
 function addDrop(x,z,kind,value){drops.push({x,z,h:rand(25,55),vy:rand(170,285),vx:rand(-155,155),vz:rand(-90,90),kind,value,age:0})}
 // Each enemy bead carries exactly one EXP. The clear bonus stays on the results screen.
@@ -1772,10 +1837,12 @@ function drawBeadPop(e){const k=1-e.life/e.max,r=(e.boss?48:25)+(e.boss?125:77)*
 }
 function advanceImpulse(e,dt){
  const decay=Math.pow(.012,dt),distance=(decay-1)/Math.log(.012);
- e.x+=e.vx*distance;e.z+=e.vz*distance;e.vx*=decay;e.vz*=decay
+ if(interior?.vault)interior.vault.move(e,e.vx*distance,e.vz*distance);
+ else{e.x+=e.vx*distance;e.z+=e.vz*distance}
+ e.vx*=decay;e.vz*=decay
 }
 function damage(e,n,heavy=false,opts={}){
- if(e.hp<=0||e.phase==='vanish')return false;
+ if((e.room!=null&&e.born>0)||e.hp<=0||e.phase==='vanish')return false;
  // A wooden edge glances off the boss. Training can make up the difference.
  if(e.boss&&gladeEasy()&&atk()<27)n=Math.max(1,Math.round(n*(.46+.54*(atk()-20)/7)));
  if(mpGuest()&&!opts.remote){mpSend({kind:'hit',enemy:e.id,n,heavy,dir:opts.dir||p.meleeDir||p.dir,x:p.x,z:p.z});e.hit=.12;floaters.push({x:e.x,z:e.z,h:64,s:String(n),life:.4,heavy,color:style().light});return false}
@@ -1877,6 +1944,7 @@ function tickShots(dt){
  for(let b of shots){b.life-=dt;b.age+=dt;if(b.life<=0)continue;
  if(b.type==='bubble')b.h=27+7*Math.sin(b.age*6+b.angle);
  b.px=b.x;b.pz=b.z;b.x+=b.vx*dt;b.z+=b.vz*dt;
+ if(interior?.vault&&!interior.vault.walkable(b.x*RootVault.scale,b.z*RootVault.scale)){b.life=0;continue}
  if(b.x<-80||b.x>width()+80||b.z<-90||b.z>arenaDepth()+90){b.life=0;continue}
  if(b.owner==='enemy'){if(b.age>.09&&hypot(p.x-b.x,p.z-b.z)<b.r+21&&p.h<b.h+24){if(hurt(b.damage,b.px,b.pz)||p.inv||p.dodge||p.dash)b.life=0}if(b.life>0&&b.age>.09&&withSail()&&buddy&&p.sailHp>0&&hypot(buddy.x-b.x, buddy.z-b.z)<b.r+21&&b.h+24>0){hurtSail(b.damage);b.life=0}
  if(b.life>0&&b.age>.09&&mpHost()&&mpSame()&&mp.remote.hp>0&&hypot(mp.remote.x-b.x,mp.remote.z-b.z)<b.r+21&&mp.remote.h<b.h+24){mpHurtRemote(b.damage,b.px,b.pz);b.life=0}}
@@ -2086,7 +2154,9 @@ function createSen(dir,mult){
   },
   finish(){
    if(music&&sound&&bgmActive==='battle')bgmFade(music,bgmTracks.battle.level,.35);
-   p.dir=facing;p.x=clamp(cam+(facing>0?W-125:125),50,width()-50);
+   p.dir=facing;
+   const end=clamp(cam+(facing>0?W-125:125),50,width()-50);
+   if(interior?.vault)interior.vault.move(p,end-p.x,0);else p.x=end;
    p.kx=p.kz=p.dodge=0;p.inv=Math.max(p.inv,.45);
    notice('閃　威力 '+Math.round(mult*100)+'%　'+(count?count+'体に命中':'範囲外'),1.45)
   }
@@ -2292,6 +2362,7 @@ function followSail(dt){
  if(!buddy||buddy.mode!==mode||buddy.run!==run||buddy.wave!==wave||buddy.field!==field){
   const x=battle?SailMotion.behind(p.x,p.dir,108,40,width()-40):p.x;
   buddy={mode,field,run,wave,x,h:0,z:battle?p.z-22:p.z,dir:p.dir,phase:0,speed:0,cd:0,path:[]};
+  if(interior?.vault)Object.assign(buddy,interior.vault.escort);
   if(!battle){
    for(const [dx,dz] of [[-42*p.dir,0],[42*p.dir,0],[0,42],[0,-42]]){
     if(onFieldTrail(p.x+dx,p.z+dz)){buddy.x+=dx;buddy.z+=dz;break}
@@ -2303,7 +2374,7 @@ function followSail(dt){
  if(!battle){sailTrail(b,dt);return}
  if(!run||p.hp<=0)return;
  b.cd=Math.max(0,b.cd-dt);
- const living=e=>e&&e.hp>0&&!(e.born>0);
+ const living=e=>e&&e.hp>0&&!(e.born>0)&&(!interior?.vault||e.room===interior.vault.room);
  const range=(a,e)=>Math.hypot(e.x-a.x,e.z-a.z);
  const ready=e=>living(e)&&Math.abs(e.z-b.z)<39&&Math.abs(e.x-b.x)<94;
  const locked=b.cd>SailMotion.period-1.21;
@@ -2356,6 +2427,12 @@ function followSail(dt){
  }
  const e=b.target;
  if(!e){
+  if(interior?.vault){
+   const goal=interior.vault.escort;
+   if(range(b,goal)>300)Object.assign(b,goal);
+   else if(SailMotion.move(b,dt,goal.x,goal.z,480)<6)b.dir=p.dir;
+   return
+  }
   const tx=SailMotion.behind(p.x,p.dir,108,42,width()-42);
   if(SailMotion.move(b,dt,tx,clamp(p.z-23,25,arenaDepth()-17),separation>240?540:355)<6)b.dir=p.dir;
   return
@@ -2394,7 +2471,13 @@ function update(dt){
   return;
  }
  shake=Math.max(0,shake-dt*40);flash=Math.max(0,flash-dt);if(hitstop>0){if(p.charge?.kind==='slash'||p.dash||p.slashPose>0)hitstop=0;else{hitstop-=dt;return}}
+ const floor=interior?.vault;
+ const prev=floor&&buddy&&{x:buddy.x,z:buddy.z};
  followSail(dt);
+ if(prev&&buddy&&Math.hypot(prev.x-buddy.x,prev.z-buddy.z)<100){
+  const dx=buddy.x-prev.x,dz=buddy.z-prev.z;
+  Object.assign(buddy,prev);interior.vault.move(buddy,dx,dz)
+ }
  const motion=movement(),ix=p.hp>0?motion.x:0,iz=p.hp>0?motion.z:0,n=Math.hypot(ix,iz),speed=motion.v;
  p.inv=Math.max(0,p.inv-dt);p.chain=Math.max(0,(p.chain||0)-dt);p.skill=Math.max(0,p.skill-dt);p.slashCd=Math.max(0,p.slashCd-dt);p.slashPose=Math.max(0,p.slashPose-dt);comboTime=Math.max(0,comboTime-dt);if(!comboTime)combo=0;
  if(Math.abs(ix)>.1&&!p.melee&&!p.dash&&!p.slashPose&&p.charge?.kind!=='slash')p.dir=ix>0?1:-1;
@@ -2413,11 +2496,16 @@ function update(dt){
  const grounded=n>0&&!p.melee&&!p.h&&!p.dash&&!p.slashPose&&!p.dodge;
  const ms=p.dodge?870:p.melee?speed*.20:speed;
  const x0=p.x,z0=p.z,step=dt;
+ if(floor){
+  interior.vault.move(p,(travel.x*ms+p.kx)*step,(travel.z*ms+p.kz)*step);
+  exploreVault(dt,motion)
+ }else{
  p.x=clamp(p.x+(travel.x*ms+p.kx)*step,50,width()-50);
  p.z=clamp(p.z+(travel.z*ms*.68+p.kz)*step,30,arenaDepth()-22);
+ }
  p.kx*=Math.pow(.015,dt);p.kz*=Math.pow(.015,dt);p.dodge=Math.max(0,p.dodge-dt);walkPlayer(dt,motion,grounded?Math.hypot(p.x-x0,p.z-z0):0);
 
- cam+=(clamp(p.x-W*.48,0,width()-W)-cam)*Math.min(1,dt*5);
+ if(!floor)cam+=(clamp(p.x-W*.48,0,width()-W)-cam)*Math.min(1,dt*5);
  if(mode==='map'){
  let near=gateDefs.find(a=>hypot(a.x-p.x,a.z-p.z)<84);if(!near)modalGate=null;else if(modalGate!==near.kind)gate(near);return
  }
@@ -2429,7 +2517,14 @@ function update(dt){
  }
  run.elapsed+=dt;
  if(run.toSpawn>0){run.spawnTimer-=dt;while(run.spawnTimer<=0&&run.toSpawn>0&&monsters.length<(run.wave===3?5:6)){spawn();run.toSpawn--;run.spawnTimer=Math.max(.6,run.spawnTimer+1.2)}}
- for(let e of monsters){if(e.hp<=0)continue;e.born=Math.max(0,e.born-dt);e.hit=Math.max(0,e.hit-dt);e.cd-=dt;e.slow=Math.max(0,(e.slow||0)-dt);e.stun=Math.max(0,(e.stun||0)-dt);
+ for(let e of monsters){if(e.hp<=0)continue;
+ const oldX=e.x,oldZ=e.z;
+ if(floor&&e.born>0){
+  if(e.born>.48&&e.born-dt<=.48)play('pop');
+  e.born=Math.max(0,e.born-dt);continue
+ }
+ if(floor&&e.room!==floor.room){e.wind=0;e.vx=e.vz=0;continue}
+ e.born=Math.max(0,e.born-dt);e.hit=Math.max(0,e.hit-dt);e.cd-=dt;e.slow=Math.max(0,(e.slow||0)-dt);e.stun=Math.max(0,(e.stun||0)-dt);
  if(e.burn>0){e.burn-=dt;e.burnTick-=dt;if(e.burnTick<=0){e.burnTick=.65;damage(e,Math.max(2,Math.round(atk()*.12)),false,{dot:true});if(e.hp<=0)continue}}
  let target=mpHost()&&mpSame()&&mp.remote.hp>0&&(p.hp<=0||hypot(mp.remote.x-e.x,mp.remote.z-e.z)<hypot(p.x-e.x,p.z-e.z))?mp.remote:p;
  if(withSail()&&buddy&&p.sailHp>0&&hypot(buddy.x-e.x,buddy.z-e.z)+65<hypot(p.x-e.x,p.z-e.z))target=buddy;
@@ -2455,6 +2550,10 @@ function update(dt){
  else if(e.cd<=0&&e.born<=0){e.action=beast?MistBeasts.attack(e,dist):e.boss?(dist<115?'bite':Math.random()<.5?'ring':'beam'):e.kind==='mushroom'?'spore':e.kind==='thorn'?'beam':e.kind==='bat'?'dart':e.kind==='frog'?'tongue':e.kind==='crane'?'swoop':e.kind==='lantern'?'fan':e.kind==='hedgehog'?'roll':e.kind==='golem'?'stomp':e.kind==='wisp'?'fan':e.kind==='snail'?'ring':'bite';e.wind=e.action==='beam'?.85:e.action==='ring'?.9:e.action==='bite'||e.action==='tongue'?.46:.60;let a=angleTo(e.x,e.z,target.x,target.z);e.tx=e.x+Math.cos(a)*(e.action==='beam'?850:dist);e.tz=e.z+Math.sin(a)*(e.action==='beam'?850:dist)}
  }
  for(let o of monsters){if(o===e||o.hp<=0)continue;let a=e.x-o.x,b=e.z-o.z,d=hypot(a,b),space=(e.r+o.r)*.64;if(d>1&&d<space){e.x+=a/d*(space-d)*dt*3;e.z+=b/d*(space-d)*dt*3}}
+ if(floor){
+  const dx=e.x-oldX,dz=e.z-oldZ;
+  e.x=oldX;e.z=oldZ;interior.vault.move(e,dx,dz);continue
+ }
  const edge=e.kind==='baku'?MistBaku.spec.edge:40;
  e.x=clamp(e.x,edge,width()-edge);e.z=clamp(e.z,e.kind==='baku'?82:25,arenaDepth()-17)
  }
@@ -2464,6 +2563,10 @@ function update(dt){
  for(let f of floaters){f.life-=dt;f.h+=dt*45}floaters=floaters.filter(f=>f.life>0);
  for(let d of drops){d.age+=dt;d.h+=d.vy*dt;d.vy-=950*dt;if(d.h<0){d.h=0;d.vy=Math.abs(d.vy)*.28;d.vx*=.64;d.vz*=.64}d.x+=d.vx*dt;d.z+=d.vz*dt;d.x=clamp(d.x,22,width()-22);d.z=clamp(d.z,14,arenaDepth()-14);let collector=mpHost()&&mpSame()&&mp.remote.hp>0&&hypot(mp.remote.x-d.x,mp.remote.z-d.z)<hypot(p.x-d.x,p.z-d.z)?mp.remote:p;let dx=collector.x-d.x,dz=collector.z-d.z,dis=hypot(dx,dz);if(d.age>.2&&(dis<155||d.age>.75)){d.x+=dx/Math.max(1,dis)*Math.min(dis,Math.max(640,dis*8)*dt);d.z+=dz/Math.max(1,dis)*Math.min(dis,Math.max(640,dis*8)*dt)}if(dis<40&&d.age>.18){let accepted=d.value,k=d.kind==='material'?(stage?'crystal':'forest'):d.kind;if(d.kind==='coin')run.lint+=d.value;else{accepted=Math.max(0,Math.min(d.value,MAT_CAP-carried(k)));if(d.kind==='material')run.material+=accepted;else run.bag[k]=(run.bag[k]||0)+accepted}d.taken=true;floaters.push({x:p.x,z:p.z,h:70,s:d.kind==='coin'?'◆ リント +'+accepted:accepted?mats[k]+' +'+accepted:mats[k]+' 満杯',life:1.15,heavy:false,color:accepted?'#fff1a6':'#e1c6a1'});if(accepted)play('coin')}}
  drops=drops.filter(d=>!d.taken);if(art.ring)art.ring.life-=dt;
+ if(floor){
+  if(p.hp<=0)useVaultStairs(true);
+  return
+ }
  if(run.crossing){
   if(p.x<=70||mpHost()&&mpSame()&&mp.remote.x<=70)blackout(()=>openMap(0,'mission0'));
   return
@@ -2722,8 +2825,24 @@ function drawPaperEnemy(c,e,u){
 }
 const enemyNames={hedgehog:'コロリン',golem:'モスゴーレム',wisp:'ウィスプ',frog:'折り紙カエル',crane:'折り鶴',lantern:'提灯おばけ',snail:'紙かたつむり'};
 function drawEnemy(e,lift=0){
+ if(e.room!=null&&e.born>0){
+  if(e.born>.48)return;
+  const u=1-e.born/.48,x=sx(e.x),y=sy(e.z);
+  c.save();c.translate(x,y);
+  c.globalAlpha=Math.sqrt(1-u);c.globalCompositeOperation='lighter';
+  ellipse(c,0,0,20+u*65,7+u*22,'#56eac488');
+  c.lineWidth=4;c.strokeStyle='#affff2';c.stroke();
+  for(let i=0;i<12;i++){
+   const a=i*TAU/12+e.seed,r=25+u*78;
+   ellipse(c,r*Math.cos(a),r*.34*Math.sin(a)-u*(i%2?35:85),12-9*u,14-11*u,i%3?'#69cebd':'#ffe696')
+  }
+  c.restore();
+  const k=Math.min(1,u*2.3)+.22*Math.sin(Math.PI*u);
+  c.save();c.translate(x,y-26*Math.sin(Math.PI*u));c.scale(k,k);c.translate(-x,-y);
+  drawEnemy({...e,born:0},lift);c.restore();return
+ }
  let x=sx(e.x),y=sy(e.z),s=sc(e.z),h=e.boss?200:e.kind==='golem'?150:83+(e.kind==='bat'?8:0),w=h,bob=e.kind==='wisp'||e.kind==='bat'||e.kind==='crane'||e.kind==='lantern'?19+8*Math.sin(t*8+e.seed):e.kind==='frog'?Math.abs(Math.sin(t*6+e.seed))*14:Math.abs(Math.sin(t*7+e.seed))*8;
- if(x<-200||x>W+200||e.phase==='vanish'&&e.clock>.35)return;ellipse(c,x,y,e.kind==='baku'?85:e.boss?63:e.kind==='golem'?47:26,e.kind==='baku'?22:e.boss?17:e.kind==='golem'?13:7,'#152d2449');
+ if(x<-200||x>(interior?.vault?W/(RootVault.scale*RootVault.zoom):W)+200||e.phase==='vanish'&&e.clock>.35)return;ellipse(c,x,y,e.kind==='baku'?85:e.boss?63:e.kind==='golem'?47:26,e.kind==='baku'?22:e.boss?17:e.kind==='golem'?13:7,'#152d2449');
  y-=lift;
  const baku=e.kind==='baku',beast=baku?MistBaku.spec:MistBeasts.roster[e.kind];
  if(baku){
@@ -3036,6 +3155,7 @@ function townBreeze(){
 }
 
 function renderVillage(){
+
  if(woods.atFork())return woods.drawFork();
  if(interior){interior.draw(c,A,R,rig,p,buddy,t);return}
  c.clearRect(0,0,W,H);
@@ -3204,12 +3324,30 @@ for(const id of ['attack','jump','dodge','skill','slash','heal']){
  for(const ev of ['pointercancel','lostpointercapture','pointerup'])button.addEventListener(ev,()=>button.classList.remove('finger'))
 }
 
+function drawBattleEffects(){
+ for(let e of effects)if(e.type==='otsuMark')drawOtsuMark(e);else if(e.type==='sailSmash')drawSailSmash(e);else if(e.type==='beam'){c.save();c.globalAlpha=Math.min(1,e.life*8);drawBeam(e.x,e.z,e.tx,e.tz,e.h,e.color,false);c.restore()}else if(e.type==='beadPop')drawBeadPop(e);
+ if(mpGuest())for(const e of mp.worldEffects)drawBeam(e.x,e.z,e.tx,e.tz,e.h,e.color,false);
+ if(art.ring?.life>0){let a=art.ring,k=1-a.life/.4,r=35+245*k;c.save();c.globalAlpha=a.life/.4;c.strokeStyle='#ffe5a3';c.lineWidth=12*(1-k)+2;c.beginPath();c.ellipse(sx(a.x),sy(a.z),r,r*.58,0,0,TAU);c.stroke();c.strokeStyle=a.color||'#ee8a42';c.lineWidth=4;c.stroke();c.restore()}
+ for(let f of floaters){c.save();c.globalAlpha=Math.min(1,f.life*4);text(c,f.s,sx(f.x),sy(f.z)-f.h,f.heavy?29:21,f.color||(f.heavy?'#ffdf75':'#fff9da'),'#9d5639','sans-serif');c.restore()}
+}
 function render(hideAsh=false,hideEnemies=false){
  if(sceneAssets())return;
  if(mode==='village'){renderVillage();return}
  if(mode!=='battle'){renderMap();return}
  touchCooldown();
  let i=stage+1,sh=shake?rand(-shake,shake):0;
+ // Midplane entities are sorted by their feet, including props and gates.
+ let list=hideEnemies?[]:monsters.map(e=>({x:e.x,z:e.z,fn:()=>drawEnemy(e)}));
+ if(buddy)list.push({x:buddy.x,z:buddy.z,fn:paintBuddy});
+ if(!hideAsh)list.push({x:p.x,z:p.z,fn:()=>{drawPlayer();if(mp.paired)drawPartyTag(sx(p.x),sy(p.z)-p.h-sc(p.z)*410,mp.role==='host'?'1P':'2P')}});if(mpSame())list.push({z:mp.remote.z,fn:drawPartyRemote});
+ for(let d of drops)list.push({z:d.z,fn:()=>drawLoot(d)});
+ for(let b of shots)list.push({z:b.z,fn:()=>drawShot(b)});for(let b of (mpGuest()?mp.worldShots:[]))list.push({z:b.z,fn:()=>drawShot(b)});
+ for(let f of particles)list.push({z:f.z,fn:()=>drawParticle(f)});
+ if(interior?.vault){
+  drawVault(list,sh);
+  if(flash>0){c.fillStyle='rgba(255,238,191,'+Math.min(.16,flash*.7)+')';c.fillRect(0,0,W,H)}
+  return
+ }
  c.fillStyle=stage?'#415d71':'#66834b';c.fillRect(0,0,W,H);c.save();c.translate(sh,sh*.3);if(stage===0)c.drawImage(mission?art.altBg[0]:art.bg[1],-clamp(cam*.14,0,230),-32);
  else if(light||!diorama?.draw(c,'fight'+(stage*2+mission),cam,t))c.drawImage(A['fight'+(stage*2+mission)],-clamp(cam*.12,0,205)-13,-10,W+256,H+20);
  drawDepthScenery(stage,mission,0);
@@ -3233,17 +3371,7 @@ function render(hideAsh=false,hideEnemies=false){
  if(mission===1){c.fillStyle=stage?'#536eba22':'#496b3124';c.fillRect(0,0,W,H)}
  if(run?.intermission){const ex=sx(width()-100),ey=sy(220);if(ex<W+70){ellipse(c,ex,ey,48,16,'rgba(255,225,125,.32)');text(c,run.wave===finalWave()?run.mist?'木道へ →':'帰還 →':'次のWAVE →',ex,ey-36,24,'#fff2b0','#4b5335')}else{text(c,'次へ →',W-130,H*.53,26,'#fff2b0','#4b5335')}}
 
- // Midplane entities are sorted by their feet, including props and gates.
- let list=hideEnemies?[]:monsters.map(e=>({z:e.z,fn:()=>drawEnemy(e)}));
- if(buddy)list.push({z:buddy.z,fn:paintBuddy});
- if(!hideAsh)list.push({z:p.z,fn:()=>{drawPlayer();if(mp.paired)drawPartyTag(sx(p.x),sy(p.z)-p.h-sc(p.z)*410,mp.role==='host'?'1P':'2P')}});if(mpSame())list.push({z:mp.remote.z,fn:drawPartyRemote});
- for(let d of drops)list.push({z:d.z,fn:()=>drawLoot(d)});
- for(let b of shots)list.push({z:b.z,fn:()=>drawShot(b)});for(let b of (mpGuest()?mp.worldShots:[]))list.push({z:b.z,fn:()=>drawShot(b)});
- for(let f of particles)list.push({z:f.z,fn:()=>drawParticle(f)});
- list.sort((a,b)=>a.z-b.z);for(let o of list)o.fn();for(let e of effects)if(e.type==='otsuMark')drawOtsuMark(e);else if(e.type==='sailSmash')drawSailSmash(e);else if(e.type==='beam'){c.save();c.globalAlpha=Math.min(1,e.life*8);drawBeam(e.x,e.z,e.tx,e.tz,e.h,e.color,false);c.restore()}else if(e.type==='beadPop')drawBeadPop(e);
- if(mpGuest())for(const e of mp.worldEffects)drawBeam(e.x,e.z,e.tx,e.tz,e.h,e.color,false);
- if(art.ring?.life>0){let a=art.ring,k=1-a.life/.4,r=35+245*k;c.save();c.globalAlpha=a.life/.4;c.strokeStyle='#ffe5a3';c.lineWidth=12*(1-k)+2;c.beginPath();c.ellipse(sx(a.x),sy(a.z),r,r*.58,0,0,TAU);c.stroke();c.strokeStyle=a.color||'#ee8a42';c.lineWidth=4;c.stroke();c.restore()}
- for(let f of floaters){c.save();c.globalAlpha=Math.min(1,f.life*4);text(c,f.s,sx(f.x),sy(f.z)-f.h,f.heavy?29:21,f.color||(f.heavy?'#ffdf75':'#fff9da'),'#9d5639','sans-serif');c.restore()}
+ list.sort((a,b)=>a.z-b.z);for(let o of list)o.fn();drawBattleEffects();
  lightDust();c.restore();
  // Near-lens objects are actual illustrated leaves and mushrooms, softly defocused.
  drawForeground(stage,mission);
@@ -3296,6 +3424,9 @@ function jumpToScene(id){
   return
  }
  openVillage();
+ if(id==='vault'||id==='vault2'){
+  profile.sail=sceneParams.get('ally')!=='0';restoreTeam();return enterVault(id==='vault2'?2:1)
+ }
  if(id==='fishing'){profile.sail=true;Object.assign(profile.rootStory,{intro:true,town:true,quest:true,boss:true});woods.go(0,2920);return fishingMenu()}
  if(id==='gallery'){woods.go(woods.circus,770);return galleryMenu()}
  if(id==='circus')return woods.go(woods.circus);
@@ -3358,7 +3489,7 @@ if(journey){
  return
 }
 paused=true;modal('<p class="eyebrow">おりがみ姫</p><h1>こもれびの冒険</h1><p>森の奥には、まだ見ぬ宝物。<br>アッシュと小さな世界へ旅立とう。</p><button id="begin">冒険へ</button><a href="../origami-room/">月見城へ戻る</a><a href="../../">ゲーム工房</a>','art/paperRoute0.webp');button('begin',async()=>{try{if(!document.fullscreenElement&&innerWidth>innerHeight)await document.documentElement.requestFullscreen()}catch(_){}openMap();if(!profile.moonTrail)readRoad()})}
-const assets={baku:'art/mist-baku.webp',mistBeasts:'art/mist-beasts.webp',forkShops:'art/fork-shops.webp',junction:'art/mist-junction.webp',towa:'art/towa.webp',kingdom:'art/canopy-garden.webp',treeIcons:'art/canopy-icons.webp',mitsuDetails:'art/mitsu-details.webp',mitsuProps:'art/mitsu-props.webp',mitsuValley:'art/mitsu-valley.webp',mitsuHouses:'art/mitsu-houses.webp',mitsuRoad:'art/mitsu-road.webp',circus:'art/acorn-circus.webp',valley:'art/hill-valley.webp',moonWindow:'../origami-room/moon.webp',ame:"art/ame.webp",yama:"art/yama.webp",enemyHurt:'art/enemy-hurt.webp',otsuCut:'art/otsu-cut.webp',canopy:'art/training-village.webp',spring:'art/spring-grotto.webp',guildRoom:'art/guild-room.webp',guildFurniture:'art/guild-furniture.webp',sailRig:'art/sail-rig.webp',sailLimbs:'art/sail-limbs-fast.webp',sailHands:'art/sail-grip-fast.webp',leaf:'art/leaf-art.webp',...Object.fromEntries([2,3,4,5].map(i=>['fight'+i,'art/paperFight'+i+'.webp'])),festival:'art/festival-field.svg',golemWalk:'art/enemy-golem-walk-fast.webp?v=34',frogJump:'art/enemy-frog-jump.svg',villageForeground:'art/village-foreground.webp',bagTray:'art/bag-tray.webp',issen:'art/ash-issen.webp',beadAtlas:'art/beads09.webp',fieldForest:'art/field-forest.webp?v=closed1',fieldCrystal:'art/field-crystal.webp',forestAlt:'art/forest-deep.webp',crystalAlt:'art/crystal-deep.webp',forest:zones[0].bg,ground:'art/ground-materials.webp',props:'art/forest-props.webp',slash:'art/ash-slash.webp',sword:camp+'sword.webp',...Object.fromEntries(weapons.slice(2).map((w,i)=>['weapon'+(i+2),weaponArt(i+2)])),...Object.fromEntries(['slime','mushroom','acorn','thorn','bat','boss'].map(k=>[k,camp+'enemy_'+k+'.webp'])),...Object.fromEntries(['hedgehog','bat','frog','crane','lantern','mushroom','golem','snail','wisp'].map(k=>[k,'art/enemy-'+k+'.svg?v=1']))};
+const assets={vaultFloor2:'art/root-vault2.webp',vaultFloor:'art/root-vault.webp',vaultProps:'art/root-props.webp',baku:'art/mist-baku.webp',mistBeasts:'art/mist-beasts.webp',forkShops:'art/fork-shops.webp',junction:'art/mist-junction.webp',towa:'art/towa.webp',kingdom:'art/canopy-garden.webp',treeIcons:'art/canopy-icons.webp',mitsuDetails:'art/mitsu-details.webp',mitsuProps:'art/mitsu-props.webp',mitsuValley:'art/mitsu-valley.webp',mitsuHouses:'art/mitsu-houses.webp',mitsuRoad:'art/mitsu-road.webp',circus:'art/acorn-circus.webp',valley:'art/hill-valley.webp',moonWindow:'../origami-room/moon.webp',ame:"art/ame.webp",yama:"art/yama.webp",enemyHurt:'art/enemy-hurt.webp',otsuCut:'art/otsu-cut.webp',canopy:'art/training-village.webp',spring:'art/spring-grotto.webp',guildRoom:'art/guild-room.webp',guildFurniture:'art/guild-furniture.webp',sailRig:'art/sail-rig.webp',sailLimbs:'art/sail-limbs-fast.webp',sailHands:'art/sail-grip-fast.webp',leaf:'art/leaf-art.webp',...Object.fromEntries([2,3,4,5].map(i=>['fight'+i,'art/paperFight'+i+'.webp'])),festival:'art/festival-field.svg',golemWalk:'art/enemy-golem-walk-fast.webp?v=34',frogJump:'art/enemy-frog-jump.svg',villageForeground:'art/village-foreground.webp',bagTray:'art/bag-tray.webp',issen:'art/ash-issen.webp',beadAtlas:'art/beads09.webp',fieldForest:'art/field-forest.webp?v=closed1',fieldCrystal:'art/field-crystal.webp',forestAlt:'art/forest-deep.webp',crystalAlt:'art/crystal-deep.webp',forest:zones[0].bg,ground:'art/ground-materials.webp',props:'art/forest-props.webp',slash:'art/ash-slash.webp',sword:camp+'sword.webp',...Object.fromEntries(weapons.slice(2).map((w,i)=>['weapon'+(i+2),weaponArt(i+2)])),...Object.fromEntries(['slime','mushroom','acorn','thorn','bat','boss'].map(k=>[k,camp+'enemy_'+k+'.webp'])),...Object.fromEntries(['hedgehog','bat','frog','crane','lantern','mushroom','golem','snail','wisp'].map(k=>[k,'art/enemy-'+k+'.svg?v=1']))};
 // Shared requests are keyed by asset, even when several scenes use the same image.
 const loadingLabel=document.createElement('div');
 loadingLabel.hidden=true;
@@ -3395,6 +3526,8 @@ const combatKeys=['enemyHurt','slash','slime','acorn','thorn','boss',...Object.k
 const battleArt=bundle([...combatKeys,'ground','props','forest','forestAlt','crystalAlt','ame','yama','otsuCut','issen'],createBattleArt);
 const streetArt=bundle(['villageForeground'],createVillageArt);
 const images={
+ vault2:bundle(['vaultFloor2','vaultProps']),
+ vault:bundle(['vaultFloor','vaultProps']),
  kingdom:bundle(['kingdom','treeIcons']),leaf:bundle(['leaf']),guild:bundle(['guildRoom','guildFurniture']),hill:bundle(['valley','moonWindow','ground','props']),
  baku:bundle(['baku'],()=>{A.baku=MistBaku.prepare(A.baku)}),mistBeasts:bundle(['mistBeasts']),fork:bundle(['forkShops']),mist:bundle(['junction','ground','props',...combatKeys]),
  mill:bundle(['mitsuDetails','towa','mitsuHouses','mitsuRoad','mitsuValley','mitsuProps']),
@@ -3408,11 +3541,13 @@ function battleAssets(zone,index){
  return common||background
 }
 function sceneAssets(){
+ if(interior?.vault)return images[interior.vault.level===2?'vault2':'vault']()||battleArt();
  if(mode==='map')return images[inTree?'kingdom':fieldImages[field]]();
  if(mode==='battle'){
   const beasts=bakuArena()?images.baku():run?.mist&&images.mistBeasts();
   return battleAssets(stage,mission)||beasts
  }
+
  if(interior)return interior.summit?images.hill():images.guild();
  const key=woods.live()?woods.background():'leaf';
  const scene=images[key](),street=(key==='leaf'||key==='canopy')&&streetArt();
@@ -3611,9 +3746,9 @@ function menu(force=false){
   quality();qualityButton.textContent='画質　'+screenMode;
  };
  $('resume').before(qualityButton);
- button('bagOpen',()=>openBag());button('resume',close);if($('toTown'))button('toTown',()=>{silenceBgm();journey.back(window,sound)});if($('abandon'))button('abandon',()=>{if(run?.mist)return woods.backFromMist(false);if(mpGuest()){close();notice('ホストが帰還を選びます',2)}else openMap(stage,'mission'+mission)});if($('shop'))button('shop',()=>shop('weapon',profile.rank,true));if($('supplies'))button('supplies',supplies);if($('forgeShop'))button('forgeShop',()=>shop());if($('resetOptions'))button('resetOptions',()=>{if(mp.paired){close();notice('協力中はリセットできません',2)}else resetOptions()})}
+ button('bagOpen',()=>openBag());button('resume',close);if($('toTown'))button('toTown',()=>{silenceBgm();journey.back(window,sound)});if($('abandon'))button('abandon',()=>{if(interior?.vault)return leaveVault();if(run?.mist)return woods.backFromMist(false);if(mpGuest()){close();notice('ホストが帰還を選びます',2)}else openMap(stage,'mission'+mission)});if($('shop'))button('shop',()=>shop('weapon',profile.rank,true));if($('supplies'))button('supplies',supplies);if($('forgeShop'))button('forgeShop',()=>shop());if($('resetOptions'))button('resetOptions',()=>{if(mp.paired){close();notice('協力中はリセットできません',2)}else resetOptions()})}
 $('online').onclick=partyMenu;$('menu').onclick=()=>menu();$('villageEnter').onclick=enterVillageGate;
-addEventListener('keydown',e=>{if(mode==='village'&&['KeyE','Enter'].includes(e.code)){if(!e.repeat){e.preventDefault();enterVillageGate()}return}if(!['ShiftLeft','ShiftRight','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','Space','KeyJ','KeyK','KeyH','KeyL','KeyI','Escape'].includes(e.code))return;e.preventDefault();if(paused)return;unlock();keys.add(e.code);if(e.code==='KeyJ'&&!e.repeat)beginAttack();if(e.code==='KeyH'&&!e.repeat)heal();if(!e.repeat){if(e.code==='KeyL')actionRequest('jump');if(e.code==='Space')actionRequest('dodge');if(e.code==='KeyK')actionRequest('skill');if(e.code==='KeyI'){if(journey&&mode!=='battle')menu();else actionRequest('slash')}}if(e.code==='Escape'&&!e.repeat)interior?exitInterior():menu()});addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',resetInput);document.addEventListener('visibilitychange',()=>{resetInput();if(document.hidden)silenceBgm();else if(sound&&bgmStarted){if(ac?.state==='suspended')ac.resume().catch(()=>{});syncBgm()}});
+addEventListener('keydown',e=>{if((mode==='village'||interior?.vault)&&['KeyE','Enter'].includes(e.code)){if(!e.repeat){e.preventDefault();enterVillageGate()}return}if(!['ShiftLeft','ShiftRight','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','Space','KeyJ','KeyK','KeyH','KeyL','KeyI','Escape'].includes(e.code))return;e.preventDefault();if(paused)return;unlock();keys.add(e.code);if(e.code==='KeyJ'&&!e.repeat)beginAttack();if(e.code==='KeyH'&&!e.repeat)heal();if(!e.repeat){if(e.code==='KeyL')actionRequest('jump');if(e.code==='Space')actionRequest('dodge');if(e.code==='KeyK')actionRequest('skill');if(e.code==='KeyI'){if(journey&&mode!=='battle')menu();else actionRequest('slash')}}if(e.code==='Escape'&&!e.repeat)interior&&!interior.vault?exitInterior():menu()});addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',resetInput);document.addEventListener('visibilitychange',()=>{resetInput();if(document.hidden)silenceBgm();else if(sound&&bgmStarted){if(ac?.state==='suspended')ac.resume().catch(()=>{});syncBgm()}});
 })();
 
 

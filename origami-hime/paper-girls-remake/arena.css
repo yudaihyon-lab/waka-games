@@ -421,3 +421,12 @@ body:has(#overlay:not([hidden])) #mistRoutes,body:has(dialog[open]) #mistRoutes{
 @media(prefers-reduced-motion:no-preference){
  #moonRoad[data-cut=letter] .paper span{animation:arrivalFade .75s ease both}
 }
+
+/* Underground rooms keep the shared clock running out of sight. */
+body.vault #clock,body.vault #money{display:none}
+body.vault #villageEnter{bottom:10%;right:50%;transform:translateX(50%)}
+body.vault .location{background:#1b1c1be8;border-color:#c6a161}
+body.vault #mode{color:#f8d492}
+@media (pointer:coarse), (max-width:1024px) {
+ body.vault #actions{--u:clamp(.76px,min(.109vw,.22vh),1.1px)}
+}
