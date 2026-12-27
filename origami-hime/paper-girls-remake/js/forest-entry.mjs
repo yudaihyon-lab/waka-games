@@ -55,7 +55,7 @@ export const layouts={
      [[211,985,1012],[228,790,1012],[241,759,1012],[253,736,914],[277,773,811]]],
     exits:{E:[990,886,238,1001,230]},
     spawns:[[397,321],[645,287],[513,396]],
-    objects:[{x:333,z:242,painted:true,width:112}],
+    objects:[{x:333,z:242,width:112}],
     lights:[[95,269,43],[513,171,35],[910,338,52],[984,186,38]]},
  4:{sheet:'beastDen',image:'den',shared:['rootTraps'],
     paths:[[[219,206,390],[230,117,449],[243,102,513],[258,82,681],
@@ -64,7 +64,7 @@ export const layouts={
      [[215,12,65],[225,12,183],[241,12,198],[256,60,164],[267,96,143]]],
     exits:{W:[34,134,239,23,232]},
     spawns:[[419,289],[674,321],[509,367]],
-    objects:[{x:783,z:267,painted:true,width:96}]},
+    objects:[{x:783,z:267,width:96}]},
  5:{sheet:'ruins',image:'ruins',portal:{image:'bridgeVista',dir:'N',stop:154,
       path:'M524 132 L530 72 Q531 31 575 21 Q618 20 641 63 L649 132Z',bounds:[470,18,231,116]},
     paths:[[[95,551,616],[134,536,639],[150,486,682],[170,458,708],
@@ -173,6 +173,7 @@ export function setup(area){
  const portal=layout.portal;
  area.walkable=(x,z)=>walkable(layout,x,z)&&
   !(portal&&area.sealed()&&z<portal.stop)&&
+  !area.objects?.some(o=>o.type==='chest'&&Math.abs(x-o.x)<(o.width||67)*.36&&Math.abs(z-o.z+4)<17)&&
   !layout.objects?.some(o=>o.mask&&Math.hypot((x-o.x)/47,(z-o.z)/17)<1);
  area.landing=from=>{
   const gate=area.gates.find(g=>g.to===from);

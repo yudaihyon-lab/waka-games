@@ -656,7 +656,7 @@ function visitForest(id,from){
  const area=visited.get(id)||Woodland.area(id);
  entryStudy.setup(area);
  visited.set(id,area);
- area.objects.forEach((o,i)=>{o.used=!!forestRecord().used[id+'-'+i]});
+ area.objects.forEach((o,i)=>{o.used=!!forestRecord().used[o.key??(id+'-'+i)]});
  const floor=RootVault.create(area),pos=area.landing(from);
  interior={name:area.name,vault:floor,gates:[]};
  floor.arrive(pos);
@@ -733,15 +733,16 @@ function forestAction(area,o){
   group.forEach(({kind,x,z,forestId},i)=>spawn(false,{kind,forestId,room:0,...RootVault.inBattle({x,z}),born:.55+i*.1}));
   return
  }
- if(o.type==='chest'&&(danger||area.pending))return notice('周りの魔物を倒そう',1.5);
- markForestObject(area,o);
- if(o.type==='mirror'||o.type==='spring'){restAtRecoveryPoint();recoveryLight()}
-
  if(o.type==='chest'){
-  if(area.id===3||area.id===14||area.id===22){const n=grantMaterial('forest',3);p.heal+=2;found((n?'古木 ×'+n:'古木 満杯')+'　回復薬 ×2')}
-  else if(!profile.ownedWeapons.includes(3)){
-   profile.ownedWeapons.push(3);save();found('森守の剣を手に入れた！')
-  }else{profile.lint+=45;found('◆ 45 リント')}
+  const blocked=danger||area.pending;
+  const loot=Woodland.openChest(o,forestRecord().used,blocked,profile,p,grantMaterial);
+  if(blocked)return notice('周りの魔物を倒そう',1.5);
+  if(!loot)return;
+  if(run.forest)profile.forestHeal=p.heal;
+  save();play('coin');found(loot)
+ }else{
+  markForestObject(area,o);
+  if(o.type==='mirror'||o.type==='spring'){restAtRecoveryPoint();recoveryLight()}
  }
  $('villageEnter').hidden=true;hud()
 }
@@ -4980,13 +4981,13 @@ function sceneAssets(waitAll=false){
  return waitAll?Promise.all([scene,street,princess]):scene||street||princess||null
 }
 let entryStudy=null;
-const entryReady=import('./forest-entry.mjs?v=10').then(module=>{
+const entryReady=import('./forest-entry.mjs?v=11').then(module=>{
  entryStudy=module;
  const folder='art/forest-entry/';
  assets.entryLeaves=folder+'branches.webp';
  assets.pennant=folder+'pennant.webp';
  for(const {sheet,image,flags,portal,shared=[]} of Object.values(module.layouts)){
-  assets[sheet]=folder+image+'.webp';
+  assets[sheet]=folder+image+'.webp?v=2';
   if(portal)assets[portal.image]=folder+portal.image+'.webp';
   images[sheet]=areaArt([sheet,...(portal?[portal.image]:[]),...(flags?['pennant']:[])],['entryLeaves',...shared])
  }

@@ -167,3 +167,28 @@ test('古樹の奥地は森の主の出現地点と南北の道がつながる',
  assert.equal(a.crossing({x:512,z:102},0,-1).to,10);
  assert.equal(a.crossing({x:512,z:490},0,1).to,7)
 });
+test('共通宝箱は敵が残る間は閉じたまま。旧記録と再入場で二重取得しない',async()=>{
+ const {setup}=await mod;
+ const profile={ownedWeapons:[],lint:0},actor={heal:1},used={};
+ let wood=0;
+ const open=(o,blocked=false)=>forest.openChest(o,used,blocked,profile,actor,(_,n)=>{wood+=n;return n});
+ const chest=id=>setup(forest.area(id)).objects.find(o=>o.type==='chest');
+ const box=chest(3);
+ assert.equal(open(box,true),undefined);
+ assert.equal(wood,0);
+ assert.equal(open(box),'古木 ×3　回復薬 ×2');
+ assert.equal(open(chest(3)),undefined);
+ assert.equal(wood,3);
+ assert.equal(actor.heal,3);
+ assert.ok(used['3-0']);
+ used['4-0']=true;
+ assert.equal(open(chest(4)),undefined);
+ delete used['4-0'];
+ assert.match(open(chest(4)),/森守の剣/);
+ assert.equal(open(chest(4)),undefined);
+ assert.equal(profile.lint,0);
+ delete used['4-0'];
+ assert.match(open(chest(4)),/45 リント/);
+ assert.equal(profile.lint,45);
+ assert.deepEqual(profile.ownedWeapons,[3])
+});

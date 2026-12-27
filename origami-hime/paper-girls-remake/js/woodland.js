@@ -93,6 +93,28 @@ const Woodland=(()=>{
       pack:[['violetBell',661,218],['amberHorn',475,309]]}
  };
  const isHeartwood=id=>Object.hasOwn(heartwood,id);
+ // Stable keys match the old area-object save slots, independent of draw order.
+ const supplies={wood:3,heal:2};
+ const chests={
+  3:[{key:'3-0',x:368,z:247,reward:supplies}],
+  4:[{key:'4-0',x:769,z:247,reward:{weapon:3,name:'森守の剣',duplicate:45}}],
+  14:[{key:'14-0',x:296,z:205,reward:supplies}],
+  22:[{key:'22-0',x:274,z:245,reward:supplies}]
+ };
+ function openChest(chest,used,blocked,profile,actor,grantMaterial){
+  if(chest.type!=='chest'||chest.used||used[chest.key]||blocked)return;
+  const r=chest.reward;
+  chest.used=used[chest.key]=true;
+  if(r.weapon!=null){
+   if(profile.ownedWeapons.includes(r.weapon)){
+    profile.lint+=r.duplicate;return '◆ '+r.duplicate+' リント'
+   }
+   profile.ownedWeapons.push(r.weapon);return r.name+'を手に入れた！'
+  }
+  const n=grantMaterial('forest',r.wood);
+  actor.heal+=r.heal;
+  return (n?'古木 ×'+n:'古木 満杯')+'　回復薬 ×'+r.heal
+ }
  function area(id){
   const branch=heartwood[id],route=branch||trail[id],bridge=id===15||id===20;
 
@@ -101,9 +123,7 @@ const Woodland=(()=>{
    return {x,z:id===20?179:id===18&&dir==='W'?237:bridge?201:id===14?148:id===16?254:id===12&&['W','E'].includes(dir)?228:z,dir,to,gate:true}
   });
   const props=(route?.props??scenery[id]??[]).map(([key,x,z,w])=>({key,x,z,w:key===1?Math.round(w*.54):w}));
-  const objects=[];
-  if(id===3||id===4||id===14)objects.push({x:id===14?296:id===3?368:769,z:id===14?205:247,name:'宝箱を開く',type:'chest'});
-  if(id===22)objects.push({x:274,z:245,name:'宝箱を開く',type:'chest'});
+  const objects=(chests[id]||[]).map(data=>({...data,name:'宝箱を開く',type:'chest'}));
   if(id===5)for(const {x,z} of props.slice(0,2))objects.push({x,z,name:'石碑に触れる',type:'stone'});
   if(id===16)objects.push({x:762,z:223,name:'月鏡に触れる',type:'mirror'});
   if(id===8)objects.push({x:314,z:242,name:'泉に触れる',type:'spring'});
@@ -402,7 +422,6 @@ const Woodland=(()=>{
   for(const o of objects){
    if(o.type==='chest'){
     // The closed and open sprites have different transparent bottom margins.
-    if(o.painted&&!o.used)continue;
     const bottom=o.used?419:400,w=o.width||67;
     layer(o.x,o.z,w,w*bottom/512,A.rootTraps,o.used?512:0,512,512,bottom,2)
    }
@@ -473,5 +492,5 @@ const Woodland=(()=>{
   c.restore();
   scene?.edge(c);
  }
- return {area,draw,isHeartwood,ringEdges:floorEdges[21].slice(0,-3)}
+ return {area,draw,openChest,isHeartwood,ringEdges:floorEdges[21].slice(0,-3)}
 })();
