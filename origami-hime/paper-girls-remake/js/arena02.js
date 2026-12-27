@@ -913,6 +913,7 @@ function takeSeat(scene){
 }
 const activeGates=()=>inTree?TreeKingdom.gates:mode==='village'?(interior?.gates??villageGates):field===0&&clearedGlade()&&!mp.paired?[...fieldGates[0],hillGate]:fieldGates[field];
 const nearestVillageGate=()=>{
+ if(debugScene==='leafStudy')return null;
  const nearby=()=>activeGates().find(g=>!isWalkExit(g)&&Math.abs(g.x-p.x)<98);
  if(interior)return nearby();
  return woods.live()?woods.near():nearby()
@@ -937,11 +938,54 @@ function walkExit(dir){
  if(!interior&&!mpGuest())return blackout(()=>leaveLeaf(dir>0))
 }
 let villageNPCs=[],villageRigs=[],rineRig;
+let leafStudy=null;
+async function startLeafStudy(){
+ const {square}=await import('./leaf-square.mjs?v=2');
+ function paintActor(ctx,i,x,y,k,dir,side,time,speed){
+  const ash=i===-1,costume=ash?rig:villageRigs[i];
+  if(!costume)return;
+  const pose={x,y,dir,scale:(ash?.249:.19)*k,phase:ash?p.phase:i===2?time*.82:i*.36,
+   mode:AshWalk.mode(ash?p.speed:speed),speed:ash?p.speed:speed,idleTime:time};
+  SceneLight.actor(ctx,x,y,{...fieldLight(x,y),day:daylight.day,side,dark:.025+.23*(1-daylight.day),stretch:.42,compact:!ash},
+   layer=>R.draw(layer,costume,pose))
+ }
+ const study=await square({mk,load,hero:p,paintActor});
+ leafStudy=study;
+ const controls=document.createElement('div');
+ controls.style.cssText='position:fixed;bottom:3%;right:2%;z-index:4;display:flex;gap:6px';
+ const add=(label,fn)=>{
+  const button=document.createElement('button');
+  button.style.cssText='font:bold clamp(12px,2.1vh,17px) serif;padding:.6em .95em;border:1px solid #ebd09891;border-radius:2em;background:#152326dc;color:#fff2ce;box-shadow:0 2px 8px #140a0844';
+  button.textContent=label;button.onclick=fn;controls.append(button);return button
+ };
+ const times=[9,17.55,21];
+ add('昼・夕・夜',()=>{
+  const h=daylight.hour;
+  skyClock.restore(daylight.dayIndex*24+times[h<6||h>=19?0:h<16?1:2])
+ });
+ let saved;
+ const compare=add('元の村と比較',()=>{
+  resetInput();
+  if(leafStudy){
+   saved={x:p.x,z:p.z};p.x=clamp(900+p.x,56,TOWN_W-56);p.z=TOWN_FOOT;
+   cam=clamp(p.x-W*.5,0,TOWN_W-W);leafStudy=null;compare.textContent='立体広場へ'
+  }else{
+   Object.assign(p,saved);leafStudy=study;compare.textContent='元の村と比較'
+  }
+ });
+ document.body.append(controls);
+ $('online').style.display='none';
+ notice('リーフ村　・　中央の階段で上の通りへ',2.5)
+}
 function updateVillage(dt){
  const motion=movement(),old=p.x;
+ if(leafStudy){
+  leafStudy.tick(dt,motion,walkPlayer);
+  return
+ }
  const last=laneWidth()-56,next=clamp(old+motion.x*motion.v*dt,56,last);
  p.x=next;p.z=TOWN_FOOT;
- if(old!==next&&(next===56||next===last)){
+ if(debugScene!=='leafStudy'&&old!==next&&(next===56||next===last)){
   walkExit(next===56?-1:1);
   if(changingScene||mode!=='village'||p.x!==next)return
  }
@@ -3315,7 +3359,7 @@ function heal(){
 }
 
 function movement(){
- return AshWalk.input(keys,stick?{a:input.x,b:input.z}:null,mode==='village'&&!woods.atFork())
+ return AshWalk.input(keys,stick?{a:input.x,b:input.z}:null,mode==='village'&&!woods.atFork()&&!leafStudy)
 }
 function readInput(){
  if(mode==='battle'&&p.hp<=0)return [0,0];
@@ -4272,6 +4316,7 @@ function townBreeze(){
 }
 
 function renderVillage(){
+ if(leafStudy)return leafStudy.draw(c,t,daylight);
 
  if(woods.atFork())return woods.drawFork();
  if(interior){interior.draw(c,A,R,rig,p,buddy,t);return}
@@ -4588,6 +4633,16 @@ function jumpToScene(id){
   return
  }
  openVillage();
+ if(id==='leafStudy'){
+  profile.sail=false;
+  if(!sceneParams.has('hour'))skyClock.restore(9);
+  paused=true;
+  startLeafStudy().catch(error=>{
+   console.error(error);
+   notice('広場を読み込めませんでした。'+error.message,9)
+  }).finally(()=>paused=false);
+  return
+ }
  if(id==='mistTrail'||id==='mistBridge'){
   profile.sail=sceneParams.get('ally')!=='0';
   Object.assign(profile.rootStory,{intro:true,town:true,treeOpen:true,paperTalk:true});
