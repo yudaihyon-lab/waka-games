@@ -412,7 +412,27 @@ function fieldStep(x,z,dx,dz,paths){
  }
  return best
 }
+// Optional artwork: keep the original rig playable if a download fails.
+let angleViews;
+function equipAsh(baseRig){
+ rig=AshArmor.wear(baseRig,profile.armor);
+ if(!angleViews)return;
+ angleViews[0]=rig;
+ for(const depth of [-1,1]){
+  const arm=angleViews[depth].images;
+  arm.upperArm=rig.images.upperArm;arm.foreArm=rig.images.foreArm
+ }
+}
+function drawAnglePlayer(ctx,x,y,scale,ghost=false){
+ const combo=p.melee>0?p.combo:0,seq=ashCombos[combo],depth=p.depth||0;
+ const cut=seq?AshAngles.comboTime(combo,seq,seq.duration-p.melee,depth):null;
+ AshAngles.draw(ctx,angleViews,{x,y,scale,dir:combo?p.meleeDir:p.dir,depth,clock:t,phase:p.phase,
+  speed:p.speed,weapon:heldWeapon(),sheathed:carrySword.amount(),cut,combo,dodge:p.dodge,
+  hurt:ghost?0:Math.max(0,.32-(t-(p.hitAt??-1))),
+  jump:{airborne:p.h>0,vy:-p.vy,land:p.land,landSpeed:p.landSpeed}})
+}
 function walkField(dt,motion,scale,paths){
+ if(angleViews)AshAngles.face(p,motion.x,motion.z);
  const {x,z}=p,step=motion.v*scale*dt;
  if(Math.abs(motion.x)>.15)p.dir=Math.sign(motion.x);
  const next=fieldStep(x,z,motion.x*step,motion.z*step,paths);
@@ -947,7 +967,7 @@ async function startLeafStudy(){
   const pose={x,y,dir,scale:(ash?.249:.19)*k,phase:ash?p.phase:i===2?time*.82:i*.36,
    mode:AshWalk.mode(ash?p.speed:speed),speed:ash?p.speed:speed,idleTime:time};
   SceneLight.actor(ctx,x,y,{...fieldLight(x,y),day:daylight.day,side,dark:.025+.23*(1-daylight.day),stretch:.42,compact:!ash},
-   layer=>R.draw(layer,costume,pose))
+   layer=>ash&&angleViews?AshAngles.draw(layer,angleViews,{...pose,depth:p.depth||0,clock:time}):R.draw(layer,costume,pose))
  }
  const study=await square({mk,load,hero:p,paintActor});
  leafStudy=study;
@@ -980,6 +1000,7 @@ async function startLeafStudy(){
 function updateVillage(dt){
  const motion=movement(),old=p.x;
  if(leafStudy){
+  if(angleViews)AshAngles.face(p,motion.x,motion.z);
   leafStudy.tick(dt,motion,walkPlayer);
   return
  }
@@ -1558,7 +1579,8 @@ const scenes={
    const {x,z,dir,phase,speed}=a,s=.13+z*.00026;
    ellipse(c,x,z,73*s,15*s,'#341e2170');
    SceneLight.actor(c,x,z,fieldLight(x,z),ctx=>{
-    if(a===p)R.draw(ctx,rig,{x,y:z,scale:s,dir,phase,mode:AshWalk.mode(speed),speed,idleTime:t,weapon:heldWeapon(),sheathed:1});
+    if(a===p&&angleViews)AshAngles.draw(ctx,angleViews,{x,y:z,scale:s,dir,phase,speed,clock:t,depth:p.depth||0,weapon:heldWeapon(),sheathed:1});
+    else if(a===p)R.draw(ctx,rig,{x,y:z,scale:s,dir,phase,mode:AshWalk.mode(speed),speed,idleTime:t,weapon:heldWeapon(),sheathed:1});
     else drawSail(ctx,A.sailRig,A.sailLimbs,A.sailHands,x,z,s*sailTownScale/.41,dir,t,phase,false,false,0,speed,false,SailSkin,false,profile)
    })
   }
@@ -2167,7 +2189,7 @@ function resumePlace(a){
 }
 function bookOptions(){
  return {place:bookmarkPlace,profile,rig,actor:p,boardMusic(open){boardOpen=open;if(open)unlock();else syncBgm()},partner:withSail(),commit:()=>{
-   rig=AshArmor.wear(rig,profile.armor);save();hud()
+   equipAsh(rig);save();hud()
   },use:k=>{
    if(mode!=='battle'||run?.done||p.hp<=0||!stock(k)||!remedies[k])return false;
    if(remedies[k].mp){
@@ -2853,6 +2875,11 @@ function beginAttack(){if(interior?.vault?.area?.peaceful)return;if(woods.live()
  if(paused||mode!=='battle'||run?.done||p.hp<=0||p.dodge||p.dash||p.charge||p.slashPose>0)return;
  let next=p.melee>0?Math.min(3,p.combo+1):p.chain>0?p.combo%3+1:1;
  if(p.melee>0){if(p.melee<.17)p.comboQueued=true;return}
+ if(angleViews){
+  const m=movement();
+  AshAngles.face(p,m.x,m.z);
+  p.cutX=p.depth?p.aimX:p.dir;p.cutZ=p.depth?p.aimZ:0
+ }
  carrySword.ready();p.combo=next;p.melee=ashCombos[next].duration;p.meleeDir=p.dir;p.comboQueued=false;p.hitDone=false;p.chain=.52;
  play('swing')
 }
@@ -2886,11 +2913,12 @@ function meleeHit(){
  let hits=0;
  const heavy=p.combo===3,reach=SwordImpact.reach(p.combo,equipped().range);
  if(strikeCore(a=>{
+  if(angleViews&&p.cutZ)a=AshAngles.relative(p,a);
   const dx=(a.x-p.x)*p.meleeDir;
   return dx>=-55&&dx<=reach.forward+35&&Math.abs(a.z-p.z)<reach.depth+28
  })){hits++;contact(RootVault.inBattle(interior.vault.roots.core))}
  for(const e of monsters){
-  if(!vulnerable(e)||!SwordImpact.touches(p,e,reach))continue;
+  if(!vulnerable(e)||!SwordImpact.touches(p,angleViews&&p.cutZ?AshAngles.relative(p,e):e,reach))continue;
   hits++;contact(e);
   damage(e,Math.round(atk()*(heavy?1.55:p.combo===2?1.08:1)),heavy)
  }
@@ -3572,9 +3600,12 @@ function update(dt){
  }
  const motion=movement(),ix=p.hp>0?motion.x:0,iz=p.hp>0?motion.z:0,n=Math.hypot(ix,iz),speed=motion.v;
  p.inv=Math.max(0,p.inv-dt);p.chain=Math.max(0,(p.chain||0)-dt);p.slashCd=Math.max(0,p.slashCd-dt);p.slashPose=Math.max(0,p.slashPose-dt);comboTime=Math.max(0,comboTime-dt);if(!comboTime)combo=0;
+ if(angleViews&&!p.melee&&!p.dodge&&!p.dash&&!p.slashPose&&n>.12){
+  AshAngles.face(p,ix,iz)
+ }
  if(Math.abs(ix)>.1&&!p.melee&&!p.dash&&!p.slashPose&&p.charge?.kind!=='slash')p.dir=ix>0?1:-1;
  if(mode==='battle'){
- if(input.dodge){const d=input.dodge;input.dodge=false;if(!p.dodge&&!p.dash&&p.charge?.kind!=='slash'&&!(p.dodgeCd>0)){p.rollAt=t;p.dodge=.22;p.dodgeCd=Math.max(.32,.7-profile.stats.agility*.008);p.inv=Math.max(p.inv,.42);p.dx=d.x;p.dz=d.z;if(Math.abs(d.x)>.08)p.dir=d.x>0?1:-1;p.melee=0;p.comboQueued=false;play('swing')}}
+ if(input.dodge){const d=input.dodge;input.dodge=false;if(!p.dodge&&!p.dash&&p.charge?.kind!=='slash'&&!(p.dodgeCd>0)){p.rollAt=t;p.dodge=.22;p.dodgeCd=Math.max(.32,.7-profile.stats.agility*.008);p.inv=Math.max(p.inv,.42);p.dx=d.x;p.dz=d.z;if(angleViews){AshAngles.face(p,d.x,d.z)}if(Math.abs(d.x)>.08)p.dir=d.x>0?1:-1;p.melee=0;p.comboQueued=false;play('swing')}}
  p.dodgeCd=Math.max(0,(p.dodgeCd||0)-dt);
  if(input.jump){const d=input.jump;input.jump=false;if(!p.h&&!p.jumpCd){p.vy=535;p.h=1;p.jumpCd=.85;p.airX=d.x;p.airZ=d.z;play('swing')}}
  p.jumpCd=Math.max(0,p.jumpCd-dt);p.land=Math.max(0,p.land-dt);
@@ -4114,10 +4145,10 @@ function drawPlayer(){
 function paintPlayer(){
  const x=sx(p.x),ground=sy(p.z),y=ground-p.h,s=sc(p.z);ellipse(c,x,ground,30,9,'#172d2673');ellipse(c,x,ground,15,5,'#182b2566');
  drawCharge(x,y);c.save();if(p.inv>0&&!(t-p.rollAt<.42)&&!p.dash&&!p.slashPose&&p.charge?.kind!=='slash'&&Math.floor(p.inv*17)%2)c.globalAlpha=.60;
- if(p.dodge>0){for(let i=2;i>0;i--){c.save();c.globalCompositeOperation='lighter';c.globalAlpha*=.45/i;R.draw(c,rig,{x:x-p.dx*i*32,y:y-p.dz*i*(interior?.vault?32:15),scale:s,dir:p.dir,phase:p.phase,mode:'run',speed:310,weapon:heldWeapon(),sheathed:carrySword.amount()});c.restore()}}
+ if(p.dodge>0){for(let i=2;i>0;i--){c.save();c.globalCompositeOperation='lighter';c.globalAlpha*=.45/i;if(angleViews)drawAnglePlayer(c,x-p.dx*i*32,y-p.dz*i*(interior?.vault?32:15),s,true);else R.draw(c,rig,{x:x-p.dx*i*32,y:y-p.dz*i*(interior?.vault?32:15),scale:s,dir:p.dir,phase:p.phase,mode:'run',speed:310,weapon:heldWeapon(),sheathed:carrySword.amount()});c.restore()}}
  SceneLight.actor(c,x,y,fieldLight(x,ground),c=>{
   if(cloudScene)R.draw(c,rig,{x,y,scale:s,dir:1,mode:AshWalk.mode(p.speed),speed:p.speed,phase:p.phase,idleTime:t,nearArm:[1.32,1.94,cloudScene.reach]});
-  else if(p.dash||p.slashPose>0)drawIssenPose(c,x,y,s,p.slashFacing);else if(p.melee>0)drawArmoredSlash(c,A.slash,heldWeapon(),p,x,y,s);else R.draw(c,rig,{x,y,scale:s,dir:p.dir,phase:p.phase,mode:AshWalk.mode(p.speed),speed:p.speed,idleTime:t,weapon:heldWeapon(),sheathed:carrySword.amount(),jump:{airborne:p.h>0,vy:-p.vy,land:p.land,landSpeed:p.landSpeed}});
+  else if(p.dash||p.slashPose>0)drawIssenPose(c,x,y,s,p.slashFacing);else if(angleViews)drawAnglePlayer(c,x,y,s);else if(p.melee>0)drawArmoredSlash(c,A.slash,heldWeapon(),p,x,y,s);else R.draw(c,rig,{x,y,scale:s,dir:p.dir,phase:p.phase,mode:AshWalk.mode(p.speed),speed:p.speed,idleTime:t,weapon:heldWeapon(),sheathed:carrySword.amount(),jump:{airborne:p.h>0,vy:-p.vy,land:p.land,landSpeed:p.landSpeed}});
  },ground);
  c.restore()
 }
@@ -4449,7 +4480,7 @@ function renderMap(){
  const partnerFirst=!inTree||!buddy||buddy.z<=p.z;
  if(partnerFirst)paintBuddy();
  const scale=mode==='village'?.128:.15;cloudCompanion(p.x,p.z,scale/.4,true);ellipse(c,p.x,p.z,12,4,'#443a245a');
- SceneLight.actor(c,p.x,p.z,fieldLight(p.x,p.z),c=>R.draw(c,rig,{x:p.x,y:p.z,scale,dir:p.dir,phase:p.phase,mode:AshWalk.mode(p.speed),speed:p.speed,idleTime:t,weapon:heldWeapon(),sheathed:carrySword.amount()}));
+ SceneLight.actor(c,p.x,p.z,fieldLight(p.x,p.z),c=>angleViews?drawAnglePlayer(c,p.x,p.z,scale):R.draw(c,rig,{x:p.x,y:p.z,scale,dir:p.dir,phase:p.phase,mode:AshWalk.mode(p.speed),speed:p.speed,idleTime:t,weapon:heldWeapon(),sheathed:carrySword.amount()}));
 
  cloudCompanion(p.x,p.z,scale/.4);
  if(inTree){
@@ -4859,9 +4890,18 @@ function sceneAssets(waitAll=false){
  }
  return waitAll?Promise.all([scene,street,princess]):scene||street||princess||null
 }
+const angleArt=Promise.all([
+ import('../../paper-girls/ash-angles.js?v=ash6'),
+ ...['angles','boot-front','boot-rear'].map(n=>load(base+'adventurer/'+n+'.webp'))
+]).catch(e=>{console.warn('Ash artwork unavailable',e);return null});
 const initial=['fieldForest','sailRig','sailLimbs','sailHands','sword','beadAtlas','bagTray',...Object.keys(assets).filter(k=>k.startsWith('weapon'))];
-Promise.all([R.load([PAPER_GIRLS[0]],load,mk,base.slice(0,-1)),Promise.all(initial.map(imageFor))]).then(([r])=>{
- rig=AshArmor.wear(r[0],profile.armor);makeLootArt();makeBeadArt();setupGame()
+Promise.all([R.load([PAPER_GIRLS[0]],load,mk,base.slice(0,-1)),Promise.all(initial.map(imageFor))]).then(async ([r])=>{
+ const art=await angleArt;
+ if(art){
+  const [,atlas,front,rear]=art;
+  angleViews=window.AshAngles.create(r[0],atlas,{1:front,[-1]:rear})
+ }
+ equipAsh(r[0]);makeLootArt();makeBeadArt();setupGame()
 }).catch(e=>{if(journey){journey.fail(window);return}$('start').textContent='読み込み失敗・再読み込み';$('start').insertAdjacentElement('afterend',Object.assign(document.createElement('p'),{textContent:String(e?.message||e)}));$('start').disabled=false;$('start').onclick=()=>location.reload();console.error(e)});
 $('pad').onpointerdown=e=>{if(paused||stick)return;e.preventDefault();unlock();stick={id:e.pointerId,x:e.clientX,y:e.clientY};let b=$('base'),r=$('pad').getBoundingClientRect();b.style.display='block';b.style.left=e.clientX-r.left+'px';b.style.top=e.clientY-r.top+'px';b.firstElementChild.style.transform='translate(-50%,-50%)';$('pad').setPointerCapture(e.pointerId)};
 $('pad').onpointermove=e=>{if(stick?.id!==e.pointerId)return;const dx=e.clientX-stick.x,dz=e.clientY-stick.y,r=AshWalk.radius(journey?.moveWidth||document.querySelector('#game canvas').clientWidth),m=Math.max(r,Math.hypot(dx,dz));input.x=dx/r;input.z=dz/r;$('base').firstElementChild.style.transform='translate(calc(-50% + '+dx/m*36+'px),calc(-50% + '+dz/m*36+'px))'};

@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>おりがみ姫 ｜ アッシュの歩行</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f9f1df;color:#483221;font-family:serif;display:grid;place-content:center;min-height:100svh}
+main{width:min(100vw,111svh,940px);text-align:center}
+canvas{width:100%;display:block;touch-action:none}
+nav{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;padding:4px}
+select,button{font:600 clamp(12px,2.1vw,16px) serif;border-radius:16px;padding:.55em 1em;border:1px solid #b49065;color:inherit;background:#fff9ed;cursor:pointer}
+button[aria-pressed=true]{background:#9d3528;color:#fff}p{font-size:13px;margin:6px}
+</style>
+<main><canvas width="1200" height="640"></canvas>
+<nav><select id="moves" aria-label="動き"><option value="all">全モーション</option></select>
+<button id="auto" aria-pressed="true">3方向比較</button><button id="flip">左右反転</button><button id="slow">スロー</button><button id="bones">ボーン</button><button id="pause">一時停止</button></nav>
+<nav><button id="sword" aria-pressed="true">木の剣</button><button id="front">手前斬り</button><button id="cut">奥斬り</button><button id="run">走る</button><button data-action="jump">ジャンプ</button><button data-action="air">空中斬り</button><button data-action="dodge">回避</button><button data-action="combo">三連撃</button></nav>
+<p>ドラッグ・矢印で自由移動　J 連撃　K ジャンプ　L 回避　I 空中斬り</p></main>
+<script src="ash-slash.js"></script>
+<script src="skins.js"></script><script src="rig.js"></script><script src="ash-walk.js"></script><script src="ash-angles.js"></script>
+<script>
+const el=document.querySelector('canvas'),c=el.getContext('2d'),R=PaperGirlsRig;
+const mk=(width,height)=>Object.assign(document.createElement('canvas'),{width,height});
+async function load(src){const img=new Image();img.src=src;await img.decode();return img}
+const state={dir:1,depth:0,phase:0,speed:0,x:600,y:488};
+const keys=new Set(),flags={front:false,cut:false,auto:true,run:false,sword:true,bones:false,pause:false};
+let touch,origin,clock=0,views,sword;
+function toggle(key,on=!flags[key]){
+ if(key==='cut'||key==='front'){
+  clock=0;trail=[];
+  const other=key==='front'?'cut':'front';
+  flags[other]=false;document.getElementById(other).setAttribute('aria-pressed','false')
+ }else if(key!=='pause'&&key!=='bones'&&(flags.cut||flags.front))toggle(flags.cut?'cut':'front',false);
+ flags[key]=on;document.getElementById(key).setAttribute('aria-pressed',on);
+ if(key==='run'&&on)toggle('auto',false);
+ if(key==='auto'&&on)action='';
+ if(key==='auto'&&on){clock=0;state.x=600;state.y=488}
+}
+for(const id in flags)document.getElementById(id).onclick=()=>toggle(id);
+onkeydown=e=>{const k={KeyJ:"combo",KeyK:"jump",KeyL:"dodge",KeyI:"air"}[e.code];if(k&&!e.repeat)trigger(k);if(/^(Arrow|Key[WASD])/.test(e.code)){e.preventDefault();toggle('auto',false)}keys.add(e.code)};
+onkeyup=e=>keys.delete(e.code);onblur=()=>{keys.clear();touch=null};
+el.onpointerdown=e=>{toggle('auto',false);origin=e;el.setPointerCapture(e.pointerId)};
+el.onpointermove=e=>{if(!el.hasPointerCapture(e.pointerId))return;
+ const r=el.clientWidth*.09;touch={a:(e.clientX-origin.clientX)/r,b:(e.clientY-origin.clientY)/r}};
+el.onlostpointercapture=()=>touch=null;
+const route=[[1,0],[1,1],[1,-1],[-1,-1],[-1,0],[-1,1]];
+function chain(color,...points){
+ c.lineWidth=4;c.strokeStyle=color;c.fillStyle='#fffcdf';c.beginPath();
+ for(const p of points)c.lineTo(p.x,p.y);c.stroke();
+ for(const p of points){c.beginPath();c.arc(p.x,p.y,6,0,7);c.fill();c.stroke()}
+}
+const {ashCombos}=createAshSlash({});
+const menu=document.querySelector('#moves'),carry=R.swordCarry();
+const clips={idle:['待機',1.5],walk:['歩行',1.55],run:['走行',1.25],turn:['方向転換',1.4],jump:['ジャンプ・着地',1.38],air:['空中斬り',1.32],dodge:['回避',.88],hurt:['被弾',.85],combo:['三連撃',1.68],belt:['納刀・抜刀',1.05]};
+const cycle=Object.keys(clips);
+for(const [key,[label]] of Object.entries(clips))menu.add(new Option(label,key));
+let selected='all',age=0,n=0,action='',elapsed=0,slow=false;
+const resetClip=()=>{age=0;n=0;action='';trail=[]};
+menu.onchange=()=>{selected=menu.value;resetClip();toggle('auto',true)};
+document.querySelector('#flip').onclick=()=>state.dir*=-1;
+document.querySelector('#slow').onclick=e=>{slow=!slow;e.target.setAttribute('aria-pressed',slow)};
+function trigger(k){
+ if(flags.auto||flags.front||flags.cut){
+  toggle('auto',false);state.x=600;state.y=460;state.speed=0
+ }
+ if(k==='air'||k==='combo')toggle('sword',true);
+ action=k;elapsed=0;carry.ready()
+}
+for(const b of document.querySelectorAll('[data-action]'))b.onclick=()=>trigger(b.dataset.action);
+function motion(k,t,dir,depth,manual){
+ const o={dir,depth,clock,phase:state.phase,speed:manual?state.speed:0,weapon:flags.sword?sword:null};
+ let h=0,dx=0,dz=0;
+ if(k==='walk')o.speed=126;
+ if(k==='run'||k==='turn')o.speed=360;
+ if(k==='turn'){
+  if(t>.7)o.dir*=-1;
+  if(t>.7&&t<.93)o.motion={kind:'turn',duration:.23,left:.93-t};
+ }
+ if(k==='jump'||k==='air'){
+  const a=t-.12,end=1070/1420;
+  h=Math.max(0,a*(535-710*a));
+  o.jump={airborne:h>0,vy:1420*a-535,land:a>=end?Math.max(0,.18+end-a):0,landSpeed:535};
+  if(a<0)o.motion={kind:'launch',duration:.12,left:-a}
+ }
+ if(k==='combo'||k==='air'){
+  let time=t-(k==='air'?.32:.13);
+  for(let i=1;i<=(k==='air'?1:3);i++){
+   const seq=ashCombos[i];
+   if(time>=0&&time<seq.duration){
+    o.combo=i;o.cut=AshAngles.comboTime(i,seq,time,depth);break
+   }
+   time-=seq.duration
+  }
+ }
+ if(k==='hurt'){
+  o.hurt=Math.max(0,.32-(t-.09));dx=-Math.sin(Math.PI*Math.min(1,Math.max(0,(t-.09)/.64)))*38
+ }
+ if(k==='dodge'){
+  const u=Math.min(1,Math.max(0,(t-.12)/.22));
+  if(u>0&&u<1)o.dodge=.22*(1-u);
+  dx=manual?0:(u-.5)*140;dz=depth*dx*.36
+ }
+ if(k==='belt')o.sheathed=Math.min(1,Math.max(0,Math.min((t-.12)/.22,(.92-t)/.22)));
+ if(manual)o.sheathed=carry.amount();
+ return {o,h,dx:dx*dir,dz}
+}
+function show(x,y,k,dir,depth,clip,t,manual=false){
+ const {o,h,dx,dz}=motion(clip,t,dir,depth,manual);
+ const paths=[];
+ const trace=flags.bones?{traceBody:(...pts)=>paths.push(['#933034',...pts]),traceArm:(far,...pts)=>paths.push([far===(o.dir<0)?'#00786b':'#656298',...pts]),traceLeg:(far,...pts)=>paths.push([far?'#656298':'#00786b',...pts]),flush(){for(const path of paths)chain(...path)}}:null;
+ o.x=x+k*dx;o.y=y+k*(dz-h);o.scale=k;
+ c.fillStyle='#6c45232d';c.beginPath();c.ellipse(o.x,y+k*dz,k*(96-h*.26),k*11,0,0,7);c.fill();
+ if(o.dodge){
+  for(let i=2;i>0;i--){c.save();c.globalAlpha=.19/i;AshAngles.draw(c,views,{...o,x:o.x-dir*i*40*k,y:o.y-depth*i*14*k});c.restore()}
+ }
+ AshAngles.draw(c,views,o,trace)
+}
+let trail=[],enemy;
+function drawTrail(t){
+ trail=trail.filter(p=>p.t<=t&&t-p.t<.16);
+ c.save();c.lineCap='round';
+ for(const [color,w] of [['#ff9a29',22],['#ffed79',13],['#fffef4',5]]){
+  c.strokeStyle=color;
+  for(let i=1;i<trail.length;i++){
+   const p=trail[i],v=1-(t-p.t)/.16;
+   c.lineWidth=w*v;c.globalAlpha=v*.88;c.beginPath();c.moveTo(trail[i-1].x,trail[i-1].y);c.lineTo(p.x,p.y);c.stroke()
+  }
+ }
+ c.restore()
+}
+function demonstration(t,dir,front){
+ const pose=AshAngles.cutPose(t,dir,front?1:-1,sword,clock,(g,t,length,a)=>{
+  const tip=g.getTransform().transformPoint({x:222*length*Math.cos(a),y:222*length*Math.sin(a)});
+  if(t>.48&&t<.74)trail.push({x:tip.x,y:tip.y,t});
+  g.save();g.resetTransform();drawTrail(t);g.restore()
+ }),impact=t-(front ? .68 : .66),u=Math.min(1,Math.max(0,impact/.32)),kick=Math.sin(u*Math.PI);
+ const X=600-141*dir,Y=front?458:534,dist=front?(dir>0?236:290):287;
+ const ex=X+dir*(dist+73*u),floor=Y+(front?71+16*u:-114),ey=floor-5-26*kick;
+ function target(){
+ c.fillStyle='#61331229';c.beginPath();c.ellipse(ex,floor,85,14,0,0,7);c.fill();
+ c.save();c.translate(ex,ey);c.scale(-dir,1);c.rotate(-.29*kick);
+ c.drawImage(enemy,-83,-136+24*kick,166,136-24*kick);c.restore();
+ }
+ if(!front)target();
+ const px=X+dir*pose.step*43,py=Y+(front?1:-1)*pose.step*24;
+ c.save();c.translate(px,py);c.scale(dir,1);
+ c.fillStyle='#61331229';c.beginPath();c.ellipse(0,0,106,11,0,0,7);c.fill();
+ const lines=[];
+ const trace=flags.bones?{traceArm:(far,...pts)=>lines.push([far!==(dir<0)?'#656298':'#00786b',...pts]),traceLeg:(far,...pts)=>lines.push([far?'#656298':'#00786b',...pts]),traceBody:(...pts)=>lines.push(['#933034',...pts])}:{};
+ R.draw(c,views[front?1:-1],{...pose,...trace});
+ for(const path of lines)chain(...path);
+ c.restore();
+ if(front)target();
+ c.save();
+ if(impact>0&&impact<.26){
+  c.translate(X+dir*(dist-18),Y+(front?-15:-207));c.globalAlpha=1-impact/.26;
+  for(let i=0;i<12;i++){
+   c.rotate(2.4);c.fillStyle=i%2?'#fff5b6':'#ed9529';c.beginPath();
+   c.moveTo(14+110*u,-4);c.lineTo(14+110*u,4);c.lineTo(64+125*u+i%3*15,0);c.fill()
+  }
+ }
+ c.restore()
+}
+function tick(dt){
+ if(flags.pause)return;
+ if(slow)dt*=.4;
+ clock+=dt;
+ if(flags.cut||flags.front){
+  c.fillStyle='#f9f1df';c.fillRect(0,0,1200,640);
+  const dir=Math.floor(clock/1.65)%2?-1:1;
+  demonstration(clock%1.65,dir,flags.front);
+  c.fillStyle='#703f2a';c.font='bold 27px serif';c.textAlign='center';c.fillText((dir>0?'右':'左')+(flags.front?'手前へ':'奥へ'),600,609);
+  return
+ }
+ const m=AshWalk.input(keys,touch);
+ if(flags.auto){
+  age+=dt;
+  let clip=selected==='all'?cycle[n]:selected;
+  if(age>=clips[clip][1]){
+   age-=clips[clip][1];
+   if(selected==='all')n=(n+1)%cycle.length;
+   if(!n)state.dir*=-1;
+   clip=selected==='all'?cycle[n]:selected
+  }
+  const walk=clip==='walk',moving=walk||clip==='run'||clip==='turn'||clip==='dodge';
+  if(moving)state.phase+=dt*(walk?1.9:2.55);
+  c.fillStyle='#f9f1df';c.fillRect(0,0,1200,640);
+  c.textAlign='center';c.fillStyle='#762d25';c.font='bold 32px serif';c.fillText(clips[clip][0],600,53);
+  c.fillStyle='#d4b78f';c.fillRect(55,508,1090,2);
+  for(const [i,d] of [-1,0,1].entries()){
+   const x=246+354*i;
+   show(x,508,.65,state.dir,d,clip,age);
+   c.fillStyle='#703f2a';c.font='bold 26px serif';c.fillText(['斜め奥','横','斜め手前'][i],x,567)
+  }
+  return
+ }
+ if(m.v===255)m.v=132;
+ if(flags.run&&m.v){m.run=true;m.v=405}
+ if(action==='dodge'){
+  const travel=t=>140*Math.max(0,Math.min(1,(t-.12)/.22));
+  const step=travel(elapsed+dt)-travel(elapsed);
+  state.x=Math.min(980,Math.max(220,state.x+step*(state.aimX??state.dir)));
+  state.y=Math.min(570,Math.max(365,state.y+step*(state.aimZ??0)*.57))
+ }
+ elapsed+=dt;
+ if(action&&elapsed>=clips[action][1])action='';
+ carry.tick(dt,action==='combo'||action==='air');
+ const locked=action==='combo'||action==='dodge'||action==='hurt';
+ if(!locked)AshAngles.face(state,m.x,m.z);
+ const moving=!locked&&!!(m.x||m.z);
+ Object.assign(state,AshWalk.advance(dt,state.speed,state.phase,m,moving));
+ if(moving){
+  state.x=Math.min(980,Math.max(220,state.x+m.x*dt*m.v));
+  state.y=Math.min(570,Math.max(365,state.y+m.z*dt*m.v*.57))
+ }
+ c.fillStyle='#f9f1df';c.fillRect(0,0,1200,640);
+ show(state.x,state.y,.67,state.dir,state.depth,action,elapsed,true)
+}
+Promise.all([R.load([PAPER_GIRLS[0]],load,mk),load('assets/adventurer/angles.webp'),load('assets/campaign/sword.webp'),load('assets/adventurer/boot-front.webp'),load('assets/adventurer/boot-rear.webp'),load('assets/campaign/enemy_slime.webp')]).then(([[base],atlas,blade,front,rear,slime])=>{
+ enemy=slime;views=AshAngles.create(base,atlas,{1:front,[-1]:rear});sword=blade;
+ let last=0;
+ function frame(now){tick(Math.min(.05,(now-last)/1000));last=now;requestAnimationFrame(frame)}
+ if(location.hash!=='#test')requestAnimationFrame(frame);else tick(0)
+})
+</script></html>
