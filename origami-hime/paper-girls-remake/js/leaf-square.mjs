@@ -1,4 +1,4 @@
-// Leaf plaza study. World coordinates are in Ash's walking units, +z towards camera.
+// Leaf village. World coordinates are in Ash's walking units, +z towards camera.
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)), tau=2*Math.PI;
 // Bounds are shared by the masonry, parapets and walking tests.
 export const plaza={edge:996,back:-327,near:307,clearance:36};
@@ -83,7 +83,8 @@ function compass(mk){
  }
  return cv
 }
-function terrain(mk,stone){
+// Export as ground.webp at quality .96 after mesh/texture changes.
+export function terrain(mk,stone){
  const cv=mk(2048,600),gl=cv.getContext('webgl2',{antialias:true});
  const cache=mk(2048,600),flat=cache.getContext('2d');
  if(!gl)throw Error('WebGL 2');
@@ -157,9 +158,24 @@ function terrain(mk,stone){
  return cache
 }
 
-export async function square({mk,load,hero,paintActor}){
- const [shops,garden,stone,valley]=await Promise.all(['shops','garden','stone','valley'].map(k=>load('art/leaf-square/'+k+'.webp')));
- let ground=terrain(mk,stone);
+// Upper street doors and the two openings in the lower parapet.
+const shopsX={dojo:-851,shop:-340,guild:340,spirit:755};
+export function entrance(x,z){
+ if(z<=-161){
+  for(const [kind,u] of Object.entries(shopsX))
+   if(Math.abs(x-u)<121)return {kind,x:u,z:-283}
+ }
+ if(Math.abs(x)>815&&z>=120&&z<=242)return {kind:x<0?'south':'north',x:Math.sign(x)*950,z:180};
+}
+export function spawn(spot){
+ if(spot==='north'||spot==='south')return {x:spot==='north'?768:-768,z:184};
+ if(spot&&Object.hasOwn(shopsX,spot))return {x:shopsX[spot],z:-208};
+ if(Number.isFinite(spot?.x)&&Number.isFinite(spot.z)&&pass(spot.x,spot.z))return {x:spot.x,z:spot.z};
+ return {x:0,z:168}
+}
+export async function square({mk,load,paintActor}){
+ const [shops,garden,valley]=await Promise.all(['shops','garden','valley'].map(k=>load('art/leaf-square/'+k+'.webp')));
+ let ground=await load('art/leaf-square/ground.webp').catch(async()=>terrain(mk,await load('art/leaf-square/stone.webp')));
  // Cache shallow-focus cutouts once, including an edge margin for the lens blur.
  function cut(source,x,y,w,h,blur=0){
   const b=blur*3,cv=mk(w+2*b,h+2*b),ctx=cv.getContext('2d');
@@ -182,11 +198,16 @@ export async function square({mk,load,hero,paintActor}){
  vc.scale(1,.63);const edge=vc.createRadialGradient(320,290,127,320,290,414);
  edge.addColorStop(0,'#140e1b00');edge.addColorStop(1,'#120b1fb3');vc.fillStyle=edge;vc.fillRect(0,0,640,600);
  let scenery,fixedLights,cx=0,cy=39;
- hero.x=0;hero.z=168;
+ let hero;
+ function enter(actor,spot){
+  hero=actor;Object.assign(hero,spawn(spot));
+  cx=hero.x*.81;cy=clamp(39+(168-hero.z)*.35,-35,182)
+ }
  function tick(dt,m,walk){
   const x=hero.x,z=hero.z,step=m.v*dt;
   if(Math.abs(m.x)>.15)hero.dir=Math.sign(m.x);
-  if(pass(x+m.x*step,z))hero.x+=m.x*step;
+  const nextX=clamp(x+m.x*step,-rim+clearance,rim-clearance);
+  if(pass(nextX,z))hero.x=nextX;
   if(pass(hero.x,z+m.z*step))hero.z+=m.z*step;
   walk(dt,m,Math.hypot(x-hero.x,z-hero.z));
   const k=1-Math.exp(-dt*7);
@@ -197,7 +218,7 @@ export async function square({mk,load,hero,paintActor}){
   const k=1600/(1600-.87*z-.49*h);
   return [640+x*k-cx,360+cy+(90+.49*z-.87*h)*k,k]
  };
- function draw(c,t,sky){
+ function draw(c,t,sky,ally,peer){
   const {day,warm,hour}=sky,night=1-day;
   const sun=Math.cos((hour-6)*Math.PI/12);
   const side=day>.1?sun:-.55;
@@ -251,17 +272,18 @@ export async function square({mk,load,hero,paintActor}){
    railing(-rim,back,rim,back,rise,8,90,false);
    for(const side of [-rim,rim]){
     railing(side,back,side,50,rise,3,93,true);
-    railing(side,50,side,near,0,2,97,true)
+    railing(side,50,side,117,0,1,97,true);
+    railing(side,245,side,near,0,1,97,true)
    }
    // The overlook closes the gap between the smithy and guild.
    for(const x of [-101,101]){
     const [u,v,k]=project(x,back,rise);
     c.drawImage(flowerBox,u-35*k,v-102*k,70*k,97*k)
    }
-   place(dojo,-851,-342,418);
-   place(forge,-340,-345,369,404);
-   place(guild,340,-354,442,493);
-   place(shrine,755,-338,280);
+   place(dojo,shopsX.dojo,-342,418);
+   place(forge,shopsX.shop,-345,369,404);
+   place(guild,shopsX.guild,-354,442,493);
+   place(shrine,shopsX.spirit,-338,280);
    fixedLights=lights.splice(0);
    ground=null;cx=x;cy=y;c=live
   }
@@ -306,7 +328,10 @@ export async function square({mk,load,hero,paintActor}){
   c.restore();
   }
   const stroll=Math.sin(t*.34),pace=Math.cos(t*.34);
-  for(const [i,x,z,dir] of [[0,-424,-254,1],[1,222,-260,-1],[2,432+105*stroll,-199,Math.sign(pace)],[3,-686,178,1],[-1,hero.x,hero.z,hero.dir]]){
+  const actors=[[0,-454,-254,1],[1,222,-260,-1],[2,432+105*stroll,-199,Math.sign(pace)],[3,-686,178,1],[-1,hero.x,hero.z,hero.dir]];
+  if(peer&&pass(peer.x,peer.z))actors.push([-3,peer.x,peer.z,peer.dir]);
+  if(ally)actors.push([-2,ally.x,ally.z,ally.dir]);
+  for(const [i,x,z,dir] of actors){
    const [u,v,k]=project(x,z,level(x,z));
    if(u< -90||u>1370)continue;
    drawn.push({z,paint(){
@@ -357,5 +382,11 @@ export async function square({mk,load,hero,paintActor}){
   c.restore();
   c.drawImage(vignette,0,0,1280,720);c.restore()
  }
- return {tick,draw}
+ function escortPoint(){
+  for(const dx of [hero.x>0?-86:86,hero.x>0?86:-86])
+   if(pass(hero.x+dx,hero.z))return {x:hero.x+dx,z:hero.z};
+  return {x:hero.x,z:hero.z}
+ }
+ return {tick,draw,enter,escortPoint,near:()=>entrance(hero.x,hero.z),
+  projectGate:g=>project(g.x,g.z,level(g.x,g.z)+135)}
 }
