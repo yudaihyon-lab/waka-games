@@ -6,39 +6,63 @@
 <script src="../../../origami-hime/paper-girls/ash-walk.js"></script>
 <script>
 const img=new Image(),g=screen1.getContext('2d'),{point:P,joint,at,mount,bone}=PaperBones,pi=Math.PI,S=Math.sin,C=Math.cos
-let mode=1,face=1,dbg=false,paused=false,phase=0,speed=255,time=0,dist=0
+let slow=false,mode=2,face=-1,dbg=false,paused=false,phase=0,speed=405,time=0,dist=0
+// One stride in the left-facing atlas. Plant, push off, tuck, then reach.
+// Phase, ankle x, height above the flat sole, toe rotation.
+const stride=[
+ [0,-130,0,.09],[.07,-65,0,0],[.14,0,0,0],[.21,65,0,0],
+ [.28,130,15,-.18],[.33,177,61,-.82],[.405,211,107,-1.14],
+ [.52,158,155,-1.05],[.62,80,152,-.81],[.74,-55,119,-.51],
+ [.84,-151,91,-.23],[.915,-182,61,.17],[.96,-164,28,.24],[1,-130,0,.09]
+]
+function ankle(t){
+ const i=stride.findIndex(row=>row[0]>t)-1
+ const a=stride[i],b=stride[i+1],prev=stride[i-1]||stride.at(-2),next=stride[i+2]||stride[1]
+ const dt=b[0]-a[0],v=(t-a[0])/dt
+ function sample(k){
+  const s=(b[k]-prev[k])*dt/(b[0]-prev[0]+(i===0?1:0))
+  const e=(next[k]-a[k])*dt/(next[0]-a[0]+(b[0]===1?1:0))
+  return a[k]+v*v*(3-2*v)*(b[k]-a[k])+v*(1-v)*((1-v)*s-v*e)
+ }
+ return [sample(1),Math.max(0,sample(2)),sample(3)]
+}
 function actor(p,r,m){
- const a=p*2*pi,u=C(a*2),lift=r?15:6,h=P(0,-314+m*(r?(-6+lift*u):lift*u)+2*S(time*3)*(1-m)),lean=m*(r?.23:.055)+.018*S(2*a)*m
+ const a=p*2*pi,load=C(2*a-1.76)
+ const h=P(0,-314+m*(r?21+32*load:6*C(a*2))+2*S(time*3)*(1-m))
+ const lean=m*(r?.46-.095*load:.055+.018*S(2*a))
  const pos=(x,y)=>at(h,-lean,x,y),chains=[]
  function leg(i){
- let t=(p+i*.5)%1,d=r?.34:.56,f=Math.max(0,(t-d)/(1-d)),k=S(pi*f),b=r?100:77
- let x=t<d?b*(2*t/d-1):b*C(pi*f)+(r?46:20)*S(2*pi*f)
- let y=k*(r?119:51)*(1+.41*C(pi*f))
+ const t=(p+i*.5)%1,f=Math.max(0,(t-.56)/.44),k=S(pi*f)
+ const [x,y,angle]=r?ankle(t):[t<.56?77*(2*t/.56-1):77*C(pi*f)+20*S(2*pi*f),k*51*(1+.41*C(pi*f)),-k*.56]
  const hip=P(h.x+(i?8:-8),h.y),foot=P(x*m+(i?36:-30)*(1-m),-58-y*m)
  const knee=joint(hip,foot,132,144,1)
  chains.push([hip,knee,foot])
  bone(g,img,[699,550,140,198,100,36,166],hip,knee)
  bone(g,img,[700,681,146,231,100,38,215],knee,foot)
- mount(g,foot,-m*k*(r?1.13:.56),()=>g.drawImage(img,660,858,188,145,-93,-27,120,91))
+ mount(g,foot,m*angle,()=>g.drawImage(img,660,858,188,145,-93,-27,120,91))
  }
  function arm(i){
- const root=pos(i?23:12,-127),s=m*(i?1:-1)*C(a-(r?1.1:1.76))
- const ang=.08+(r?.54:.09)*m+s*(r?.96:.63)
- const elbow=at(root,-ang,0,79),hand=at(elbow,-ang+.2+m*(r?1.15:.32),0,74)
+ const root=pos(i?12:5,-132),s=m*(i?1:-1)*C(a-(r?1.1:1.76))
+ const swing=(i?-1:1)*C(a+.49)
+ const ang=r?m*(.30+1.28*swing):.08+.09*m+s*.63
+ const elbow=at(root,-ang,0,r?94:79),hand=at(elbow,-ang+.2+m*(r?1.14+.23*swing:.32),0,r?90:74)
  chains.push([root,elbow,hand])
- bone(g,img,[229,583,120,203,70,53,180],root,elbow)
- bone(g,img,[202,736,128,240,72,26,177],elbow,hand)
+ bone(g,img,[229,583,120,186,70,53,180],root,elbow)
+ // Round the skin seam where the two cut ends overlap.
+ g.save();g.beginPath();g.arc(elbow.x,elbow.y,15,0,2*pi)
+ g.fillStyle='#f4bc95';g.fill();g.lineWidth=4;g.strokeStyle='#35202a';g.stroke();g.restore()
+ bone(g,img,[202,777,128,199,72,11,136],elbow,hand)
  }
  const neck=pos(-3,-166),head=P(neck.x-10,neck.y-1+2*S(2*a)*m)
- const tie=at(head,-lean*.25,36,-185)
- mount(g,tie,-.16-m*(r?.78:.32)+m*.17*S(2*a-1.1)+.045*S(time*3),()=>g.drawImage(img,652,10,290,493,-33,-59,192,325))
+ const tie=at(head,-lean*.25,26,-142)
+ mount(g,tie,-.16-m*(r?.86:.32)+m*.17*S(2*a-1.9)+.045*S(time*3),()=>g.drawImage(img,652,10,290,493,-29,-53,167,305))
  g.save();g.filter='brightness(60%)';leg(0);arm(0);g.restore()
  leg(1)
  mount(g,h,-lean,()=>g.drawImage(img,1160,110,238,380,-78,-202,150,235))
  const l=pos(39,-20),end=pos(40,-117)
  g.beginPath();g.moveTo(l.x,l.y);g.bezierCurveTo(70, h.y+125,110+m*(r?74:20)+12*S(2*a),h.y+39,end.x,end.y);g.strokeStyle='#15151f';g.lineWidth=7;g.stroke()
  arm(1)
- mount(g,head,-lean*.25,()=>g.drawImage(img,104,53,363,391,-152,-259,298,321))
+ mount(g,head,-lean*.25,()=>g.drawImage(img,104,53,363,391,-115,-200,230,248))
  if(dbg){chains.push([h,neck,head,tie]);PaperBones.debug(g,chains)}
 }
 const bg=document.createElement('canvas');bg.width=480;bg.height=240
@@ -61,9 +85,9 @@ function draw(){
  g.save();g.translate(240,201);g.scale(.224*face,.224);actor(phase%1,mode===2,Math.min(1,speed/245));g.restore()
  g.fillStyle='#a8f8ec';g.font='bold 9px monospace';g.fillText('LIVE YOUR LIFE   /   I',14,19);g.fillStyle='white';g.font='bold 15px monospace';g.fillText('SAIHA',14,38);g.font='bold 10px monospace';g.fillText(['IDLE','WALK','RUN'][mode],440,19)
 }
-function step(dt){let v=AshWalk.advance(dt,speed,phase,{run:mode===2,v:mode===2?405:255},mode!==0);speed=v.speed;phase=v.phase;dist+=dt*speed*(mode===2?.83:.459);time+=dt;draw()}
-const buttons=['待機','歩く','走る','左右反転','ボーン','一時停止'].map((s,i)=>{const el=document.createElement('button');el.textContent=s;el.onclick=()=>{if(i<3)mode=i;if(i===3)face*=-1;if(i===4)dbg=!dbg;if(i===5){paused=!paused;el.textContent=paused?'再生':'一時停止'}sync();draw()};document.querySelector('nav').append(el);return el})
-function sync(){buttons.forEach((e,i)=>e.classList.toggle('active',i===mode||i===4&&dbg))}
-sync();let last=0;function loop(t){if(!paused)step(Math.min(.04,(t-last)/1000));last=t;requestAnimationFrame(loop)}
+function step(dt){const phaseBefore=phase;let v=AshWalk.advance(dt,speed,phase,{run:mode===2,v:mode===2?405:255},mode!==0);speed=v.speed;phase=v.phase;dist+=(v.phase-phaseBefore)*.224*(mode===2?260/.28:154/.56);time+=dt;draw()}
+const buttons=['待機','歩く','走る','左右反転','ボーン','一時停止','スロー'].map((s,i)=>{const el=document.createElement('button');el.textContent=s;el.onclick=()=>{if(i<3)mode=i;if(i===6)slow=!slow;if(i===3)face*=-1;if(i===4)dbg=!dbg;if(i===5){paused=!paused;el.textContent=paused?'再生':'一時停止'}sync();draw()};document.querySelector('nav').append(el);return el})
+function sync(){buttons.forEach((e,i)=>e.classList.toggle('active',i===mode||i===4&&dbg||i===6&&slow))}
+sync();let last=0;function loop(t){if(!paused)step(Math.min(.04,(t-last)/1000)*(slow?.25:1));last=t;requestAnimationFrame(loop)}
 img.onload=()=>{draw();if(!window.recording)requestAnimationFrame(loop)};img.src='kit.png'
 </script></html>
