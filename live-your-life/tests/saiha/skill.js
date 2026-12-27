@@ -11,12 +11,13 @@ const SkillMotion=(()=>{
   body.x=path.x+path.dx*path.reach*progress
   body.z=path.z+path.dz*path.reach*progress
  }
- function dash(t){return Sen.unit((t-Sen.start)/(Sen.stop-Sen.start))}
+ const burst=.098,launch=Sen.stop-burst
+ function dash(t){return t>=Sen.stop?1:Sen.unit((t-launch)/burst)}
  function hit(path,target){
   const x=target.x-path.x,z=target.z-path.z
   const along=x*path.dx+z*path.dz
   if(!path.reach||along<0||along>path.reach||Math.abs(x*path.dz-z*path.dx)>60)return Infinity
   return Sen.hitAt(1280*along/path.reach,1)
  }
- return {begin,advance,dash,hit}
+ return {begin,advance,dash,hit,launch,burst}
 })()

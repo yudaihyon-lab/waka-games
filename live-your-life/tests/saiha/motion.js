@@ -1,4 +1,5 @@
 const img=new Image(),g=screen1.getContext('2d'),{point:P,joint,at,mount,bone}=PaperBones,pi=Math.PI,S=Math.sin,C=Math.cos
+const mainContext=g
 const views=new Image()
 const shade=document.createElement('canvas')
 function cacheShade(){
@@ -113,10 +114,10 @@ function action(id,u,slide=false){
   drop:crouch-4*air*(1-air)*155+down*135+drive*({5:31,6:24,7:39,9:33,10:98,12:34}[id]||0),
   bend:down*.76+drive*({5:.21,6:.15,7:.33,15:.105,9:.07,10:.61,11:.14,12:-.34}[id]||0)}
 }
-function line(a,b,color,width){
+function line(a,b,color,width,g=mainContext){
  g.strokeStyle=color;g.lineWidth=width;g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke()
 }
-function steel(base,tip,sheathed=false){
+function steel(base,tip,sheathed=false,g=mainContext){
  const len=Math.hypot(tip.x-base.x,tip.y-base.y),d=Math.atan2(tip.y-base.y,tip.x-base.x)
  mount(g,base,d,()=>{
   const w=sheathed?13:9,bow=Math.min(16,len*.052)
@@ -129,7 +130,7 @@ function steel(base,tip,sheathed=false){
   if(sheathed){g.fillStyle='#dfa967';g.fillRect(0,-12,10,24);g.fillRect(len-12,-12-bow,12,24)}
  })
 }
-function hilt(grip,d){
+function hilt(grip,d,g=mainContext){
  mount(g,grip,d,()=>{
   g.fillStyle='#101528';g.fillRect(-77,-11,116,22)
   g.fillStyle='#2de5d5';for(let x=-68;x<32;x+=15)g.fillRect(x,-7,7,14)
@@ -139,7 +140,7 @@ function hilt(grip,d){
 }
 const headRects=[[54,74,294,374],[407,73,320,374],null,[795,75,316,372],[1188,72,296,346]]
 const torsos=[[78,579,258,392],[455,579,239,392],null,[820,579,250,392],[1209,578,255,392]]
-function actor(direction,p,id,u,m,plant=0,slide=0,iai=0){
+function actor(direction,p,id,u,m,plant=0,slide=0,iai=0,g=mainContext){
  const face=direction>4?-1:1,v=Math.min(direction,8-direction)
  const s=[0,.707,1,.707,0][v],c=[1,.707,0,-.707,-1][v],side=v===2
  const r=running(id),combat=id>=3&&!r,F=action(id,u,slide),a=p*2*pi,load=C(2*a-1.76)
@@ -200,7 +201,7 @@ function actor(direction,p,id,u,m,plant=0,slide=0,iai=0){
  const blade=swordPose(F)
  // A short afterimage follows the actual edge only during a cut.
  function sweep(){
-  if(!strikes[F.id])return
+  if(g!==mainContext||!strikes[F.id])return
   const [start,end]=strikes[F.id]
   const fade=sat((F.u-start)/.025)*(1-sat((F.u-end)/.09))
   if(!fade)return
@@ -218,7 +219,7 @@ function actor(direction,p,id,u,m,plant=0,slide=0,iai=0){
    g.beginPath();g.moveTo(B.tip.x,B.tip.y);g.lineTo(A.tip.x,A.tip.y)
    g.lineTo(mix(A.base.x,A.tip.x,.19),mix(A.base.y,A.tip.y,.19))
    g.lineTo(mix(B.base.x,B.tip.x,.19),mix(B.base.y,B.tip.y,.19));g.fill()
-   g.globalAlpha=fade*(11-j)*.082;line(B.tip,A.tip,'#f3ffff',9)
+   g.globalAlpha=fade*(11-j)*.082;line(B.tip,A.tip,'#f3ffff',9,g)
    B=A
   }
   g.restore()
@@ -235,8 +236,8 @@ function actor(direction,p,id,u,m,plant=0,slide=0,iai=0){
   blade.tip=at(blade.base,blade.theta,mix(length,Math.hypot(blade.tip.x-blade.base.x,blade.tip.y-blade.base.y),lift),0)
  }
  function scabbard(){
-  steel(mouth,end,true)
-  if(!swordOut)hilt(grip,sheatheAngle)
+  steel(mouth,end,true,g)
+  if(!swordOut)hilt(grip,sheatheAngle,g)
  }
  // Two fixed sockets on one rigid hilt. Release the pommel to guide the
  // scabbard during draw / sheathing, and to brace for a dodge or a fall.
@@ -251,8 +252,8 @@ function actor(direction,p,id,u,m,plant=0,slide=0,iai=0){
  }
  function weapon(){
   sweep()
-  if(!F.draw||F.pull>.24)steel(blade.base,blade.tip)
-  hilt(blade.hand,blade.theta)
+  if(!F.draw||F.pull>.24)steel(blade.base,blade.tip,false,g)
+  hilt(blade.hand,blade.theta,g)
  }
  function arm(i){
   const main=i===right,sign=main?1:-1,sideSign=i?-1:1
@@ -407,6 +408,82 @@ function cast(d){
  if(next.reach<1){path=next;dir=d;elapsed=Sen.duration;return}
  path=next;dir=d;elapsed=0
 }
+// Bake a few poses per direction. The streaks keep moving after the body stops.
+const echoes=new Map()
+function echo(d,i){
+ const key=d*3+i
+ if(echoes.has(key))return echoes.get(key)
+ const sprite=document.createElement('canvas')
+ sprite.width=422;sprite.height=256
+ const ctx=sprite.getContext('2d')
+ ctx.save();ctx.translate(211,222);ctx.scale(.31,.31)
+ actor(d,.31+i*.065,15,.473+i*.017,1,0,0,0,ctx)
+ ctx.restore()
+ ctx.globalCompositeOperation='source-atop'
+ const dye=ctx.createLinearGradient(0,25,0,222)
+ dye.addColorStop(0,'#70edffca');dye.addColorStop(.48,'#168cffbc');dye.addColorStop(1,'#253bffdf')
+ ctx.fillStyle=dye;ctx.fillRect(0,0,422,256)
+ echoes.set(key,sprite)
+ return sprite
+}
+function blueTrail(d,t,x,y,vx,vy){
+ const dt=t-SkillMotion.launch
+ if(dt<=0||t>=Sen.stop+.23)return
+ g.save();g.globalCompositeOperation='lighter'
+ for(let i=0;i<6;i++){
+  const q=[0,.105,.27,.48,.685,.83][i],life=(dt-q*SkillMotion.burst)/.21
+  if(life<0||life>=1)continue
+  const sprite=echo(d,Math.floor(i/2))
+  const power=(1-life)**2
+  for(let j=6;j>=0;j--){
+   const at=q-j*.013
+   g.globalAlpha=power*(j===0?.76:.12*(1-j/8))
+   g.drawImage(sprite,x+vx*at-211,y+vy*at-222)
+  }
+ }
+ g.restore()
+}
+// Sen.beam normally starts outside the viewport. Feather it along this local path.
+const lightLayer=document.createElement('canvas')
+lightLayer.width=640;lightLayer.height=320
+function lightSweep(x,y,vx,vy,age){
+ const b=lightLayer.getContext('2d'),length=Math.hypot(vx,vy)
+ b.clearRect(0,0,640,320)
+ b.save();b.scale(2/3,2/3)
+ b.save();b.translate(x,y);b.rotate(Math.atan2(vy,vx));b.scale(length/1280,.46)
+ Sen.beam(b,age)
+ b.restore()
+ // The original beam geometry begins at -60/1280. Finish the fade inside it.
+ const mask=b.createLinearGradient(x,y,x+vx,y+vy)
+ for(const [q,a] of [[0,0],[.035,.045],[.10,.42],[.22,1],[.88,1],[.97,.65],[1,0]]){
+  mask.addColorStop(q,'rgba(0,0,0,'+a+')')
+ }
+ b.globalCompositeOperation='destination-in';b.fillStyle=mask;b.fillRect(0,0,960,480)
+ b.restore()
+ g.save();g.globalCompositeOperation='lighter';g.drawImage(lightLayer,0,0,960,480)
+ g.globalAlpha=1-ease((age-Sen.sweep)/.36)
+ Sen.flare(g,x,y,104,29,'#493dff')
+ if(age>=Sen.sweep)Sen.flare(g,x+vx,y+vy,116,48,'#a776ff')
+ g.restore()
+}
+function streaks(t,w){
+ const decay=1-ease((t-Sen.stop)/.235)
+ const glow=g.createLinearGradient(-104,0,w+108,0)
+ glow.addColorStop(0,'#004cff00');glow.addColorStop(.22,'#177aff');glow.addColorStop(.78,'#abfaff');glow.addColorStop(1,'#53caff00')
+ g.fillStyle=glow
+ for(let i=0;i<30;i++){
+  const offset=S(i*43)*(.3+i%6*.15)*86*decay
+  const tail=-90+((i*37)%100)*.01*w*.78
+  g.globalAlpha=(.24+.15*(i%4))*decay
+  g.beginPath();g.moveTo(tail,offset);g.lineTo(w+65*C(i),offset*.72)
+  g.lineTo(w*.69,offset*.82+1+i%3);g.fill()
+ }
+ g.globalAlpha=1
+ g.fillRect(-104,-1,w+212,2)
+ Sen.flare(g,w,0,155,4+67*decay,'#168bff')
+ Sen.flare(g,w,0,84,3+17*decay,'#80ffff')
+}
+
 function flashScene(d){
  const t=Math.min(elapsed,Sen.duration),dash=SkillMotion.dash(t)
  const body=grid?{x:480+290*S(d*pi/4),z:-290*C(d*pi/4)}:fighter
@@ -437,37 +514,29 @@ function flashScene(d){
  }
  g.save();g.translate(x0,y0-height);g.rotate(Math.atan2(vy,vx))
  g.globalCompositeOperation='lighter'
- if(t<Sen.start){
-  const power=ease(t/Sen.start)
+ if(t<SkillMotion.launch){
+  const power=ease(t/SkillMotion.launch)
   Sen.flare(g,34,0,120*power+1,9+power*12,'#64faff')
   for(let i=0;i<30;i++){
    const r=140*((i*.618+1-t)%1)
    g.fillStyle='#c9ffff';g.fillRect(34+C(i*4)*r,S(i*4)*r*.56,2,2)
   }
  }else if(age<0){
-  const w=dash*length,hold=Sen.unit((t-Sen.stop)/.30)
-  Sen.flare(g,w,0,175,105*(1-hold)+3,'#ff345d')
-  for(let i=0;i<15;i++)line(P(0,S(i*9)*66*(1-hold)**3),P(w,0),'#ff215454',3)
-  line(P(0,0),P(w,0),'#fff5ed',2)
- }else if(length>0){
-  g.scale(length/1280,.46)
-  Sen.beam(g,age)
+  streaks(t,dash*length)
  }
  g.restore()
+ if(age>=0&&length>0)lightSweep(x0,y0-height,vx,vy,age)
+ blueTrail(d,t,x0,y0,vx,vy)
  function pose(x,z,alpha){
   g.save();g.globalAlpha=alpha;g.translate(x,y(z))
   g.fillStyle='#030a14aa';g.beginPath();g.ellipse(0,0,48,6,0,0,pi*2);g.fill()
   g.scale(.31,.31)
-  const pull=ease((t-.59)/.16)*(1-ease((t-.93)/.24))
+  const pull=ease((t-SkillMotion.launch)/SkillMotion.burst)*(1-ease((t-.93)/.24))
   actor(d,0,3,pull,0,0,0,ease(t/.48)*(1-ease((t-1.17)/.48)))
   g.restore()
  }
- if(dash>0&&dash<1)for(let i=3;i;i--){
-  const q=Math.max(0,dash-i*.105)
-  pose(x0+vx*q,route.z+route.dz*route.reach*q,.42/i)
- }
- pose(body.x,body.z,1)
- if(t>=Sen.stop&&age<0)Sen.flare(g,body.x,y(body.z)-height,92,3+26*ease((t-.97)/.20),'#ff3376')
+ if(dash===0||dash===1)pose(body.x,body.z,1)
+ if(t>=Sen.stop&&age<0)Sen.flare(g,body.x,y(body.z)-height,92,3+26*ease((t-.97)/.20),'#48baff')
  g.restore()
 }
 

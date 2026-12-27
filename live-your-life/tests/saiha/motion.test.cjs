@@ -145,3 +145,12 @@ test('光の先端は進行方向に沿って命中し、範囲外には届か�
  assert.ok(M.hit(path,{x:680,z:0})<M.hit(path,{x:220,z:0}))
  for(const target of [{x:900,z:0},{x:100,z:0},{x:480,z:100}])assert.equal(M.hit(path,target),Infinity)
 })
+
+test('一閃は踏み込み直前まで静止し、約0.1秒で移動を終えて光の到達を待つ',()=>{
+ const {Sen,SkillMotion:M}=skills()
+ assert.equal(M.dash(M.launch),0)
+ assert.ok(M.burst<=.1)
+ assert.ok(Math.abs(M.dash(M.launch+M.burst/2)-.5)<1e-6)
+ assert.equal(M.dash(Sen.stop),1)
+ assert.equal(M.dash(Sen.impact),1)
+})
