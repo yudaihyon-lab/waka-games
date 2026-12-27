@@ -74,7 +74,9 @@ function actor(p,r,m){
  g.fillStyle='#f4bc95';g.fill();g.lineWidth=4;g.strokeStyle='#35202a';g.stroke();g.restore()
  bone(g,img,[202,777,128,199,72,11,136],elbow,hand)
  }
- const neck=pos(-3,-166),head=P(neck.x-10,neck.y-1+(r?2*S(2*a):1.6*S(2*a-.9))*m)
+ const upright=r?0:m
+ const neck=pos(-3,-166)
+ const head=P(neck.x-10+18*upright,neck.y-1-15*upright+(r?2*S(2*a):1.6*S(2*a-.9))*m)
  const tie=at(head,-lean*.25,26,-142)
  mount(g,tie,-.16-m*(r?.86:.21)+m*(r?.17*S(2*a-1.9):.096*S(2*a-2.45)+.044*S(a-.55))+.045*S(time*3),()=>g.drawImage(img,652,10,290,493,-29,-53,167,305))
  g.save();g.filter='brightness(60%)';leg(0);arm(0);g.restore()
@@ -83,7 +85,7 @@ function actor(p,r,m){
  const l=pos(39,-20),end=pos(40,-117)
  g.beginPath();g.moveTo(l.x,l.y);g.bezierCurveTo(70, h.y+125,110+m*(r?74:20)+12*S(2*a),h.y+39,end.x,end.y);g.strokeStyle='#15151f';g.lineWidth=7;g.stroke()
  arm(1)
- mount(g,head,-lean*.25,()=>g.drawImage(img,104,53,363,391,-115,-200,230,248))
+ mount(g,head,-lean*.25+.052*upright,()=>g.drawImage(img,104,53,363,391,-115,-200,230,248))
  if(dbg){chains.push([h,neck,head,tie]);PaperBones.debug(g,chains)}
 }
 const bg=document.createElement('canvas');bg.width=480;bg.height=240
