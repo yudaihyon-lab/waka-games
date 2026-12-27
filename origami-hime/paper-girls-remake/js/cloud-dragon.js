@@ -101,7 +101,8 @@ const CloudDragon=(()=>{
    light(c,x-radius*Math.cos(a),y-136-85*Math.sin(a),12-i*.65,'#fffad7')
   }
   fly(c,img,x+dx,y+dy,Math.sin(phase)>=0||t>2.16?1:-1,83-17*Math.sin(phase),time);
-  c.restore()
+  c.restore();
+  return {x:x+dx,y:y+dy}
  }
  return {seal,key,action,amber,fly,impact,portrait,orbit,smooth}
 })();

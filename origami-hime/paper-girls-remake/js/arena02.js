@@ -543,7 +543,15 @@ function touchAmber(floor,action){
   c.save();
   if(!free)CloudDragon.impact(c,(526-view.left)*k,(222-view.top)*k,land);
   else{
-   if(orbit>=0)CloudDragon.orbit(c,A.cloudPet,(x-view.left)*k,(z-view.top)*k,orbit,t);
+   if(orbit>=0){
+    const ax=(x-view.left)*k,ay=(z-view.top)*k;
+    const dragon=CloudDragon.orbit(c,A.cloudPet,ax,ay,orbit,t);
+    const fade=(a,b)=>ease((elapsed-a)/.14)*ease((b-elapsed)/.14);
+    if(elapsed>=7.63&&elapsed<9.92)
+     sceneBubble(c,['……ずっと、','ひとりだったの？'],fade(7.63,9.92),ax+266,ay-205,227,94,39,ax+29,ay-114);
+    if(elapsed>=9.92&&elapsed<10.94)
+     sceneBubble(c,['キュウ！'],fade(9.92,10.94),dragon.x-189,dragon.y-85,134,61,41,dragon.x-31,dragon.y-27)
+   }
    if(film>=0&&orbit<.4){
     c.save();c.globalAlpha=ease(film/.29)*(1-ease(orbit/.4));CloudDragon.portrait(c,A,film);c.restore()
    }
