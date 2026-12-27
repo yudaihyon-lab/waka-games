@@ -16,7 +16,7 @@ const TravelBook=(()=>{
   dialog.className='travel';
   const find=q=>dialog.querySelector(q);
   let page=o.start||'home',tab=o.tab||0,index=o.selected,sail=!!o.sail,offset=0,slots=false,amount=1;
-  let actions=[],frame=0,previous='';
+  let actions=[],frame=0,previous='',evolving=false;
   function button(label,fn,kind='',disabled=false){
    return '<button class="'+kind+'" data-tap="'+(actions.push(fn)-1)+'" '+(disabled?'disabled':'')+'>'+label+'</button>'
   }
@@ -24,7 +24,8 @@ const TravelBook=(()=>{
    page=next;tab=category;index=id;offset=0;slots=false;amount=1;render()
   }
   function back(){
-   if(slots){slots=false;render()}
+   if(page==='pet'&&tab>=3)go('pet',1);
+   else if(slots){slots=false;render()}
    else if(o.start||page==='home')dialog.close();
    else go('home')
   }
@@ -197,13 +198,40 @@ const TravelBook=(()=>{
    return [left+setup,right]
   }
   function pet(){
+   const evolved=CloudDragon.swift(p),name=evolved?'飛び竜':'雲竜';
    const met=p.metSumi||p.townCat;
    const pets=headRight('旅の仲間')+
     row(token(4),'黒猫のスミ',p.townCat?'同行中':met?'お休み中':'未加入',()=>go('pet'),!tab)+
-    row('☁','雲竜',!p.cloudDragon?'未加入':p.cloudRest?'お休み中':'同行中',()=>go('pet',1),!!tab);
+    row('☁',name,!p.cloudDragon?'未加入':p.cloudRest?'お休み中':'同行中',()=>go('pet',1),!!tab);
    if(tab){
-    return [head('ペット')+'<canvas class="kitten" width="480" height="300"></canvas><strong>雲竜</strong><div class="panel">'+(p.cloudDragon?'千年の年輪で琥珀から目覚めた竜':'琥珀の中で眠る小さな竜')+'</div>',
-     pets+'<div class="panel">'+(p.cloudDragon?CloudDragon.effect:'古樹の奥地「千年の年輪」で<br>琥珀に触れてみよう。')+'</div>'+
+    const g=CloudDragon.growth(p),preview=g.ready&&tab===2;
+    const level=p.cloudDragon?'　Lv.'+g.level:'';
+    const progress=!p.cloudDragon?'琥珀の中で眠る小さな竜':g.full?
+     (evolved?'長い翼で風に乗り、旅を見守る竜':'長い翼が芽吹きはじめた！'):
+     '経験値　'+g.current+' / '+g.needed+' <progress value="'+g.current+'" max="'+g.needed+'"></progress><div>同行中の戦闘で成長　'+(evolved?'最大 Lv.20':'Lv.5で進化可能')+'</div>';
+    const left=head('ペット')+'<canvas class="kitten" width="480" height="300"></canvas><strong>'+(preview?'飛び竜':name)+level+'</strong><div class="panel">'+progress+'</div>';
+    if(tab>=3&&p.cloudDragon){
+     const slot=tab===3?'support':'combat',selected=CloudDragon.equipped(p,slot);
+     const choices=CloudDragon.learned(p,slot);
+     const skill=choices.find(s=>s.id===index)||selected;
+     if(skill)return [head(name+level)+'<strong>'+skill.name+'</strong><div class="panel">'+skill.detail+'</div>'+
+      primary(skill===selected?'セット中':'セットする',()=>{
+       if(CloudDragon.equip(p,slot,skill.id)){o.commit();go('pet',1)}
+      },skill===selected),headRight((tab===3?'支援':'参戦')+'技を選ぶ')+
+      '<div class="entries">'+choices.map(s=>row('Lv.'+s.level,s.name,s===selected?'セット中':'',()=>{index=s.id;render()},s===skill)).join('')+'</div>'+
+      button('ペットに戻る',()=>go('pet',1),'mainAction')]
+    }
+    if(preview)return [left,headRight('飛び竜に進化しますか？')+
+     '<div class="panel">「風返し」を習得　8秒 → 6秒<br>吸い込んだ敵弾を風の刃に変えて反撃<br>進化すると元の姿には戻れません。</div>'+
+     primary('進化させる',()=>{
+      if(!CloudDragon.evolve(p))return;
+      o.commit();evolving=true;go('pet',1);toast('しおりで進化を記録しよう');find('.feedback').style.bottom='3%'
+     })+button('今はしない',()=>go('pet',1),'mainAction')];
+    const loadout=p.cloudDragon?row('支援',CloudDragon.equipped(p,'support').name,'›',()=>go('pet',3))+
+     (evolved?row('参戦',CloudDragon.equipped(p,'combat').name,'›',()=>go('pet',4)):''):
+     '<div class="panel">古樹の奥地「千年の年輪」で<br>琥珀に触れてみよう。</div>';
+    return [left,pets+loadout+
+     (g.ready?primary('進化先を見る',()=>go('pet',2)):'')+
      primary(!p.cloudDragon?'未加入':p.cloudRest?'一緒に歩く':'休ませる',()=>{p.cloudRest=!p.cloudRest;o.commit();render()},!p.cloudDragon)]
    }
    return [head('ペット')+'<canvas class="kitten" width="480" height="300"></canvas><strong>黒猫のスミ</strong><div class="panel">町と木道を一緒に歩くよ</div>',
@@ -273,9 +301,14 @@ const TravelBook=(()=>{
    if(page==='pet'){
     const c=canvas.getContext('2d');c.scale(3,3);
     if(tab){
-     image(asset('art/cloud-dragon.webp')).then(img=>loop(t=>{
+     const evolved=CloudDragon.swift(p)||tab===2;
+     const celebrate=evolving&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+     evolving=false;
+     image(asset(evolved?'art/cloud-swift.webp':'art/cloud-dragon.webp')).then(img=>loop(t=>{
       c.clearRect(0,0,160,100);
-      c.drawImage(img,!p.cloudDragon||p.cloudRest?img.width/2:0,0,img.width/2,img.height,14,5+4*Math.sin(t*3),132,88)
+      c.save();c.translate(80,49+4*Math.sin(t*3));
+      if(celebrate&&t<1.4)CloudDragon.bloom(c,t);
+      CloudDragon.sprite(c,img,evolved,tab!==2&&(!p.cloudDragon||p.cloudRest),88);c.restore()
      })).catch(()=>canvas.replaceWith('雲竜'));
      return
     }

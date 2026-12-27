@@ -106,6 +106,9 @@ function mpSceneState(m){
  if(oldWave!==w.run.wave){p.x=clamp(v.x+48,50,width()-50);p.z=v.z;cam=clamp(p.x-W*.48,0,width()-W);p.inv=.85;if(p.hp<=0)p.hp=Math.ceil(p.maxHp*.55);shots=[];effects=[];particles=[];if(w.run.wave>1)notice('WAVE '+w.run.wave+'　協力討伐！',2)}
  monsters=w.monsters||[];drops=w.drops||[];mp.worldShots=w.shots||[];mp.worldEffects=w.beams||[];
  if(oldWave===w.run.wave){for(const e of previous)if(e.hp>0&&!monsters.some(n=>n.id===e.id)&&!w.run.intermission){burst(e,e.boss);play('pop')}}
+ if(w.run.xp>(run.cloudSeen||0)){
+  earnCloudXp(w.run.xp-(run.cloudSeen||0));run.cloudSeen=w.run.xp
+ }
  Object.assign(run,w.run,{done:false});
  if(w.run.done){mp.sync=true;report(!!w.run.won);mp.sync=false}
 }
@@ -215,6 +218,14 @@ function learnedMoves(before){
  return gain>0?'　育成 ＋'+gain+' Pt':''
 }
 function nextMove(){return '　育成 '+MoonBoard.points(profile)+' Pt'}
+// Credit once at defeat, independent of bead collection, bonuses and ink absorption.
+function earnCloudXp(amount){
+ const gain=CloudDragon.earn(profile,amount);
+ if(gain){
+  const unlocked=['support','combat'].flatMap(slot=>CloudDragon.learned(profile,slot)).filter(s=>s.level===gain.level);
+  notice((CloudDragon.swift(profile)?'飛び竜':'雲竜')+' Lv.'+gain.level+(gain.ready?'　手帳で進化できます':unlocked.map(s=>'　'+s.name+' 習得').join('')),2.4)
+ }
+}
 function giveAshXp(amount){
  if(amount<=0)return;
  const before=level();
@@ -477,11 +488,33 @@ function meetTrailEnemies(area,pos){
  }
 }
 let cloudScene=null;
-function cloudCompanion(x,y,scale){
- if(!profile.cloudDragon||profile.cloudRest||cloudScene||!A.cloudPet)return;
+const swiftPose={};
+function cloudCompanion(x,y,scale,behind=false){
+ if(!profile.cloudDragon||profile.cloudRest||cloudScene)return;
+ const evolved=CloudDragon.swift(profile),img=evolved?A.cloudSwift:A.cloudPet;
+ if(!img)return;
  const fx=mode==='battle'&&effects.find(e=>e.type==='inhale');
- if(fx)return CloudDragon.inhale(c,A.cloudPet,x,y,scale,fx,sx(fx.shot.x),sy(fx.shot.z)-fx.shot.h,drawShot);
- CloudDragon.fly(c,A.cloudPet,x-105*scale*p.dir,y-160*scale,p.dir,98*scale,t)
+ if(evolved&&A.swiftRig){
+  if(behind){
+   const flying=!!fx||mode==='battle'&&(p.h>0||monsters.some(e=>e.hp>0&&(!interior?.vault||e.room===interior.vault.room)&&hypot(e.x-p.x,e.z-p.z)<510));
+   SwiftRig.step(swiftPose,t,p.x,p.z,p.dir,flying,mode)
+  }
+  const cast=mode==='battle'&&effects.find(e=>e.type==='dragonCast');
+  if(cast&&!fx)return;
+  if(!behind&&swiftPose.wrap===1&&CloudDragon.equipped(profile,'support').id==='calm')SwiftRig.aura(c,x,y,scale,t);
+  if(fx){
+   if(behind)return;
+   const pose=CloudDragon.flight(profile);
+   CloudDragon.inhale(c,img,x,y,scale,fx,sx(fx.shot.x),sy(fx.shot.z)-fx.shot.h,drawShot,true,pose,
+    k=>SwiftRig.draw(c,A.swiftRig,{...swiftPose,flight:1,dir:1},pose.behind*k,pose.above*k,k,false));
+   return
+  }
+  return SwiftRig.draw(c,A.swiftRig,swiftPose,x,y,scale,!behind)
+ }
+ if(behind)return;
+ if(fx)return CloudDragon.inhale(c,img,x,y,scale,fx,sx(fx.shot.x),sy(fx.shot.z)-fx.shot.h,drawShot,evolved);
+ const pose=CloudDragon.flight(profile);
+ CloudDragon.fly(c,img,x-pose.behind*scale*p.dir,y-pose.above*scale,p.dir,pose.size*scale,t,evolved)
 }
 function touchAmber(floor,action){
  if(cloudScene||p.hp<=0||paused||changingScene)return;
@@ -1309,6 +1342,7 @@ const scenes={
     const clear=()=>{state.down[e.id]=true;profile.lint+=20;
      burst({x:e.x,z:200,kind:e.k,boss:e.boss},false,e.boss?25:10,forestBeads);
      grantMaterial(e.boss?'core':'forest',1);
+     earnCloudXp(e.boss?25:10);
      const reward=earnSailXp(e.boss?25:10);
      save();notice('討伐　＋20 リント　'+reward,2.5)};
     if(e.boss)return say(scenes.G,()=>{state.boss=true;clear()});
@@ -2560,6 +2594,7 @@ function damage(e,n,heavy=false,opts={}){
   const xp=enemyXp(e);giveAshXp(xp);earnSailXp(xp);run.absorbed+=xp
  }
  if(e.kind==='baku')bakuFX.horn();
+ earnCloudXp(enemyXp(e));
  run.xp+=enemyXp(e);burst(e,e.boss||heavy);if(t-(run.lastPop||-1)>.045){play('pop');run.lastPop=t}run.kills++;
  if(Ink.rollsOrb())addDrop(e.x,e.z,'ink',Ink.refill(level(),profile));
  addDrop(e.x,e.z,'coin',gladeEasy()?(e.boss?5:2):(e.boss?22:7+difficulty*2));
@@ -2578,9 +2613,9 @@ function hurt(n,fromX,fromZ,shot){
  if(p.hp>0&&p.inv&&t-p.rollAt<.42)evadeLight();
  if(p.inv||p.dodge||p.dash||p.charge?.kind==='slash'||p.slashPose>0||p.hp<=0)return false;
  if(shot&&CloudDragon.absorb(profile,p,shot)){
-  const gain=Math.min(CloudDragon.refill,Math.max(0,Ink.capacity(level(),profile)-p.mp));
+  const gain=CloudDragon.equipped(profile,'support').id==='guard'?Math.min(CloudDragon.refill,Math.max(0,Ink.capacity(level(),profile)-p.mp)):0;
   p.mp+=gain;
-  effects.push({type:'inhale',gain,shot:{...shot},dir:p.dir,life:.68,max:.68});
+  effects.push({type:'inhale',counter:p.cloudCounter,gain,shot:{...shot},dir:p.dir,life:.68,max:.68});
   tone(340,1690,.42,.07,'triangle');
   return true
  }
@@ -2702,20 +2737,68 @@ function fireEnemy(e){
  for(let d of angles)addShot('enemy',type,e.x,e.z,a+d,(type==='ring'?(e.kind==='snail'?12:21):type==='spore'?13:type==='fan'?11:15)+plus,{speed:type==='ring'?(e.kind==='snail'?240:285):type==='spore'?310:type==='fan'?330:400,h:type==='ring'?18:36,life:2.6,r:type==='ring'?21:16,color:type==='spore'?'#e391ff':type==='ring'?'#ff9874':type==='fan'?'#ffb35c':'#ffa96a',light:'#fff5d2'});
  tone(390,160,.14,.06,'triangle')
 }
+function windReturn(fx){
+ if(!fx.counter||profile.cloudRest||p.hp<=0)return;
+ const target=CloudDragon.counterTarget(p,monsters,e=>vulnerable(e)&&(!interior?.vault||e.room===interior.vault.room));
+ if(!target)return;
+ const pose=CloudDragon.flight(profile),scale=sc(p.z)/.4;
+ let x=p.x-fx.dir*(pose.behind-pose.size*.64)*scale;
+ if(interior?.vault&&!interior.vault.walkable(x*RootVault.scale,p.z*RootVault.scale))x=p.x;
+ const dist=hypot(target.x-x,target.z-p.z);
+ addShot('pet','windReturn',x,p.z,angleTo(x,p.z,target.x,target.z),Math.round(atk()*1.2),
+  {h:p.h+pose.above*scale,speed:940,life:1,r:22,color:'#80ffe9'});
+ const b=shots.at(-1);
+ b.target=target.id;b.originHeight=b.h;b.flight=Math.max(.1,dist/940);
+ tone(1040,310,.26,.07,'triangle')
+}
+function petTarget(e){
+ return vulnerable(e)&&(!interior?.vault||e.room===interior.vault.room)
+}
 function tickShots(dt){
+ if(p.petCd>0)p.petCd=Math.max(0,p.petCd-dt);
+ if(CloudDragon.swift(profile)&&!profile.cloudRest&&!effects.some(e=>e.type==='inhale'||e.type==='dragonCast')){
+  const cast=CloudDragon.cast(profile,p,monsters,petTarget);
+  if(cast){
+   effects.push(cast);
+   floaters.push({x:p.x,z:p.z,h:210,s:cast.skill.name,life:.76,color:'#b2fff5'});
+   tone(350,950,.26,.06)
+  }
+ }
  if(p.cloudCd>0)p.cloudCd=Math.max(0,p.cloudCd-dt);
  for(let b of shots){b.life-=dt;b.age+=dt;if(b.life<=0)continue;
+ const target=b.type==='windReturn'&&monsters.find(e=>e.id===b.target);
+ if(b.type==='windReturn'){
+  if(!target||!vulnerable(target)){b.life=0;continue}
+  const dx=target.x-b.x,dz=target.z-b.z,d=hypot(dx,dz)||1;
+  const step=Math.min(940,d/dt);
+  b.vx=step*dx/d;b.vz=step*dz/d;
+  b.h=44+(b.originHeight-44)*Math.max(0,1-b.age/b.flight)
+ }
  const harmless=b.type==='resin'&&!AmberKing.guide(b,p);
  if(b.type==='bubble')b.h=27+7*Math.sin(b.age*6+b.angle);
  b.px=b.x;b.pz=b.z;b.x+=b.vx*dt;b.z+=b.vz*dt;
  if(interior?.vault&&!interior.vault.walkable(b.x*RootVault.scale,b.z*RootVault.scale)){b.life=0;continue}
  if(b.x<-80||b.x>width()+80||b.z<-90||b.z>arenaDepth()+90){b.life=0;continue}
+ if(target){
+  if(hypot(target.x-b.x,target.z-b.z)<=target.r+b.r&&b.h<=enemyHeight(target)){
+   b.life=0;damage(target,b.damage,false,{dir:Math.sign(b.vx)||p.dir,originZ:b.pz});
+   effects.push({type:'windFlare',x:b.x,z:b.z,life:.48,max:.48})
+  }
+  continue
+ }
  if(!harmless&&b.owner==='enemy'){if(b.age>.09&&hypot(p.x-b.x,p.z-b.z)<b.r+21&&p.h<b.h+24){if(hurt(b.damage,b.px,b.pz,b)||p.inv||p.dodge||p.dash)b.life=0}if(b.life>0&&b.age>.09&&withSail()&&buddy&&p.sailHp>0&&hypot(buddy.x-b.x, buddy.z-b.z)<b.r+21&&b.h+24>0){hurtSail(b.damage);b.life=0}
  if(b.life>0&&b.age>.09&&mpHost()&&mpSame()&&mp.remote.hp>0&&hypot(mp.remote.x-b.x,mp.remote.z-b.z)<b.r+21&&mp.remote.h<b.h+24){mpHurtRemote(b.damage,b.px,b.pz);b.life=0}}
  }
  shots=shots.filter(b=>b.life>0).slice(-180);for(let e of effects){
+  if(e.type==='dragonCast'){
+   if(profile.cloudRest||p.hp<=0||CloudDragon.equipped(profile,'combat')!==e.skill){e.life=0;continue}
+   CloudDragon.strike(e,dt,monsters,petTarget,(enemy,skill,dir)=>{
+    damage(enemy,Math.round(atk()*skill.power),skill.id!=='breath',{dir,smash:skill.id==='dive',rapid:skill.id==='breath'})
+   })
+  }
   if(e.type==='inhale'&&e.life>.31&&e.life-dt<=.31){
    tone(880,1820,.16,.075);
+   if(e.counter)windReturn(e);
    if(e.gain)floaters.push({x:p.x-87*e.dir,z:p.z,h:p.h+186,s:'＋'+e.gain,life:.92,heavy:false,color:'#82f5ff'})
   }
   e.life-=dt
@@ -3407,6 +3490,14 @@ function update(dt){
  }
  if(changingScene||paused||mode==='battle'&&run?.done)return;
  if(!trial)FishBook.tick(profile,p,dt);
+ if(CloudDragon.swift(profile)&&!trial){
+  const wrapped=swiftPose.scene===mode&&swiftPose.wrap===1&&swiftPose.flight===0&&t-swiftPose.time<.12&&p.hp>0;
+  const gain=CloudDragon.calm(profile,p,wrapped,dt,Ink.capacity(level(),profile));
+  if(gain){
+   tone(860,1300,.14,.035);
+   if(mode==='battle')floaters.push({x:p.x,z:p.z,h:156,s:'朝凪 ＋'+gain,life:.94,color:'#98faff'})
+  }
+ }
  if(woods.atFork())return woods.walkFork(dt);
  if(mode!=='battle')followSail(dt);
  carrySword.tick(dt,p.melee>0||p.dash||p.slashPose>0||p.charge);
@@ -3583,6 +3674,7 @@ function drawLoot(d){let x=sx(d.x),ground=sy(d.z),y=ground-d.h-12,kind=d.kind===
 }
 function drawBeam(x,z,tx,tz,h,color,preview){let x1=sx(x),y1=sy(z),x2=sx(tx),y2=sy(tz);c.save();c.lineCap='round';c.strokeStyle=preview?'rgba(255,120,89,.32)':'#8be7ff44';c.lineWidth=preview?38:46;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();c.strokeStyle=color;c.lineWidth=preview?3:24;if(preview)c.setLineDash([12,12]);c.beginPath();c.moveTo(x1,y1-h);c.lineTo(x2,y2-h);c.stroke();if(!preview){c.shadowColor=color;c.shadowBlur=15;c.strokeStyle='#f1fdff';c.lineWidth=9;c.stroke()}c.restore()}
 function drawShot(b,x=sx(b.x),y=sy(b.z)-b.h,ang=Math.atan2(b.vz*.94,b.vx),scale=1){let size=b.r;c.save();c.translate(x,y);c.rotate(ang);if(scale!==1)c.scale(scale,scale);c.shadowColor=b.color;c.shadowBlur=12;c.fillStyle=b.color;c.strokeStyle=b.light;c.lineWidth=2;
+ if(b.type==='windReturn'){CloudDragon.blade(c);c.restore();return}
  if(b.type==='jelly'){BossStage.glob(c,0,0,size,false);c.restore();return}
  if(b.type==='fogHorn'){
   c.lineWidth=4;c.strokeStyle='#aeffff';c.beginPath();c.arc(0,0,size,0,TAU);c.stroke();
@@ -3968,6 +4060,7 @@ function drawPlayer(){
   c.beginPath();c.rect(sx(p.x)-220,y-270,440,275);c.clip();
   c.translate(0,stairWalk.depth*110)
  }
+ if(!stairWalk)cloudCompanion(sx(p.x),sy(p.z)-p.h,sc(p.z)/.4,true);
  paintPlayer();
  if(!stairWalk)cloudCompanion(sx(p.x),sy(p.z)-p.h,sc(p.z)/.4);
  if(stairWalk)c.restore()
@@ -4206,7 +4299,8 @@ function renderVillage(){
  const actors=[...walkers,{x:cam+ashX,y:TOWN_FOOT,dir:talk?(talk.person||talk.guest?1:-1):p.dir,phase:p.phase,speed:talk?0:p.speed,player:true,costume:rig}].sort((a,b)=>a.y-b.y);
  for(const a of actors){
   const x=a.x-cam;if(x<-100||x>W+100)continue;
-  if(!talk&&a.player&&woods.live()&&p.melee){drawArmoredSlash(c,A.slash,heldWeapon(),p,x,a.y,.41);continue}
+  if(!talk&&a.player)cloudCompanion(ashX,TOWN_FOOT,1,true);
+  if(!talk&&a.player&&woods.live()&&p.melee){drawArmoredSlash(c,A.slash,heldWeapon(),p,x,a.y,.41);cloudCompanion(ashX,TOWN_FOOT,1);continue}
   const sz=(a.player||a.rine)?.41:.35+(a.id%3)*.018;
   ellipse(c,x,a.y+3,a.player?31:23,a.player?8:6,'#5b432d54');
   c.save();
@@ -4228,8 +4322,8 @@ function renderVillage(){
   if(light&&!a.player&&!a.rine)R.draw(c,a.costume,pose);
   else SceneLight.actor(c,x,a.y,fieldLight(x,a.y),ctx=>R.draw(ctx,a.costume,pose));
   c.restore();
+  if(!talk&&a.player)cloudCompanion(ashX,TOWN_FOOT,1);
  }
- if(!talk)cloudCompanion(ashX,TOWN_FOOT,1);
  if(mpSame()){drawPartyRemote();drawPartyTag(p.x-cam,TOWN_FOOT-170,mp.role==='host'?'1P':'2P')}
  if(woods.live())woods.front();else{
   leafTown.foreground();
@@ -4307,7 +4401,7 @@ function renderMap(){
  if(!inTree&&!field)c.clip(gladeCanopy,'evenodd');
  const partnerFirst=!inTree||!buddy||buddy.z<=p.z;
  if(partnerFirst)paintBuddy();
- const scale=mode==='village'?.128:.15;ellipse(c,p.x,p.z,12,4,'#443a245a');
+ const scale=mode==='village'?.128:.15;cloudCompanion(p.x,p.z,scale/.4,true);ellipse(c,p.x,p.z,12,4,'#443a245a');
  SceneLight.actor(c,p.x,p.z,fieldLight(p.x,p.z),c=>R.draw(c,rig,{x:p.x,y:p.z,scale,dir:p.dir,phase:p.phase,mode:AshWalk.mode(p.speed),speed:p.speed,idleTime:t,weapon:heldWeapon(),sheathed:carrySword.amount()}));
 
  cloudCompanion(p.x,p.z,scale/.4);
@@ -4351,7 +4445,9 @@ function drawBattleEffects(){
  drawPartyLight(p,p.hitAt,true);
  if(withSail()&&buddy)drawPartyLight(buddy,p.sailHitAt,false);
  drawContacts();
- for(let e of effects)if(e.type==='kaiFlare')CombatLight.burst(c,sx(e.x),sy(e.z),e.max-e.life,.8,true);else if(e.type==='otsuMark')drawOtsuMark(e);else if(e.type==='sailSmash')drawSailSmash(e);else if(e.type==='beam'){c.save();c.globalAlpha=Math.min(1,e.life*8);drawBeam(e.x,e.z,e.tx,e.tz,e.h,e.color,false);c.restore()}else if(e.type==='beadPop')drawBeadPop(e);
+ for(const e of effects)if(e.type==='dragonCast'&&A.swiftRig&&!profile.cloudRest&&!effects.some(f=>f.type==='inhale'))
+  SwiftRig.attack(c,A.swiftRig,swiftPose,e,sx,sy,sc(p.z)/.4);
+ for(let e of effects)if(e.type==='kaiFlare'||e.type==='windFlare')CombatLight.burst(c,sx(e.x),sy(e.z),e.max-e.life,.8,e.type==='kaiFlare');else if(e.type==='otsuMark')drawOtsuMark(e);else if(e.type==='sailSmash')drawSailSmash(e);else if(e.type==='beam'){c.save();c.globalAlpha=Math.min(1,e.life*8);drawBeam(e.x,e.z,e.tx,e.tz,e.h,e.color,false);c.restore()}else if(e.type==='beadPop')drawBeadPop(e);
  if(mpGuest())for(const e of mp.worldEffects)drawBeam(e.x,e.z,e.tx,e.tz,e.h,e.color,false);
  if(art.ring?.life>0){let a=art.ring,k=1-a.life/.4,r=35+245*k;c.save();c.globalAlpha=a.life/.4;c.strokeStyle='#ffe5a3';c.lineWidth=12*(1-k)+2;c.beginPath();c.ellipse(sx(a.x),sy(a.z),r,r*.58,0,0,TAU);c.stroke();c.strokeStyle=a.color||'#ee8a42';c.lineWidth=4;c.stroke();c.restore()}
  for(let f of floaters){c.save();c.globalAlpha=Math.min(1,f.life*4);text(c,f.s,sx(f.x),sy(f.z)-f.h,f.heavy?29:21,f.color||(f.heavy?'#ffdf75':'#fff9da'),'#9d5639','sans-serif');c.restore()}
@@ -4572,7 +4668,7 @@ if(journey){
  return
 }
 paused=true;modal('<p class="eyebrow">おりがみ姫</p><h1>こもれびの冒険</h1><p>森の奥には、まだ見ぬ宝物。<br>アッシュと小さな世界へ旅立とう。</p><button id="begin">冒険へ</button><a href="../origami-room/">月見城へ戻る</a><a href="../../">ゲーム工房</a>','art/paperRoute0.webp');button('begin',async()=>{try{if(!document.fullscreenElement&&innerWidth>innerHeight)await document.documentElement.requestFullscreen()}catch(_){}openMap();if(!profile.moonTrail)readRoad()})}
-const assets={cloudAmber:'art/cloud-amber.webp',cloudPet:'art/cloud-dragon.webp',cloudTouch:'art/cloud-touch.webp',cloudWake:'art/cloud-wake.webp',amberKing:'art/amber-king.webp',amberRoll:'art/amber-roll.webp',heartwoodBeasts:'art/heartwood-beasts.webp',heartwood:'art/heartwood.webp',cloudBough:'art/cloud-bough.webp',arrival:"art/boss-arrival.webp",...Rine.assets,...Mokuren.assets,mistAltar:'art/mist-altar.webp',mistMirror:'art/mist-mirror.webp',mistTrail:'art/mist-trail.webp?v=2',mistBridge:'art/mist-bridge.webp?v=2',woodland0:'art/woodland0.webp',woodland1:'art/woodland1.webp',woodland2:'art/woodland2.webp',vaultFloor4:'art/root-vault4.webp',vaultFloor3:'art/root-vault3.webp',rootTraps:'art/root-traps.webp',vaultFloor2:'art/root-vault2.webp',vaultFloor:'art/root-vault.webp',vaultProps:'art/root-props.webp',baku:'art/mist-baku.webp',mistBeasts:'art/mist-beasts.webp',forkShops:'art/fork-shops.webp',junction:'art/mist-junction.webp',towa:'art/towa.webp',kingdom:'art/canopy-garden.webp',treeIcons:'art/canopy-icons.webp',mitsuDetails:'art/mitsu-details.webp',mitsuProps:'art/mitsu-props.webp',mitsuValley:'art/mitsu-valley.webp',mitsuHouses:'art/mitsu-houses.webp',mitsuRoad:'art/mitsu-road.webp',circus:'art/acorn-circus.webp',susuki:'art/hill-susuki.webp',valley:'art/hill-valley.webp',moonWindow:'../origami-room/moon.webp',ame:"art/ame.webp",yama:"art/yama.webp",enemyHurt:'art/enemy-hurt.webp',otsuCut:'art/otsu-cut.webp',spring:'art/spring-grotto.webp',guildRoom:'art/guild-room.webp',guildFurniture:'art/guild-furniture.webp',sailRig:'art/sail-rig.webp',sailLimbs:'art/sail-limbs-fast.webp',sailHands:'art/sail-grip-fast.webp',leaf:'art/leaf-art.webp',...Object.fromEntries([2,3,4,5].map(i=>['fight'+i,'art/paperFight'+i+'.webp'])),festival:'art/festival-field.svg',golemWalk:'art/enemy-golem-walk-fast.webp?v=34',frogJump:'art/enemy-frog-jump.svg',villageForeground:'art/village-foreground.webp',bagTray:'art/bag-tray.webp',issen:'art/ash-issen.webp',beadAtlas:'art/beads09.webp',fieldForest:'art/field-forest.webp?v=closed1',fieldCrystal:'art/field-crystal.webp',forestAlt:'art/forest-deep.webp',crystalAlt:'art/crystal-deep.webp',forest:zones[0].bg,ground:'art/ground-materials.webp',props:'art/forest-props.webp',slash:'art/ash-slash.webp',sword:camp+'sword.webp',...Object.fromEntries(weapons.slice(2).map((w,i)=>['weapon'+(i+2),weaponArt(i+2)])),...Object.fromEntries(['slime','mushroom','acorn','thorn','bat','boss'].map(k=>[k,camp+'enemy_'+k+'.webp'])),...Object.fromEntries(['hedgehog','bat','frog','crane','lantern','mushroom','golem','snail','wisp'].map(k=>[k,'art/enemy-'+k+'.svg?v=1']))};
+const assets={cloudAmber:'art/cloud-amber.webp',swiftRig:'art/swift-rig.webp',cloudSwift:'art/cloud-swift.webp',cloudPet:'art/cloud-dragon.webp',cloudTouch:'art/cloud-touch.webp',cloudWake:'art/cloud-wake.webp',amberKing:'art/amber-king.webp',amberRoll:'art/amber-roll.webp',heartwoodBeasts:'art/heartwood-beasts.webp',heartwood:'art/heartwood.webp',cloudBough:'art/cloud-bough.webp',arrival:"art/boss-arrival.webp",...Rine.assets,...Mokuren.assets,mistAltar:'art/mist-altar.webp',mistMirror:'art/mist-mirror.webp',mistTrail:'art/mist-trail.webp?v=2',mistBridge:'art/mist-bridge.webp?v=2',woodland0:'art/woodland0.webp',woodland1:'art/woodland1.webp',woodland2:'art/woodland2.webp',vaultFloor4:'art/root-vault4.webp',vaultFloor3:'art/root-vault3.webp',rootTraps:'art/root-traps.webp',vaultFloor2:'art/root-vault2.webp',vaultFloor:'art/root-vault.webp',vaultProps:'art/root-props.webp',baku:'art/mist-baku.webp',mistBeasts:'art/mist-beasts.webp',forkShops:'art/fork-shops.webp',junction:'art/mist-junction.webp',towa:'art/towa.webp',kingdom:'art/canopy-garden.webp',treeIcons:'art/canopy-icons.webp',mitsuDetails:'art/mitsu-details.webp',mitsuProps:'art/mitsu-props.webp',mitsuValley:'art/mitsu-valley.webp',mitsuHouses:'art/mitsu-houses.webp',mitsuRoad:'art/mitsu-road.webp',circus:'art/acorn-circus.webp',susuki:'art/hill-susuki.webp',valley:'art/hill-valley.webp',moonWindow:'../origami-room/moon.webp',ame:"art/ame.webp",yama:"art/yama.webp",enemyHurt:'art/enemy-hurt.webp',otsuCut:'art/otsu-cut.webp',spring:'art/spring-grotto.webp',guildRoom:'art/guild-room.webp',guildFurniture:'art/guild-furniture.webp',sailRig:'art/sail-rig.webp',sailLimbs:'art/sail-limbs-fast.webp',sailHands:'art/sail-grip-fast.webp',leaf:'art/leaf-art.webp',...Object.fromEntries([2,3,4,5].map(i=>['fight'+i,'art/paperFight'+i+'.webp'])),festival:'art/festival-field.svg',golemWalk:'art/enemy-golem-walk-fast.webp?v=34',frogJump:'art/enemy-frog-jump.svg',villageForeground:'art/village-foreground.webp',bagTray:'art/bag-tray.webp',issen:'art/ash-issen.webp',beadAtlas:'art/beads09.webp',fieldForest:'art/field-forest.webp?v=closed1',fieldCrystal:'art/field-crystal.webp',forestAlt:'art/forest-deep.webp',crystalAlt:'art/crystal-deep.webp',forest:zones[0].bg,ground:'art/ground-materials.webp',props:'art/forest-props.webp',slash:'art/ash-slash.webp',sword:camp+'sword.webp',...Object.fromEntries(weapons.slice(2).map((w,i)=>['weapon'+(i+2),weaponArt(i+2)])),...Object.fromEntries(['slime','mushroom','acorn','thorn','bat','boss'].map(k=>[k,camp+'enemy_'+k+'.webp'])),...Object.fromEntries(['hedgehog','bat','frog','crane','lantern','mushroom','golem','snail','wisp'].map(k=>[k,'art/enemy-'+k+'.svg?v=1']))};
 // Shared requests are keyed by asset, even when several scenes use the same image.
 const loadingLabel=document.createElement('div');
 loadingLabel.hidden=true;
@@ -4630,7 +4726,7 @@ function areaArt(privateKeys,shared=[]){
  }
 }
 const images={
- cloudPet:bundle(['cloudPet']),cloudSeal:bundle(['cloudAmber','cloudPet','cloudTouch','cloudWake']),
+ cloudSwift:bundle(['cloudSwift','swiftRig']),cloudPet:bundle(['cloudPet']),cloudSeal:bundle(['cloudAmber','cloudPet','cloudTouch','cloudWake']),
  amberKing:bundle(['amberKing','amberRoll']),arrival:bundle(["arrival"]), mokuren:areaArt(Object.keys(Mokuren.assets),['moonWindow']),
  heartwood:areaArt(['heartwood'],['rootTraps','heartwoodBeasts']),
  cloudBough:areaArt(['cloudBough'],['heartwoodBeasts']),
@@ -4656,8 +4752,9 @@ function battleAssets(zone,index,waitAll=false){
  return waitAll?Promise.all([common,scenery,background]):common||scenery||background
 }
 function sceneAssets(waitAll=false){
- const pet=profile.cloudDragon&&!profile.cloudRest&&images.cloudPet();
- if(pet)return waitAll?pet.then(()=>A.cloudPet&&sceneAssets(true)):pet;
+ const petKey=CloudDragon.swift(profile)?'cloudSwift':'cloudPet';
+ const pet=profile.cloudDragon&&!profile.cloudRest&&images[petKey]();
+ if(pet)return waitAll?pet.then(()=>A[petKey]&&sceneAssets(true)):pet;
  if(mode==='battle'&&arriving()&&!A.arrival){
   const loading=images.arrival();
   if(loading)return waitAll?loading.then(()=>A.arrival&&sceneAssets(true)):loading

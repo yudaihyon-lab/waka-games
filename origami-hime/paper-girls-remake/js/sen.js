@@ -110,5 +110,5 @@ const Sen=(()=>{
   }
   g.restore()
  }
- return {start,stop,impact,sweep,duration,hitAt,paint,unit}
+ return {start,stop,impact,sweep,duration,hitAt,paint,unit,flare,beam}
 })();
