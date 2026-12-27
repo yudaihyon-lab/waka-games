@@ -5,13 +5,13 @@ const base='live-your-life/tests/saiha/',js='origami-hime/paper-girls-remake/js/
 const arena=read(js+'arena02.js')
 const take=(a,b)=>{let i=arena.indexOf(a),j=arena.indexOf(b,i+1);if(i<0||j<0)throw Error(a);return arena.slice(i,j)}
 let src=read(base+'motion.js').replace('chains.push([hip','if(id===1||id===2)contact(i,foot,t,id,face);chains.push([hip').split('// Approach in rig units')[0]
-.replace('h.y=mix(h.y','if(seat)h.y=-52;h.y=mix(h.y')
-.replace('const lean=mix','const lean=seat?-.18:mix')
-.replace('const knee=joint','if(seat)Object.assign(foot,i?P(-156,-43):P(-257,-59));const knee=joint')
-.replace('mount(g,foot,mix','mount(g,foot,seat?(i?.22:1.03):mix')
-.replace('chains.push([root','if(seat){hand=i?P(120,-18):P(-147,-142);elbow=joint(root,hand,93,94,i?-1:1)}chains.push([root')
+.replace('h.y=mix(h.y','if(seat)h.y=mix(-52,h.y,rise);h.y=mix(h.y')
+.replace('const lean=mix','const lean=seat?-.18*(1-rise)+.38*S(pi*rise)+bow:mix')
+.replace('const knee=joint','if(seat)Object.assign(foot,P(mix(i?-156:-257,foot.x,Math.min(1,rise*1.6)),mix(i?-43:-59,foot.y,rise)));const knee=joint')
+.replace('mount(g,foot,mix','mount(g,foot,seat?(i?.22:1.03)*(1-rise):mix')
+.replace('chains.push([root','if(seat){hand=P(mix(i?120:-147,hand.x,rise),mix(i?-18:-142,hand.y,rise));elbow=joint(root,hand,93,94,i?-1:1)}chains.push([root')
 .replace('function scabbard(){','function scabbard(){if(seat)return;')
-.replace('const nod=-lean','const nod=seat?-.12:-lean')
+.replace('const nod=-lean','const nod=seat?-.12*(1-rise)+bow*.45:-lean')
 
 // Keep the walking legs during sheathing. A free jump uses the existing
 // airborne legs, but only a real attack drives the blade and its sweep.

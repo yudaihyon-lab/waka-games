@@ -196,8 +196,8 @@ function actor(direction,p,id,u,m,plant=0,slide=0,iai=0,g=mainContext){
  if(id===10&&returning()){const draw=action(14,carrySword.amount());Object.assign(F,{draw:true,pull:draw.pull,amount:draw.amount,blade:draw.blade})}
  const breath=strikes[F.id]?0:2*S(time*3)*(1-m)
  const h=P(-F.shift*s,-314+m*(r?21+32*load:-13+5*C(2*a-1.24))+breath+F.drop+F.shift*c*.28)
- if(seat)h.y=-52;h.y=mix(h.y,-141,slide)+iai*68
- const lean=seat?-.18:mix(iai*.34+m*(r?.46-.095*load:.032+.013*S(2*a-.9))+F.bend+(combat?.11*(1-m):0),.18,slide)*s
+ if(seat)h.y=mix(-52,h.y,rise);h.y=mix(h.y,-141,slide)+iai*68
+ const lean=seat?-.18*(1-rise)+.38*S(pi*rise)+bow:mix(iai*.34+m*(r?.46-.095*load:.032+.013*S(2*a-.9))+F.bend+(combat?.11*(1-m):0),.18,slide)*s
  const pos=(x,y)=>at(h,-lean,x,y),chains=[]
  const proj=(f,l,y)=>P(h.x-f*s-l*c*face,h.y+y+.28*(f*c-l*s*face))
  const right=face===1?0:1
@@ -214,7 +214,7 @@ function actor(direction,p,id,u,m,plant=0,slide=0,iai=0,g=mainContext){
    const goal=ground(sign>0?251:-209,sign*67,sign>0?-53:-57)
    foot.x=mix(foot.x,goal.x,slide);foot.y=mix(foot.y,goal.y,slide)
   }
-  if(seat)Object.assign(foot,i?P(-156,-43):P(-257,-59));const knee=joint(hip,foot,132,144,1)
+  if(seat)Object.assign(foot,P(mix(i?-156:-257,foot.x,Math.min(1,rise*1.6)),mix(i?-43:-59,foot.y,rise)));const knee=joint(hip,foot,132,144,1)
   if(!side){
    const bend=jump*42+m*(r?88:45)*Math.max(0,-S(2*pi*t))+(combat?53:20)+F.down*52
    knee.x=mix(hip.x,foot.x,.48)-s*bend+sign*c*face*5
@@ -223,7 +223,7 @@ function actor(direction,p,id,u,m,plant=0,slide=0,iai=0,g=mainContext){
   if(id===1||id===2)contact(i,foot,t,id,face);chains.push([hip,knee,foot])
   bone(g,atlas,[699,550,140,198,100,36,166],hip,knee)
   bone(g,atlas,[700,681,146,231,100,38,215],knee,foot)
-  mount(g,foot,seat?(i?.22:1.03):mix(m*angle-jump*.44,sign>0?.51:-.25,slide)*s,()=>{
+  mount(g,foot,seat?(i?.22:1.03)*(1-rise):mix(m*angle-jump*.44,sign>0?.51:-.25,slide)*s,()=>{
    if(!s){
     g.scale(sign*face,1)
     // Mirror the heel around the ankle to keep the front-facing toe rounded.
@@ -343,7 +343,7 @@ function actor(direction,p,id,u,m,plant=0,slide=0,iai=0,g=mainContext){
    elbow=P(root.x+sign*face*18,root.y+53-12*swing*swing)
    hand=P(root.x+sign*face*(14-27*lead),root.y+72-69*lead)
   }
-  if(seat){hand=i?P(120,-18):P(-147,-142);elbow=joint(root,hand,93,94,i?-1:1)}chains.push([root,elbow,hand])
+  if(seat){hand=P(mix(i?120:-147,hand.x,rise),mix(i?-18:-142,hand.y,rise));elbow=joint(root,hand,93,94,i?-1:1)}chains.push([root,elbow,hand])
   function upper(sleeveOnly=false){
    if(sleeveOnly){g.save();g.beginPath();g.arc(root.x,root.y,55,0,pi*2);g.clip()}
    bone(g,img,[229,583,120,186,70,53,180],root,elbow)
@@ -362,7 +362,7 @@ function actor(direction,p,id,u,m,plant=0,slide=0,iai=0,g=mainContext){
  }
  const upright=r?0:m
  const neck=pos(-3*s,-166),head=P(neck.x+(-10+18*upright)*s,neck.y-1-15*upright+(r?2*S(2*a):1.6*S(2*a-.9))*m)
- const nod=seat?-.12:-lean*.25+.052*upright*s
+ const nod=seat?-.12*(1-rise)+bow*.45:-lean*.25+.052*upright*s
  const tie=at(head,-lean*.25,[0,23,26,33,0][v],side?-142:-165)
  function hair(){
   const wind=-.16-m*(r?.86:.21)+m*(r?.17*S(2*a-1.9):.096*S(2*a-2.45)+.044*S(a-.55))+.045*S(time*3)

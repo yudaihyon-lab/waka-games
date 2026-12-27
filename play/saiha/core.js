@@ -1,11 +1,12 @@
-let seat=true
+const trial=new URLSearchParams(location.search).has('trial')
+let seat=true,rise=0,bow=0
 const bg=new Image(),bat=new Image(),hurtArt=new Image()
 const sharedPath='../../origami-hime/paper-girls-remake/'
 const sounds={step:sharedPath+'audio/waraji-steps.mp3',swing:sharedPath+'audio/sword-swings.mp3',hit:sharedPath+'audio/physical-impacts.mp3'}
 bg.src='cave.webp'
 img.src='../../live-your-life/tests/saiha/kit.png'
 views.src='../../live-your-life/tests/saiha/views.png'
-bat.src=sharedPath+'art/enemy-bat.svg'
+bat.src=trial?sharedPath+'art/enemy-bat.svg':'maw.svg'
 hurtArt.src=sharedPath+'art/enemy-hurt.webp'
 mode='battle'
 const $=id=>document.getElementById(id),c=g,keys=new Set(),input={x:0,z:0,attack:false,jump:false,dodge:false,slash:false},profile={stats:{agility:0}},angleViews=true,journey=null,woods={live:()=>false},fieldActions={hidden:true},arriving=()=>false,clamp=(v,l,r)=>Math.max(l,Math.min(r,v)),rand=(a,b)=>a+Math.random()*(b-a)
@@ -38,7 +39,7 @@ const interior={vault:{move(o,dx,dz){
   const step=(entry(at).travel-entry(Math.max(slideStart,at-slideDt)).travel)*.21
   dx=step*p.cutX;dz=step*p.cutZ
  }
- let x=clamp(o.x+dx,115,1540),z=clamp(o.z+dz*.55,border(field.top,x),border(field.bottom,x));if(Math.abs(z-o.z)>Math.abs(dx)*1.1+Math.abs(dz)+.1)return;o.x=x;o.z=z}}}
+ let x=clamp(o.x+dx,!trial&&area===2?1020:115,1540),z=clamp(o.z+dz*.55,border(field.top,x),border(field.bottom,x));if(Math.abs(z-o.z)>Math.abs(dx)*1.1+Math.abs(dz)+.1)return;o.x=x;o.z=z}}}
 // The first part of the lab's run-up is already covered by actual travel.
 const slideStart=.4,slideHit=.473*periods[15],slideEnd=.79
 let slideDt=0,runTime=0,currentSwing=null,airborne=0,slidePose=null
@@ -77,7 +78,7 @@ function cast(d){
 }
 const ctrl=arenaControls()
 function footstep(u,v){
- const wet=mask.isPointInPath(water,u,v)
+ const wet=(trial||area===1)&&mask.isPointInPath(water,u,v)
  if(wet){waves.push({u,v,born:time});sound(true)}
  else{stepIndex=(stepIndex+5)%28;sample('step',stepIndex,stepIndex*.29,.23,1,.41)}
 }
@@ -137,8 +138,8 @@ function batDraw(){
  const e=enemy;if(!e.hp&&t-e.died>.26)return
  g.save();g.translate(e.x,e.z);if(!e.hp)g.globalAlpha=sat(1-(t-e.died)/.26)
  g.fillStyle='#120d2044';g.beginPath();g.ellipse(0,0,43,9,0,0,pi*2);g.fill()
- g.translate(0,-25+5*S(t*6));if(p.x>e.x)g.scale(-1,1)
- if(!EnemyReaction.draw(g,e,hurtArt,94))EnemyReaction.laneSprite(g,e,bat,131,96+7*S(t*11))
+ g.translate(0,trial?-25+5*S(t*6):0);if(p.x>e.x)g.scale(-1,1)
+ if(!trial||!EnemyReaction.draw(g,e,hurtArt,94))EnemyReaction.laneSprite(g,e,bat,131,96+5*S(t*11)-(!trial&&e.hit>0?14:0))
  g.restore();EnemyReaction.glint(g,e,e.x,e.z-25,90)
  if(e.hp<95&&e.hp){g.fillStyle='#241820';g.fillRect(e.x-40,e.z-146,80,6);g.fillStyle='#ff9a71';g.fillRect(e.x-40,e.z-146,80*e.hp/95,6)}
 }

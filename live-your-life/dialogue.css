@@ -1,0 +1,6 @@
+#subtitle{position:absolute;inset:0;font-family:"Yu Mincho","Noto Serif CJK JP",serif;color:#ffefd2;text-shadow:0 2px 9px #000}
+#subtitle{pointer-events:none;z-index:33}
+#subtitle .speech{position:absolute;bottom:4%;left:4%;right:4%;min-height:24%;padding:3vh 4vw 3vh 27vw;box-sizing:border-box;display:flex;justify-content:center;flex-direction:column;font-size:clamp(16px,4.5vh,30px);letter-spacing:.09em;line-height:1.55;background:linear-gradient(105deg,#0b1c2edd,#0c1b28f5 40%,#08111df2);border:1px solid #dfc397;outline:1px solid #ae957971;outline-offset:-5px;box-shadow:0 5px 24px #0009}
+#subtitle strong{font-size:.75em;color:#f8cb84}
+#subtitle .portrait{position:absolute;left:3%;width:min(29vw,57vh);height:min(30vw,59vh);bottom:4%;overflow:hidden;z-index:1;mask-image:linear-gradient(#000 88%,transparent)}
+#subtitle img{position:absolute;max-width:none;filter:drop-shadow(0 3px 7px #000a)}

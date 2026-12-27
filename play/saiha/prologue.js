@@ -1,0 +1,127 @@
+const say=createDialogue($('game'))
+const unknownGirl={art:'../../live-your-life/design/characters/saiha/saiha-turnaround-v02.png',crop:'width:385%;left:-34%;top:-1%;transform:scaleX(-1);transform-origin:22% center'}
+const bookmarkKey='live-your-life-I-bookmark-v1'
+const areas=['目覚めの区画','反響しない洞窟','岩の継ぎ目']
+let area=trial?2:0,scene=trial?'walk':'title',clock=0,seen=false,mark=null
+function readMark(){
+ try{
+  const m=JSON.parse(localStorage.getItem(bookmarkKey))
+  if(m&&Number.isInteger(m.area)&&areas[m.area]&&valid(m.x,m.z)&&m.hp>0&&m.hp<=100&&
+    Number.isInteger(m.face)&&m.face>=0&&m.face<8&&Number.isInteger(m.heal)&&m.heal>=0&&m.heal<=3&&
+    (m.area!==2||m.seen))return m
+ }catch{}
+}
+function saveGame(){
+ if(scene!=='walk'||paused||!p.hp||p.melee||special||p.h||p.dodge||area===2&&enemy.hp)return hint('今はしおりを挟めません')
+ try{
+  localStorage.setItem(bookmarkKey,JSON.stringify({area,seen,x:p.x,z:p.z,hp:p.hp,heal:p.heal,face:faceDir,cleared:area===2}))
+  hint('しおりを挟んだ。'+areas[area]+'から再開')
+ }catch{hint('保存できませんでした')}
+}
+function setScene(next){
+ scene=next;clock=0;resetInput();say(null,'')
+ const movie=next!=='walk'
+ $('game').classList.toggle('film',movie)
+ $('game').classList.toggle('peace',movie||area!==2)
+ $('titleScreen').hidden=next!=='title'
+ $('skip').hidden=next!=='wake'
+ $('curtain').hidden=next!=='wake'
+ $('inspect').hidden=true
+ $('saveGame').hidden=trial
+ enemy.hp=area===2&&!enemy.died?95:0
+ interior.vault.area={peaceful:area!==2}
+ measure()
+}
+function start(saved){
+ unlock()
+ seat=!saved
+ if(saved){
+  area=saved.area;seen=saved.seen;faceDir=saved.face
+  p.dir=faceDir>4?1:faceDir>0&&faceDir<4?-1:1
+  Object.assign(p,{x:saved.x,z:saved.z,hp:saved.hp,heal:saved.heal})
+  if(saved.cleared)enemy.died=-10
+ }
+ setScene(saved?'walk':'wake')
+}
+function beginWalk(){
+ seat=false;bow=0;rise=1
+ setScene('walk')
+ if(!area)hint('左側をスライドして右へ進む')
+}
+function cloth(){
+ if(!ac)return
+ const b=ac.createBuffer(1,ac.sampleRate*.6,ac.sampleRate),d=b.getChannelData(0)
+ for(let i=0;i<d.length;i++)d[i]=(Math.random()-.5)*Math.sin(pi*i/d.length)**2
+ const n=ac.createBufferSource(),f=ac.createBiquadFilter(),gain=ac.createGain()
+ n.buffer=b;f.type='bandpass';f.frequency.value=1250;gain.gain.value=.16
+ n.connect(f).connect(gain).connect(ac.destination);n.start()
+}
+function inspectPool(){
+ if($('inspect').hidden||paused)return
+ faceDir=0;poseId=0;p.x=863;p.z=579
+ waves.push({u:863,v:615,born:time})
+ setScene('mirror')
+}
+function advanceStory(dt){
+ if(trial)return
+ clock+=dt
+ if(scene==='walk'){
+  if(area===0&&p.x>=636){
+   area=1;measure()
+  }else if(area===1){
+   $('inspect').hidden=seen||Math.abs(p.x-865)>190||p.z>738
+   if(!seen&&p.x>1030){p.x=1030;p.z=Math.min(p.z,737);target=null;if($('hint').hidden)hint('水面を調べよう')}
+   if(seen&&p.x>=1190){faceDir=6;poseId=0;setScene('seam')}
+  }
+  return
+ }
+ time+=dt
+ const a=clock
+ if(scene==='wake'){
+  if(a>=.45&&a-dt<.45)cloth()
+  $('curtain').style.opacity=1-ease((a-.85)/1.7)
+  bow=.72*(1-ease((a-2.6)/1.6))
+  rise=ease((a-6.4)/1.8)
+  seat=rise<1
+  say(unknownGirl,a<4.1?'':a<6.4?'ここ... どこ？':a<8.7?'':a<10?'…………':a<11.5?'私……':a<12.7?'':a<15?'……誰だっけ':'')
+  if(a>=15)beginWalk()
+ }else if(scene==='mirror'){
+  say(unknownGirl,a<1.65?'……私？':a<3.5?'':a<4.9?'…………':'知らない顔……')
+  if(a>7){seen=true;beginWalk()}
+ }else if(scene==='seam'){
+  say(unknownGirl,a<1.9?'……変なの':'同じ洞窟……なのかな')
+  if(a>4.5){area=2;p.x=1035;p.z=639;beginWalk();hint('攻撃ボタン ／ J で斬る')}
+ }
+}
+function movieCamera(){
+ if(trial)return
+ const {w,h}=view
+ if(scene==='wake'||scene==='mirror'||scene==='seam'){
+  const wake=scene==='wake',mirror=scene==='mirror',q=ease((clock-1.6)/2.6)
+  const scale=Math.max(w/1672,h/941,mirror?h/200:wake?h/405:h/500)
+  const x=mirror?865:wake?mix(593,466,q):1180
+  const y=mirror?627:wake?mix(68,570,q):475
+  screen1.style.transform='translate('+clamp(w*.55-x*scale,w-1672*scale,0)+'px,'+clamp(h*.49-y*scale,h-941*scale,0)+'px) scale('+scale/view.scale+')'
+ }
+}
+if(!trial){
+ document.getElementById('game').classList.add('story')
+ mark=readMark()
+ $('resume').disabled=!mark
+ $('bookmarkInfo').textContent=mark?'ツギハギの洞窟　／　'+areas[mark.area]:'しおりはありません'
+ $('newGame').onclick=()=>start()
+ $('resume').onclick=()=>start(mark)
+ $('saveGame').onclick=saveGame
+ $('skip').onclick=beginWalk
+ $('inspect').onclick=inspectPool
+ addEventListener('keydown',e=>{
+  if(scene==='walk'&&(e.code==='KeyI'||area!==2&&['KeyJ','KeyL','KeyH','Space'].includes(e.code))){e.stopImmediatePropagation();return}
+  if(scene!=='walk'){
+   if(e.code==='Escape'&&scene==='wake')beginWalk()
+   e.stopImmediatePropagation()
+  }else if(['KeyE','Enter'].includes(e.code)){
+   if(!e.repeat)inspectPool()
+   e.stopImmediatePropagation()
+  }
+ },true)
+}

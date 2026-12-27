@@ -1,0 +1,23 @@
+#game [hidden]{display:none!important}
+#titleScreen,#curtain{position:absolute;inset:0;z-index:32}
+#titleScreen,#inspect{font-family:"Yu Mincho","Hiragino Mincho ProN","Noto Serif CJK JP",serif;color:#ffefd2;text-shadow:0 2px 9px #000}
+#titleScreen{display:grid;align-items:center;padding-left:8vw;text-align:center;justify-items:start;background:linear-gradient(90deg,#040b15f7,#071625ad 46%,transparent 86%),linear-gradient(0deg,#050b16c9,transparent 56%),url(cave.webp) center/cover}
+#titleScreen h1{font:normal min(5vw,10vh) Georgia,serif;letter-spacing:.065em;margin:.22em 0 0}
+#titleScreen span{color:#eac385}
+#titleScreen p{font-size:min(2.2vw,5vh);letter-spacing:.6em;margin:.45em 0 9vh;padding-left:.6em}
+#titleScreen p:before,#titleScreen p:after{content:"";display:inline-block;vertical-align:middle;width:4vw;border-top:1px solid #ddb879;margin:0 1vw}
+#titleScreen small{display:block;font-size:clamp(11px,2.7vh,17px);color:#e0c79e;letter-spacing:.16em;min-height:1.5em}
+#titleScreen button,#inspect,#skip{border:1px solid #e8c78885;background:#081722bc;color:#fff2d5;box-shadow:none;font:inherit;letter-spacing:.24em;padding:.55em 1.4em;border-radius:2px}
+#titleScreen button{display:block;margin:2vh auto;width:15em;font-size:clamp(14px,3.7vh,24px)}
+#titleScreen button:enabled:is(:first-of-type,:hover,:focus-visible),#inspect{background:linear-gradient(100deg,#21404abc,#345665e6,#193541bc);border-color:#efcd91}
+#titleScreen button:disabled{opacity:.55}
+#curtain{background:black;pointer-events:none}
+#skip,#inspect{position:absolute;z-index:34;font-size:clamp(13px,3vh,18px)}
+#skip{right:3%;top:4%}
+#inspect{bottom:9%;right:8%}
+#game.peace #actions,#game.peace #stats,#game.film #tools,#game.film #pad,#game.film #hint{display:none}
+#game.film #screen1{transform-origin:0 0}
+#game{overflow:clip}
+#game.story #slash{display:none}
+
+#game.story .trialOnly{display:none}

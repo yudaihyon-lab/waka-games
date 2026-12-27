@@ -2,9 +2,11 @@ function frame(ms){
  requestAnimationFrame(frame)
  if(paused){lastT=ms;return}
  const dt=(fan.active?SkillFan.rate:1)*Math.min(.05,(ms-lastT)/1000);lastT=ms
- tick(dt)
+ if(scene==='title')return
+ if(scene==='walk')tick(dt)
+ advanceStory(dt)
  const x=p.x,y=p.z
- updateCamera(x,y,dt)
+ updateCamera(x,y,dt);movieCamera()
  const age=special?t-special.at:0
  const crossing=special&&age>SkillMotion.launch&&age<Sen.stop
  function person(){
@@ -22,7 +24,7 @@ function frame(ms){
   g.save();g.clip(water)
  RiverFishing.bands(g,bg,time*.46,700,370,580,679,0,1)
  if(x>620&&x<1150){
- g.save();g.globalAlpha=.33;g.translate(0,y*1.72);g.scale(1,-.72);reflect=true;person();reflect=false;g.restore()
+ g.save();const depth=scene==='mirror'?.52:.72;g.globalAlpha=scene==='mirror'?.83:.33;g.translate(0,y*(1+depth)-(scene==='mirror'?38:0));g.scale(1,-depth);reflect=true;person();reflect=false;g.restore()
  }
  function ring(u,v,r,alpha){g.strokeStyle='rgba(210,245,255,'+alpha+')';g.lineWidth=1.5;g.beginPath();g.ellipse(u,v,r,r*.24,0,0,2*pi);g.stroke()}
  let rippleAge=time%4
@@ -39,7 +41,7 @@ function frame(ms){
   g.fillRect(0,0,g.canvas.width,g.canvas.height)
   showSkill(age)
  }else $('crest').hidden=true
- if(enemy.z<y)batDraw()
+ if(area===2&&enemy.z<y)batDraw()
  if(special)drawPass(faceDir,age,special)
  if(!crossing){
  g.save();g.translate(x,y);g.scale(seat?107:60,13)
@@ -47,7 +49,7 @@ function frame(ms){
  person()
  }
  if(special&&age>=Sen.stop&&age<Sen.impact)Sen.flare(g,x,y-76,92,3+26*ease((age-.97)/.20),'#48baff')
- if(enemy.z>=y)batDraw()
+ if(area===2&&enemy.z>=y)batDraw()
  if(special)bladeFlash(age)
   for(const {u,v,born} of waves){
  const a=(time-born)*3.7;if(a>1)continue
@@ -73,7 +75,7 @@ $('pad').addEventListener('pointerup',e=>{
  const r=screen1.getBoundingClientRect(),x=(e.clientX-r.left)*1672/r.width,z=(e.clientY-r.top)*941/r.height
  if(valid(x,z))target={x,z}
 },true)
-Promise.all([bg,img,views,bat,hurtArt].map(i=>i.decode())).then(()=>{cacheShade();paintCrest(skillCard);$('loading').hidden=true;requestAnimationFrame(frame)}).catch(()=>{$('loading').textContent='読み込みに失敗しました。タップで再試行'})
+Promise.all([bg,img,views,bat,hurtArt].map(i=>i.decode())).then(()=>{if(!trial)setScene('title');cacheShade();paintCrest(skillCard);$('loading').hidden=true;requestAnimationFrame(frame)}).catch(()=>{$('loading').textContent='読み込みに失敗しました。タップで再試行'})
 addEventListener('keydown',e=>{if(paused&&e.code==='Escape'&&!e.repeat){e.stopImmediatePropagation();menu()}},true)
 let hintTimer
 function hint(msg){$('hint').textContent=msg;$('hint').hidden=false;clearTimeout(hintTimer);hintTimer=setTimeout(()=>$('hint').hidden=true,1600)}
@@ -105,7 +107,7 @@ document.addEventListener('contextmenu',e=>e.preventDefault())
 const buttons=[...$('actions').querySelectorAll('button')]
 let view,panX=0,panY=0
 function measure(){
- const w=innerWidth,h=innerHeight,scale=Math.max(w/1672,h/941)
+ const w=innerWidth,h=innerHeight,scale=Math.max(w/1672,h/941,trial||area===1?0:w/705)
  view={w,h,scale,buttons:buttons.map(b=>b.getBoundingClientRect())}
  screen1.style.width=1672*scale+'px'
  panX=panY=NaN
@@ -113,7 +115,7 @@ function measure(){
 function updateCamera(x,y,dt){
  if(!view)measure()
  const {w,h,scale,buttons:rects}=view
- const left=clamp(x*scale-w*.5,0,1672*scale-w)
+ const left=!trial&&area===0?0:!trial&&area===2?1672*scale-w:clamp(x*scale-w*.5,0,1672*scale-w)
  const top=clamp((y-110)*scale-h*.5,0,941*scale-h)
  const rate=1-Math.exp(-10*dt)
  panX=Number.isFinite(panX)?mix(panX,left,rate):left
