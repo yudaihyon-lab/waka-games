@@ -16,7 +16,7 @@ function readMark(){
 function saveGame(){
  if(scene!=='walk'||paused||!p.hp||p.melee||special||p.h||p.dodge||area===2&&enemy.hp)return hint('今はしおりを挟めません')
  try{
-  localStorage.setItem(bookmarkKey,JSON.stringify({area,seen,x:p.x,z:p.z,hp:p.hp,heal:p.heal,face:faceDir,cleared:area===2}))
+  localStorage.setItem(bookmarkKey,JSON.stringify({area,seen,x:p.x,z:p.z,hp:p.hp,heal:p.heal,face:faceDir,cleared:area===2,drop:area===2?{x:enemy.x,z:enemy.z}:undefined}))
   hint('しおりを挟んだ。'+areas[area]+'から再開')
  }catch{hint('保存できませんでした')}
 }
@@ -47,7 +47,11 @@ function start(saved){
   area=saved.area;seen=saved.seen;faceDir=saved.face
   p.dir=faceDir>4?1:faceDir>0&&faceDir<4?-1:1
   Object.assign(p,{x:saved.x,z:saved.z,hp:saved.hp,heal:saved.heal})
-  if(saved.cleared)enemy.died=-10
+  if(saved.cleared){
+   enemy.died=-10
+   const d=saved.drop
+   if(d&&Number.isFinite(d.x)&&Number.isFinite(d.z)&&valid(d.x,d.z,galleryField)){enemy.x=d.x;enemy.z=d.z}
+  }
  }
  setScene(saved?'walk':'wake')
 }

@@ -77,9 +77,11 @@ function updateBug(e,dt){
   e.wind=Mushikui.lengths[3];bugPose(e,3)
  }else bugPose(e,0)
 }
+const drawBladeWord=trial?null:createWordDrop('刃','#65dcff')
 function drawBug(){
  const e=enemy
- if(e.x<scrollX-200||e.x>scrollX+1872||(!e.hp&&t-e.died>=1))return
+ if(e.x<scrollX-200||e.x>scrollX+1872)return
+ if(!e.hp&&t-e.died>=1)return drawBladeWord(g,e.x,e.z,t-e.died-1)
  const id=!e.hp?6:e.hit>0?5:e.pose
  const age=id===6?t-e.died:id===5?(1-e.hit/e.hitDuration)*.85:e.age%Mushikui.lengths[id]
  const leap=id===4?Mushikui.travel(id,age)*bugScale:0
