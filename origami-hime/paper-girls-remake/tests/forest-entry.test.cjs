@@ -40,3 +40,21 @@ test('木漏れ日の広場は三方向の道で往復でき、泉と根の上�
  for(const [,x,z] of area.pack)assert.ok(area.walkable(x,z));
  assert.ok(!area.walkable(778,309)&&!area.walkable(565,200))
 });
+test('広場とキノコの森を往復でき、東口から宝箱の手前まで歩ける',async()=>{
+ const {setup}=await mod;
+ const forest=require('node:vm').runInNewContext(require('node:fs').readFileSync(require.resolve('../js/woodland.js'),'utf8')+'\nWoodland');
+ const grove=setup(forest.area(3)),glade=setup(forest.area(2));
+ for(const [area,from,dx] of [[grove,2,1],[glade,3,-1]]){
+  const gate=area.gates.find(g=>g.to===from),a=area.landing(from);
+  assert.equal(area.crossing(gate,dx,0).to,from);
+  assert.equal(area.crossing(a,dx,0),undefined);
+  for(let i=0;i<=100;i++)assert.ok(area.walkable(a.x+(gate.x-a.x)*i/100,a.z+(gate.z-a.z)*i/100))
+ }
+ for(const [,x,z] of grove.pack)assert.ok(grove.walkable(x,z));
+ const chest=grove.objects[0],a=grove.landing(2);
+ for(let i=0;i<=100;i++)assert.ok(grove.walkable(a.x+(chest.x-a.x)*i/100,a.z+(282-a.z)*i/100));
+ assert.ok(!grove.walkable(chest.x,chest.z));
+ assert.equal(grove.near({x:chest.x,z:282}),chest);
+ chest.used=true;
+ assert.equal(grove.near({x:chest.x,z:282}),undefined)
+});

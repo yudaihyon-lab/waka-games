@@ -46,7 +46,16 @@ export const layouts={
     spawns:[[353,220],[617,287],[484,310]],
     water:{outline:'M669 282 Q741 245 839 276 L956 312 Q957 348 833 362 Q789 360 758 327 Q665 309 669 282Z',
      bounds:[654,258,324,108],foliage:springLeaves,
-     falls:[[910,187,14,17],[864,216,31,20],[822,247,38,21]]}}
+     falls:[[910,187,14,17],[864,216,31,20],[822,247,38,21]]}},
+ 3:{sheet:'mushroomGrove',image:'mushroom',shared:['rootTraps'],
+    paths:[[[203,484,638],[219,385,740],[240,390,856],[254,307,895],
+     [274,239,830],[307,148,785],[345,65,757],[373,72,784],
+     [410,163,716],[445,216,590],[478,306,492]],
+     [[211,985,1012],[228,790,1012],[241,759,1012],[253,736,914],[277,773,811]]],
+    exits:{E:[990,886,238,1001,230]},
+    spawns:[[397,321],[645,287],[513,396]],
+    objects:[{x:333,z:242,painted:true,width:112}],
+    lights:[[95,269,43],[513,171,35],[910,338,52],[984,186,38]]}
 };
 function walkable(layout,x,z){
  return layout.paths.some(path=>inside(path,x,z))&&
@@ -60,6 +69,7 @@ export function setup(area){
  if(!layout||area.study)return area;
  const {exits,spawns}=layout;
  Object.assign(area,{study:layout,sheet:layout.sheet,props:[],zoom:1.58,cameraAnchor:.5});
+ layout.objects?.forEach((item,i)=>Object.assign(area.objects[i],item));
  if(spawns)area.pack=area.pack.map(([kind],i)=>[kind,...spawns[i]]);
  for(const g of area.gates){
   const [,,,x,z]=exits[g.dir];Object.assign(g,{x,z})

@@ -385,7 +385,7 @@ const Woodland=(()=>{
   if(area.id===8&&left<264)spring(c,A.woodland2,time,lite);
   if(id===6)river(c,A.woodland1,time,left,top);
   function layer(x,z,w,h,image,sx,sy,sw,sh,inset=5){
-   if(x+w/2<left||x-w/2>left+590||z<top||z-h>top+335)return;
+   if(x+w/2<left||x-w/2>left+1280/zoom||z<top||z-h>top+720/zoom)return;
    c.save();c.fillStyle='#36230f44';c.beginPath();c.ellipse(x,z,w*.38,w*.085,0,0,Math.PI*2);c.fill();c.restore();
    layers.push({z,render(){
     c.drawImage(image,sx,sy,sw,sh,x-w/2,z-h+inset,w,h)
@@ -402,8 +402,9 @@ const Woodland=(()=>{
   for(const o of objects){
    if(o.type==='chest'){
     // The closed and open sprites have different transparent bottom margins.
-    const bottom=o.used?419:400;
-    layer(o.x,o.z,67,67*bottom/512,A.rootTraps,o.used?512:0,512,512,bottom,2)
+    if(o.painted&&!o.used)continue;
+    const bottom=o.used?419:400,w=o.width||67;
+    layer(o.x,o.z,w,w*bottom/512,A.rootTraps,o.used?512:0,512,512,bottom,2)
    }
    if(o.type==='spring'||o.type==='stone'&&o.used)glow(o.x,o.z-7,58,'#72ffedcc')
   }
@@ -418,6 +419,11 @@ const Woodland=(()=>{
   landLight(0);
   c.save();c.globalCompositeOperation='screen';
   const night=1-sky.day;
+  if(night>.02&&area.study?.lights){
+   c.save();c.globalAlpha=night;
+   for(const [x,z,r] of area.study.lights)glow((x-left)*zoom,(z-top)*zoom,r*zoom,'#42ffedaa');
+   c.restore()
+  }
   if(area.soul){
    const x=(area.soul.x-left)*zoom,y=(area.soul.z-top)*zoom-54+9*Math.sin(t*3);
    const color=id===21?'#ffaa18':id===13?'#aa71ff':'#39e8ff';
