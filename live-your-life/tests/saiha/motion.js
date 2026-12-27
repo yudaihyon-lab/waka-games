@@ -140,7 +140,7 @@ function actor(direction,p,id,u,m,plant=0){
  const face=direction>4?-1:1,v=Math.min(direction,8-direction)
  const s=[0,.707,1,.707,0][v],c=[1,.707,0,-.707,-1][v],side=v===2
  const r=running(id),combat=id>=3&&!r,F=action(id,u),a=p*2*pi,load=C(2*a-1.76)
- if(plant)F.blade=follow.map((x,i)=>mix(x,F.blade[i],plant))
+ if(plant)F.blade=follow.map((x,i)=>mix(id===5?readyRun[i]:x,F.blade[i],plant))
  const breath=strikes[F.id]?0:2*S(time*3)*(1-m)
  const h=P(-F.shift*s,-314+m*(r?21+32*load:-13+5*C(2*a-1.24))+breath+F.drop+F.shift*c*.28)
  const lean=(m*(r?.46-.095*load:.032+.013*S(2*a-.9))+F.bend+(combat?.11*(1-m):0))*s
@@ -315,8 +315,20 @@ function actor(direction,p,id,u,m,plant=0){
  g.restore()
 }
 // Approach in rig units. Start the swing outside reach, brake only after impact.
-function entry(t){
+const runThreshold=.4
+let shortRun=false
+function entry(t,runTime=.473*periods[15]){
  const speed=260/.28*2.55,stop=440,reach=600,brake=.08
+ if(runTime<runThreshold){
+  const q=sat((t-runTime)/brake),local=Math.max(0,t-runTime-brake)
+  const travel=speed*(Math.min(t,runTime)+brake*(q-q*q/2))
+  const target=speed*(runTime+brake/2)+stop
+  const hits=[.365,1+.346,2+.39].map(v=>v*.49)
+  const count=hits.filter(x=>local>=x).length
+  const id=t<runTime?15:local<.49?5:local<.98?6:7
+  const u=id===15?0:sat(local/.49-(id-5))
+  return {travel,target,id,u,q,count,age:count?local-hits[count-1]:Infinity}
+ }
  const hit=.473*periods[15],target=speed*hit+reach
  const start=(target-stop)/speed-brake/2
  const q=sat((t-start)/brake)
@@ -333,7 +345,7 @@ const canvas=g.canvas,order=[3,4,5,2,6,1,0,7]
 const bg=g.createLinearGradient(0,0,0,480)
 bg.addColorStop(0,'#0c1930');bg.addColorStop(.66,'#29536a');bg.addColorStop(1,'#182940')
 function sequence(d,x,y,k){
- const a=entry(elapsed%periods[16]),s=-S(d*pi/4),c=C(d*pi/4)
+ const a=entry(elapsed%periods[16],shortRun?.18:undefined),s=-S(d*pi/4),c=C(d*pi/4)
  const scale=grid?.091:.323
  g.save();g.translate(x,y);g.scale(scale,scale);g.translate(-s*940,-c*265)
  const flash=sat(1-a.age/.16)
@@ -435,6 +447,7 @@ button('footer','ボーン',()=>dbg=!dbg,()=>dbg)
 button('footer','スロー',()=>slow=!slow,()=>slow)
 button('footer','一時停止',el=>{paused=!paused;el.textContent=paused?'再生':'一時停止'},()=>paused)
 button('footer','コマ送り',()=>{paused=true;document.querySelectorAll('footer button')[3].textContent='再生';step(1/30)},()=>false)
+button('footer','短い助走',()=>{shortRun=!shortRun;mode=16;elapsed=0},()=>shortRun&&mode===16)
 canvas.onclick=e=>{
  const rect=canvas.getBoundingClientRect()
  if(grid)choose(order[Math.floor((e.clientX-rect.left)*4/rect.width)+4*Math.floor((e.clientY-rect.top)*2/rect.height)])
