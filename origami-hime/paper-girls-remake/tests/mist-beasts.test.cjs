@@ -15,7 +15,7 @@ test('霧笛の街道の編成を再挑戦ごとに復元する',()=>{
 });
 test('構え中も被弾を優先し、左向きの原画を足元基準で描く',()=>{
  const sheet={},calls=[];
- const c={drawImage:(...args)=>calls.push(args),scale:(x,y)=>assert.deepEqual([x,y],[1,1]),rotate(){},translate(){}};
+ const c={beginPath(){},rect(){},clip(){},drawImage:(...args)=>calls.push(args),scale:(x,y)=>assert.deepEqual([x,y],[1,1]),rotate(){},translate(){}};
  for(const [kind,spec] of Object.entries(beasts.roster)){
   for(const pose of [0,1,2]){
    beasts.draw(c,{kind,dir:-1,seed:0,wind:pose,hit:pose===2?1:0},sheet,100,0);

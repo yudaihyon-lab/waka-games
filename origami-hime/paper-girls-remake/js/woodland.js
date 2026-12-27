@@ -59,16 +59,51 @@ const Woodland=(()=>{
   15:{name:'霞の大橋',links:{W:12,E:16}},
   16:{name:'滝裏の月鏡',links:{W:15}}
  };
+ // Heartwood uses the same 1024 x 512 floor coordinates as the forest.
+ // Walkable floor at each bend, in [z, left x, right x] order.
+ // Use foot positions, with a narrow margin along the painted roots.
+ const floorEdges={
+  18:[[0,472,554],[75,467,557],[84,450,580],[91,220,826],[105,151,878],
+      [136,111,909],[178,91,929],[200,80,937],[205,0,938],[264,0,944],
+      [273,78,943],[348,96,929],[389,126,888],[424,176,839],[437,240,760],
+      [445,450,573],[455,471,554],[512,472,554]],
+  19:[[0,481,537],[20,492,560],[35,478,555],[52,415,531],[66,350,493],
+      [80,307,435],[95,272,385],[111,248,358],[127,240,355],[140,247,369],
+      [153,269,405],[166,306,466],[180,358,537],[193,404,611],[206,454,678],
+      [221,521,729],[237,580,773],[258,618,802],[278,640,822],[300,644,823],
+      [318,617,806],[332,565,787],[351,503,743],[375,467,668],[401,441,622],
+      [427,425,603],[460,410,595],[484,405,601],[512,398,611]],
+  20:[[172,0,1024],[187,0,1024]],
+  21:[[115,334,699],[125,258,795],[150,178,864],[184,111,916],
+      [222,79,940],[270,67,948],[326,88,935],[369,132,895],[403,178,851],
+      [433,254,782],[445,454,562],[454,472,548],[512,471,550]],
+  22:[[51,454,589],[66,386,676],[91,293,793],[115,240,846],[161,193,886],
+      [197,155,910],[222,139,941],[231,131,1024],[277,124,1024],[285,127,923],
+      [312,133,885],[351,155,831],[390,199,761],[434,255,663],[461,359,575],[471,445,523]]
+ };
+ const heartwood={
+  18:{name:'古樹の奥地・琥珀の辻',links:{S:0,N:19,W:22},sheet:'heartwood',panel:0,
+      pack:[['mapleHog',409,301],['needleBird',647,260],['bambooCannon',511,165]]},
+  19:{name:'花かずらの坂',links:{S:18,N:20},sheet:'cloudBough',panel:1,
+      pack:[['mapleHog',573,372],['needleBird',729,283],['violetBell',478,194],['mapleHog',298,120]]},
+  20:{name:'雲渡りの枝',links:{W:19,E:21},sheet:'cloudBough',panel:0,
+      pack:[['needleBird',326,180],['mapleHog',555,177],['bambooCannon',731,179]]},
+  21:{name:'千年の年輪',links:{S:20},sheet:'heartwood',panel:1,pack:[['amberKing',512,214]]},
+  22:{name:'琥珀の隠し蔵',links:{E:18},sheet:'heartwood',panel:2,
+      pack:[['violetBell',661,218],['amberHorn',475,309]]}
+ };
+ const isHeartwood=id=>Object.hasOwn(heartwood,id);
  function area(id){
-  const route=trail[id],bridge=id===15;
+  const branch=heartwood[id],route=branch||trail[id],bridge=id===15||id===20;
 
   const gates=Object.entries(route?.links??links[id]).map(([dir,to])=>{
    const [x,z]=({N:[id===7?530:512,43],S:[512,475],W:[38,256],E:[982,id===5?225:250]})[dir];
-   return {x,z:bridge?201:id===14?148:id===16?254:id===12&&['W','E'].includes(dir)?228:z,dir,to,gate:true}
+   return {x,z:id===20?179:id===18&&dir==='W'?237:bridge?201:id===14?148:id===16?254:id===12&&['W','E'].includes(dir)?228:z,dir,to,gate:true}
   });
   const props=(route?.props??scenery[id]??[]).map(([key,x,z,w])=>({key,x,z,w:key===1?Math.round(w*.54):w}));
   const objects=[];
   if(id===3||id===4||id===14)objects.push({x:id===14?296:id===3?368:769,z:id===14?205:247,name:'宝箱を開く',type:'chest'});
+  if(id===22)objects.push({x:274,z:245,name:'宝箱を開く',type:'chest'});
   if(id===5)for(const {x,z} of props.slice(0,2))objects.push({x,z,name:'石碑に触れる',type:'stone'});
   if(id===16)objects.push({x:762,z:223,name:'月鏡に触れる',type:'mirror'});
   if(id===8)objects.push({x:314,z:242,name:'泉に触れる',type:'spring'});
@@ -81,6 +116,8 @@ const Woodland=(()=>{
   const sealed=()=>id===5&&objects.some(o=>!o.used);
   function near(p){
    const close=(s,r)=>Math.hypot(s.x-p.x,s.z-p.z)<r;
+   // The full width of the bough leads out, even at its flared lower end.
+   if(id===19)return gates.find(g=>g.dir==='S'?p.z>=438:p.z<=52);
    return objects.find(o=>!o.used&&close(o,72))||gates.find(g=>close(g,56))
   }
   function walkable(x,z){
@@ -101,6 +138,7 @@ const Woodland=(()=>{
     if(z>=270&&z<=359&&Math.abs(x-(620-(z-310)*.47))<43)return true;
     return x>=490&&x<949&&z>=218+Math.max(0,Math.abs(x-750)-120)*.29&&z<=297-Math.abs(x-755)*.14
    }
+   if(branch)return onShelf(floorEdges[id],z,x);
    if(bridge)return z>=197&&z<=205;
    const axial=Math.abs(x-512)<51;
    if(id===11)return axial||onShelf(shelves[11],x,z);
@@ -122,12 +160,27 @@ const Woodland=(()=>{
    if(id===14)return {x:846,z:226};
    if(id===16)return {x:100,z:272};
    const {x,z,dir}=gates.find(g=>g.to===from);
+   if(id===19&&dir==='N')return {x:504,z:56};
    return {x:x+(dir==='W'?103:dir==='E'?-103:0),z:z+(dir==='N'?99:dir==='S'?-94:0)}
   }
   // Encounter progress belongs to the location, including on a return visit.
-  const groups=route?.pack?[route.pack,...route.reinforcements||[]]:[];
+  const waves=!branch&&route?.pack?[route.pack,...route.reinforcements||[]]:[];
+  // Stable identities survive flank changes, retreats and visits from either end.
+  const groups=waves.map((wave,i)=>wave.map(([kind,x,z],j)=>[kind,x,z,'mist-'+id+'-'+i+'-'+j]));
+  const guardian=groups.flat().find(([kind])=>kind==='fogLion'||kind==='baku');
+  function refresh(day,defeated,cleared,foes){
+   if(this.day!==undefined&&this.day!==day){next=0;ready=0}
+   this.day=day;
+   this.soul=null;
+   if(!guardian)return;
+   const [kind,x,z,key]=guardian;
+   const date=defeated[key];
+   // Older bookmarks only stored the completion flag.
+   if((date===undefined?cleared:date<day)&&!foes.some(e=>e.boss&&e.hp>0))
+    this.soul={kind,x,z,key}
+  }
   let next=0,ready=0;
-  function encounter(p,foes){
+  function encounter(p,foes,defeated={},cleared=false){
    if(next===groups.length||this.time<ready)return [];
    if(!next&&id===14&&p.x>602)return [];
    if(next){
@@ -135,22 +188,29 @@ const Woodland=(()=>{
     const alive=foes.filter(e=>e.hp>0).length;
     if(alive>(deeper?3:2))return []
    }
-   const group=groups[next++];
+   const missing=([kind,,,key])=>{
+    if(foes.some(e=>e.hp>0&&e.forestId===key))return false;
+    if(kind==='fogLion'||kind==='baku')return !cleared&&defeated[key]===undefined;
+    return defeated[key]!==this.day||this.day===undefined
+   };
+   let group=[];
+   while(next<groups.length&&!group.length)group=groups[next++].filter(missing);
+   if(!group.length)return [];
    ready=this.time+3;
    // Prefer the intended flank, but leave space around the player's feet.
    const occupied=foes.filter(e=>e.hp>0).map(e=>RootVault.onFloor(e));
-   return group.map(([kind,x,z])=>{
+   return group.map(([kind,x,z,key])=>{
     const clear=([,u,v])=>Math.hypot(u-p.x,v-p.z)>105&&occupied.every(o=>Math.hypot(u-o.x,v-o.z)>57);
     if(!clear([kind,x,z])){
      const alternate=groups.flat().find(clear);
      if(alternate)[,x,z]=alternate
     }
     occupied.push({x,z});
-    return [kind,x,z]
+    return [kind,x,z,key]
    })
   }
-  return {id,bridge,encounter,get groupIndex(){return next},resumeGroups(n){next=n;ready=3},get pending(){return next<groups.length},peaceful:!!route&&!route.pack,name:route?.name??names[id],gates,props,objects,near,crossing,walkable,landing,sealed,pack:route?groups.flat():packs[id],
-   sheet:id===16?'mistMirror':bridge?'mistBridge':id>=13?'mistAltar':route?'mistTrail':Math.floor((id-1)/3),monsters:null,drops:[],time:0}
+  return {id,bridge,encounter,refresh,get groupIndex(){return next},resumeGroups(n){next=n;ready=3},get pending(){return next<groups.length},peaceful:branch?!!branch.peaceful:!!route&&!route.pack,name:route?.name??names[id],gates,props,objects,near,crossing,walkable,landing,sealed,pack:branch?branch.pack||[]:route?groups.flat():packs[id],
+   sheet:branch?branch.sheet:id===16?'mistMirror':bridge?'mistBridge':id>=13?'mistAltar':route?'mistTrail':Math.floor((id-1)/3),monsters:null,drops:[],time:0}
  }
  // Coordinates follow the 768 x 384 reference for the third panel of woodland1.
  // The two banks, rock islands, ropes and deck stay in the stationary layer.
@@ -300,9 +360,12 @@ const Woodland=(()=>{
   c.restore()
  }
  function draw(c,A,area,view,p,actors,paint,t,sky,landLight,lite){
-  const {id,props,objects,time}=area,{left,top}=view;
-  c.save();c.scale(RootVault.zoom,RootVault.zoom);c.translate(-left,-top);
-  if(id===16){
+  const {id,props,objects,time,zoom=RootVault.zoom}=area,{left,top}=view;
+  c.save();c.scale(zoom,zoom);c.translate(-left,-top);
+  if(isHeartwood(id)){
+   const image=A[area.sheet],h=image.height/(area.sheet==='heartwood'?3:2);
+   c.drawImage(image,0,heartwood[id].panel*h+2,image.width,h-4,0,0,1024,area.bridge?342:512)
+  }else if(id===16){
    c.drawImage(A.mistMirror,0,0,1024,512);
    moonFalls(c,A.mistMirror,time,left,top,lite)
   }
@@ -347,8 +410,24 @@ const Woodland=(()=>{
   landLight(0);
   c.save();c.globalCompositeOperation='screen';
   const night=1-sky.day;
+  if(area.soul){
+   const x=(area.soul.x-left)*zoom,y=(area.soul.z-top)*zoom-54+9*Math.sin(t*3);
+   const color=id===21?'#ffaa18':id===13?'#aa71ff':'#39e8ff';
+   glow(x,y,76+7*Math.sin(t*5),color);
+   for(let i=0;i<12;i++){
+    const a=t*3+i*2.4,u=(t*.55+i/12)%1;
+    glow(x+Math.cos(a)*(1-u)*42,y+22-u*86,7*(1-u),'#f0ffef')
+   }
+   c.save();c.translate(x,y);
+   c.beginPath();c.moveTo(0,-48);c.bezierCurveTo(-7,-18,-38,8,0,19);
+   c.bezierCurveTo(32,12,11,-15,0,-48);
+   c.fillStyle=color;c.fill();glow(0,2,21,'#ffffff');c.restore()
+  }
+  if(id===21){
+   glow((512-left)*zoom,(54-top)*zoom,196+12*Math.sin(time*1.5),'#ffab315e')
+  }
   if(id===16){
-   c.save();c.scale(RootVault.zoom,RootVault.zoom);c.translate(-left,-top);
+   c.save();c.scale(zoom,zoom);c.translate(-left,-top);
    glow(767,138,114+9*Math.sin(time*2),objects[0].used?'#ffd67388':'#ffd67344');
    for(let i=0;i<20;i++){
     const u=(time*.23+i*.618)%1;
@@ -358,7 +437,7 @@ const Woodland=(()=>{
   }
   if(night>.01){
    c.globalAlpha=night;
-   c.save();c.scale(RootVault.zoom,RootVault.zoom);c.translate(-left,-top);
+   c.save();c.scale(zoom,zoom);c.translate(-left,-top);
    glow(p.x,p.z-25,103,'#ffd38b59');
    glow(p.x,p.z-7,54,'#ffcf7730');
    for(const o of props)if(o.key===2)glow(o.x,o.z-o.w*.6,o.w*.55,'#ff894577');
@@ -370,13 +449,13 @@ const Woodland=(()=>{
    const seed=i*2.4+id*7;
    const wx=18+(i*379+id*137)%988+10*Math.sin(seed+t*(.35+i%5*.06));
    const wz=16+(i*157+id*83)%(height-32)+8*Math.cos(seed+t*(.45+i%7*.04));
-   const x=(wx-left)*RootVault.zoom,y=(wz-top)*RootVault.zoom;
+   const x=(wx-left)*zoom,y=(wz-top)*zoom;
    if(x< -9||x>1289||y< -9||y>729)continue;
    c.globalAlpha=(.55+.41*Math.sin(seed+t*1.6))*(1-.52*sky.day);
    glow(x,y,sky.day>.6?3:9,id===8?'#87ffff':'#fff79b')
   }
-  haze(c,id,t,sky,left,top,lite);
+  if(area.sheet!=='heartwood')haze(c,id,t,sky,left,top,lite);
   c.restore();
  }
- return {area,draw}
+ return {area,draw,isHeartwood,ringEdges:floorEdges[21].slice(0,-3)}
 })();

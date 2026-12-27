@@ -251,7 +251,10 @@ function vaultMap(level){
   function frame(dt,p,boss,reveal=0){
    const focus=boss&&onFloor(boss);
    const x=focus?clamp(focus.x-viewW*.07,p.x-115,p.x+115):p.x;
-   const z=focus?clamp(focus.z-54,p.z-132,p.z+60):p.z;
+   // Keep the crown inside the frame without pushing Ash below the screen.
+   const z=boss?.kind==='amberKing'
+    ?clamp(focus.z-65,p.z-720/(area.zoom||zoom)*.41,p.z+64)
+    :focus?clamp(focus.z-54,p.z-132,p.z+60):p.z;
    const k=1-Math.exp(-dt*(reveal?14:9));
    cx+=((reveal?focus.x-viewW*.07:x)-cx)*k;
    cz+=((reveal?focus.z-54:z)-cz)*k
@@ -303,6 +306,10 @@ function vaultMap(level){
    trail.splice(0,trail.length,{x:escort.x,z:cz},{x:cx,z:cz})
   }
   function view(){
+   if(area?.zoom){
+    const w=1280/area.zoom,h=720/area.zoom;
+    return {left:clamp(cx-w*.43,0,1024-w),top:clamp(cz-h*.51,0,512-h)}
+   }
    return {left:clamp(cx-viewW*.43,0,(area?1024:1536)-viewW),top:area?.bridge?0:clamp(cz-viewH*(area?.id===16?.70:.51),0,(area?512:1024)-viewH)}
   }
   function draw(c,A,p,actors,paint,t){

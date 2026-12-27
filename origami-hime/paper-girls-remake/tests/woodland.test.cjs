@@ -144,3 +144,89 @@ test('増援は入口で密集せず、奥まで踏み込むと左右から出�
  assert.equal(a.encounter(p,foes).length,0);
  assert.equal(a.encounter({x:500,z:172},foes).length,3)
 });
+
+test('古樹の奥地は全入口から徒歩で往復でき、枝道で戦えて最奥に甲王がいる',()=>{
+ const seen=new Set(),stack=[18];
+ while(stack.length){
+  const id=stack.pop();
+  if(seen.has(id))continue;
+  seen.add(id);
+  const a=forest.area(id);
+  assert.ok(forest.isHeartwood(id));
+  assert.equal(a.pack.length,({18:3,19:4,20:3,21:1,22:2})[id]||0);
+  for(const [,x,z] of a.pack)assert.ok(a.walkable(x,z));
+  assert.equal(a.pending,false);
+  const start=a.landing(a.gates[0].to);
+  const points=[[start.x,start.z]],visited=new Set();
+  for(const [x,z] of points){
+   for(const [dx,dz] of [[4,0],[-4,0],[0,4],[0,-4]]){
+    const u=x+dx,v=z+dz,key=u*1024+v;
+    if(!visited.has(key)&&a.walkable(u,v)){
+     points.push([u,v]);visited.add(key)
+    }
+   }
+  }
+  for(const g of a.gates){
+   const p=a.landing(g.to);
+   assert.ok(a.walkable(p.x,p.z));
+   const dx=Math.sign(g.x-p.x),dz=Math.sign(g.z-p.z);
+   assert.ok(points.some(([x,z])=>Math.abs(g.x-x)<5&&Math.abs(g.z-z)<5&&a.crossing({x,z},dx,dz)===g),id+g.dir);
+   if(!g.to){assert.equal(id,18);continue}
+   assert.ok(forest.area(g.to).gates.some(back=>back.to===id));
+   stack.push(g.to)
+  }
+ }
+ assert.deepEqual([...seen].sort(),[18,19,20,21,22])
+});
+
+test('古樹の板間・年輪・枝道は床の縁まで歩け、根や宝箱には入らない',()=>{
+ const checks=[
+  [18,[[278,327],[778,173],[764,387],[130,160],[510,92],[921,324]],[[60,140],[850,450]]],
+  [19,[[430,193],[544,221],[649,300],[711,351],[419,465]],[[515,100],[565,286],[849,305]]],
+  [20,[[510,173],[510,186]],[[510,163],[510,192]]],
+  [21,[[184,377],[308,426],[674,126],[843,167]],[[340,82],[662,466]]],
+  [22,[[292,363],[718,173],[599,389],[825,207],[845,307],[471,68]],[[274,241],[81,238],[851,401]]]
+ ];
+ for(const [id,floor,blocked] of checks){
+  const room=forest.area(id);
+  assert.equal(room.props.length,0);
+  for(const [x,z] of floor)assert.ok(room.walkable(x,z),[id,x,z].join(','));
+  for(const [x,z] of blocked)assert.ok(!room.walkable(x,z),[id,x,z].join(','))
+ }
+ const path=forest.area(19);
+ for(const x of [416,512,584])assert.equal(path.crossing({x,z:465},0,1)?.to,18);
+ for(const x of [443,512,527])assert.equal(path.crossing({x,z:50},0,-1)?.to,20)
+});
+
+test('霧笛の街道は当日の撃破を記憶し、翌日は雑魚だけ自動で復活する',()=>{
+ const pos={x:512,z:381},room=forest.area(12),log={};
+ room.refresh(0,log,false,[]);
+ const wave=room.encounter(pos,[],log);
+ assert.equal(wave.length,4);
+ const keys=wave.map(m=>m[3]);
+ assert.equal(new Set(keys).size,4);
+ for(const key of keys)log[key]=0;
+ const back=forest.area(12);
+ back.refresh(0,log,false,[]);
+ assert.equal(back.soul,null);
+ assert.ok(back.encounter(pos,[],log).every(m=>!keys.includes(m[3])));
+ back.refresh(1,log,false,[]);
+ const next=back.encounter(pos,[],log);
+ assert.equal(next.length,3);
+ assert.ok(next.every(m=>keys.includes(m[3])&&m[0]!=='fogLion'));
+ assert.equal(back.soul.key,wave.find(m=>m[0]==='fogLion')[3]);
+});
+
+test('大獏の再戦中と再撃破当日は魂を出さず、翌日から再び選択できる',()=>{
+ const room=forest.area(13),pos={x:512,z:381};
+ room.refresh(3,{},true,[]);
+ const key=room.soul.key;
+ assert.equal(room.encounter(pos,[],{},true).length,0);
+ room.refresh(3,{[key]:2},true,[{hp:10,boss:true,forestId:key}]);
+ assert.equal(room.soul,null);
+ room.refresh(3,{[key]:3},true,[]);
+ assert.equal(room.soul,null);
+ room.refresh(4,{[key]:3},true,[]);
+ assert.equal(room.soul.kind,'baku');
+ assert.equal(room.encounter(pos,[],{[key]:3},true).length,0);
+});
