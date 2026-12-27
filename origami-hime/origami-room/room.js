@@ -178,7 +178,7 @@ function draw(){
  const skyX=855+(cam-288)*.098;
  c.drawImage(bg,891,68,301,397,skyX,42,375,424);
  c.translate(skyX,42);c.scale(375/301,424/397);
- drawMoonShadow(c,168,115,66,castleMoonPhase);c.restore();
+ WorldTime.drawMoon(c,168,115,66,castleMoonPhase,{glow:false});c.restore();
  const pulse=.91+.055*Math.sin(time*9)+.04*Math.sin(time*17),cool='165,208,255',warm='255,145,53';
  c.save();c.globalCompositeOperation='lighter';
  glow(c,1038,469,319,302,cool,.12);glow(c,1035,614,316,84,cool,.22);
@@ -251,7 +251,9 @@ Promise.all([East.load(),img('room-fast.webp'),img('hall-fast.webp'),img('guard-
  corridor=mk(hallArt.width,hallArt.height);
  const hallContext=corridor.getContext('2d');
  hallContext.drawImage(hallArt,0,0);
- drawMoonShadow(hallContext,991.5,97.5,43,castleMoonPhase);
+ const paintHallMoon=()=>WorldTime.drawMoon(hallContext,991.5,97.5,43,castleMoonPhase,{glow:false});
+ paintHallMoon();
+ WorldTime.moonReady(paintHallMoon);
  guard=guardArt;
  bg=b;rig=list[0];foreground();prepareTitle();let last=performance.now();
  let wasAway=false;

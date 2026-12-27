@@ -442,3 +442,6 @@ body #villageEnter,body.vault #villageEnter{
  background:inherit;border:solid #976338;border-width:0 2px 2px 0;transform:translateX(-50%) rotate(45deg)}
 #hud #wave{position:absolute;left:50%;transform:translateX(-50%);top:0;white-space:nowrap;
  padding:4px 10px;font:700 clamp(11px,1.5vw,16px) system-ui;color:#fff4cc;background:#1b221de3;border-radius:16px}
+/* The summit's sky stays open above the valley to Ash's left. */
+#moonRoad.speech[data-place=hill] .paper{left:51cqw;width:46cqw}
+#moonRoad.speech[data-place=hill] .paper::after{left:29cqw}

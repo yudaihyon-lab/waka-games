@@ -157,3 +157,27 @@ test('本編と単独起動で移動、停止、消音、暗転時の足音が�
   assert.deepEqual(calls.map(a=>a[0]),[false,true,false,false,false,false])
  }
 });
+
+test('月見の丘は共通のフィールド判定で両方向に歩け、上下の坂は別の道になる',()=>{
+ const source=require('node:fs').readFileSync(require.resolve('../js/moon-climb.js'),'utf8');
+ const room=vm.runInNewContext(source+';moonClimb({})');
+ const {fieldStep}=trails(0);
+ const [path]=room.paths;
+ const move=(p,x,z)=>fieldStep(p.x,p.z,x,z,room.paths);
+ for(const route of [path,[...path].reverse()]){
+  let p=route[0];
+  for(const target of route.slice(1)){
+   const dx=(target.x-p.x)/5,dz=(target.z-p.z)/5;
+   for(let i=0;i<5;i++)p=move(p,dx,dz);
+   assert.ok(Math.hypot(p.x-target.x,p.z-target.z)<.01)
+  }
+ }
+ const low=room.fromLane(1440);
+ assert.ok(Math.abs(low.z-room.summit.z)>400);
+ assert.equal(move({x:low.x,z:400},0,0),null);
+ for(const s of [56,205,1440,2740,3970,4754])assert.ok(move(room.fromLane(s),0,0));
+ for(const [x,z] of [[206,437],[1356,696],[880,445]])assert.equal(move({x,z},0,0),null);
+ const start={x:room.start,z:room.startZ};
+ assert.equal(move(start,0,4).z,start.z+4);
+ assert.equal(move(start,0,-4).z,start.z-4)
+});
