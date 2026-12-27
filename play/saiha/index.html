@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ja"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>サイハ｜ツギハギの洞窟</title>
+<link rel="stylesheet" href="../../origami-hime/paper-girls-remake/arena.css">
+<link rel="stylesheet" href="../../origami-hime/paper-girls-remake/skill-fan.css">
+<style>
+body{background:#0d141b;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#game{background:#0d141b;touch-action:none}
+#game canvas{width:min(100vw,177.68vh);width:min(100vw,177.68dvh);height:auto}
+#stats,#help,#hint{position:absolute;top:max(3%,env(safe-area-inset-top));font-size:clamp(12px,1.25vw,17px)}
+#stats,#info,#hint,#help,#loading{background:#101e29ed;color:#fff5d8;border:1px solid #ebcc8699;padding:.6em 1em;border-radius:15px}
+#stats{left:max(2%,env(safe-area-inset-left));pointer-events:none}
+#help{right:max(2%,env(safe-area-inset-right))}
+#info,#loading{position:absolute;max-width:94%;font-size:clamp(12px,2vh,18px);line-height:1.9;z-index:20}
+#hint{top:17%;pointer-events:none}
+#rotate{display:none}
+@media (orientation:portrait){#rotate{display:grid;position:fixed;inset:0;place-content:center;text-align:center;color:#ffefc8;line-height:2;background:#0c1829ed;z-index:50}}
+</style></head>
+<body>
+<main id="game">
+<canvas id="screen1" width="1672" height="941" aria-label="ツギハギの洞窟"></canvas>
+<div id="pad" aria-label="スライドして移動"><div id="base"><i></i></div></div><div id="actions"><button id="heal"><img src="../../origami-hime/paper-girls/assets/campaign/hp.webp" alt=""><small id="healText">回復</small></button><button id="slash" class="otsu-ready" aria-label="一閃（Iキー）"><span class="slash-icon">閃</span><small id="slashText">一閃</small></button><button id="jump">↑<small>跳ぶ</small></button><button id="dodge">↝<small>回避</small></button><button id="attack">⚔<small>攻撃</small></button></div>
+<div id="stats" hidden></div><button id="help">操作</button>
+<div id="hint" hidden></div>
+<button id="loading">洞窟を読み込み中…</button>
+<aside id="info" hidden>
+左側をスライドで移動。大きく倒すと走る。<br>
+攻撃を押し続けて三連撃。回避・跳ぶ・回復はタップ。<br>
+一閃は長押しして「閃」へ滑らせ、方向を決めて離す。<br>
+キーボード　WASD・矢印で移動、Shift で走る<br>
+J 攻撃　Space 回避　L 跳躍　I 一閃　H 回復<br>
+<button onclick="menu()">戻る</button> <button onclick="restart()">最初から</button>
+</aside>
+</main>
+<div id="rotate">ツギハギの洞窟<br>スマホを横向きにしてね</div>
+<script src="../../origami-hime/paper-girls/bones.js"></script>
+<script src="../../origami-hime/paper-girls/ash-walk.js"></script>
+<script src="../../origami-hime/paper-girls/ash-angles.js"></script>
+<script src="../../origami-hime/paper-girls-remake/js/sword-impact.js"></script>
+<script src="../../origami-hime/paper-girls-remake/js/enemy-reaction.js"></script>
+<script src="../../origami-hime/paper-girls-remake/js/sen.js"></script>
+<script src="../../origami-hime/paper-girls-remake/js/fishing.js"></script>
+<script src="../../origami-hime/paper-girls-remake/js/skill-fan.js"></script>
+<script src="../../live-your-life/tests/saiha/skill.js"></script>
+<script src="runtime.js"></script>
+<script src="water.js"></script>
+<script src="core.js"></script>
+<script src="frame.js"></script>
+</body></html>
