@@ -186,7 +186,7 @@ function actor(direction,p,id,u,m,plant=0,slide=0,iai=0,g=mainContext){
    }else{g.scale(.4+.6*s,1);g.drawImage(atlas,660,858,188,145,-93,-27,120,91)}
   })
  }
- const mouth=proj(23,-77,-34)
+ const mouth=proj(23,-77,-34);if(special&&!reflect&&g===mainContext)guardPoint=g.getTransform().transformPoint(mouth)
  const end=proj(-310,-200,122-110*slide-iai*70)
  const sheatheAngle=Math.atan2(end.y-mouth.y,end.x-mouth.x)
  const grip=at(mouth,sheatheAngle,-39,0)

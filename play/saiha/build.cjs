@@ -16,6 +16,7 @@ let src=read(base+'motion.js').replace('chains.push([hip','if(id===1||id===2)con
 // Keep the walking legs during sheathing. A free jump uses the existing
 // airborne legs, but only a real attack drives the blade and its sweep.
 src=src.replace('F=action(id,u,slide)', 'F=action(id<3&&returning()?14:id,id<3&&returning()?carrySword.amount():u,slide)')
+ .replace('const mouth=proj(23,-77,-34)', 'const mouth=proj(23,-77,-34);if(special&&!reflect&&g===mainContext)guardPoint=g.getTransform().transformPoint(mouth)')
  .replace('const jump=S(pi*F.air)', 'const jump=S(pi*(id<3&&airborne?airborne:F.air))')
  .replace('const swordOut=id>=3||armed','const swordOut=id>=3||armed||F.draw')
 const motion=read(base+'motion.js')

@@ -34,10 +34,11 @@ function frame(ms){
  g.restore()
 
  if(special){
-  const dark=ease((age-.23)/.43)*ease((Sen.duration-age)/.46)
+  const dark=ease((age-.03)/.26)*ease((Sen.duration-age)/.46)
   g.fillStyle='rgba(9,1,27,'+dark*.64+')'
   g.fillRect(0,0,g.canvas.width,g.canvas.height)
- }
+  showSkill(age)
+ }else $('crest').hidden=true
  if(enemy.z<y)batDraw()
  if(special)drawPass(faceDir,age,special)
  if(!crossing){
@@ -47,6 +48,7 @@ function frame(ms){
  }
  if(special&&age>=Sen.stop&&age<Sen.impact)Sen.flare(g,x,y-76,92,3+26*ease((age-.97)/.20),'#48baff')
  if(enemy.z>=y)batDraw()
+ if(special)bladeFlash(age)
   for(const {u,v,born} of waves){
  const a=(time-born)*3.7;if(a>1)continue
  g.fillStyle='rgba(193,236,255,'+(1-a)+')'
@@ -71,7 +73,7 @@ $('pad').addEventListener('pointerup',e=>{
  const r=screen1.getBoundingClientRect(),x=(e.clientX-r.left)*1672/r.width,z=(e.clientY-r.top)*941/r.height
  if(valid(x,z))target={x,z}
 },true)
-Promise.all([bg,img,views,bat,hurtArt].map(i=>i.decode())).then(()=>{cacheShade();$('loading').hidden=true;requestAnimationFrame(frame)}).catch(()=>{$('loading').textContent='読み込みに失敗しました。タップで再試行'})
+Promise.all([bg,img,views,bat,hurtArt].map(i=>i.decode())).then(()=>{cacheShade();paintCrest(skillCard);$('loading').hidden=true;requestAnimationFrame(frame)}).catch(()=>{$('loading').textContent='読み込みに失敗しました。タップで再試行'})
 addEventListener('keydown',e=>{if(paused&&e.code==='Escape'&&!e.repeat){e.stopImmediatePropagation();menu()}},true)
 let hintTimer
 function hint(msg){$('hint').textContent=msg;$('hint').hidden=false;clearTimeout(hintTimer);hintTimer=setTimeout(()=>$('hint').hidden=true,1600)}
