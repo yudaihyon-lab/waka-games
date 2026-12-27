@@ -72,26 +72,12 @@ const CloudDragon=(()=>{
   light(c,0,0,80+smooth((t-1.55)/.48)*800,'#ffffef');c.restore()
  }
  function portrait(c,A,t){
-  const wake=t-2.05,open=smooth((wake-.36)/.86);
+  const wake=t-2.05;
   c.save();
   const zoom=wake<0?1+t*.038:1.16-.16*smooth(wake/2.6);
   c.translate(640,360);c.scale(zoom,zoom);c.translate(-640,-360);
   c.drawImage(wake<0?A.cloudTouch:A.cloudWake,0,0,1280,720);
   if(wake<0)cracks(c,t);
-  else if(open<1){
-   // Eyelids follow the two differently foreshortened eyes of the key visual.
-   for(const [x,y,w,h,a] of [[868,439,89,61,.18],[1100,347,42,65,-.33]]){
-    c.save();c.scale(1280/1672,720/941);c.translate(x,y);c.rotate(a);
-    const g=c.createLinearGradient(0,-h,0,h);
-    g.addColorStop(0,'#ffe8d5');g.addColorStop(1,'#f8d5bd');
-    c.fillStyle=g;c.strokeStyle='#452425';c.lineWidth=6;
-    c.globalAlpha=unit((1-open)*5);
-    c.beginPath();c.moveTo(-w,0);c.bezierCurveTo(-w*.6,-h*1.85,w*.73,-h*1.84,w,0);
-    c.lineTo(w,h*.33);c.quadraticCurveTo(0,h*(1.9-4*open),-w,h*.2);c.fill();
-    c.beginPath();c.moveTo(-w,h*.2);c.quadraticCurveTo(0,h*(1.9-4*open),w,h*.33);c.stroke();
-    c.restore()
-   }
-  }
   c.restore();
   if(wake>=0&&wake<1.6){
    for(let i=0;i<42;i++){
