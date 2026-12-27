@@ -362,7 +362,10 @@ const Woodland=(()=>{
  function draw(c,A,area,view,p,actors,paint,t,sky,landLight,lite){
   const {id,props,objects,time,zoom=RootVault.zoom}=area,{left,top}=view;
   c.save();c.scale(zoom,zoom);c.translate(-left,-top);
-  if(isHeartwood(id)){
+  const scene=area.sheet==='entry'?A.entryScene:null;
+  const layers=[...actors];
+  if(scene)scene.ground(c,A,layers,view,t,sky);
+  else if(isHeartwood(id)){
    const image=A[area.sheet],h=image.height/(area.sheet==='heartwood'?3:2);
    c.drawImage(image,0,heartwood[id].panel*h+2,image.width,h-4,0,0,1024,area.bridge?342:512)
   }else if(id===16){
@@ -381,7 +384,6 @@ const Woodland=(()=>{
   };
   if(area.id===8&&left<264)spring(c,A.woodland2,time,lite);
   if(id===6)river(c,A.woodland1,time,left,top);
-  const layers=[...actors];
   function layer(x,z,w,h,image,sx,sy,sw,sh,inset=5){
    if(x+w/2<left||x-w/2>left+590||z<top||z-h>top+335)return;
    c.save();c.fillStyle='#36230f44';c.beginPath();c.ellipse(x,z,w*.38,w*.085,0,0,Math.PI*2);c.fill();c.restore();
@@ -405,8 +407,14 @@ const Woodland=(()=>{
    }
    if(o.type==='spring'||o.type==='stone'&&o.used)glow(o.x,o.z-7,58,'#72ffedcc')
   }
-  for(const o of layers.sort((a,b)=>a.z-b.z))o.render?o.render():paint(o);
+  for(const o of layers.sort((a,b)=>a.z-b.z)){
+   if(o.render)o.render();
+   else if(scene){
+    c.save();c.translate(0,scene.stepOffset(o.z));paint(o);c.restore()
+   }else paint(o)
+  }
   c.restore();
+  scene?.front(c,A,view,t,sky,lite);
   landLight(0);
   c.save();c.globalCompositeOperation='screen';
   const night=1-sky.day;
@@ -456,6 +464,7 @@ const Woodland=(()=>{
   }
   if(area.sheet!=='heartwood')haze(c,id,t,sky,left,top,lite);
   c.restore();
+  scene?.edge(c);
  }
  return {area,draw,isHeartwood,ringEdges:floorEdges[21].slice(0,-3)}
 })();

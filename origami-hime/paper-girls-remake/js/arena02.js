@@ -631,6 +631,7 @@ function visitForest(id,from){
  if(old){old.monsters=monsters;old.drops=drops}
  const visited=run.trail||run.forest;
  const area=visited.get(id)||Woodland.area(id);
+ if(id===1&&entryStudy)entryStudy.setup(area);
  visited.set(id,area);
  area.objects.forEach((o,i)=>{o.used=!!forestRecord().used[id+'-'+i]});
  const floor=RootVault.create(area),pos=area.landing(from);
@@ -938,6 +939,10 @@ function walkExit(dir){
  if(!interior&&!mpGuest())return blackout(()=>leaveLeaf(dir>0))
 }
 let villageNPCs=[],villageRigs=[],rineRig;
+function cycleStudyHour(){
+ const h=daylight.hour;
+ skyClock.restore(daylight.dayIndex*24+(h<6||h>=19?9:h<16?17.55:21))
+}
 let leafStudy=null;
 async function startLeafStudy(){
  const {square}=await import('./leaf-square.mjs?v=2');
@@ -958,11 +963,7 @@ async function startLeafStudy(){
   button.style.cssText='font:bold clamp(12px,2.1vh,17px) serif;padding:.6em .95em;border:1px solid #ebd09891;border-radius:2em;background:#152326dc;color:#fff2ce;box-shadow:0 2px 8px #140a0844';
   button.textContent=label;button.onclick=fn;controls.append(button);return button
  };
- const times=[9,17.55,21];
- add('昼・夕・夜',()=>{
-  const h=daylight.hour;
-  skyClock.restore(daylight.dayIndex*24+times[h<6||h>=19?0:h<16?1:2])
- });
+ add('昼・夕・夜',cycleStudyHour);
  let saved;
  const compare=add('元の村と比較',()=>{
   resetInput();
@@ -4648,6 +4649,15 @@ function jumpToScene(id){
   Object.assign(profile.rootStory,{intro:true,town:true,treeOpen:true,paperTalk:true});
   return woods.mistBattle(id==='mistBridge')
  }
+ if(id==='forestEntry'){
+  profile.sail=sceneParams.get('ally')==='1';
+  if(!sceneParams.has('hour'))skyClock.restore(9);
+  const toggle=document.createElement('button');
+  toggle.textContent='昼・夕・夜';toggle.onclick=cycleStudyHour;
+  toggle.style.cssText='position:fixed;top:12%;right:2%;z-index:4;background:#122a26ce;color:#ffefcb;border:1px solid #dcc18988;border-radius:2em;padding:.5em .95em;font:bold clamp(12px,2vh,16px) serif';
+  document.body.append(toggle);
+  return startForest(0)
+ }
  if(id==='woodland'){
   if(sceneParams.get('board')==='sail')profile.sailXp=profile.xp;
   if(sceneParams.get('board')==='basic'){
@@ -4859,8 +4869,16 @@ function sceneAssets(waitAll=false){
  }
  return waitAll?Promise.all([scene,street,princess]):scene||street||princess||null
 }
+let entryStudy=null;
+const entryReady=debugScene==='forestEntry'&&import('./forest-entry.mjs?v=1').then(module=>{
+ entryStudy=module;
+ Object.assign(assets,{entry:'art/forest-entry/clearing.webp',pennant:'art/forest-entry/pennant.webp',entryLeaves:'art/forest-entry/branches.webp'});
+ images.entry=areaArt(['entry','pennant','entryLeaves']);
+ return module.create(mk)
+});
 const initial=['fieldForest','sailRig','sailLimbs','sailHands','sword','beadAtlas','bagTray',...Object.keys(assets).filter(k=>k.startsWith('weapon'))];
-Promise.all([R.load([PAPER_GIRLS[0]],load,mk,base.slice(0,-1)),Promise.all(initial.map(imageFor))]).then(([r])=>{
+Promise.all([R.load([PAPER_GIRLS[0]],load,mk,base.slice(0,-1)),Promise.all(initial.map(imageFor)),entryReady]).then(([r,,scene])=>{
+ if(scene)A.entryScene=scene;
  rig=AshArmor.wear(r[0],profile.armor);makeLootArt();makeBeadArt();setupGame()
 }).catch(e=>{if(journey){journey.fail(window);return}$('start').textContent='読み込み失敗・再読み込み';$('start').insertAdjacentElement('afterend',Object.assign(document.createElement('p'),{textContent:String(e?.message||e)}));$('start').disabled=false;$('start').onclick=()=>location.reload();console.error(e)});
 $('pad').onpointerdown=e=>{if(paused||stick)return;e.preventDefault();unlock();stick={id:e.pointerId,x:e.clientX,y:e.clientY};let b=$('base'),r=$('pad').getBoundingClientRect();b.style.display='block';b.style.left=e.clientX-r.left+'px';b.style.top=e.clientY-r.top+'px';b.firstElementChild.style.transform='translate(-50%,-50%)';$('pad').setPointerCapture(e.pointerId)};

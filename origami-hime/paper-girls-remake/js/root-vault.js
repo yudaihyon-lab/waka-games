@@ -308,7 +308,7 @@ function vaultMap(level){
   function view(){
    if(area?.zoom){
     const w=1280/area.zoom,h=720/area.zoom;
-    return {left:clamp(cx-w*.43,0,1024-w),top:clamp(cz-h*.51,0,512-h)}
+    return {left:clamp(cx-w*(area.cameraAnchor??.43),0,1024-w),top:clamp(cz-h*.51,0,512-h)}
    }
    return {left:clamp(cx-viewW*.43,0,(area?1024:1536)-viewW),top:area?.bridge?0:clamp(cz-viewH*(area?.id===16?.70:.51),0,(area?512:1024)-viewH)}
   }
