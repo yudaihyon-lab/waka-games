@@ -38,6 +38,52 @@ const CloudDragon=(()=>{
   c.drawImage(img,0,0,w,img.height,-.75*h,-h/2,1.5*h,h);
   c.restore()
  }
+ // Work in the dragon's facing direction. The sprite's smile is at (270,97) on a 480x320 frame.
+ function inhale(c,img,x,y,scale,fx,startX,startY,drawShot){
+  const age=fx.max-fx.life,dir=fx.dir;
+  const lean=smooth(age/.17)*(1-smooth((age-.38)/.28));
+  const open=smooth(age/.12)*(1-smooth((age-.34)/.09));
+  const pop=Math.sin(Math.PI*unit((age-.35)/.28));
+  const h=scale*(98+lean*24+pop*9),tilt=.48*lean-.23*pop;
+  const ox=x-dir*scale*(105-16*lean+8*pop),oy=y-scale*(160-17*lean+14*pop);
+  const mx=h*.094,my=-h*.195;
+  c.save();c.translate(ox,oy);c.scale(dir,1);c.rotate(tilt);
+  fly(c,img,0,0,1,h,0);
+  if(open){
+   c.fillStyle='#562f35';c.beginPath();c.ellipse(mx,my,h*.032,h*.032*open,-.13,0,2*Math.PI);c.fill();
+   light(c,mx+3,my+2,h*.14*open,'#93ffffad')
+  }
+  c.restore();
+  const tx=ox+dir*(mx*Math.cos(tilt)-my*Math.sin(tilt)),ty=oy+mx*Math.sin(tilt)+my*Math.cos(tilt);
+  const u=unit(age/.37),dx=startX-tx,dy=startY-ty;
+  c.save();c.translate(tx,ty);c.scale(dir,1);
+  if(u<1){
+   const path=v=>[dx*dir*(1-v)+scale*62*Math.sin(Math.PI*v),dy*(1-v)-scale*91*Math.sin(Math.PI*v)];
+   const v=u*u*.6+u*.4;
+   c.lineCap='round';
+   for(let j=-1;j<=1;j++){
+    c.beginPath();
+    for(let i=0;i<=24;i++){
+     const q=unit(v-.25+i/24*.25),[a,b]=path(q);
+     c.lineTo(a+j*13*Math.sin(Math.PI*q*3)*(1-q),b+j*10*Math.sin(q*Math.PI))
+    }
+    c.lineWidth=j?2:5;c.strokeStyle=j?'#aeffffaa':'#f1ffffdc';c.stroke()
+   }
+   const [a,b]=path(v),[nextX,nextY]=path(v+.01);
+   light(c,a,b,36*(1-v)+15,'#46efffc9');
+   drawShot(fx.shot,a,b,Math.atan2(nextY-b,nextX-a),1-v*v)
+  }else if(pop){
+   c.globalAlpha=pop;
+   light(c,0,0,42*scale,'#ceffff');
+   c.strokeStyle='#b6faff';c.lineWidth=2;c.beginPath();c.arc(0,0,scale*(9+100*(age-.37)),0,Math.PI*2);c.stroke();
+   c.fillStyle='white';
+   for(let i=0;i<6;i++){
+    c.rotate(Math.PI/3);
+    c.fillRect(-1,scale*(16+120*(age-.37)),2,9*pop)
+   }
+  }
+  c.restore()
+ }
  // Time since impact, in screen space.
  function impact(c,x,y,t){
   if(t<-.8||t>1)return;
@@ -111,5 +157,5 @@ const CloudDragon=(()=>{
   c.restore();
   return {x:x+dx,y:y+dy}
  }
- return {absorb,refill,effect,seal,key,action,amber,fly,impact,portrait,orbit,smooth}
+ return {inhale,absorb,refill,effect,seal,key,action,amber,fly,impact,portrait,orbit,smooth}
 })();

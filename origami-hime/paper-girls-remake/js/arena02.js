@@ -478,8 +478,10 @@ function meetTrailEnemies(area,pos){
 }
 let cloudScene=null;
 function cloudCompanion(x,y,scale){
- if(profile.cloudDragon&&!profile.cloudRest&&!cloudScene&&A.cloudPet)
-  CloudDragon.fly(c,A.cloudPet,x-105*scale*p.dir,y-160*scale,p.dir,98*scale,t)
+ if(!profile.cloudDragon||profile.cloudRest||cloudScene||!A.cloudPet)return;
+ const fx=mode==='battle'&&effects.find(e=>e.type==='inhale');
+ if(fx)return CloudDragon.inhale(c,A.cloudPet,x,y,scale,fx,sx(fx.shot.x),sy(fx.shot.z)-fx.shot.h,drawShot);
+ CloudDragon.fly(c,A.cloudPet,x-105*scale*p.dir,y-160*scale,p.dir,98*scale,t)
 }
 function touchAmber(floor,action){
  if(cloudScene||p.hp<=0||paused||changingScene)return;
@@ -2578,9 +2580,8 @@ function hurt(n,fromX,fromZ,shot){
  if(shot&&CloudDragon.absorb(profile,p,shot)){
   const gain=Math.min(CloudDragon.refill,Math.max(0,Ink.capacity(level(),profile)-p.mp));
   p.mp+=gain;
-  if(gain)floaters.push({x:p.x,z:p.z,h:75,s:'＋'+gain,life:1.15,heavy:false,color:'#82f5ff'});
-  for(let i=0;i<10;i++)particles.push({x:shot.x,z:shot.z,h:shot.h,vx:rand(-150,150),vz:rand(-95,95),vy:rand(180,400),a:rand(0,7),spin:rand(-9,9),size:rand(4,10),life:.4,heavy:true,color:i%2?'#65eaff':'#fffbed'});
-  tone(880,1820,.16,.075);
+  effects.push({type:'inhale',gain,shot:{...shot},dir:p.dir,life:.68,max:.68});
+  tone(340,1690,.42,.07,'triangle');
   return true
  }
  p.hitAt=t;p.hp=Math.max(0,p.hp-Math.max(1,n-def()));p.inv=.78;p.melee=0;p.comboQueued=false;p.chain=0;p.charge=null;combo=0;comboTime=0;let dx=p.x-fromX,dz=p.z-fromZ,dist=Math.max(1,Math.hypot(dx,dz));p.kx=dx/dist*440;p.kz=dz/dist*280;shake=9;flash=.12;hurtSound();return true}
@@ -2712,7 +2713,14 @@ function tickShots(dt){
  if(!harmless&&b.owner==='enemy'){if(b.age>.09&&hypot(p.x-b.x,p.z-b.z)<b.r+21&&p.h<b.h+24){if(hurt(b.damage,b.px,b.pz,b)||p.inv||p.dodge||p.dash)b.life=0}if(b.life>0&&b.age>.09&&withSail()&&buddy&&p.sailHp>0&&hypot(buddy.x-b.x, buddy.z-b.z)<b.r+21&&b.h+24>0){hurtSail(b.damage);b.life=0}
  if(b.life>0&&b.age>.09&&mpHost()&&mpSame()&&mp.remote.hp>0&&hypot(mp.remote.x-b.x,mp.remote.z-b.z)<b.r+21&&mp.remote.h<b.h+24){mpHurtRemote(b.damage,b.px,b.pz);b.life=0}}
  }
- shots=shots.filter(b=>b.life>0).slice(-180);for(let e of effects)e.life-=dt;effects=effects.filter(e=>e.life>0)
+ shots=shots.filter(b=>b.life>0).slice(-180);for(let e of effects){
+  if(e.type==='inhale'&&e.life>.31&&e.life-dt<=.31){
+   tone(880,1820,.16,.075);
+   if(e.gain)floaters.push({x:p.x-87*e.dir,z:p.z,h:p.h+186,s:'＋'+e.gain,life:.92,heavy:false,color:'#82f5ff'})
+  }
+  e.life-=dt
+ }
+ effects=effects.filter(e=>e.life>0)
 }
 function beginAttack(){if(interior?.vault?.area?.peaceful)return;if(woods.live())return woods.strike();
  if(paused||mode!=='battle'||run?.done||p.hp<=0||p.dodge||p.dash||p.charge||p.slashPose>0)return;
@@ -3574,7 +3582,7 @@ function drawLoot(d){let x=sx(d.x),ground=sy(d.z),y=ground-d.h-12,kind=d.kind===
  c.save();c.imageSmoothingEnabled=false;c.drawImage(art.loot[kind]||art.loot.ore,Math.round(x-size/2),Math.round(y-size/2),size,size);c.restore()
 }
 function drawBeam(x,z,tx,tz,h,color,preview){let x1=sx(x),y1=sy(z),x2=sx(tx),y2=sy(tz);c.save();c.lineCap='round';c.strokeStyle=preview?'rgba(255,120,89,.32)':'#8be7ff44';c.lineWidth=preview?38:46;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();c.strokeStyle=color;c.lineWidth=preview?3:24;if(preview)c.setLineDash([12,12]);c.beginPath();c.moveTo(x1,y1-h);c.lineTo(x2,y2-h);c.stroke();if(!preview){c.shadowColor=color;c.shadowBlur=15;c.strokeStyle='#f1fdff';c.lineWidth=9;c.stroke()}c.restore()}
-function drawShot(b){let x=sx(b.x),y=sy(b.z)-b.h,ang=Math.atan2(b.vz*.94,b.vx),size=b.r;c.save();c.translate(x,y);c.rotate(ang);c.shadowColor=b.color;c.shadowBlur=12;c.fillStyle=b.color;c.strokeStyle=b.light;c.lineWidth=2;
+function drawShot(b,x=sx(b.x),y=sy(b.z)-b.h,ang=Math.atan2(b.vz*.94,b.vx),scale=1){let size=b.r;c.save();c.translate(x,y);c.rotate(ang);if(scale!==1)c.scale(scale,scale);c.shadowColor=b.color;c.shadowBlur=12;c.fillStyle=b.color;c.strokeStyle=b.light;c.lineWidth=2;
  if(b.type==='jelly'){BossStage.glob(c,0,0,size,false);c.restore();return}
  if(b.type==='fogHorn'){
   c.lineWidth=4;c.strokeStyle='#aeffff';c.beginPath();c.arc(0,0,size,0,TAU);c.stroke();

@@ -257,7 +257,7 @@ test('千年の年輪は初回に空。琥珀への接触でのみ甲王戦を�
 });
 
 test('雲の守りは被弾する敵弾だけを吸い、同行を切り替えても連続発動しない',()=>{
- const profile={},p={hp:100,mp:29,h:0,x:0,z:0};
+ const profile={},p={hp:100,mp:29,h:0,x:0,z:0,dir:1};
  const ctx={p,profile,CloudDragon:load('cloud-dragon','CloudDragon'),Ink:load('otsu','Ink'),
   level:()=>1,particles:[],floaters:[],tone(){},rand:()=>0,shots:[],effects:[],interior:null,
   width:()=>100,arenaDepth:()=>100,hypot:Math.hypot,withSail:()=>false,mpHost:()=>false,
@@ -274,7 +274,9 @@ test('雲の守りは被弾する敵弾だけを吸い、同行を切り替え�
  profile.cloudRest=false;hit(12);assert.equal(p.hp,70);
  p.dodge=1;hit();assert.equal(p.cloudCd,undefined);p.dodge=0;
  hit();assert.equal(p.hp,70);assert.equal(p.mp,30);
- profile.cloudRest=true;tick(7);profile.cloudRest=false;
+ assert.equal(ctx.effects[0].type,"inhale");assert.equal(ctx.effects[0].gain,1);
+ tick(.4);assert.equal(ctx.floaters[0].s,"＋1");
+ profile.cloudRest=true;tick(6.6);profile.cloudRest=false;
  hit();assert.equal(p.hp,60);
  tick(1);p.mp=0;hit();assert.equal(p.hp,60);assert.equal(p.mp,5)
 });
