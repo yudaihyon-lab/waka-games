@@ -39,7 +39,7 @@ const AmberKing=(()=>{
   const dot=e.ux*wall.nx+e.uz*wall.nz;
   e.ux-=2*dot*wall.nx;e.uz-=2*dot*wall.nz;
   e.contacts=0;fx.clang(e,wall);
-  if(!--e.bounces){e.rest=2.1;e.dizzy=true;fx.stop()}
+  if(!--e.bounces){e.rest=2.9;e.dizzy=true;fx.stop()}
  }
  function update(e,target,dt,fx){
   if(e.wings>0)e.wings-=dt;
@@ -69,7 +69,7 @@ const AmberKing=(()=>{
      e.contacts|=id;fx.hit(e,q,id,26)
     }
    });
-   if(!e.runLeft){e.rest=.86;fx.stop()}
+   if(!e.runLeft){e.rest=1.65;fx.stop()}
    return
   }
   if(e.rest>0){e.rest-=dt;return}
@@ -84,7 +84,7 @@ const AmberKing=(()=>{
    }else{
     const n=e.hp<=e.max/2?14:10;
     for(let i=0;i<n;i++)fx.sap(e,tau*i/n+e.turn*.31);
-    fx.open();e.rest=1.95;e.wings=.45
+    fx.open();e.rest=2.6;e.wings=.45
    }
    return
   }

@@ -69,5 +69,24 @@ const EnemyReaction=(()=>{
   c.drawImage(sheet,i%4*cell,Math.floor(i/4)*cell,cell,cell,-size/2,-size*.91,size,size);
   return true
  }
- return {strike,draw,glint,intensity}
+ // Two pulses in the last 460 ms. Only paint onto an isolated sprite layer.
+ function warning(e){
+  if(e.boss||e.hit>0||!(e.wind>0&&e.wind<.46))return 0;
+  return .72*Math.sin(e.wind*Math.PI/.23)**2
+ }
+ function tint(c,alpha){
+  if(!alpha)return;
+  c.save();c.resetTransform();c.globalCompositeOperation='source-atop';
+  c.globalAlpha=alpha;c.fillStyle='#ff1e12';c.fillRect(0,0,c.canvas.width,c.canvas.height);c.restore()
+ }
+ let lane;
+ function laneSprite(c,e,img,w,h){
+  const alpha=warning(e);
+  if(!alpha)return c.drawImage(img,-w/2,-h,w,h);
+  if(!lane){lane=document.createElement('canvas');lane.width=lane.height=192}
+  const g=lane.getContext('2d');
+  g.clearRect(0,0,192,192);g.drawImage(img,0,0,192,192);tint(g,alpha);
+  c.drawImage(lane,-w/2,-h,w,h)
+ }
+ return {strike,draw,glint,intensity,warning,tint,laneSprite}
 })();

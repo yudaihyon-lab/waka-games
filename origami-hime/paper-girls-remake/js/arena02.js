@@ -1591,7 +1591,7 @@ const scenes={
    const im=A[e.k],h=im?w*im.height/im.width:w;
    ellipse(c,x,631,w*.43,10,'#20172377');
    if(e.wind){ellipse(c,x,626,e.boss?190:108,19,'#ff593977');glow(x,y-65,115,'#ff4a29aa')}
-   c.save();c.translate(x,y);if(!EnemyReaction.draw(c,e,A.enemyHurt,h)&&im?.width)c.drawImage(im,-w/2,-h,w,h);c.restore();
+   c.save();c.translate(x,y);if(!EnemyReaction.draw(c,e,A.enemyHurt,h)&&im?.width)EnemyReaction.laneSprite(c,e,im,w,h);c.restore();
    c.fillStyle='#382423';c.fillRect(x-45,y-h-11,90,7);c.fillStyle='#ffa879';c.fillRect(x-45,y-h-11,90*e.hp/e.max,7)
   }
   c.restore()
@@ -3959,6 +3959,7 @@ function drawEnemy(e,lift=0){
   }else if(e.action==='pinball'&&(e.bounces||e.prepare>0)&&!e.hit)AmberKing.roll(c,e,A.amberRoll,t);
   else MistBeasts.draw(c,e,A[beast.sheet||'mistBeasts'],h*s/.36,t);
   if(e.dizzy)AmberKing.stars(c,t);
+  EnemyReaction.tint(c,EnemyReaction.warning(e));
   c.restore();return
  }
  if(EnemyReaction.draw(c,e,A.enemyHurt,h*s/.36)){c.restore();return}
@@ -3982,6 +3983,7 @@ function drawEnemy(e,lift=0){
  else c.rotate((wind?-(e.dir||1)*.12:step*(flying?.065:.035)));
  let aspect=im.width/im.height;w=h*aspect;c.drawImage(im,-w*zoom/2,-h*zoom,w*zoom,h*zoom);c.restore();
  }else drawPaperEnemy(c,e,zoom);c.restore();
+ EnemyReaction.tint(c,EnemyReaction.warning(e));
  });
  if(giant)c.restore();
  if(e.intro!=null)return;

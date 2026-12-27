@@ -70,3 +70,7 @@ test('時間停止中でも命中光は消え、連突きの最後は強く光�
  now+=70;
  assert.equal(reaction.intensity(e),0)
 });
+test('雑魚の攻撃直前に赤く二度点滅し、被弾・中断・ボスでは消える',()=>{
+ for(const wind of [.345,.115])assert.ok(reaction.warning({wind})>.7);
+ for(const e of [{wind:.23},{wind:.6},{wind:0},{wind:.115,hit:.1},{wind:.115,boss:true}])assert.ok(reaction.warning(e)<.001)
+});
