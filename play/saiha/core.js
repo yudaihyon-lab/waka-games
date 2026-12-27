@@ -101,7 +101,12 @@ let k=.32,poseId=0,poseT=0
 function tick(dt){
  if(hitstop>0){hitstop-=dt;return}
  t+=dt;time=t;shake=Math.max(0,shake-40*dt);flash=Math.max(0,flash-dt)
- contacts=contacts.filter(m=>t-m.time<.24);particles.length=0
+ contacts=contacts.filter(m=>t-m.time<.24);particles=particles.filter(spark=>{
+  spark.x+=spark.vx*dt;spark.z+=spark.vz*dt
+  spark.h+=spark.vy*dt;spark.vy-=470*dt;spark.a+=spark.spin*dt
+  spark.life-=dt
+  return spark.life>0
+ })
  let e=enemy
  if(target&&!stick&&!keys.size){
  const dx=target.x-p.x,dz=(target.z-p.z)/.55,n=Math.hypot(dx,dz)

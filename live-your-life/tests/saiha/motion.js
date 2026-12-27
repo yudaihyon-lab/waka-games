@@ -187,7 +187,7 @@ function fist(g,elbow,hand,sign,raised){
   g.drawImage(glove(raised),-28,-28,56,62)
  })
 }
-function actor(direction,p,id,u,m,plant=0,slide=0,iai=0,g=mainContext){
+function actor(direction,p,id,u,m,plant=0,slide=0,iai=0,g=mainContext,trail=g===mainContext?g:null){
  const face=direction>4?-1:1,v=Math.min(direction,8-direction)
  const s=[0,.707,1,.707,0][v],c=[1,.707,0,-.707,-1][v],side=v===2
  const r=running(id),combat=id>=3&&!r,F=action(id,u,slide),a=p*2*pi,load=C(2*a-1.76)
@@ -247,25 +247,44 @@ function actor(direction,p,id,u,m,plant=0,slide=0,iai=0,g=mainContext){
  }
  const blade=swordPose(F)
  // A short afterimage follows the actual edge only during a cut.
- function sweep(){
-  if(g!==mainContext||!strikes[F.id])return
+ function sweep(g){
+  if(!g||!strikes[F.id])return
   const [start,end]=strikes[F.id]
   const fade=sat((F.u-start)/.025)*(1-sat((F.u-end)/.09))
   if(!fade)return
   let B=blade
   g.save()
+  g.globalCompositeOperation='lighter'
+  // Keep the completed stroke visible through the contact pause at 30 fps.
+  const head=Math.min(end,F.u)
+  if(F.id===7){
+   const {base,tip}=blade
+   g.globalAlpha=fade*.27
+   line(base,tip,'#32bfff',42,g)
+   g.globalAlpha=fade*.68
+   line(base,tip,'#83faff',19,g)
+   line(at(tip,blade.theta,-54,0),at(tip,blade.theta,18,0),'#ffffff',8,g)
+   if(typeof Sen!=='undefined'){
+    g.globalAlpha=fade*ease((F.u-start)/.05)
+    mount(g,tip,blade.theta,()=>{
+     Sen.flare(g,0,0,115,17,'#67eaff')
+     Sen.flare(g,0,0,9,60,'#9afaff')
+    })
+   }
+  }
   for(let j=1;j<=10;j++){
-   const past=Math.max(start,F.u-j*.009)
+   const past=Math.max(start,head-j*.009)
    const A=swordPose(action(F.id,past,slide))
    if(r){
     // Keep the afterimage where the edge passed as the runner moves on.
-    const travel=(F.u-past)*3*260/.28
+    const travel=(head-past)*3*260/.28
     for(const q of [A.base,A.tip]){q.x+=s*travel;q.y-=c*travel*.28}
    }
    g.fillStyle='#55fff2';g.globalAlpha=fade*(11-j)*.054
    g.beginPath();g.moveTo(B.tip.x,B.tip.y);g.lineTo(A.tip.x,A.tip.y)
    g.lineTo(mix(A.base.x,A.tip.x,.19),mix(A.base.y,A.tip.y,.19))
    g.lineTo(mix(B.base.x,B.tip.x,.19),mix(B.base.y,B.tip.y,.19));g.fill()
+   g.globalAlpha=fade*(11-j)*.021;line(B.tip,A.tip,'#35bcff',32,g)
    g.globalAlpha=fade*(11-j)*.082;line(B.tip,A.tip,'#f3ffff',9,g)
    B=A
   }
@@ -298,7 +317,7 @@ function actor(direction,p,id,u,m,plant=0,slide=0,iai=0,g=mainContext){
   support=P(mix(pommel.x,brace.x,q),mix(pommel.y,brace.y,q))
  }
  function weapon(){
-  sweep()
+  sweep(trail)
   if(!F.draw||F.pull>.24)steel(blade.base,blade.tip,false,g)
   hilt(blade.hand,blade.theta,g)
  }

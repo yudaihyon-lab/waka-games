@@ -1,11 +1,16 @@
 // A local sprite buffer keeps the lighting cost independent of map size.
 function createSceneLight(){
- const sprite=document.createElement('canvas')
- sprite.width=320;sprite.height=352
- const ctx=sprite.getContext('2d')
- const ox=160,oy=306
+ function buffer(width,height,oy){
+  const sprite=document.createElement('canvas')
+  sprite.width=width;sprite.height=height
+  return {sprite,ctx:sprite.getContext('2d'),ox:width/2,oy}
+ }
+ const normal=buffer(320,352,306)
+ let extended
  const fall=d=>Math.exp(-d*d)
- function paintActor(target,map,x,y,paint){
+ function paintActor(target,map,x,y,paint,weapon=false){
+  // The outstretched hand and blade reach beyond the walking sprite.
+  const {sprite,ctx,ox,oy}=weapon?(extended??=buffer(544,464,392)):normal
   const [cx,cy,slope,width]=map.beam
   const key=fall((x-cx-(y-cy)*slope)/width)
   const rgb=map.beamColor.map(c=>c*key)

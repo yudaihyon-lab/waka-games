@@ -41,7 +41,17 @@ function frame(ms){
    const a=slidePose
    actor(faceDir,a.travel*.28/260%1,a.id,a.u,1-a.plant,a.plant<1?a.plant:0,a.slide)
   }
-  else actor(faceDir,cycle%1,poseId,poseT,poseId===1||poseId===2?1:0,0,0,0,g)
+  else{
+   // Draw the trail in world space, outside both the lighting mask and shadow.
+   const trail=!reflect&&strikes[poseId]?mainContext:null
+   if(trail&&trail!==g){
+    trail.save()
+    trail.translate(x,y-p.h*.63)
+    trail.scale(faceDir>4?-k:k,k)
+   }
+   actor(faceDir,cycle%1,poseId,poseT,poseId===1||poseId===2?1:0,0,0,0,g,trail)
+   if(trail&&trail!==g)trail.restore()
+  }
   g.restore()
  }
  g.setTransform(1,0,0,1,-scrollX,0)
@@ -76,7 +86,7 @@ function frame(ms){
  g.save();g.translate(x,y);g.scale(seat?107:60,13)
  const grad=g.createRadialGradient(0,0,0,0,0,1);grad.addColorStop(0,'#120f22aa');grad.addColorStop(1,'#120f2200');g.fillStyle=grad;g.fillRect(-1,-1,2,2);g.restore()
  if(compareLight)$('compareLight').hidden=!sceneLights[area]
- if(profile&&!special&&!slidePose)lighting.paintActor(g,profile,x,y,person)
+ if(profile&&!special&&!slidePose)lighting.paintActor(g,profile,x,y,person,armed||!!p.melee)
  else person()
  }
  if(special&&age>=Sen.stop&&age<Sen.impact)Sen.flare(g,x,y-76,92,3+26*ease((age-.97)/.20),'#48baff')
@@ -90,6 +100,16 @@ function frame(ms){
 
 
  ctrl.drawContacts()
+ for(const spark of particles){
+  g.save()
+  g.translate(spark.x,spark.z-spark.h)
+  g.rotate(spark.a)
+  g.globalCompositeOperation='lighter'
+  g.globalAlpha=sat(spark.life*7)
+  g.fillStyle=spark.color
+  g.fillRect(-spark.size,-1,spark.size*2,2)
+  g.restore()
+ }
  if(profile&&quality.dust)lighting.dust(g,profile,time,quality.dust)
  if(onGallery())pillars()
  g.resetTransform()
