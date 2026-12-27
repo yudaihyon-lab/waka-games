@@ -13,7 +13,7 @@ let stick=null,run={done:false},comboTime=0,combo=0,t=0,hitstop=0,shake=0,flash=
 const p={x:466,z:636,dir:1,aimX:1,aimZ:0,h:0,kx:0,kz:0,hp:100,heal:3,inv:0,phase:0,speed:0,chain:0,combo:0,dodge:0,jumpCd:0,land:0,slashPose:0,slashCd:0,hitAt:-8,melee:0}
 const enemy={kind:'bat',x:1230,z:615,r:33,hp:95,vx:0,vz:0,wind:0,hit:0,cd:.85},monsters=[enemy]
 const ashCombos=[null,{duration:.52,hit:.185},{duration:.49,hit:.169},{duration:.55,hit:.206}]
-const atk=()=>28,def=()=>0,equipped=()=>({range:1.14,speed:1}),carrySword={ready(){armed=true}},sx=x=>x,sy=y=>y,style=()=>({color:'#43e7ff',light:'#efffff'}),vulnerable=e=>e.hp>0,strikeCore=()=>false
+const atk=()=>28,def=()=>0,equipped=()=>({range:1.14,speed:1}),carrySword=PaperGirlsRig.swordCarry(),sx=x=>x,sy=y=>y,style=()=>({color:'#43e7ff',light:'#efffff'}),vulnerable=e=>e.hp>0,strikeCore=()=>false
 const canHeal=()=>p.hp>0&&p.heal>0&&p.hp<100,recoverParty=n=>p.hp=Math.min(100,p.hp+n),hud=()=>{},evadeLight=()=>play('swing'),hurtSound=()=>play('hit'),exploreVault=()=>{},changingScene=false
 function damage(e,n,heavy){e.hp=Math.max(0,e.hp-n);EnemyReaction.strike(e,e.x-p.x,heavy,1,e.z-p.z);e.wind=0;e.cd=.9;if(!e.hp)e.died=t}
 function unlock(){
@@ -26,20 +26,54 @@ function sample(k,i,start,duration,rate,gain){if(!loadedAudio[k])return
  const s=ac.createBufferSource(),v=ac.createGain();s.buffer=loadedAudio[k];s.playbackRate.value=rate;v.gain.value=gain;s.connect(v).connect(ac.destination);s.start(0,start,duration)}
 function tone(f,end,len,volume){if(!ac)return;const a=ac.createOscillator(),v=ac.createGain();a.frequency.value=f;a.frequency.exponentialRampToValueAtTime(end,ac.currentTime+len);v.gain.value=volume;v.gain.exponentialRampToValueAtTime(.001,ac.currentTime+len);a.connect(v).connect(ac.destination);a.start();a.stop(ac.currentTime+len)}
 function play(k){if(k==='swing')sample(k,0,0,.28,1.1,.53);else if(k==='hit')sample(k,0,0,.34,1,.48);else if(k==='landing')footstep(p.x,p.z)}
-function resetInput(){keys.clear();stick=target=null;input.x=input.z=0;input.attack=input.jump=input.dodge=false;$('base').style.display='none'}
+function resetInput(){p.tapQueue=0;p.comboQueued=false;keys.clear();stick=target=null;input.x=input.z=0;input.attack=input.jump=input.dodge=false;$('base').style.display='none'}
 function menu(){paused=!paused;resetInput();$('info').hidden=!paused}
 const field={top:[[115,579],[600,565],[1050,555],[1270,504],[1490,398],[1540,405]],bottom:[[115,672],[315,800],[1100,815],[1350,685],[1480,524],[1540,465]]}
 function border(list,x){const i=list.findIndex(q=>q[0]>=x);if(i<=0)return list[0][1];let [a,b]=list[i-1],[d,e]=list[i];return mix(b,e,(x-a)/(d-a))}
 function valid(x,y){return x>=115&&x<=1540&&y>=border(field.top,x)&&y<=border(field.bottom,x)}
-const interior={vault:{move(o,dx,dz){let x=clamp(o.x+dx,115,1540),z=clamp(o.z+dz*.55,border(field.top,x),border(field.bottom,x));if(Math.abs(z-o.z)>Math.abs(dx)*1.1+Math.abs(dz)+.1)return;o.x=x;o.z=z}}}
+const interior={vault:{move(o,dx,dz){
+ if(o===p&&p.melee&&currentSwing.dash){
+  // Drive the actual feet along the locked attack vector, including braking.
+  const at=slideEnd-p.melee
+  const step=(entry(at).travel-entry(Math.max(slideStart,at-slideDt)).travel)*.21
+  dx=step*p.cutX;dz=step*p.cutZ
+ }
+ let x=clamp(o.x+dx,115,1540),z=clamp(o.z+dz*.55,border(field.top,x),border(field.bottom,x));if(Math.abs(z-o.z)>Math.abs(dx)*1.1+Math.abs(dz)+.1)return;o.x=x;o.z=z}}}
+// The first part of the lab's run-up is already covered by actual travel.
+const slideStart=.4,slideHit=.473*periods[15],slideEnd=.79
+let slideDt=0,runTime=0,currentSwing=null,airborne=0,slidePose=null
+function returning(){return carrySword.amount()>0&&carrySword.amount()<1}
+function startSwing(next){
+ const m=ctrl.movement()
+ const open=runTime>=runThreshold&&m.run&&Math.hypot(m.x,m.z)>.12&&!p.h
+ runTime=0
+ if(open){
+  currentSwing={dash:true,duration:slideEnd-slideStart,hit:slideHit-slideStart}
+  // The opener precedes all three standard hits.
+  return 0
+ }
+ const afterDash=p.combo===0&&p.chain>0
+ const follow=afterDash||(next>1&&currentSwing?.follow)
+ const id=(follow?[0,6,5,7]:[0,5,6,7])[next]
+ currentSwing={...ashCombos[next],id,follow,hit:ashCombos[next].duration*({5:.365,6:.346,7:.39})[id]}
+ return next
+}
+function updateBlade(dt){
+ carrySword.tick(dt,!!p.melee)
+ armed=carrySword.amount()<1
+ airborne=p.h?sat((535-p.vy)/1070):0
+}
 function cast(d){
  if(special||p.dodge||p.melee||p.h||p.slashCd>0)return
  let dx=d.x,dz=d.z*.55,len=0
  while(len<490&&valid(p.x+dx*(len+1),p.z+dz*(len+1)))len++
  if(len<5)return
  let reach=len*Math.hypot(dx,dz)
+ target=null;runTime=0;p.chain=0;p.tapQueue=0;carrySword.reset();armed=false
  special={x:p.x,z:p.z,dx:dx*len/reach,dz:dz*len/reach,reach,at:t,done:false}
- faceDir=(8+Math.round(Math.atan2(-dx,d.z)*4/pi))%8;p.slashPose=Sen.duration;p.inv=Sen.duration;p.slashCd=2.4;armed=true
+ faceDir=(8+Math.round(Math.atan2(-dx,d.z)*4/pi))%8;p.slashPose=Sen.duration;p.inv=Sen.duration;p.slashCd=2.4
+ // Bake before the 98 ms crossing, when dropped frames would hide the trail.
+ for(let i=0;i<3;i++)echo(faceDir,i)
 }
 const ctrl=arenaControls()
 function footstep(u,v){
@@ -67,19 +101,29 @@ function tick(dt){
  else{stick={id:-2};input.x=dx/n;input.z=dz/n}
  }
  let ox=p.x,oz=p.z,m=ctrl.movement()
+ slidePose=null;slideDt=dt
  if(special){
- let a=t-special.at
+ const a=t-special.at
+ p.slashCd=Math.max(0,2.4-a)
+ p.inv=p.slashPose=Math.max(0,Sen.duration-a)
+ p.dodgeCd=Math.max(0,(p.dodgeCd||0)-dt)
  SkillMotion.advance(p,special,SkillMotion.dash(a))
  if(!special.done&&e.hp&&a>=SkillMotion.hit(special,e)){damage(e,100,true);special.done=true;play('hit')}
  if(a>Sen.duration){special=null;p.slashPose=0;p.inv=0}
  }else if(!seat&&p.hp)ctrl.update(dt)
+ updateBlade(dt)
  if(stick?.id===-2)stick=null
  let dist=Math.hypot(p.x-ox,(p.z-oz)/.55)
+ runTime=!seat&&!special&&!p.melee&&!p.h&&!p.dodge&&m.run&&dist>.05?runTime+dt:0
  if(!special&&!p.melee&&!p.dodge&&Math.hypot(m.x,m.z)>.12)faceDir=(8+Math.round(Math.atan2(-m.x,m.z)*4/pi))%8
  if(p.melee)faceDir=(8+Math.round(Math.atan2(-p.cutX,p.cutZ)*4/pi))%8
  k=.32*(1+(p.z-680)*.00064)
- poseId=!p.hp?13:special?4:p.dodge?10:p.h?11:p.melee?4+p.combo:t-p.hitAt<.29?12:dist>.05?(m.run?2:1):0
- poseT=p.hp?poseId===10?1-p.dodge/.22:poseId===11?sat((535-p.vy)/1070):p.melee?1-p.melee/ashCombos[p.combo].duration:poseId===12?(t-p.hitAt)/.29:0:.53
+ poseId=!p.hp?13:special?3:p.dodge?10:p.melee?(currentSwing.dash?15:currentSwing.id):p.h?0:t-p.hitAt<.29?12:dist>.05?(m.run?2:1):0
+ poseT=p.hp?poseId===10?1-p.dodge/.22:p.melee?1-p.melee/currentSwing.duration:poseId===12?(t-p.hitAt)/.29:0:.53
+ if(p.melee&&currentSwing.dash){
+  slidePose=entry(slideEnd-p.melee)
+  poseId=slidePose.id;poseT=slidePose.u
+ }
  if(poseId===1||poseId===2)cycle+=dist/(k*(poseId===2?928:600))
  else previous=[false,false]
  e.hit=Math.max(0,e.hit-dt);e.x=clamp(e.x+e.vx*dt,1020,1370);e.vx*=Math.exp(-dt*10)

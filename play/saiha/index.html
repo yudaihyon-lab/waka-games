@@ -2,17 +2,32 @@
 <html lang="ja"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <title>サイハ｜ツギハギの洞窟</title>
 <link rel="stylesheet" href="../../origami-hime/paper-girls-remake/arena.css">
 <link rel="stylesheet" href="../../origami-hime/paper-girls-remake/skill-fan.css">
 <style>
 body{background:#0d141b;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #game{background:#0d141b;touch-action:none}
-#game canvas{width:min(100vw,177.68vh);width:min(100vw,177.68dvh);height:auto}
-#stats,#help,#hint{position:absolute;top:max(3%,env(safe-area-inset-top));font-size:clamp(12px,1.25vw,17px)}
+#game{overflow:hidden}
+#game canvas{position:absolute;left:0;top:0;width:max(100vw,177.68vh);width:max(100vw,177.68dvh);height:auto}
+#tools{position:absolute;top:max(3%,env(safe-area-inset-top));right:max(2%,env(safe-area-inset-right));display:flex;gap:6px}
+#tools button{font-size:12px;padding:7px 11px;background:#101e29bd;border-radius:24px}
+#game #actions{bottom:max(8px,env(safe-area-inset-bottom));right:max(8px,env(safe-area-inset-right))}
+#game #actions button{opacity:.72;transition:opacity .13s}
+#game #actions button.obscures{opacity:.23}
+#game #actions button:active{opacity:1}
+#game #actions.casting button{opacity:.1}
+@media(pointer:coarse),(max-width:1024px){
+ #game #actions{--u:clamp(.77px,min(.095vw,.205dvh),1px)}
+}
+#game #info{max-height:94%;overflow:auto}
+#game #hint{z-index:30}
+#stats,#hint{position:absolute;top:max(3%,env(safe-area-inset-top));font-size:clamp(12px,1.25vw,17px)}
 #stats,#info,#hint,#help,#loading{background:#101e29ed;color:#fff5d8;border:1px solid #ebcc8699;padding:.6em 1em;border-radius:15px}
 #stats{left:max(2%,env(safe-area-inset-left));pointer-events:none}
-#help{right:max(2%,env(safe-area-inset-right))}
+
 #info,#loading{position:absolute;max-width:94%;font-size:clamp(12px,2vh,18px);line-height:1.9;z-index:20}
 #hint{top:17%;pointer-events:none}
 #rotate{display:none}
@@ -22,12 +37,12 @@ body{background:#0d141b;user-select:none;-webkit-user-select:none;-webkit-touch-
 <main id="game">
 <canvas id="screen1" width="1672" height="941" aria-label="ツギハギの洞窟"></canvas>
 <div id="pad" aria-label="スライドして移動"><div id="base"><i></i></div></div><div id="actions"><button id="heal"><img src="../../origami-hime/paper-girls/assets/campaign/hp.webp" alt=""><small id="healText">回復</small></button><button id="slash" class="otsu-ready" aria-label="一閃（Iキー）"><span class="slash-icon">閃</span><small id="slashText">一閃</small></button><button id="jump">↑<small>跳ぶ</small></button><button id="dodge">↝<small>回避</small></button><button id="attack">⚔<small>攻撃</small></button></div>
-<div id="stats" hidden></div><button id="help">操作</button>
+<div id="stats" hidden></div><div id="tools"><button id="full">全画面</button><button id="help">操作</button></div>
 <div id="hint" hidden></div>
 <button id="loading">洞窟を読み込み中…</button>
 <aside id="info" hidden>
 左側をスライドで移動。大きく倒すと走る。<br>
-攻撃を押し続けて三連撃。回避・跳ぶ・回復はタップ。<br>
+攻撃は連打か長押しで三段斬り。0.4秒走ってから攻撃で滑り斬り。<br>跳んでから攻撃でジャンプ斬り。<br>
 一閃は長押しして「閃」へ滑らせ、方向を決めて離す。<br>
 キーボード　WASD・矢印で移動、Shift で走る<br>
 J 攻撃　Space 回避　L 跳躍　I 一閃　H 回復<br>
@@ -35,6 +50,7 @@ J 攻撃　Space 回避　L 跳躍　I 一閃　H 回復<br>
 </aside>
 </main>
 <div id="rotate">ツギハギの洞窟<br>スマホを横向きにしてね</div>
+<script src="../../origami-hime/paper-girls/rig.js"></script>
 <script src="../../origami-hime/paper-girls/bones.js"></script>
 <script src="../../origami-hime/paper-girls/ash-walk.js"></script>
 <script src="../../origami-hime/paper-girls/ash-angles.js"></script>
@@ -44,8 +60,8 @@ J 攻撃　Space 回避　L 跳躍　I 一閃　H 回復<br>
 <script src="../../origami-hime/paper-girls-remake/js/fishing.js"></script>
 <script src="../../origami-hime/paper-girls-remake/js/skill-fan.js"></script>
 <script src="../../live-your-life/tests/saiha/skill.js"></script>
-<script src="runtime.js"></script>
+<script src="runtime.js?v=flash2"></script>
 <script src="water.js"></script>
-<script src="core.js"></script>
-<script src="frame.js"></script>
+<script src="core.js?v=flash2"></script>
+<script src="frame.js?v=flash2"></script>
 </body></html>

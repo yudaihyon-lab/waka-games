@@ -144,7 +144,7 @@ const torsos=[[78,579,258,392],[455,579,239,392],null,[820,579,250,392],[1209,57
 function actor(direction,p,id,u,m,plant=0,slide=0,iai=0,g=mainContext){
  const face=direction>4?-1:1,v=Math.min(direction,8-direction)
  const s=[0,.707,1,.707,0][v],c=[1,.707,0,-.707,-1][v],side=v===2
- const r=running(id),combat=id>=3&&!r,F=action(id,u,slide),a=p*2*pi,load=C(2*a-1.76)
+ const r=running(id),combat=id>=3&&!r,F=action(id<3&&returning()?14:id,id<3&&returning()?carrySword.amount():u,slide),a=p*2*pi,load=C(2*a-1.76)
  if(plant)F.blade=(slide?slideFinish:follow).map((x,i)=>mix(id===5?readyRun[i]:x,F.blade[i],plant))
  const breath=strikes[F.id]?0:2*S(time*3)*(1-m)
  const h=P(-F.shift*s,-314+m*(r?21+32*load:-13+5*C(2*a-1.24))+breath+F.drop+F.shift*c*.28)
@@ -160,7 +160,7 @@ function actor(direction,p,id,u,m,plant=0,slide=0,iai=0,g=mainContext){
   const sign=i===right?1:-1,turn=r?0:m*C(2*pi*t-.06)
   const hip=P(h.x+((i?8:-8)-8*turn)*s-sign*face*c*40,h.y+(r?0:2.5*m*S(2*pi*t-.4)))
   const forward=-x*m+(combat?sign*(69+F.down*32+iai*48)*(1-m):-(i?36:-30)*idle)
-  const jump=S(pi*F.air),lift=y*m+jump*(sign>0?204:121)
+  const jump=S(pi*(id<3&&airborne?airborne:F.air)),lift=y*m+jump*(sign>0?204:121)
   const foot=ground(forward+F.shift*(F.id===10?1:sign>0?.93:.1),sign*(combat?64:44),-58-lift)
   if(slide){
    const goal=ground(sign>0?251:-209,sign*67,sign>0?-53:-57)
@@ -190,7 +190,7 @@ function actor(direction,p,id,u,m,plant=0,slide=0,iai=0,g=mainContext){
  const end=proj(-310,-200,122-110*slide-iai*70)
  const sheatheAngle=Math.atan2(end.y-mouth.y,end.x-mouth.x)
  const grip=at(mouth,sheatheAngle,-39,0)
- const swordOut=id>=3||armed
+ const swordOut=id>=3||armed||F.draw
  function swordPose(f){
   const [reach,lateral,y,bearing,elev]=f.blade
   const hand=proj(reach,lateral,y)
@@ -324,6 +324,71 @@ function actor(direction,p,id,u,m,plant=0,slide=0,iai=0,g=mainContext){
  if(dbg){chains.push([h,neck,head,tie]);PaperBones.debug(g,chains)}
  g.restore()
 }
+const runThreshold=.4
+let shortRun=false
+function entry(t,runTime=.473*periods[15]){
+ const speed=260/.28*2.55,stop=440,reach=600,brake=.08
+ if(runTime<runThreshold){
+  const q=sat((t-runTime)/brake),local=Math.max(0,t-runTime-brake)
+  const travel=speed*(Math.min(t,runTime)+brake*(q-q*q/2))
+  const target=speed*(runTime+brake/2)+stop
+  const hits=[.365,1+.346,2+.39].map(v=>v*.49)
+  const count=hits.filter(x=>local>=x).length
+  const id=t<runTime?15:local<.49?5:local<.98?6:7
+  const u=id===15?0:sat(local/.49-(id-5))
+  return {travel,target,id,u,q,count,age:count?local-hits[count-1]:Infinity}
+ }
+ const hit=.473*periods[15],target=speed*hit+reach
+ const start=(target-stop)/speed-brake/2
+ const q=sat((t-start)/brake)
+ const travel=speed*(Math.min(t,start)+brake*(q-q*q/2))
+ const rise=start+brake+.125
+ const plant=ease((t-start)/(rise-start))
+ const slide=ease((t-.4)/.115)*(1-plant)
+ const followTime=t-rise
+ const id=t<start?15:followTime<.49?6:followTime<.98?5:7
+ const u=id===15?t/periods[15]:id===6?.23+.77*Math.max(0,followTime)/.49:
+  id===5?(followTime-.49)/.49:sat((followTime-.98)/.55)
+ const hits=[hit,rise+.49*(.346-.23)/.77,rise+.49*(1+.365),rise+.98+.55*.39]
+ const count=hits.filter(x=>t>=x).length
+ return {travel,target,id,u,q,slide,plant,count,age:count?t-hits[count-1]:Infinity}
+}
+const echoes=new Map()
+function echo(d,i){
+ const key=d*3+i
+ if(echoes.has(key))return echoes.get(key)
+ const sprite=document.createElement('canvas')
+ sprite.width=422;sprite.height=256
+ const ctx=sprite.getContext('2d')
+ ctx.save();ctx.translate(211,222);ctx.scale(.31,.31)
+ actor(d,.31+i*.065,15,.473+i*.017,1,0,0,0,ctx)
+ ctx.restore()
+ ctx.globalCompositeOperation='source-atop'
+ const dye=ctx.createLinearGradient(0,25,0,222)
+ dye.addColorStop(0,'#70edffca');dye.addColorStop(.48,'#168cffbc');dye.addColorStop(1,'#253bffdf')
+ ctx.fillStyle=dye;ctx.fillRect(0,0,422,256)
+ echoes.set(key,sprite)
+ return sprite
+}
+function blueTrail(d,t,x,y,vx,vy){
+ const dt=t-SkillMotion.launch
+ if(dt<=0||t>=Sen.stop+.23)return
+ g.save();g.globalCompositeOperation='lighter'
+ for(let i=0;i<6;i++){
+  const q=[0,.105,.27,.48,.685,.83][i],life=(dt-q*SkillMotion.burst)/.21
+  if(life<0||life>=1)continue
+  const sprite=echo(d,Math.floor(i/2))
+  const power=(1-life)**2
+  for(let j=6;j>=0;j--){
+   const at=q-j*.013
+   g.globalAlpha=power*(j===0?.76:.12*(1-j/8))
+   g.drawImage(sprite,x+vx*at-211,y+vy*at-222)
+  }
+ }
+ g.restore()
+}
+// Draw in path space. Only the damage front is bounded by the route.
+// Each ray and particle fades independently, even beyond the landing point.
 function lightSweep(x,y,vx,vy,age){
  const length=Math.hypot(vx,vy),front=length*Sen.unit(age/Sen.sweep)
  const tail=Sen.unit((age-Sen.sweep)/.43),power=(1-tail)**2
@@ -374,6 +439,47 @@ function lightSweep(x,y,vx,vy,age){
  }
  g.restore()
 }
+function streaks(t,w){
+ const decay=1-ease((t-Sen.stop)/.235)
+ const glow=g.createLinearGradient(-104,0,w+108,0)
+ glow.addColorStop(0,'#004cff00');glow.addColorStop(.22,'#177aff');glow.addColorStop(.78,'#abfaff');glow.addColorStop(1,'#53caff00')
+ g.fillStyle=glow
+ for(let i=0;i<30;i++){
+  const offset=S(i*43)*(.3+i%6*.15)*86*decay
+  const tail=-90+((i*37)%100)*.01*w*.78
+  g.globalAlpha=(.24+.15*(i%4))*decay
+  g.beginPath();g.moveTo(tail,offset);g.lineTo(w+65*C(i),offset*.72)
+  g.lineTo(w*.69,offset*.82+1+i%3);g.fill()
+ }
+ g.globalAlpha=1
+ g.fillRect(-104,-1,w+212,2)
+ Sen.flare(g,w,0,155,4+67*decay,'#168bff')
+ Sen.flare(g,w,0,84,3+17*decay,'#80ffff')
+}
+
+function drawPass(d,t,route){
+ const x0=route.x,y0=route.z,height=76,vx=route.dx*route.reach,vy=route.dz*route.reach
+ const length=route.reach,dash=SkillMotion.dash(t),age=t-Sen.impact
+ g.save();g.translate(x0,y0-height);g.rotate(Math.atan2(vy,vx))
+ g.globalCompositeOperation='lighter'
+ if(t<SkillMotion.launch){
+  const power=ease(t/SkillMotion.launch)
+  Sen.flare(g,34,0,120*power+1,9+power*12,'#64faff')
+  for(let i=0;i<30;i++){
+   const r=140*((i*.618+1-t)%1)
+   g.fillStyle='#c9ffff';g.fillRect(34+C(i*4)*r,S(i*4)*r*.56,2,2)
+  }
+ }else if(age<0){
+  streaks(t,dash*length)
+ }
+ g.restore()
+ if(age>=0&&length>0)lightSweep(x0,y0-height,vx,vy,age)
+ blueTrail(d,t,x0,y0,vx,vy)
+}
+function drawIaiPose(d,t){
+ const pull=ease((t-SkillMotion.launch)/SkillMotion.burst)*(1-ease((t-.93)/.24))
+  actor(d,0,3,pull,0,0,0,ease(t/.48)*(1-ease((t-1.17)/.48)))
+}
 
 function arenaControls(){
 function heal(){
@@ -407,17 +513,17 @@ function hurt(n,fromX,fromZ,shot){
   tone(340,1690,.42,.07,'triangle');
   return true
  }
- p.hitAt=t;p.hp=Math.max(0,p.hp-Math.max(1,n-def()));p.inv=.78;p.melee=0;p.comboQueued=false;p.chain=0;p.charge=null;combo=0;comboTime=0;let dx=p.x-fromX,dz=p.z-fromZ,dist=Math.max(1,Math.hypot(dx,dz));p.kx=dx/dist*440;p.kz=dz/dist*280;shake=9;flash=.12;hurtSound();return true}
+ p.hitAt=t;p.hp=Math.max(0,p.hp-Math.max(1,n-def()));p.inv=.78;p.melee=0;p.tapQueue=0;p.comboQueued=false;p.chain=0;p.charge=null;combo=0;comboTime=0;let dx=p.x-fromX,dz=p.z-fromZ,dist=Math.max(1,Math.hypot(dx,dz));p.kx=dx/dist*440;p.kz=dz/dist*280;shake=9;flash=.12;hurtSound();return true}
 function beginAttack(){if(interior?.vault?.area?.peaceful)return;if(woods.live())return woods.strike();
  if(paused||mode!=='battle'||run?.done||p.hp<=0||p.dodge||p.dash||p.charge||p.slashPose>0)return;
  let next=p.melee>0?Math.min(3,p.combo+1):p.chain>0?p.combo%3+1:1;
- if(p.melee>0){if(p.melee<.17)p.comboQueued=true;return}
+ if(p.melee>0){p.tapQueue=Math.min(3-p.combo,(p.tapQueue||0)+1);return}
  if(angleViews){
   const m=movement();
   AshAngles.face(p,m.x,m.z);
   p.cutX=p.depth?p.aimX:p.dir;p.cutZ=p.depth?p.aimZ:0
  }
- carrySword.ready();p.combo=next;p.melee=ashCombos[next].duration;p.meleeDir=p.dir;p.comboQueued=false;p.hitDone=false;p.chain=.52;
+ next=startSwing(next);carrySword.ready();p.combo=next;p.melee=currentSwing.duration;p.meleeDir=p.dir;p.comboQueued=false;p.hitDone=false;p.chain=p.melee+.32;
  play('swing')
 }
 function contact(e){
@@ -466,14 +572,14 @@ function update(dt){const floor=interior.vault;const motion=movement(),ix=p.hp>0
  }
  if(Math.abs(ix)>.1&&!p.melee&&!p.dash&&!p.slashPose&&p.charge?.kind!=='slash')p.dir=ix>0?1:-1;
  if(mode==='battle'){
- if(input.dodge){const d=input.dodge;input.dodge=false;if(!p.dodge&&!p.dash&&p.charge?.kind!=='slash'&&!(p.dodgeCd>0)){p.rollAt=t;p.dodge=.22;p.dodgeCd=Math.max(.32,.7-profile.stats.agility*.008);p.inv=Math.max(p.inv,.42);p.dx=d.x;p.dz=d.z;if(angleViews){AshAngles.face(p,d.x,d.z)}if(Math.abs(d.x)>.08)p.dir=d.x>0?1:-1;p.melee=0;p.comboQueued=false;play('swing')}}
+ if(input.dodge){const d=input.dodge;input.dodge=false;if(!p.dodge&&!p.dash&&p.charge?.kind!=='slash'&&!(p.dodgeCd>0)){p.rollAt=t;p.dodge=.22;p.dodgeCd=Math.max(.32,.7-profile.stats.agility*.008);p.inv=Math.max(p.inv,.42);p.dx=d.x;p.dz=d.z;if(angleViews){AshAngles.face(p,d.x,d.z)}if(Math.abs(d.x)>.08)p.dir=d.x>0?1:-1;p.melee=0;p.tapQueue=0;p.comboQueued=false;play('swing')}}
  p.dodgeCd=Math.max(0,(p.dodgeCd||0)-dt);
- if(input.jump){const d=input.jump;input.jump=false;if(!p.h&&!p.jumpCd){p.vy=535;p.h=1;p.jumpCd=.85;p.airX=d.x;p.airZ=d.z;play('swing')}}
+ if(input.jump&&p.melee)input.jump=false;if(input.jump){const d=input.jump;input.jump=false;if(!p.h&&!p.jumpCd){p.vy=535;p.h=1;p.jumpCd=.85;p.airX=d.x;p.airZ=d.z;play('swing')}}
  p.jumpCd=Math.max(0,p.jumpCd-dt);p.land=Math.max(0,p.land-dt);
  if(p.h>0){p.h+=p.vy*dt;p.vy-=1420*dt;if(p.h<=0){p.h=0;p.land=.18;p.landSpeed=-p.vy;p.vy=0;play('landing')}}
  if(input.slash){cast(input.slash);input.slash=false;if(tracing)return}if(p.charge){p.charge.time-=dt;if(p.charge.time<=0){const q=p.charge;p.charge=null;executeSkill(q.dir,gemSkill(profile),true)}}
- if(input.attack||keys.has('KeyJ'))beginAttack();
- if(p.melee){const s=ashCombos[p.combo],before=p.melee;p.melee=Math.max(0,p.melee-dt*equipped().speed);if(!p.hitDone&&s.duration-p.melee>=s.hit){p.hitDone=true;meleeHit()}if(!p.melee&&p.comboQueued){p.comboQueued=false;beginAttack()} }
+ if(!p.melee&&(input.attack||keys.has('KeyJ')))beginAttack();else if(p.melee<.17&&(input.attack||keys.has('KeyJ')))p.comboQueued=true;
+ if(p.melee){const s=currentSwing,before=p.melee;p.melee=Math.max(0,p.melee-dt*equipped().speed);if(!p.hitDone&&s.duration-p.melee>=s.hit){p.hitDone=true;meleeHit()}if(!p.melee&&(p.comboQueued||p.tapQueue)){if(p.tapQueue)p.tapQueue--;p.comboQueued=false;beginAttack()} }
  }
  if(p.h>0&&n>.08){p.airX=ix;p.airZ=iz}
  const travel=p.dodge?{x:p.dx,z:p.dz}:p.h>0&&n<=.08?{x:p.airX,z:p.airZ}:{x:ix,z:iz};

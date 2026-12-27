@@ -4,7 +4,20 @@ function frame(ms){
  const dt=(fan.active?SkillFan.rate:1)*Math.min(.05,(ms-lastT)/1000);lastT=ms
  tick(dt)
  const x=p.x,y=p.z
- function person(){g.save();g.translate(x,y-p.h*.63);g.scale(k,k);actor(faceDir,cycle%1,poseId,poseT,poseId===1||poseId===2?1:0);g.restore()}
+ updateCamera(x,y,dt)
+ const age=special?t-special.at:0
+ const crossing=special&&age>SkillMotion.launch&&age<Sen.stop
+ function person(){
+  if(crossing)return
+  g.save();g.translate(x,y-p.h*.63);g.scale(k,k)
+  if(special)drawIaiPose(faceDir,age)
+  else if(slidePose){
+   const a=slidePose
+   actor(faceDir,a.travel*.28/260%1,a.id,a.u,1-a.plant,a.plant<1?a.plant:0,a.slide)
+  }
+  else actor(faceDir,cycle%1,poseId,poseT,poseId===1||poseId===2?1:0)
+  g.restore()
+ }
  g.drawImage(bg,0,0)
   g.save();g.clip(water)
  RiverFishing.bands(g,bg,time*.46,700,370,580,679,0,1)
@@ -12,18 +25,27 @@ function frame(ms){
  g.save();g.globalAlpha=.33;g.translate(0,y*1.72);g.scale(1,-.72);reflect=true;person();reflect=false;g.restore()
  }
  function ring(u,v,r,alpha){g.strokeStyle='rgba(210,245,255,'+alpha+')';g.lineWidth=1.5;g.beginPath();g.ellipse(u,v,r,r*.24,0,0,2*pi);g.stroke()}
- let age=time%4
- if(age<2)ring(852,635,age*43,.52*(1-age/2))
+ let rippleAge=time%4
+ if(rippleAge<2)ring(852,635,rippleAge*43,.52*(1-rippleAge/2))
  waves=waves.filter(w=>time-w.born<1.1)
  for(const {u,v,born} of waves){
  let a=(time-born)/1.1;ring(u,v,6+78*a,.9*(1-a));ring(u,v,3+51*a,.58*(1-a))
  }
  g.restore()
 
+ if(special){
+  const dark=ease((age-.23)/.43)*ease((Sen.duration-age)/.46)
+  g.fillStyle='rgba(9,1,27,'+dark*.64+')'
+  g.fillRect(0,0,g.canvas.width,g.canvas.height)
+ }
  if(enemy.z<y)batDraw()
+ if(special)drawPass(faceDir,age,special)
+ if(!crossing){
  g.save();g.translate(x,y);g.scale(seat?107:60,13)
  const grad=g.createRadialGradient(0,0,0,0,0,1);grad.addColorStop(0,'#120f22aa');grad.addColorStop(1,'#120f2200');g.fillStyle=grad;g.fillRect(-1,-1,2,2);g.restore()
  person()
+ }
+ if(special&&age>=Sen.stop&&age<Sen.impact)Sen.flare(g,x,y-76,92,3+26*ease((age-.97)/.20),'#48baff')
  if(enemy.z>=y)batDraw()
   for(const {u,v,born} of waves){
  const a=(time-born)*3.7;if(a>1)continue
@@ -31,7 +53,7 @@ function frame(ms){
  for(let j=0;j<10;j++){g.beginPath();g.arc(u+Math.cos(j*4)*a*39,v-a*(1-a)*(31+j*9)+7*a*Math.sin(j),1+j%3*.45,0,2*pi);g.fill()}
  }
 
- if(special&&t-special.at>=Sen.impact)lightSweep(special.x,special.z-76,special.dx*special.reach,special.dz*special.reach,t-special.at-Sen.impact)
+
  ctrl.drawContacts()
  $('stats').hidden=seat
  const value=p.hp?'HP  '+p.hp+' / 100　回復 '+p.heal:'倒れた　タップで再開'
@@ -75,3 +97,50 @@ function updateButtons(){
 $('loading').onclick=restart
 document.addEventListener('visibilitychange',resetInput)
 document.addEventListener('contextmenu',e=>e.preventDefault())
+
+// Cover the viewport without stretching the terrain. Keep the actor's feet and
+// head visible, and leave buttons where the player's thumb expects them.
+const buttons=[...$('actions').querySelectorAll('button')]
+let view,panX=0,panY=0
+function measure(){
+ const w=innerWidth,h=innerHeight,scale=Math.max(w/1672,h/941)
+ view={w,h,scale,buttons:buttons.map(b=>b.getBoundingClientRect())}
+ screen1.style.width=1672*scale+'px'
+ panX=panY=NaN
+}
+function updateCamera(x,y,dt){
+ if(!view)measure()
+ const {w,h,scale,buttons:rects}=view
+ const left=clamp(x*scale-w*.5,0,1672*scale-w)
+ const top=clamp((y-110)*scale-h*.5,0,941*scale-h)
+ const rate=1-Math.exp(-10*dt)
+ panX=Number.isFinite(panX)?mix(panX,left,rate):left
+ panY=Number.isFinite(panY)?mix(panY,top,rate):top
+ panX=clamp(panX,Math.max(0,(x+80)*scale-w),Math.min(1672*scale-w,(x-80)*scale))
+ panY=clamp(panY,Math.max(0,(y+44)*scale-h),Math.min(941*scale-h,(y-330)*scale))
+ screen1.style.transform='translate3d('+(-panX)+'px,'+(-panY)+'px,0)'
+ const overlaps=(r,u,v,height)=>u*scale-panX>r.left-58&&u*scale-panX<r.right+58&&
+  v*scale-panY>r.top-18&&(v-height)*scale-panY<r.bottom+18
+ buttons.forEach((b,i)=>b.classList.toggle('obscures',overlaps(rects[i],x,y,310)||
+  enemy.hp>0&&overlaps(rects[i],enemy.x,enemy.z,160)))
+ $('actions').classList.toggle('casting',!!special)
+}
+addEventListener('resize',measure)
+const full=$('full')
+function syncScreen(){
+ full.textContent=document.fullscreenElement||document.webkitFullscreenElement?'解除':'全画面'
+ measure()
+}
+for(const event of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(event,syncScreen)
+full.onclick=async()=>{
+ try{
+  if(document.fullscreenElement||document.webkitFullscreenElement){
+   await (document.exitFullscreen||document.webkitExitFullscreen).call(document)
+  }else{
+   const root=document.documentElement
+   await (root.requestFullscreen||root.webkitRequestFullscreen).call(root)
+  }
+ }catch{
+  hint('全画面非対応の場合は、ホーム画面に追加して起動してください')
+ }
+}
