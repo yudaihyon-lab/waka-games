@@ -181,3 +181,27 @@ test('月見の丘は共通のフィールド判定で両方向に歩け、上�
  assert.equal(move(start,0,4).z,start.z+4);
  assert.equal(move(start,0,-4).z,start.z-4)
 });
+
+test('ギルド内の掲示板・隣の席・村への扉を往復でき、暖炉と椅子には乗れない',()=>{
+ const {fieldStep}=trails(0);
+ const source=require('node:fs').readFileSync(require.resolve('../js/guild.js'),'utf8');
+ const profile={sail:false};
+ const room=vm.runInNewContext(source.slice(source.indexOf('function guildInterior('))+';guildInterior({profile,fieldStep})',{profile,fieldStep});
+ const {paths,gates,start:x,startZ:z}=room;
+ const move=(p,dx=0,dz=0)=>fieldStep(p.x,p.z,dx,dz,paths);
+ const [door,board,seat]=gates;
+ const route=[door,{x:105,z:431},{x,z},board,{x:450,z:540},seat];
+ for(const points of [route,[...route].reverse()]){
+  let p=points[0];
+  for(const target of points.slice(1)){
+   const dx=(target.x-p.x)/100,dz=(target.z-p.z)/100;
+   for(let i=0;i<100;i++)p=move(p,dx,dz);
+   assert.ok(Math.hypot(p.x-target.x,p.z-target.z)<.1)
+  }
+ }
+ for(const [x,z] of [[573,318],[795,436],[960,486],[1100,413],[120,652]])assert.equal(move({x,z}),null);
+ assert.equal(seat.name,'隣に座る');
+ profile.sail=true;
+ assert.equal(seat.name,'出会いを回想');
+ for(const p of [{x,z},seat])assert.notEqual(room.escortPoint(p).x,p.x)
+});

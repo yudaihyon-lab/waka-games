@@ -419,58 +419,90 @@ function drawSail(g,img,limbs,hands,x,y,s,dir,time,phase=0,armed=false,face=fals
 }
 
 // Room data and painting only. Input, walking, gates, updates and camera belong to the street.
-function guildInterior({profile,road,leave,board,seat}){
+function guildInterior({profile,road,fieldStep,leave,board,seat,view}){
  const gates=[
-  {x:112,kind:'door',name:'村へ戻る',use:leave},
-  {x:360,kind:'board',name:'掲示板',use:board},
-  {x:758,kind:'seat',name:profile.sail?'出会いを回想':'隣に座る',use:()=>seat(profile.sawMoon?road.guild:road.rest)}
+  {x:78,z:362,kind:'door',name:'村へ戻る',use:leave},
+  {x:318,z:414,bubbleY:256,kind:'board',name:'掲示板',use:board},
+  {x:960,z:555,bubbleY:347,kind:'seat',get name(){return profile.sail?'出会いを回想':'隣に座る'},use:()=>seat(profile.sawMoon?road.guild:road.rest)}
  ];
- const oval=(g,x,y,w,h,color)=>{g.fillStyle=color;g.beginPath();g.ellipse(x,y,w,h,0,0,Math.PI*2);g.fill()};
- // Source rectangles in the transparent 1536 × 1024 furniture sheet.
- function stool(g,sheet,x,y,s){
-  oval(g,x,y-6*s,52*s,11*s,'#24111288');
-  g.drawImage(sheet,10,565,337,415,x-49*s,y-117*s,98*s,121*s)
- }
- let backdrop;
- function counter(g,sheet){
-  // The rear stool must stand on floor in front of the receding bar.
-  g.save();
-  g.translate(444,350);
-  g.transform(1,.135,0,1,0,0);
-  oval(g,475,167,440,15,'#24111277');
-  g.drawImage(sheet,0,85,1536,435,0,0,897,174);
-  g.drawImage(sheet,610,574,614,382,495,10,205,43);
-  g.restore();
-  for(const [x,y] of [[648,412],[851,441]]){
-   oval(g,x,y,27,6,'#62301f88');
-   g.drawImage(sheet,353,615,279,333,x-22,y-51,45,54)
+ // Overlapping walkable strips cover the open floor, leaving the hearth,
+ // stools, foreground table and plants outside the walking boundary.
+ const paths=[
+  [[78,362,30],[105,431,49],[180,490,78]],
+  [[115,441,45],[320,467,79],[562,461,96],[620,470,59]],
+  [[135,480,44],[288,524,91],[476,526,148],[583,526,113]],
+  [[484,565,107],[640,564,105],[789,565,81],[968,588,64],[1134,566,42],[1236,553,28]]
+ ].map(row=>row.map(([x,z,r])=>({x,z,r})));
+ // One small cached view of the village for both openings. All outdoor
+ // imagery is behind the alpha cutouts, including the diamond glazing.
+ let outside,stamp=-Infinity,previousHour,previousShadow;
+ function exterior(c,A,t,day,plaza){
+  if(!outside){
+   outside=document.createElement('canvas');outside.width=512;outside.height=288
   }
-  g.save();g.translate(0,84);
-  oval(g,1190,402,39,8,'#62301f88');
-  const glow=g.createRadialGradient(1190,350,5,1190,350,110);
-  glow.addColorStop(0,'#ffdf80bc');glow.addColorStop(1,'#ffad2800');
-  g.fillStyle=glow;g.fillRect(1080,240,220,220);
-  g.drawImage(sheet,1244,522,283,445,1147,275,86,135);g.restore()
- }
- return {name:'リーフ村・冒険者ギルド',width:1280,gates,start:216,seated:false,
-  draw(g,A,R,rig,p,buddy,t){
-   // Reuse the room and woodwork while the actors keep moving.
-   if(!backdrop){
-    backdrop=Object.assign(document.createElement('canvas'),{width:1280,height:720});
-    const bg=backdrop.getContext('2d');
-    bg.drawImage(A.guildRoom,0,0,1280,720);counter(bg,A.guildFurniture);stool(bg,A.guildFurniture,548,555,.98)
-   }
-   g.save();g.drawImage(backdrop,0,0);
-   const sitting=this.seated;
-
-   g.save();if(sitting)road.actor(g,"sail",558,495,199);
-   if(!profile.sail||sitting)drawSail(g,A.sailRig,A.sailLimbs,A.sailHands,558,495,.445,1,t,0,false,sitting&&road.sailFace,0,0,false,SailSkin,true,profile);
+  if(t-stamp>=.16||t<stamp||Math.abs(day.hour-previousHour)>.1||previousShadow!==day.shadow){
+   stamp=t;previousHour=day.hour;previousShadow=day.shadow;
+   const g=outside.getContext('2d');
+   g.save();g.scale(.4,.4);
+   if(plaza)plaza.drawBackground(g,t,day,-348,140);
+   else WorldTime.sky(g,day,{left:230,right:1040,horizon:460,peak:130,radius:80,width:1280,art:A.guildSky},t);
    g.restore();
-   stool(g,A.guildFurniture,741,604,1.08);
-   if(!sitting&&profile.sail&&buddy)drawSail(g,A.sailRig,A.sailLimbs,A.sailHands,buddy.x,632,sailTownScale,buddy.dir,t,buddy.phase,false,false,0,buddy.speed,false,SailSkin,false,profile);
-   if(!sitting)oval(g,p.x,651,37,8,'#25121477');
-   const acting=sitting?road.actor(g,"ash",758,536,202):null;
-   R.draw(g,rig,{x:sitting?758:p.x,y:sitting?536:650,scale:sitting?.47:.42,dir:sitting?-1:p.dir,phase:sitting?0:p.phase,mode:sitting?'idle':AshWalk.mode(p.speed),speed:sitting?0:p.speed,idleTime:t,weapon:null,...acting,seat:sitting?1:0});
+   const fade=g.createLinearGradient(0,0,0,76);
+   fade.addColorStop(0,'#000');fade.addColorStop(1,'#0000');
+   g.save();g.globalCompositeOperation='destination-out';g.fillStyle=fade;g.fillRect(0,0,512,76);g.restore()
+  }
+  c.save();c.fillStyle='#301b13';c.fillRect(0,0,1280,720);
+  c.beginPath();c.rect(29,113,121,252);c.rect(875,12,169,245);c.clip();
+  WorldTime.sky(c,day,{left:899,right:1019,horizon:145,peak:119,radius:25,width:1280,art:A.guildSky},t);
+  c.drawImage(outside,-154,128,510,287);
+  c.drawImage(outside,854,149,273,154);
+  c.restore()
+ }
+ function paint(g,A,R,rig,p,buddy,t){
+  const {plaza,daylight,angleViews}=view(),sitting=this.seated;
+  exterior(g,A,t,daylight,plaza);
+  g.drawImage(A.guildRoom,0,0,1280,720);
+  const flame=.85+.08*Math.sin(7*t)+.045*Math.sin(13*t);
+  g.save();g.globalCompositeOperation='screen';
+  for(const [x,y,r,color,a] of [[575,285,165,'#ff892d',.33*flame],[570,379,130,'#ffab4a',.16*flame],
+   [88,365,222,'#fff2ae',.22*daylight.day],[960,225,206,'#ffecd2',.18*daylight.day]]){
+   const light=g.createRadialGradient(x,y,0,x,y,r);
+   light.addColorStop(0,color);light.addColorStop(1,color+'00');
+   g.globalAlpha=a;g.fillStyle=light;g.fillRect(x-r,y-r,r*2,r*2)
+  }
+  g.restore();
+  const seatedX=793,ashX=958;
+  if(!profile.sail||sitting){
+   g.save();if(sitting)road.actor(g,'sail',seatedX,417,171);
+   drawSail(g,A.sailRig,A.sailLimbs,A.sailHands,seatedX,417,.38,1,t,0,false,sitting&&road.sailFace,0,0,false,SailSkin,true,profile);
    g.restore()
+  }
+  if(sitting){
+   g.save();
+   const acting=road.actor(g,'ash',ashX,453,177);
+   R.draw(g,rig,{x:ashX,y:453,scale:.398,dir:-1,phase:0,mode:'idle',speed:0,idleTime:t,weapon:null,...acting,seat:1});
+   g.restore();return
+  }
+  const actors=profile.sail&&buddy?[p,buddy].sort((a,b)=>a.z-b.z):[p];
+  for(const actor of actors){
+   const {x,z,dir,phase,speed}=actor;
+   const scale=.30+(z-360)*.00028;
+   const light=SceneLight.sample(x,daylight,[305,575,960],184);
+   light.dark*=.67;
+   SceneLight.actor(g,x,z,light,ctx=>{
+    if(actor!==p)return drawSail(ctx,A.sailRig,A.sailLimbs,A.sailHands,x,z,scale*sailTownScale/.41,dir,t,phase,false,false,0,speed,false,SailSkin,false,profile);
+    const pose={x,y:z,scale,dir,phase,speed,mode:AshWalk.mode(speed),idleTime:t,weapon:null};
+    if(angleViews)AshAngles.draw(ctx,angleViews,{...pose,depth:p.depth||0,clock:t});
+    else R.draw(ctx,rig,pose)
+   })
+  }
+ }
+ return {name:'リーフ村・冒険者ギルド',width:1280,gates,paths,start:195,startZ:545,
+  seated:false,draw:paint,escortPoint(p){
+   for(const dx of [-100,100]){
+    const spot=fieldStep(p.x+dx,p.z,0,0,paths);
+    if(spot)return spot
+   }
+   return {x:p.x,z:p.z}
   }}
 }

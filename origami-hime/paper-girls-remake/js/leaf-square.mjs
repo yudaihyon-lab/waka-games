@@ -218,7 +218,7 @@ export async function square({mk,load,paintActor}){
   const k=1600/(1600-.87*z-.49*h);
   return [640+x*k-cx,360+cy+(90+.49*z-.87*h)*k,k]
  };
- function draw(c,t,sky,ally,peer){
+ function draw(c,t,sky,ally,peer,backgroundOnly=false){
   const {day,warm,hour}=sky,night=1-day;
   const sun=Math.cos((hour-6)*Math.PI/12);
   const side=day>.1?sun:-.55;
@@ -328,7 +328,7 @@ export async function square({mk,load,paintActor}){
   c.restore();
   }
   const stroll=Math.sin(t*.34),pace=Math.cos(t*.34);
-  const actors=[[0,-454,-254,1],[1,222,-260,-1],[2,432+105*stroll,-199,Math.sign(pace)],[3,-686,178,1],[-1,hero.x,hero.z,hero.dir]];
+  const actors=backgroundOnly?[]:[[0,-454,-254,1],[1,222,-260,-1],[2,432+105*stroll,-199,Math.sign(pace)],[3,-686,178,1],[-1,hero.x,hero.z,hero.dir]];
   if(peer&&pass(peer.x,peer.z))actors.push([-3,peer.x,peer.z,peer.dir]);
   if(ally)actors.push([-2,ally.x,ally.z,ally.dir]);
   for(const [i,x,z,dir] of actors){
@@ -387,6 +387,13 @@ export async function square({mk,load,paintActor}){
    if(pass(hero.x+dx,hero.z))return {x:hero.x+dx,z:hero.z};
   return {x:hero.x,z:hero.z}
  }
- return {tick,draw,enter,escortPoint,near:()=>entrance(hero.x,hero.z),
+ // Render the same terrace without the party or villagers. The camera used by
+ // enter/tick must survive a window render, including before the first visit.
+ function drawBackground(c,t,sky,x=0,y=0){
+  const previousX=cx,previousY=cy;
+  try{cx=x;cy=y;draw(c,t,sky,null,null,true)}
+  finally{cx=previousX;cy=previousY}
+ }
+ return {tick,draw,drawBackground,enter,escortPoint,near:()=>entrance(hero.x,hero.z),
   projectGate:g=>project(g.x,g.z,level(g.x,g.z)+135)}
 }
