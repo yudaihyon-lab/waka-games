@@ -443,27 +443,56 @@ function blueTrail(d,t,x,y,vx,vy){
  }
  g.restore()
 }
-// Sen.beam normally starts outside the viewport. Feather it along this local path.
-const lightLayer=document.createElement('canvas')
-lightLayer.width=640;lightLayer.height=320
+// Draw in path space. Only the damage front is bounded by the route.
+// Each ray and particle fades independently, even beyond the landing point.
 function lightSweep(x,y,vx,vy,age){
- const b=lightLayer.getContext('2d'),length=Math.hypot(vx,vy)
- b.clearRect(0,0,640,320)
- b.save();b.scale(2/3,2/3)
- b.save();b.translate(x,y);b.rotate(Math.atan2(vy,vx));b.scale(length/1280,.46)
- Sen.beam(b,age)
- b.restore()
- // The original beam geometry begins at -60/1280. Finish the fade inside it.
- const mask=b.createLinearGradient(x,y,x+vx,y+vy)
- for(const [q,a] of [[0,0],[.035,.045],[.10,.42],[.22,1],[.88,1],[.97,.65],[1,0]]){
-  mask.addColorStop(q,'rgba(0,0,0,'+a+')')
+ const length=Math.hypot(vx,vy),front=length*Sen.unit(age/Sen.sweep)
+ const tail=Sen.unit((age-Sen.sweep)/.43),power=(1-tail)**2
+ if(!power)return
+ g.save();g.translate(x,y);g.rotate(Math.atan2(vy,vx));g.globalCompositeOperation='lighter'
+ const bloom=Sen.unit(length/240)*.55+.45
+ g.globalAlpha=power
+ for(let i=0;i<58;i++){
+  const a=i*2.39996,dx=C(a),dy=S(a)*.81
+  const r=15+(i*67+age*530)%188
+  const extent=170+i*97%510,w=.45+i%6*.33
+  const opacity=power*(1-ease((r-85)/118))
+  g.globalAlpha=opacity
+  g.fillStyle=i%4?'#8963ff70':'#ffdfffbd'
+  g.beginPath()
+  g.moveTo(front+dx*r,dy*r)
+  g.lineTo(front+dx*(r+extent*.38)-dy*w,dy*(r+extent*.38)+dx*w)
+  g.lineTo(front+dx*(r+extent),dy*(r+extent))
+  g.lineTo(front+dx*(r+extent*.38)+dy*w,dy*(r+extent*.38)-dx*w)
+  g.fill()
  }
- b.globalCompositeOperation='destination-in';b.fillStyle=mask;b.fillRect(0,0,960,480)
- b.restore()
- g.save();g.globalCompositeOperation='lighter';g.drawImage(lightLayer,0,0,960,480)
- g.globalAlpha=1-ease((age-Sen.sweep)/.36)
- Sen.flare(g,x,y,104,29,'#493dff')
- if(age>=Sen.sweep)Sen.flare(g,x+vx,y+vy,116,48,'#a776ff')
+ // A rounded halo and a taper on both sides of the hot core.
+ g.globalAlpha=power
+ Sen.flare(g,front*.53,0,front*.54+115,116*bloom,'#6532f6')
+ Sen.flare(g,front*.51,0,front*.56+67,46*bloom,'#ac28ff')
+ for(const [width,color] of [[33,'#611bff99'],[17,'#ea43ffb0'],[6,'#fffaff']]){
+  g.fillStyle=color;g.beginPath()
+  for(const side of [1,-1])for(let j=0;j<=72;j++){
+   const u=side===1?j/72:1-j/72
+   const noise=1+.18*S(j*7+age*82)+.11*C(j*33+side*age*112)
+   const taper=S(pi*u)**.72
+   g.lineTo(front*u-72*(1-u),side*width*noise*taper*power*bloom)
+  }
+  g.closePath();g.fill()
+ }
+ Sen.flare(g,front,0,198*bloom,164*bloom,'#8536ff')
+ Sen.flare(g,front,0,39,212*bloom,'#fe84fc')
+ Sen.flare(g,front,0,238*bloom,31,'#ff9cff')
+ for(let i=0;i<96;i++){
+  const u=(i*503%1280)/1280,dt=age-Sen.sweep*u
+  if(dt<0||dt>.44)continue
+  const dx=dt*(52+i*47%410),dy=(i%2?1:-1)*dt*(85+i*151%485)
+  const at=length*u
+  g.globalAlpha=(1-dt/.44)*(1-tail)
+  g.fillStyle=i%3?'#ff98fc':'#fffaff'
+  g.beginPath();g.moveTo(at+dx,dy)
+  g.lineTo(at+dx*.73-1.5,dy*.73+2);g.lineTo(at+dx*.73+1.5,dy*.73-2);g.fill()
+ }
  g.restore()
 }
 function streaks(t,w){
@@ -499,7 +528,7 @@ function flashScene(d){
   g.fillStyle='#326075';g.fillRect(0,230+j*27,960,1)
   for(let i=0;i<11;i++)g.fillRect(i*100+(j%2)*50,230+j*27,1,27)
  }
- g.fillStyle='rgba(9,1,27,'+dark*.81+')';g.fillRect(0,0,960,426)
+ g.fillStyle='rgba(9,1,27,'+dark*.81+')';g.fillRect(0,0,960,480)
  const height=76
  for(const x of [344,523,684]){
   const dt=t-SkillMotion.hit(route,{x,z:0})
@@ -581,8 +610,8 @@ function draw(){
   for(let x=dx%80-80;x<960;x+=80){
    g.fillStyle='#3d586a';g.fillRect(x,401,78,12);g.fillStyle='#8db6b9';g.fillRect(x,401,78,2)
   }
-  label(dirs[dir]+'　/　'+names[mode],480,455,'#e5faff',23)
   render(dir,480,404,mode<3?.51:mode===11?.345:.401)
+  label(dirs[dir]+'　/　'+names[mode],480,455,'#e5faff',23)
  }
 }
 function step(dt){
