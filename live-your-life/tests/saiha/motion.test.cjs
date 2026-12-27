@@ -105,6 +105,10 @@ test('走り込みの初撃は減速前に一度だけ入り、間合いを保�
   }
  }
  assert.deepEqual(hits,[15,6,5,7])
+ assert.equal(entry(.56).slide,1)
+ assert.ok(entry(.58).travel>entry(.56).travel)
+ assert.equal(entry(.8).slide,0)
+ assert.ok(!entry(.56,.18).slide)
  for(const duration of [.18,.399,.4,.56]){
   const first=Array.from({length:180},(_,i)=>entry(i/100,duration)).find(a=>a.count)
   assert.equal(first.id,duration<.4?5:15)

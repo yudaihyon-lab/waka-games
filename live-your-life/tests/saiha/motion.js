@@ -45,7 +45,7 @@ function walkAnkle(t){
 }
 // Directions start at the front, then turn towards screen left.
 // A single anatomical right hand controls the hilt, even in reflected views.
-const names=['待機','歩く','走る','抜刀','構え','袈裟斬り','斬り上げ','突き','三連斬り','受け','回避','跳躍','被弾','ダウン','納刀','走り斬り','走り込み連撃']
+const names=['待機','歩く','走る','抜刀','構え','袈裟斬り','斬り上げ','突き','三連斬り','受け','回避','跳躍','被弾','ダウン','納刀','走り斬り','滑り斬り連撃']
 const periods=[2,1,1,1.55,2,.86,.86,.76,1.44,1.45,.92,1.13,.89,2.35,1.65,3/2.55,2.35]
 const running=id=>id===2||id===15
 const dirs=['正面','左前','左','左後','背面','右後','右','右前']
@@ -72,7 +72,10 @@ const cuts={
  12:[[0,rest],[.15,[74,112,0,1.29,-.42]],[.4,[68,112,-9,1.12,-.44]],[1,rest]],
  13:[[0,rest],[.3,[62,91,6,1.14,-.07]],[.63,[62,91,6,1.14,-.07]],[1,rest]]
 }
-function action(id,u){
+const slideFinish=[185,-94,-102,-.92,.24]
+const slideKeys=[[0,readyRun],[.33,readyRun],[.435,[110,122,-98,1.36,-.14]],
+ [.473,[226,0,-105,.02,.055]],[.502,slideFinish],[1,slideFinish]]
+function action(id,u,slide=false){
  if(id===8){
   const t=Math.min(2.9999,u*3)
   id=[5,6,7][Math.floor(t)];u=t%1
@@ -80,7 +83,7 @@ function action(id,u){
  const strike=strikes[id]
  let blade=rest
  if(cuts[id]){
-  const keys=cuts[id],j=keys.findIndex(([t])=>t>=u)
+  const keys=slide&&id===15?slideKeys:cuts[id],j=keys.findIndex(([t])=>t>=u)
   if(j>0){
    const [start,A]=keys[j-1],[end,B]=keys[j],v=(u-start)/(end-start)
    const q=strike&&start>=strike[0]&&end<=strike[1]?v:ease(v)
@@ -136,14 +139,15 @@ function hilt(grip,d){
 }
 const headRects=[[54,74,294,374],[407,73,320,374],null,[795,75,316,372],[1188,72,296,346]]
 const torsos=[[78,579,258,392],[455,579,239,392],null,[820,579,250,392],[1209,578,255,392]]
-function actor(direction,p,id,u,m,plant=0){
+function actor(direction,p,id,u,m,plant=0,slide=0){
  const face=direction>4?-1:1,v=Math.min(direction,8-direction)
  const s=[0,.707,1,.707,0][v],c=[1,.707,0,-.707,-1][v],side=v===2
- const r=running(id),combat=id>=3&&!r,F=action(id,u),a=p*2*pi,load=C(2*a-1.76)
- if(plant)F.blade=follow.map((x,i)=>mix(id===5?readyRun[i]:x,F.blade[i],plant))
+ const r=running(id),combat=id>=3&&!r,F=action(id,u,slide),a=p*2*pi,load=C(2*a-1.76)
+ if(plant)F.blade=(slide?slideFinish:follow).map((x,i)=>mix(id===5?readyRun[i]:x,F.blade[i],plant))
  const breath=strikes[F.id]?0:2*S(time*3)*(1-m)
  const h=P(-F.shift*s,-314+m*(r?21+32*load:-13+5*C(2*a-1.24))+breath+F.drop+F.shift*c*.28)
- const lean=(m*(r?.46-.095*load:.032+.013*S(2*a-.9))+F.bend+(combat?.11*(1-m):0))*s
+ h.y=mix(h.y,-141,slide)
+ const lean=mix(m*(r?.46-.095*load:.032+.013*S(2*a-.9))+F.bend+(combat?.11*(1-m):0),.18,slide)*s
  const pos=(x,y)=>at(h,-lean,x,y),chains=[]
  const proj=(f,l,y)=>P(h.x-f*s-l*c*face,h.y+y+.28*(f*c-l*s*face))
  const right=face===1?0:1
@@ -156,6 +160,10 @@ function actor(direction,p,id,u,m,plant=0){
   const forward=-x*m+(combat?sign*(69+F.down*32)*(1-m):-(i?36:-30)*idle)
   const jump=S(pi*F.air),lift=y*m+jump*(sign>0?204:121)
   const foot=ground(forward+F.shift*(F.id===10?1:sign>0?.93:.1),sign*(combat?64:44),-58-lift)
+  if(slide){
+   const goal=ground(sign>0?251:-209,sign*67,sign>0?-53:-57)
+   foot.x=mix(foot.x,goal.x,slide);foot.y=mix(foot.y,goal.y,slide)
+  }
   const knee=joint(hip,foot,132,144,1)
   if(!side){
    const bend=jump*42+m*(r?88:45)*Math.max(0,-S(2*pi*t))+(combat?53:20)+F.down*52
@@ -165,7 +173,7 @@ function actor(direction,p,id,u,m,plant=0){
   chains.push([hip,knee,foot])
   bone(g,atlas,[699,550,140,198,100,36,166],hip,knee)
   bone(g,atlas,[700,681,146,231,100,38,215],knee,foot)
-  mount(g,foot,(m*angle-jump*.44)*s,()=>{
+  mount(g,foot,mix(m*angle-jump*.44,sign>0?.51:-.25,slide)*s,()=>{
    if(!s){
     g.scale(sign*face,1)
     // Mirror the heel around the ankle to keep the front-facing toe rounded.
@@ -177,7 +185,7 @@ function actor(direction,p,id,u,m,plant=0){
   })
  }
  const mouth=proj(23,-77,-34)
- const end=proj(-310,-200,122)
+ const end=proj(-310,-200,122-110*slide)
  const sheatheAngle=Math.atan2(end.y-mouth.y,end.x-mouth.x)
  const grip=at(mouth,sheatheAngle,-39,0)
  const swordOut=id>=3||armed
@@ -200,7 +208,7 @@ function actor(direction,p,id,u,m,plant=0){
   g.save()
   for(let j=1;j<=10;j++){
    const past=Math.max(start,F.u-j*.009)
-   const A=swordPose(action(F.id,past))
+   const A=swordPose(action(F.id,past,slide))
    if(r){
     // Keep the afterimage where the edge passed as the runner moves on.
     const travel=(F.u-past)*3*260/.28
@@ -333,13 +341,16 @@ function entry(t,runTime=.473*periods[15]){
  const start=(target-stop)/speed-brake/2
  const q=sat((t-start)/brake)
  const travel=speed*(Math.min(t,start)+brake*(q-q*q/2))
- const followTime=t-(start+brake)
+ const rise=start+brake+.125
+ const plant=ease((t-start)/(rise-start))
+ const slide=ease((t-.4)/.115)*(1-plant)
+ const followTime=t-rise
  const id=t<start?15:followTime<.49?6:followTime<.98?5:7
  const u=id===15?t/periods[15]:id===6?.23+.77*Math.max(0,followTime)/.49:
   id===5?(followTime-.49)/.49:sat((followTime-.98)/.55)
- const hits=[hit,start+brake+.49*(.346-.23)/.77,start+brake+.49*(1+.365),start+brake+.98+.55*.39]
+ const hits=[hit,rise+.49*(.346-.23)/.77,rise+.49*(1+.365),rise+.98+.55*.39]
  const count=hits.filter(x=>t>=x).length
- return {travel,target,id,u,q,count,age:count?t-hits[count-1]:Infinity}
+ return {travel,target,id,u,q,slide,plant,count,age:count?t-hits[count-1]:Infinity}
 }
 const canvas=g.canvas,order=[3,4,5,2,6,1,0,7]
 const bg=g.createLinearGradient(0,0,0,480)
@@ -362,13 +373,24 @@ function sequence(d,x,y,k){
  }
  if(c<=0)post()
  g.save();g.translate(s*a.travel,c*a.travel*.28)
- actor(d,a.travel*.28/260%1,a.id,a.u,1-ease(a.q),a.q<1?ease(a.q):0)
+ const plant=a.plant??ease(a.q)
+ if(a.slide){
+  g.save();g.globalAlpha=a.slide
+  for(let i=0;i<14;i++){
+   const f=(a.travel/550+i*.371)%1
+   const x=-s*(85+f*370)+C(i*3)*37,y=-c*.28*(85+f*370)-f*(1-f)*(50+i*9)-6
+   line(P(x,y),P(x-s*78,y-c*21-9),i%3?'#a6dfed88':'#ffd18c',6*(1-f))
+  }
+  g.restore()
+ }
+ actor(d,a.travel*.28/260%1,a.id,a.u,1-plant,plant<1?plant:0,a.slide)
  g.restore()
  if(c>0)post()
  if(flash){
-  g.translate(s*a.target,c*a.target*.28-398)
+  const low=a.count===1&&a.slide!==undefined
+  g.translate(s*a.target,c*a.target*.28-(low?267:398))
   g.globalAlpha=flash
-  const dx=(s<0?-1:1)*(a.count===1?345:214),dy=a.count===2?-185:a.count===4?0:202
+  const dx=(s<0?-1:1)*(a.count===1?345:214),dy=low?-32:a.count===2?-185:a.count===4?0:202
   line(P(-dx,-dy),P(dx,dy),'#63fffaaa',45)
   line(P(-dx,-dy),P(dx,dy),'#ffffff',12)
   for(let i=0;i<14;i++){
