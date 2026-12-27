@@ -4212,7 +4212,7 @@ function fieldLight(x,y){
   shade=.55*(1-beam)
  }
  const sample=SceneLight.sample(x,daylight,[],170,shade);
- if(interior?.vault?.area)sample.dark*=.55;
+ if(interior?.vault?.area)sample.dark*=interior.vault.area.study ? .25+.30*daylight.day : .55;
  return sample
 }
 function drawPlayer(){
@@ -4263,10 +4263,14 @@ function landLight(zone){
  c.save();
  if(night>.001){
   const g=c.createLinearGradient(0,0,0,H);
-  g.addColorStop(0,'#314d93');g.addColorStop(.53,'#433e83');g.addColorStop(1,'#192951');
+  // Moonlight keeps the path and combat silhouettes readable through the forest vignette.
+  const moonlit=interior?.vault?.area?.study;
+  g.addColorStop(0,moonlit?'#537fc4':'#314d93');
+  g.addColorStop(.53,moonlit?'#758ed2':'#433e83');
+  g.addColorStop(1,moonlit?'#546db0':'#192951');
   c.globalCompositeOperation='multiply';c.globalAlpha=night*.91*strength;
   c.fillStyle=g;c.fillRect(0,0,W,H);
-  c.globalCompositeOperation='source-over';c.globalAlpha=night*.28*strength;
+  c.globalCompositeOperation='source-over';c.globalAlpha=night*(moonlit ? .19 : .28)*strength;
   c.fillStyle='#213877';c.fillRect(0,0,W,H)
  }
  if(warm>.001){

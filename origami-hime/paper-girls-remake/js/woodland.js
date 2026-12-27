@@ -452,6 +452,7 @@ const Woodland=(()=>{
   if(night>.01){
    c.globalAlpha=night;
    c.save();c.scale(zoom,zoom);c.translate(-left,-top);
+   if(area.study)c.globalAlpha*=.45;
    glow(p.x,p.z-25,103,'#ffd38b59');
    glow(p.x,p.z-7,54,'#ffcf7730');
    for(const o of props)if(o.key===2)glow(o.x,o.z-o.w*.6,o.w*.55,'#ff894577');
