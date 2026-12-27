@@ -17,12 +17,12 @@ const runStride=[
 ]
 // A walking step keeps one foot down throughout. The two shoes share
 // the ground for 10% of the cycle as weight rolls from heel to toe.
-const walkDistance=360
+const walkDistance=300
 const walkStride=[
- [0,-96,0,.18],[.085,-65.4,0,0],[.24,-9.6,0,0],[.42,55.2,0,0],
- [.50,84,0,-.12],[.60,120,0,-.61],[.66,108,13,-.72],
- [.74,48,21,-.51],[.82,-31,19,-.13],[.90,-91,13,.12],
- [.96,-108,6,.22],[1,-96,0,.18]
+ [0,-80,0,.12],[.085,-54.5,0,0],[.24,-8,0,0],[.42,46,0,0],
+ [.50,70,0,-.09],[.60,100,0,-.46],[.66,91,10,-.58],
+ [.74,44,17,-.42],[.82,-22,15,-.14],[.90,-74,10,.06],
+ [.96,-89,4,.15],[1,-80,0,.12]
 ]
 function ankle(t,stride){
  const i=stride.findIndex(row=>row[0]>t)-1
@@ -41,17 +41,20 @@ function walkAnkle(t){
  const pivot=angle>0?14:-69
  const dx=pivot*(1-C(angle))+58*S(angle)
  const dy=pivot*S(angle)+58*(C(angle)-1)
- return [(t<=.60?t*walkDistance-96:x)+dx,(t<=.60?0:lift)+dy,angle]
+ return [(t<=.60?t*walkDistance-80:x)+dx,(t<=.60?0:lift)+dy,angle]
 }
 function actor(p,r,m){
  const a=p*2*pi,load=C(2*a-1.76)
- const h=P(0,-314+m*(r?21+32*load:-11+7*C(2*a-1.2))+2*S(time*3)*(1-m))
- const lean=m*(r?.46-.095*load:.087+.017*S(2*a-.55))
+ const h=P(0,-314+m*(r?21+32*load:-13+5*C(2*a-1.24))+2*S(time*3)*(1-m))
+ const lean=m*(r?.46-.095*load:.032+.013*S(2*a-.9))
  const pos=(x,y)=>at(h,-lean,x,y),chains=[]
  function leg(i){
  const t=(p+i*.5)%1
  const [x,y,angle]=r?ankle(t,runStride):walkAnkle(t)
- const hip=P(h.x+(i?8:-8),h.y),foot=P(x*m+(i?36:-30)*(1-m),-58-y*m)
+ // Let the advancing hip lead the opposite shoulder without moving the planted shoe.
+ const turn=r?0:m*C(2*pi*t-.06)
+ const hip=P(h.x+(i?8:-8)-8*turn,h.y+(r?0:2.5*m*S(2*pi*t-.4)))
+ const foot=P(x*m+(i?36:-30)*(1-m),-58-y*m)
  const knee=joint(hip,foot,132,144,1)
  chains.push([hip,knee,foot])
  bone(g,img,[699,550,140,198,100,36,166],hip,knee)
@@ -59,10 +62,11 @@ function actor(p,r,m){
  mount(g,foot,m*angle,()=>g.drawImage(img,660,858,188,145,-93,-27,120,91))
  }
  function arm(i){
- const root=pos(i?12:5,-132)
- const swing=(i?-1:1)*C(a+(r?.49:-.12))
- const ang=r?m*(.30+1.28*swing):.08+m*(.07+.54*swing)
- const elbow=at(root,-ang,0,r?94:79),hand=at(elbow,-ang+.2+m*(r?1.14+.23*swing:.19-.12*swing),0,r?90:74)
+ const side=i?-1:1
+ const swing=side*C(a+(r?.49:-.23))
+ const root=pos((i?12:5)+(r?0:7*m*swing),-132+(r?0:3*m*side*S(a-.32)))
+ const ang=r?m*(.30+1.28*swing):.08+m*(.13+.38*swing)
+ const elbow=at(root,-ang,0,r?94:79),hand=at(elbow,-ang+.2+m*(r?1.14+.23*swing:.30-.10*swing+.12*side*S(a-.23)),0,r?90:74)
  chains.push([root,elbow,hand])
  bone(g,img,[229,583,120,186,70,53,180],root,elbow)
  // Round the skin seam where the two cut ends overlap.
@@ -70,9 +74,9 @@ function actor(p,r,m){
  g.fillStyle='#f4bc95';g.fill();g.lineWidth=4;g.strokeStyle='#35202a';g.stroke();g.restore()
  bone(g,img,[202,777,128,199,72,11,136],elbow,hand)
  }
- const neck=pos(-3,-166),head=P(neck.x-10,neck.y-1+2*S(2*a)*m)
+ const neck=pos(-3,-166),head=P(neck.x-10,neck.y-1+(r?2*S(2*a):1.6*S(2*a-.9))*m)
  const tie=at(head,-lean*.25,26,-142)
- mount(g,tie,-.16-m*(r?.86:.24)+m*(r?.17:.083)*S(2*a-1.9)+.045*S(time*3),()=>g.drawImage(img,652,10,290,493,-29,-53,167,305))
+ mount(g,tie,-.16-m*(r?.86:.21)+m*(r?.17*S(2*a-1.9):.096*S(2*a-2.45)+.044*S(a-.55))+.045*S(time*3),()=>g.drawImage(img,652,10,290,493,-29,-53,167,305))
  g.save();g.filter='brightness(60%)';leg(0);arm(0);g.restore()
  leg(1)
  mount(g,h,-lean,()=>g.drawImage(img,1160,110,238,380,-78,-202,150,235))
