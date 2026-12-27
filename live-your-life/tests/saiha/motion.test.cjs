@@ -20,7 +20,7 @@ function rig(){
   const rawSteel=steel,rawHilt=hilt
   steel=(a,b,scabbard)=>{if(!scabbard)weapon(a,b);rawSteel(a,b,scabbard)}
   hilt=(p,theta)=>{grip(p);rawHilt(p,theta)}
-  ;(d,id,u,drawn)=>{armed=drawn;actor(d,u,id,u,id===1||id===2?1:0)}
+  ;(d,id,u,drawn)=>{armed=drawn;actor(d,u,id,u,id===1||running(id)?1:0)}
  `,sandbox)
  return (d,id,u,drawn)=>{
   blade=handle=pose=null
@@ -31,12 +31,12 @@ function rig(){
   return {pose,blade,handle}
  }
 }
-test('8方向 × 15動作で全関節と描画座標が有限、描画状態を復帰する',()=>{
+test('8方向 × 16動作で全関節と描画座標が有限、描画状態を復帰する',()=>{
  const frame=rig()
- for(let d=0;d<8;d++)for(let id=0;id<15;id++)for(let i=0;i<48;i++){
+ for(let d=0;d<8;d++)for(let id=0;id<16;id++)for(let i=0;i<48;i++){
   const {blade}=frame(d,id,i/48,false)
   if(id<3)assert.equal(blade,null)
-  if(id>=4&&id<=13)assert.ok(blade)
+  if(id>=4&&id<=13||id===15)assert.ok(blade)
  }
 })
 test('刀の柄が抜刀後に手首と一致し、抜刀と納刀の軌道が逆順になる',()=>{
@@ -75,11 +75,20 @@ test('刀は80ms以内で振り抜き、地上の三技は振り切った姿勢�
 })
 test('構え・斬撃・突き・連撃・受け・跳躍の全方向で両手が同じ柄に乗る',()=>{
  const frame=rig()
- for(let d=0;d<8;d++)for(const id of [0,1,2,4,5,6,7,8,9,11])for(let i=0;i<60;i++){
+ for(let d=0;d<8;d++)for(const id of [0,1,2,4,5,6,7,8,9,11,15])for(let i=0;i<60;i++){
   const {pose,blade,handle}=frame(d,id,i/60,true)
   const left=pose.slice(2,4).map(chain=>chain[2]).find(p=>p!==handle)
   const base=blade[0]
   assert.ok(Math.hypot(left.x-handle.x+(base.x-handle.x)*54/39,
    left.y-handle.y+(base.y-handle.y)*54/39)<1e-6)
+ }
+})
+
+test('走り斬りでも走行中の両脚の軌道は変わらず、刀を離さない',()=>{
+ const frame=rig()
+ for(let d=0;d<8;d++)for(let i=0;i<96;i++){
+  const u=i/96,cut=frame(d,15,u,false),run=frame(d,2,u,false)
+  assert.deepEqual(cut.pose.slice(0,2),run.pose.slice(0,2))
+  assert.ok(cut.blade&&cut.blade[1].y<0)
  }
 })

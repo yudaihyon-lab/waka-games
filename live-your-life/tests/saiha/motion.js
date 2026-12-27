@@ -6,7 +6,7 @@ function cacheShade(){
  const ctx=shade.getContext('2d')
  ctx.filter='brightness(60%)';ctx.drawImage(img,0,0)
 }
-let slow=false,mode=5,dir=6,dbg=false,paused=false,phase=0,speed=405,time=0,dist=0,grid=false,armed=false,elapsed=0
+let slow=false,mode=15,dir=6,dbg=false,paused=false,phase=0,speed=405,time=0,dist=0,grid=false,armed=false,elapsed=0
 // One stride in the left-facing atlas. Plant, push off, tuck, then reach.
 // Phase, ankle x, height above the flat sole, toe rotation.
 const runStride=[
@@ -45,8 +45,9 @@ function walkAnkle(t){
 }
 // Directions start at the front, then turn towards screen left.
 // A single anatomical right hand controls the hilt, even in reflected views.
-const names=['待機','歩く','走る','抜刀','構え','袈裟斬り','斬り上げ','突き','三連斬り','受け','回避','跳躍','被弾','ダウン','納刀']
-const periods=[2,1,1,1.55,2,.86,.86,.76,1.44,1.45,.92,1.13,.89,2.35,1.65]
+const names=['待機','歩く','走る','抜刀','構え','袈裟斬り','斬り上げ','突き','三連斬り','受け','回避','跳躍','被弾','ダウン','納刀','走り斬り']
+const periods=[2,1,1,1.55,2,.86,.86,.76,1.44,1.45,.92,1.13,.89,2.35,1.65,3/2.55]
+const running=id=>id===2||id===15
 const dirs=['正面','左前','左','左後','背面','右後','右','右前']
 const mix=(a,b,q)=>a+(b-a)*q
 const sat=x=>Math.max(0,Math.min(1,x))
@@ -56,8 +57,12 @@ function ease(x){x=sat(x);return x*x*(3-2*x)}
 const rest=[132,10,-72,.59,.76],high=[149,38,-246,.48,2.06],low=[148,-48,-29,-.86,-.46]
 // Start, end and release in local clip time. Hold both wrist and hips
 // on contact. Do not ease to a stop at the middle of the blade arc.
-const strikes={5:[.32,.405,.62],6:[.31,.395,.61],7:[.32,.395,.6],11:[.495,.56,.61]}
+const strikes={5:[.32,.405,.62],6:[.31,.395,.61],7:[.32,.395,.6],11:[.495,.56,.61],15:[.442,.502,.625]}
+// Cut across the leading leg during flight. Only the arms hold the finish.
+const readyRun=[168,17,-79,.36,.41],windup=[189,60,-215,.69,1.8],follow=[177,-69,-48,-.97,-.32]
 const cuts={
+ 15:[[0,readyRun],[.2,readyRun],[.372,windup],[.442,windup],
+     [.473,[238,4,-126,.03,.26]],[.502,follow],[.625,follow],[.88,readyRun],[1,readyRun]],
  5:[[0,rest],[.23,high],[.32,high],[.365,[188,12,-128,.08,.28]],[.405,low],[.62,low],[.94,rest],[1,rest]],
  6:[[0,rest],[.21,[113,65,-30,1.1,-.41]],[.31,[113,65,-30,1.1,-.41]],[.346,[166,70,-65,.46,-.22]],[.395,[151,-44,-220,-.72,1.24]],[.61,[151,-44,-220,-.72,1.24]],[.95,rest],[1,rest]],
  7:[[0,rest],[.21,[96,48,-73,.04,.02]],[.32,[96,48,-73,.04,.02]],[.395,[216,10,-129,0,.02]],[.6,[216,10,-129,0,.02]],[.9,rest],[1,rest]],
@@ -103,7 +108,7 @@ function action(id,u){
  return {id,u,blade,amount,draw,pull,down,air,
   shift:drive*({5:50,6:40,7:82,10:142,12:-61}[id]||0),
   drop:crouch-4*air*(1-air)*155+down*135+drive*({5:31,6:24,7:39,9:33,10:98,12:34}[id]||0),
-  bend:down*.76+drive*({5:.21,6:.15,7:.33,9:.07,10:.61,11:.14,12:-.34}[id]||0)}
+  bend:down*.76+drive*({5:.21,6:.15,7:.33,15:.105,9:.07,10:.61,11:.14,12:-.34}[id]||0)}
 }
 function line(a,b,color,width){
  g.strokeStyle=color;g.lineWidth=width;g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke()
@@ -134,7 +139,7 @@ const torsos=[[78,579,258,392],[455,579,239,392],null,[820,579,250,392],[1209,57
 function actor(direction,p,id,u,m){
  const face=direction>4?-1:1,v=Math.min(direction,8-direction)
  const s=[0,.707,1,.707,0][v],c=[1,.707,0,-.707,-1][v],side=v===2
- const r=id===2,combat=id>=3,F=action(id,u),a=p*2*pi,load=C(2*a-1.76)
+ const r=running(id),combat=id>=3&&!r,F=action(id,u),a=p*2*pi,load=C(2*a-1.76)
  const breath=strikes[F.id]?0:2*S(time*3)*(1-m)
  const h=P(-F.shift*s,-314+m*(r?21+32*load:-13+5*C(2*a-1.24))+breath+F.drop+F.shift*c*.28)
  const lean=(m*(r?.46-.095*load:.032+.013*S(2*a-.9))+F.bend+(combat?.11:0))*s
@@ -174,7 +179,7 @@ function actor(direction,p,id,u,m){
  const end=proj(-310,-200,122)
  const sheatheAngle=Math.atan2(end.y-mouth.y,end.x-mouth.x)
  const grip=at(mouth,sheatheAngle,-39,0)
- const swordOut=combat||armed
+ const swordOut=id>=3||armed
  function swordPose(f){
   const [reach,lateral,y,bearing,elev]=f.blade
   const hand=proj(reach,lateral,y)
@@ -193,7 +198,13 @@ function actor(direction,p,id,u,m){
   let B=blade
   g.save()
   for(let j=1;j<=10;j++){
-   const A=swordPose(action(F.id,Math.max(start,F.u-j*.009)))
+   const past=Math.max(start,F.u-j*.009)
+   const A=swordPose(action(F.id,past))
+   if(r){
+    // Keep the afterimage where the edge passed as the runner moves on.
+    const travel=(F.u-past)*3*260/.28
+    for(const q of [A.base,A.tip]){q.x+=s*travel;q.y-=c*travel*.28}
+   }
    g.fillStyle='#55fff2';g.globalAlpha=fade*(11-j)*.054
    g.beginPath();g.moveTo(B.tip.x,B.tip.y);g.lineTo(A.tip.x,A.tip.y)
    g.lineTo(mix(A.base.x,A.tip.x,.19),mix(A.base.y,A.tip.y,.19))
@@ -309,7 +320,7 @@ function render(d,x,y,k){
  g.save();g.translate(x,y)
  g.fillStyle='#04122599';g.beginPath();g.ellipse(0,1,126*k,17*k,0,0,pi*2);g.fill()
  g.scale(k,k)
- actor(d,phase%1,mode,elapsed/periods[mode]%1,mode===1||mode===2?Math.min(1,speed/245):0)
+ actor(d,phase%1,mode,elapsed/periods[mode]%1,mode===1||running(mode)?Math.min(1,speed/245):0)
  g.restore()
 }
 function label(txt,x,y,color='#b8e5e4',size=16){
@@ -336,7 +347,7 @@ function draw(){
    }
   }
   g.fillStyle='#0c1c2b';g.fillRect(0,401,960,80)
-  const dx=-dist*S(dir*pi/4)*2
+  const dx=-dist*S(dir*pi/4)*(mode===15?.401/.224:2)
   for(let x=dx%80-80;x<960;x+=80){
    g.fillStyle='#3d586a';g.fillRect(x,401,78,12);g.fillStyle='#8db6b9';g.fillRect(x,401,78,2)
   }
@@ -345,7 +356,7 @@ function draw(){
  }
 }
 function step(dt){
- const run=mode===2
+ const run=running(mode)
  const v=AshWalk.advance(dt,speed,phase,{run,v:run?405:255},mode===1||run)
  const delta=(v.phase-phase)*(run?1:.59)
  speed=v.speed;phase+=delta
@@ -366,7 +377,8 @@ function sync(){
 function choose(d){grid=false;dir=d}
 button('#directions','全方向',()=>grid=true,()=>grid)
 dirs.forEach((n,d)=>button('#directions',n,()=>choose(d),()=>!grid&&dir===d))
-names.forEach((n,id)=>button('#actions',n,()=>{mode=id;elapsed=0;phase=0;speed=id===2?405:id===1?255:0},()=>mode===id))
+names.forEach((n,id)=>button('#actions',n,()=>{if(!running(mode)||!running(id)){phase=0;speed=running(id)?405:id===1?255:0}
+ mode=id;elapsed=0},()=>mode===id))
 button('footer','移動中も抜刀',()=>armed=!armed,()=>armed)
 button('footer','ボーン',()=>dbg=!dbg,()=>dbg)
 button('footer','スロー',()=>slow=!slow,()=>slow)
