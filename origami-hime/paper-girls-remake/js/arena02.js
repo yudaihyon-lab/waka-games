@@ -496,6 +496,8 @@ function startForest(d,north=false,heartwood=false){
   if(debugScene==='amberKing'||debugScene==='boss1')return visitForest(21,20);
   return visitForest(18,0)
  }
+ const preview=Number(sceneParams.get('area'));
+ if(debugScene==='forestEntry'&&!north&&entryStudy.layouts[preview])return visitForest(preview,Woodland.area(preview).gates[0].to);
  const glade=debugScene==='woodland'&&sceneParams.get('area')==='2'&&!north;
  visitForest(glade?2:north?9:1,glade?1:north?10:0)
 }
@@ -652,6 +654,7 @@ function visitForest(id,from){
  if(old){old.monsters=monsters;old.drops=drops}
  const visited=run.trail||run.forest;
  const area=visited.get(id)||Woodland.area(id);
+ entryStudy.setup(area);
  visited.set(id,area);
  area.objects.forEach((o,i)=>{o.used=!!forestRecord().used[id+'-'+i]});
  const floor=RootVault.create(area),pos=area.landing(from);
@@ -692,6 +695,10 @@ function leaveForest(north){
   hud()
  })
 }
+function markForestObject(area,o){
+ o.used=true;forestRecord().used[area.id+'-'+area.objects.indexOf(o)]=true;play('coin');
+ if(o.type==='stone')found(area.sealed()?'石碑に光が宿った　あと一つ':'北の道が開いた！');
+}
 function forestAction(area,o){
  if(!o||changingScene||run.done||p.hp<=0)return;
  const danger=monsters.some(e=>e.hp>0);
@@ -718,9 +725,16 @@ function forestAction(area,o){
   blackout(()=>visitForest(o.to,area.id));return
  }
  if(o.used)return;
+ if(o.type==='stone'&&area.startWave){
+  const group=area.startWave(o);
+  if(!group.length)return;
+  $('villageEnter').hidden=true;
+  play('coin');
+  group.forEach(({kind,x,z,forestId},i)=>spawn(false,{kind,forestId,room:0,...RootVault.inBattle({x,z}),born:.55+i*.1}));
+  return
+ }
  if(o.type==='chest'&&(danger||area.pending))return notice('周りの魔物を倒そう',1.5);
- o.used=true;forestRecord().used[area.id+'-'+area.objects.indexOf(o)]=true;play('coin');
- if(o.type==='stone')found(area.sealed()?'石碑に光が宿った　あと一つ':'北の道が開いた！');
+ markForestObject(area,o);
  if(o.type==='mirror'||o.type==='spring'){restAtRecoveryPoint();recoveryLight()}
 
  if(o.type==='chest'){
@@ -735,6 +749,8 @@ function tickForest(dt,floor,pos){
  const a=floor.area;
  if(!run.trail&&a.day!==daylight.dayIndex)populateForest(a);
  a.time+=dt;
+ const clearedStone=a.finishWave?.(monsters);
+ if(clearedStone)markForestObject(a,clearedStone);
  if(a.id===21){
   const king=monsters.find(e=>e.hp>0&&e.kind==='amberKing');
   const rolling=king?.action==='pinball'&&(king.prepare>0||king.bounces>0);
@@ -915,9 +931,15 @@ function drawVault(list,sh){
   const {x,z}=CloudDragon.seal;
   list.push({z:(z-17)/k,fn:()=>{c.save();c.scale(1/k,1/k);CloudDragon.amber(c,A.cloudAmber,x-left,z-top,t);c.restore()}})
  }
- const actors=list.map(o=>({z:o.z*k,fn:o.fn}));
+ const actors=list.map(o=>({x:o.x,z:o.z*k,fn:o.fn}));
  function paint(o){
-  c.save();c.translate(left,top);c.scale(k,k);o.fn();c.restore()
+  c.save();
+  const perspective=floor.area?.study?.perspective;
+  if(perspective&&o.x!=null){
+   const [far,near,min,max]=perspective,size=min+(max-min)*clamp((o.z-far)/(near-far),0,1);
+   c.translate(o.x*k,o.z);c.scale(size,size);c.translate(-o.x*k,-o.z)
+  }
+  c.translate(left,top);c.scale(k,k);o.fn();c.restore()
  }
  c.save();c.translate(sh,sh*.3);
  if(floor.area)Woodland.draw(c,A,floor.area,{left,top},RootVault.onFloor(p),actors,paint,t,daylight,landLight,light);
@@ -969,6 +991,10 @@ function walkExit(dir){
  if(!interior&&!mpGuest())return blackout(()=>leaveLeaf(dir>0))
 }
 let villageNPCs=[],villageRigs=[],rineRig;
+function cycleStudyHour(){
+ const h=daylight.hour;
+ skyClock.restore(daylight.dayIndex*24+(h<6||h>=19?9:h<16?17.55:21))
+}
 let leafPlaza=null,leafCache,leafLoading,leafSpot,leafFailed=false;
 const mainPlaza=()=>mode==='village'&&!interior&&!woods.live()&&debugScene!=='leafStudy'&&!leafFailed;
 function loadPlaza(){
@@ -1016,11 +1042,7 @@ async function startLeafStudy(){
   button.style.cssText='font:bold clamp(12px,2.1vh,17px) serif;padding:.6em .95em;border:1px solid #ebd09891;border-radius:2em;background:#152326dc;color:#fff2ce;box-shadow:0 2px 8px #140a0844';
   button.textContent=label;button.onclick=fn;controls.append(button);return button
  };
- const times=[9,17.55,21];
- add('昼・夕・夜',()=>{
-  const h=daylight.hour;
-  skyClock.restore(daylight.dayIndex*24+times[h<6||h>=19?0:h<16?1:2])
- });
+ add('昼・夕・夜',cycleStudyHour);
  let saved;
  const compare=add('元の村と比較',()=>{
   resetInput();
@@ -2232,6 +2254,11 @@ function resumePlace(a){
   for(const k of ['hp','sailHp','heal','mp'])if(Number.isFinite(a[k]))p[k]=a[k];
   p.mp=clamp(p.mp,0,Ink.capacity(level(),profile));p.hp=clamp(p.hp,1,p.maxHp);
   if(interior?.vault){
+   // Older forest bookmarks can now be in water, roots or a sealed passage.
+   const room=interior.vault.area,pos=RootVault.onFloor(p);
+   if(room?.study&&!room.walkable(pos.x,pos.z)){
+    Object.assign(p,RootVault.inBattle(room.landing(room.gates[0].to)))
+   }
    interior.vault.arrive(RootVault.onFloor(p));
    interior.vault.resumeEncounters(a.encounters||[])
   }else if(mode==='village')cam=clamp(p.x-W/2,0,laneWidth()-W)
@@ -4267,16 +4294,6 @@ function landLight(zone){
    c.fillStyle=pool;c.fillRect(-137,-137,274,274);c.restore()
   }
  }
- if(night>.05&&!cave){
-  const halo=c.createRadialGradient(0,0,0,0,0,17);
-  halo.addColorStop(0,'#feffad');halo.addColorStop(.18,'#b7ed69aa');halo.addColorStop(1,'#9de85b00');
-  for(let j=0;j<24;j++){
-   const x=(j*197+W+45*Math.sin(t*.52+j)-cam*.38)%W;
-   const y=180+(j*109)%310+18*Math.cos(t*.8+j);
-   c.save();c.translate(x,y);c.globalAlpha=night*(.5+.49*Math.sin(t*1.7+j*4));
-   c.fillStyle=halo;c.fillRect(-17,-17,34,34);c.restore()
-  }
- }
  c.restore()
 }
 function paperAir(zone){
@@ -4737,6 +4754,15 @@ function jumpToScene(id){
   Object.assign(profile.rootStory,{intro:true,town:true,treeOpen:true,paperTalk:true});
   return woods.mistBattle(id==='mistBridge')
  }
+ if(id==='forestEntry'){
+  profile.sail=sceneParams.get('ally')==='1';
+  if(!sceneParams.has('hour'))skyClock.restore(9);
+  const toggle=document.createElement('button');
+  toggle.textContent='昼・夕・夜';toggle.onclick=cycleStudyHour;
+  toggle.style.cssText='position:fixed;top:12%;right:2%;z-index:4;background:#122a26ce;color:#ffefcb;border:1px solid #dcc18988;border-radius:2em;padding:.5em .95em;font:bold clamp(12px,2vh,16px) serif';
+  document.body.append(toggle);
+  return startForest(0)
+ }
  if(id==='woodland'){
   if(sceneParams.get('board')==='sail')profile.sailXp=profile.xp;
   if(sceneParams.get('board')==='basic'){
@@ -4949,13 +4975,27 @@ function sceneAssets(waitAll=false){
  }
  return waitAll?Promise.all([scene,street,princess]):scene||street||princess||null
 }
+let entryStudy=null;
+const entryReady=import('./forest-entry.mjs?v=9').then(module=>{
+ entryStudy=module;
+ const folder='art/forest-entry/';
+ assets.entryLeaves=folder+'branches.webp';
+ assets.pennant=folder+'pennant.webp';
+ for(const {sheet,image,flags,portal,shared=[]} of Object.values(module.layouts)){
+  assets[sheet]=folder+image+'.webp';
+  if(portal)assets[portal.image]=folder+portal.image+'.webp';
+  images[sheet]=areaArt([sheet,...(portal?[portal.image]:[]),...(flags?['pennant']:[])],['entryLeaves',...shared])
+ }
+ return module.create(mk)
+});
 const angleArt=Promise.all([
  import('../../paper-girls/ash-angles.js?v=ash6'),
  ...['angles','boot-front','boot-rear'].map(n=>load(base+'adventurer/'+n+'.webp'))
 ]).catch(e=>{console.warn('Ash artwork unavailable',e);return null});
 const initial=['fieldForest','sailRig','sailLimbs','sailHands','sword','beadAtlas','bagTray',...Object.keys(assets).filter(k=>k.startsWith('weapon'))];
 Promise.all([R.load([PAPER_GIRLS[0]],load,mk,base.slice(0,-1)),Promise.all(initial.map(imageFor))]).then(async ([r])=>{
- const art=await angleArt;
+ const [art,scene]=await Promise.all([angleArt,entryReady]);
+ A.entryScene=scene;
  if(art){
   const [,atlas,front,rear]=art;
   angleViews=window.AshAngles.create(r[0],atlas,{1:front,[-1]:rear})

@@ -76,11 +76,17 @@ function vaultMap(level){
  }
  // Resolve axes separately along walls. Substeps also keep narrow obstacles
  // solid if the caller supplies a long stride.
- function step(x,z,dx,dz,canWalk=walkable){
+ function step(x,z,dx,dz,canWalk=walkable,slideX){
   const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/3));
   for(let i=0;i<n;i++){
    if(canWalk(x+dx/n,z))x+=dx/n;
-   if(canWalk(x,z+dz/n))z+=dz/n
+   const nextZ=z+dz/n;
+   if(canWalk(x,nextZ))z=nextZ;
+   else if(slideX&&dz){
+    // Follow a tapering edge only on contact. Never jump a gap or center the player.
+    const edge=slideX(x,nextZ);
+    if(Number.isFinite(edge)&&Math.abs(edge-x)<=3&&canWalk(edge,nextZ)){x=edge;z=nextZ}
+   }
   }
   return {x,z}
  }
@@ -132,9 +138,9 @@ function vaultMap(level){
   [['slime',753,702],['acorn',791,781]],
   [['frog',1210,735],['mushroom',1350,728],['slime',1310,863]]
  ];
- function move(a,dx,dz,canWalk,confine=true){
+ function move(a,dx,dz,canWalk,confine=true,slideX){
   const {x,z}=onFloor(a);
-  const next=step(x,z,dx*scale,dz*scale,canWalk);
+  const next=step(x,z,dx*scale,dz*scale,canWalk,slideX);
   if(confine&&a.room!=null){
    const [l,t,r,b]=rooms[a.room];
    next.x=clamp(next.x,l,r);next.z=clamp(next.z,t,b)
@@ -308,7 +314,7 @@ function vaultMap(level){
   function view(){
    if(area?.zoom){
     const w=1280/area.zoom,h=720/area.zoom;
-    return {left:clamp(cx-w*.43,0,1024-w),top:clamp(cz-h*.51,0,512-h)}
+    return {left:clamp(cx-w*(area.cameraAnchor??.43),0,1024-w),top:clamp(cz-h*.51,0,512-h)}
    }
    return {left:clamp(cx-viewW*.43,0,(area?1024:1536)-viewW),top:area?.bridge?0:clamp(cz-viewH*(area?.id===16?.70:.51),0,(area?512:1024)-viewH)}
   }
@@ -377,7 +383,7 @@ function vaultMap(level){
    c.fillStyle='#45ffef';c.strokeStyle='#123632';c.lineWidth=20;
    c.beginPath();c.arc(p.x,p.z,42,0,2*Math.PI);c.fill();c.stroke();c.restore()
   }
-  return {encounters:()=>[...spawned],resumeEncounters(ids){for(const id of ids)spawned.add(id)},level,rooms,stairs,art,roots,shrine,area,move:(a,x,z)=>move(a,x,z,canWalk,!area),walkable:canWalk,arrive,explore,frame,view,get room(){return room},get escort(){return inBattle(escort)},name:fourth?'月映えの祭殿':third?'絡み根の間':'大樹の地下迷宮',start,startZ,step,update,draw,near,visited}
+  return {encounters:()=>[...spawned],resumeEncounters(ids){for(const id of ids)spawned.add(id)},level,rooms,stairs,art,roots,shrine,area,move:(a,x,z)=>move(a,x,z,canWalk,!area,area?.slideX),walkable:canWalk,arrive,explore,frame,view,get room(){return room},get escort(){return inBattle(escort)},name:fourth?'月映えの祭殿':third?'絡み根の間':'大樹の地下迷宮',start,startZ,step,update,draw,near,visited}
  }
  return {zoom,scale,onFloor,inBattle,move,create,step,walkable,stairs,rooms,bridges,props,near}
 }

@@ -362,7 +362,10 @@ const Woodland=(()=>{
  function draw(c,A,area,view,p,actors,paint,t,sky,landLight,lite){
   const {id,props,objects,time,zoom=RootVault.zoom}=area,{left,top}=view;
   c.save();c.scale(zoom,zoom);c.translate(-left,-top);
-  if(isHeartwood(id)){
+  const scene=area.study?A.entryScene:null;
+  const layers=[...actors];
+  if(scene)scene.ground(c,A,layers,view,t,sky,area.study,lite,area);
+  else if(isHeartwood(id)){
    const image=A[area.sheet],h=image.height/(area.sheet==='heartwood'?3:2);
    c.drawImage(image,0,heartwood[id].panel*h+2,image.width,h-4,0,0,1024,area.bridge?342:512)
   }else if(id===16){
@@ -379,11 +382,10 @@ const Woodland=(()=>{
    const g=c.createRadialGradient(x,z,0,x,z,r);g.addColorStop(0,color);g.addColorStop(1,'transparent');
    c.fillStyle=g;c.fillRect(x-r,z-r,2*r,2*r)
   };
-  if(area.id===8&&left<264)spring(c,A.woodland2,time,lite);
-  if(id===6)river(c,A.woodland1,time,left,top);
-  const layers=[...actors];
+  if(area.id===8&&!scene&&left<264)spring(c,A.woodland2,time,lite);
+  if(id===6&&!scene)river(c,A.woodland1,time,left,top);
   function layer(x,z,w,h,image,sx,sy,sw,sh,inset=5){
-   if(x+w/2<left||x-w/2>left+590||z<top||z-h>top+335)return;
+   if(x+w/2<left||x-w/2>left+1280/zoom||z<top||z-h>top+720/zoom)return;
    c.save();c.fillStyle='#36230f44';c.beginPath();c.ellipse(x,z,w*.38,w*.085,0,0,Math.PI*2);c.fill();c.restore();
    layers.push({z,render(){
     c.drawImage(image,sx,sy,sw,sh,x-w/2,z-h+inset,w,h)
@@ -396,20 +398,32 @@ const Woodland=(()=>{
     layer(x,z,w,w*h/384,A.props,key%3*384,Math.floor(key/3)*384,384,h)
    }
   }
-  if(area.sealed())layer(512,97,114,108,A.rootTraps,0,0,512,512);
+  if(area.sealed()&&!area.study?.portal)layer(512,97,114,108,A.rootTraps,0,0,512,512);
   for(const o of objects){
    if(o.type==='chest'){
     // The closed and open sprites have different transparent bottom margins.
-    const bottom=o.used?419:400;
-    layer(o.x,o.z,67,67*bottom/512,A.rootTraps,o.used?512:0,512,512,bottom,2)
+    if(o.painted&&!o.used)continue;
+    const bottom=o.used?419:400,w=o.width||67;
+    layer(o.x,o.z,w,w*bottom/512,A.rootTraps,o.used?512:0,512,512,bottom,2)
    }
-   if(o.type==='spring'||o.type==='stone'&&o.used)glow(o.x,o.z-7,58,'#72ffedcc')
+   if(o.type==='spring'||o.type==='stone'&&o.used&&!o.mask)glow(o.x,o.z-7,58,'#72ffedcc')
   }
-  for(const o of layers.sort((a,b)=>a.z-b.z))o.render?o.render():paint(o);
+  for(const o of layers.sort((a,b)=>a.z-b.z)){
+   if(o.render)o.render();
+   else if(area.study?.stepOffset){
+    c.save();c.translate(0,area.study.stepOffset(o.z));paint(o);c.restore()
+   }else paint(o)
+  }
   c.restore();
+  scene?.front(c,A,view,t,sky,lite,area.study);
   landLight(0);
   c.save();c.globalCompositeOperation='screen';
   const night=1-sky.day;
+  if(night>.02&&area.study?.lights){
+   c.save();c.globalAlpha=night;
+   for(const [x,z,r] of area.study.lights)glow((x-left)*zoom,(z-top)*zoom,r*zoom,'#42ffedaa');
+   c.restore()
+  }
   if(area.soul){
    const x=(area.soul.x-left)*zoom,y=(area.soul.z-top)*zoom-54+9*Math.sin(t*3);
    const color=id===21?'#ffaa18':id===13?'#aa71ff':'#39e8ff';
@@ -443,19 +457,20 @@ const Woodland=(()=>{
    for(const o of props)if(o.key===2)glow(o.x,o.z-o.w*.6,o.w*.55,'#ff894577');
    c.restore()
   }
-  // Anchor each firefly to the scenery, including while the camera scrolls.
+  // Sunlit dust fades at dusk. Night wildlife belongs to individual scenes.
   const height=area.bridge?342:512;
-  for(let i=0;i<(lite?30:48);i++){
+  if(sky.day>.6)for(let i=0;i<(lite?30:48);i++){
    const seed=i*2.4+id*7;
    const wx=18+(i*379+id*137)%988+10*Math.sin(seed+t*(.35+i%5*.06));
    const wz=16+(i*157+id*83)%(height-32)+8*Math.cos(seed+t*(.45+i%7*.04));
    const x=(wx-left)*zoom,y=(wz-top)*zoom;
    if(x< -9||x>1289||y< -9||y>729)continue;
-   c.globalAlpha=(.55+.41*Math.sin(seed+t*1.6))*(1-.52*sky.day);
-   glow(x,y,sky.day>.6?3:9,id===8?'#87ffff':'#fff79b')
+   c.globalAlpha=(.55+.41*Math.sin(seed+t*1.6))*1.2*(sky.day-.6);
+   glow(x,y,3,id===8?'#87ffff':'#fff79b')
   }
   if(area.sheet!=='heartwood')haze(c,id,t,sky,left,top,lite);
   c.restore();
+  scene?.edge(c);
  }
  return {area,draw,isHeartwood,ringEdges:floorEdges[21].slice(0,-3)}
 })();
