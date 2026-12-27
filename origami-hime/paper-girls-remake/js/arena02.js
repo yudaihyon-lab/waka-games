@@ -4548,6 +4548,25 @@ function jumpToScene(id){
   modal('<p class="eyebrow">霧笛の街道</p><h2>霧が晴れた！</h2><p>橋の向こうに古い宝箱が見える。</p><button id="return">木霊の木道へ</button>','art/fork-shops.webp');
   return mistExit(true)
  }
+ if(id==='amberKing'&&sceneParams.get('preset')==='amber'){
+  profile.rootStory.treeOpen=true;
+  profile.otsuLearned=true;
+  profile.moonBoard.skills=['閃','雨'];
+  profile.skillSlots=['閃','雨','乙'];
+  startForest(0,false,true);
+  restAtRecoveryPoint();
+  modal('<p class="eyebrow">千年の年輪　・　お試しプレイ</p><h2>アッシュ Lv.'+level()+'</h2><p>閃　・　雨　・　乙<br>「技」を長押しで選択。セーブなし。</p><button id="amberStart" disabled>読み込み中…</button>','art/heartwood.webp');
+  const start=$('amberStart');
+  sceneAssets(true).then(()=>{
+   start.disabled=false;start.textContent='ボス戦を始める';
+   button('amberStart',()=>{
+    close();
+    Object.assign(p,RootVault.inBattle({x:461,z:166}));
+    touchAmber(interior.vault,'fall')
+   })
+  });
+  return
+ }
  if(id==='amberKing'||id==='heartwood'||id==='fight1'||id==='boss1'){
   profile.rootStory.treeOpen=true;
   return startForest(0,false,true)
