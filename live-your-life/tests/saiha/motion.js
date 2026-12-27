@@ -6,7 +6,7 @@ function cacheShade(){
  const ctx=shade.getContext('2d')
  ctx.filter='brightness(60%)';ctx.drawImage(img,0,0)
 }
-let slow=false,mode=2,dir=6,dbg=false,paused=false,phase=0,speed=405,time=0,dist=0,grid=true,armed=false,elapsed=0
+let slow=false,mode=5,dir=6,dbg=false,paused=false,phase=0,speed=405,time=0,dist=0,grid=false,armed=false,elapsed=0
 // One stride in the left-facing atlas. Plant, push off, tuck, then reach.
 // Phase, ankle x, height above the flat sole, toe rotation.
 const runStride=[
@@ -46,7 +46,7 @@ function walkAnkle(t){
 // Directions start at the front, then turn towards screen left.
 // A single anatomical right hand controls the hilt, even in reflected views.
 const names=['待機','歩く','走る','抜刀','構え','袈裟斬り','斬り上げ','突き','三連斬り','受け','回避','跳躍','被弾','ダウン','納刀']
-const periods=[2,1,1,1.55,2,1.16,1.14,1.08,2.26,1.45,.92,1.13,.89,2.35,1.65]
+const periods=[2,1,1,1.55,2,.86,.86,.76,1.44,1.45,.92,1.13,.89,2.35,1.65]
 const dirs=['正面','左前','左','左後','背面','右後','右','右前']
 const mix=(a,b,q)=>a+(b-a)*q
 const sat=x=>Math.max(0,Math.min(1,x))
@@ -54,13 +54,16 @@ function ease(x){x=sat(x);return x*x*(3-2*x)}
 // Each blade key contains forward reach, lateral reach (positive right),
 // wrist height relative to hip, horizontal bearing and elevation in radians.
 const rest=[132,10,-72,.59,.76],high=[65,73,-261,1.18,1.95],low=[116,-80,-12,-1.12,-.46]
+// Start, end and release in local clip time. Hold both wrist and hips
+// on contact. Do not ease to a stop at the middle of the blade arc.
+const strikes={5:[.32,.405,.62],6:[.31,.395,.61],7:[.32,.395,.6],11:[.495,.56,.61]}
 const cuts={
- 5:[[0,rest],[.30,high],[.38,high],[.49,[188,12,-128,.08,.28]],[.61,low],[.75,low],[1,rest]],
- 6:[[0,rest],[.3,[62,110,-9,1.48,-.41]],[.42,[166,70,-65,.46,-.22]],[.56,[126,-66,-232,-.82,1.24]],[.73,[95,-70,-216,-.98,1.36]],[1,rest]],
- 7:[[0,rest],[.29,[52,76,-71,.04,.02]],[.42,[216,10,-129,0,.02]],[.58,[216,10,-129,0,.02]],[1,rest]],
+ 5:[[0,rest],[.23,high],[.32,high],[.365,[188,12,-128,.08,.28]],[.405,low],[.62,low],[.94,rest],[1,rest]],
+ 6:[[0,rest],[.21,[62,110,-9,1.48,-.41]],[.31,[62,110,-9,1.48,-.41]],[.346,[166,70,-65,.46,-.22]],[.395,[126,-66,-232,-.82,1.24]],[.61,[126,-66,-232,-.82,1.24]],[.95,rest],[1,rest]],
+ 7:[[0,rest],[.21,[52,76,-71,.04,.02]],[.32,[52,76,-71,.04,.02]],[.395,[216,10,-129,0,.02]],[.6,[216,10,-129,0,.02]],[.9,rest],[1,rest]],
  9:[[0,rest],[.19,[101,68,-114,-1.25,.9]],[.43,[101,68,-114,-1.25,.9]],[.48,[81,72,-98,-1.32,.82]],[.82,[101,68,-114,-1.25,.9]],[1,rest]],
  10:[[0,rest],[.44,[51,100,-34,2.85,-.19]],[.65,[51,100,-34,2.85,-.19]],[1,rest]],
- 11:[[0,rest],[.26,[65,94,-121,2.6,1.05]],[.52,high],[.69,low],[1,rest]],
+ 11:[[0,rest],[.26,[65,94,-121,2.6,1.05]],[.42,high],[.495,high],[.56,low],[.61,low],[1,rest]],
  12:[[0,rest],[.15,[74,112,0,1.29,-.42]],[.4,[68,112,-9,1.12,-.44]],[1,rest]],
  13:[[0,rest],[.3,[62,91,6,1.14,-.07]],[.63,[62,91,6,1.14,-.07]],[1,rest]]
 }
@@ -69,16 +72,23 @@ function action(id,u){
   const t=Math.min(2.9999,u*3)
   id=[5,6,7][Math.floor(t)];u=t%1
  }
+ const strike=strikes[id]
  let blade=rest
  if(cuts[id]){
   const keys=cuts[id],j=keys.findIndex(([t])=>t>=u)
   if(j>0){
-   const [start,A]=keys[j-1],[end,B]=keys[j],q=ease((u-start)/(end-start))
-   blade=A.map((v,k)=>mix(v,B[k],q))
+   const [start,A]=keys[j-1],[end,B]=keys[j],v=(u-start)/(end-start)
+   const q=strike&&start>=strike[0]&&end<=strike[1]?v:ease(v)
+   blade=q===1?B:A.map((v,k)=>mix(v,B[k],q))
   }
  }
  const weight=S(pi*u)**2
- const drive=id===7?ease((u-.3)/.12)*(1-ease((u-.59)/.41)):weight
+ let drive=weight
+ if(strike&&id!==11){
+  const [begin,end,hold]=strike
+  const load=ease(u/(begin-.09))
+  drive=(-.22*load+1.22*ease((u-begin+.035)/(end-begin+.035)))*(1-ease((u-hold)/(.95-hold)))
+ }
  const air=id===11?sat((u-.2)/.56):0
  const down=id===13?ease(u/.34)*(1-ease((u-.68)/.32)):0
  const draw=id===3||id===14
@@ -125,7 +135,7 @@ function actor(direction,p,id,u,m){
  const face=direction>4?-1:1,v=Math.min(direction,8-direction)
  const s=[0,.707,1,.707,0][v],c=[1,.707,0,-.707,-1][v],side=v===2
  const r=id===2,combat=id>=3,F=action(id,u),a=p*2*pi,load=C(2*a-1.76)
- const breath=2*S(time*3)*(1-m)
+ const breath=strikes[F.id]?0:2*S(time*3)*(1-m)
  const h=P(-F.shift*s,-314+m*(r?21+32*load:-13+5*C(2*a-1.24))+breath+F.drop+F.shift*c*.28)
  const lean=(m*(r?.46-.095*load:.032+.013*S(2*a-.9))+F.bend+(combat?.11:0))*s
  const pos=(x,y)=>at(h,-lean,x,y),chains=[]
@@ -176,19 +186,19 @@ function actor(direction,p,id,u,m){
  const blade=swordPose(F)
  // A short afterimage follows the actual edge only during a cut.
  function sweep(){
-  if(![5,6,7,11].includes(F.id))return
-  const start=F.id===11?.53:F.id===5?.38:.3
-  const fade=sat((F.u-start)/.08)*sat((start+.38-F.u)/.15)
+  if(!strikes[F.id])return
+  const [start,end]=strikes[F.id]
+  const fade=sat((F.u-start)/.025)*(1-sat((F.u-end)/.09))
   if(!fade)return
   let B=blade
   g.save()
   for(let j=1;j<=10;j++){
-   const A=swordPose(action(F.id,Math.max(start,F.u-j*.011)))
-   g.fillStyle='#55fff2';g.globalAlpha=fade*(11-j)*.038
+   const A=swordPose(action(F.id,Math.max(start,F.u-j*.009)))
+   g.fillStyle='#55fff2';g.globalAlpha=fade*(11-j)*.054
    g.beginPath();g.moveTo(B.tip.x,B.tip.y);g.lineTo(A.tip.x,A.tip.y)
    g.lineTo(mix(A.base.x,A.tip.x,.19),mix(A.base.y,A.tip.y,.19))
    g.lineTo(mix(B.base.x,B.tip.x,.19),mix(B.base.y,B.tip.y,.19));g.fill()
-   g.globalAlpha=fade*(11-j)*.082;line(B.tip,A.tip,'#ddfffc',6)
+   g.globalAlpha=fade*(11-j)*.082;line(B.tip,A.tip,'#f3ffff',9)
    B=A
   }
   g.restore()

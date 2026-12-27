@@ -60,3 +60,16 @@ test('斬り上げの溜めとダウン時も切っ先を地面より上に保�
   assert.ok(blade[1].y<0,JSON.stringify({d,id,i,tip:blade[1]}))
  }
 })
+test('刀は80ms以内で振り抜き、地上の三技は振り切った姿勢を止める',()=>{
+ const frame=rig()
+ const timing=vm.runInNewContext(source('motion.js').split('const canvas=g.canvas')[0]+'\n;({strikes,periods})',{PaperBones:{},Image:class{},document:{createElement:()=>({})},screen1:{getContext:()=>({})}})
+ for(const id of [5,6,7,11]){
+  const [a,b,h]=timing.strikes[id]
+  assert.ok((b-a)*timing.periods[id]<=.08)
+  for(let d=0;d<8;d++){
+   const hit=frame(d,id,b,false)
+   assert.notDeepEqual(frame(d,id,a,false).blade,hit.blade)
+   if(id!==11)assert.deepEqual(frame(d,id,h-.01,false).blade,hit.blade)
+  }
+ }
+})
