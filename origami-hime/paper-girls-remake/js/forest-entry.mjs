@@ -162,7 +162,7 @@ export function setup(area){
  const layout=layouts[area.id];
  if(!layout||area.study)return area;
  const {exits,spawns}=layout;
- Object.assign(area,{study:layout,sheet:layout.sheet,props:[],zoom:1.58,cameraAnchor:.5});
+ Object.assign(area,{study:layout,sheet:layout.sheet,props:[],zoom:1.76,cameraAnchor:.5});
  layout.objects?.forEach((item,i)=>Object.assign(area.objects[i],item));
  if(layout.rails)area.slideX=(x,z)=>inside(layout.paths[0],x,z,true);
  if(layout.waves)attachWaves(area,layout);

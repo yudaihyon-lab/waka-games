@@ -4976,7 +4976,7 @@ function sceneAssets(waitAll=false){
  return waitAll?Promise.all([scene,street,princess]):scene||street||princess||null
 }
 let entryStudy=null;
-const entryReady=import('./forest-entry.mjs?v=9').then(module=>{
+const entryReady=import('./forest-entry.mjs?v=10').then(module=>{
  entryStudy=module;
  const folder='art/forest-entry/';
  assets.entryLeaves=folder+'branches.webp';
