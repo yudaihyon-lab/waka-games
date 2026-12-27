@@ -6,16 +6,28 @@ const rows=[
  [276,22,986],[320,57,948],[361,106,900],[396,178,822],
  [421,301,729],[437,393,629],[475,374,643],[482,359,649]
 ];
-export function pass(x,z){
- if(z<35||z>482)return false;
+function inside(rows,x,z){
+ if(z<rows[0][0])return false;
  for(let i=1;i<rows.length;i++){
   const [end,l,r]=rows[i];
   if(z>end)continue;
   const [start,a,b]=rows[i-1],f=(z-start)/(end-start);
-  return x>=a+(l-a)*f&&x<=b+(r-b)*f&&!flags.some(u=>Math.hypot((x-u)/14,(z-foot)/9)<1)
+  return x>=a+(l-a)*f&&x<=b+(r-b)*f
  }
  return false
 }
+// Each row follows the painted banks. The west spur joins at the mushroom patch.
+const gladeRows=[
+ [80,412,465],[97,390,450],[116,409,488],[132,369,616],[152,299,563],
+ [180,234,493],[204,183,468],[220,152,511],[242,133,600],[262,157,659],
+ [290,128,650],[315,111,706],[351,124,781],[374,149,848],[396,178,787],
+ [425,245,743],[452,350,679],[476,450,584],[494,452,581]
+];
+const spur=[[202,12,15],[217,12,85],[230,12,205],[248,68,228],[269,137,205]];
+const springLeaves=[
+ [780,165,735,296,2.8,1.2,'#ffdd66','#bf7316'],
+ [916,200,816,320,3.1,8.5,'#e0ea64','#a78919']
+];
 // A tread is half as deep as its projection including the riser.
 // Snap the feet gently onto each tread, leaving combat distances unchanged.
 export function stepOffset(z){
@@ -23,14 +35,41 @@ export function stepOffset(z){
  const f=((152-z)/12.5)%1;
  return (f-Math.min(1,f*2))*8
 }
+
+// Portal tuple: crossing threshold, landing x,z and gate marker x,z.
+// Destination ids stay in Woodland's map graph.
+export const layouts={
+ 1:{sheet:'entry',image:'clearing',paths:[rows],flags,stepOffset,
+    exits:{N:[52,512,113,512,43],S:[458,512,403,512,475]}},
+ 2:{sheet:'glade',image:'glade',paths:[gladeRows,spur],
+    exits:{N:[98,438,144,433,89],W:[32,110,234,23,221],S:[478,515,418,515,483]},
+    spawns:[[353,220],[617,287],[484,310]],
+    water:{outline:'M669 282 Q741 245 839 276 L956 312 Q957 348 833 362 Q789 360 758 327 Q665 309 669 282Z',
+     bounds:[654,258,324,108],foliage:springLeaves,
+     falls:[[910,187,14,17],[864,216,31,20],[822,247,38,21]]}}
+};
+function walkable(layout,x,z){
+ return layout.paths.some(path=>inside(path,x,z))&&
+  !layout.flags?.some(u=>Math.hypot((x-u)/14,(z-foot)/9)<1)
+}
+export const pass=(x,z)=>walkable(layouts[1],x,z);
+const outward={N:(p,x,z,n)=>z<-.2&&p.z<n,S:(p,x,z,n)=>z>.2&&p.z>n,
+ W:(p,x,z,n)=>x<-.2&&p.x<n,E:(p,x,z,n)=>x>.2&&p.x>n};
 export function setup(area){
- area.props=[];
- area.zoom=1.58;
- area.cameraAnchor=.5;
- area.sheet='entry';
- area.walkable=pass;
- area.landing=from=>({x:512,z:from===2?113:403});
- area.crossing=({z},dx,dz)=>area.gates.find(g=>g.dir==='N'?z<52&&dz<-.2:z>458&&dz>.2);
+ const layout=layouts[area.id];
+ if(!layout||area.study)return area;
+ const {exits,spawns}=layout;
+ Object.assign(area,{study:layout,sheet:layout.sheet,props:[],zoom:1.58,cameraAnchor:.5});
+ if(spawns)area.pack=area.pack.map(([kind],i)=>[kind,...spawns[i]]);
+ for(const g of area.gates){
+  const [,,,x,z]=exits[g.dir];Object.assign(g,{x,z})
+ }
+ area.walkable=(x,z)=>walkable(layout,x,z);
+ area.landing=from=>{
+  const gate=area.gates.find(g=>g.to===from);
+  const [,x,z]=exits[gate.dir];return {x,z}
+ };
+ area.crossing=(p,dx,dz)=>area.gates.find(g=>outward[g.dir](p,dx,dz,exits[g.dir][0]));
  return area
 }
 export function create(mk){
@@ -42,17 +81,23 @@ export function create(mk){
   g.drawImage(src,0,0,w,h);
   return cv
  }
+ const pools=new Map();
  let pole,cloth,leaves,edge,far;
  function prepare(A){
+  if(A.pennant&&!pole){
   pole=cut(A.pennant,200,220,'M65 33 A9 9 0 1 1 74 33 L80 36 80 80 76 86 78 143 81 148 77 153 78 189 65 196 63 151 26 165 22 190 15 191 57 90 56 82 63 77 63 40 59 36Z M62 103 L39 156 62 146Z');
   cloth=cut(A.pennant,200,220,'M79 40 C99 42 99 55 120 51 S147 57 158 63 Q181 65 182 73 C167 65 160 79 145 66 S115 70 104 67 Q93 66 81 59Z M81 60 Q104 75 118 70 C152 59 144 87 161 89 Q170 94 170 101 C155 91 150 107 137 91 Q125 83 109 89 Q98 90 80 79Z');
+  }
+  if(leaves)return;
   leaves=cut(A.entryLeaves,584,309,null,7);
   edge=mk(640,360);
   const g=edge.getContext('2d'),v=g.createRadialGradient(320,174,130,320,174,390);
   v.addColorStop(0,'#091b2200');v.addColorStop(1,'#09122499');g.fillStyle=v;g.fillRect(0,0,640,360);
+ }
+ function distance(img){
   far=mk(1024,110);
   const b=far.getContext('2d');
-  b.filter='blur(2px)';b.drawImage(A.entry,-10,-5,1044,522);
+  b.filter='blur(2px)';b.drawImage(img,-10,-5,1044,522);
   b.globalCompositeOperation='destination-in';
   const mask=b.createLinearGradient(0,30,0,107);
   mask.addColorStop(0,'black');mask.addColorStop(1,'transparent');
@@ -69,11 +114,18 @@ export function create(mk){
   }
   c.restore()
  }
- function ground(c,A,layers,view,t,sky){
-  if(!pole)prepare(A);
-  c.drawImage(A.entry,0,0,1024,512);
+ let last;
+ function ground(c,A,layers,view,t,sky,layout,lite){
+  const {sheet,water}=layout;
+  const img=A[sheet];
+  if(last!==sheet){prepare(A);distance(img);last=sheet}
+  c.drawImage(img,0,0,1024,512);
   c.drawImage(far,(view.left-107)*.052,0);
-  for(const x of flags)layers.push({z:foot,render:()=>flag(c,x,t)});
+  if(water){
+   if(!pools.has(sheet))pools.set(sheet,{...water,clip:new Path2D(water.outline)});
+   RiverFishing.pool(c,img,t,pools.get(sheet),lite)
+  }
+  if(layout.flags)for(const x of layout.flags)layers.push({z:foot,render:()=>flag(c,x,t)});
   if(sky.day>.03){
    c.save();c.globalCompositeOperation='screen';
    c.transform(1,0,.63,1,Math.sin(t*.38)*15,0);
@@ -103,5 +155,5 @@ export function create(mk){
   }
   c.restore()
  }
- return {ground,front,stepOffset,edge:c=>c.drawImage(edge,0,0,1280,720)}
+ return {ground,front,edge:c=>c.drawImage(edge,0,0,1280,720)}
 }

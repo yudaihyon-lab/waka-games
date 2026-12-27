@@ -480,14 +480,7 @@ const RiverFishing=(()=>{
     // Canvas-only devices still get moving reflections.
     bands(g,bg,time,0,1280,254,642,0,bg.height/720,bg.width/1280)
    }
-   g.lineCap='round';
-   for(let j=0;j<105;j++){
-    const u=(j*317+time*17)%1280,v=266+(j*137)%368;
-    const light=Math.max(0,Math.sin(j*13+time*2.6));
-    if(!light)continue;
-    g.strokeStyle='rgba(223,255,244,'+light*.52+')';g.lineWidth=1+light;
-    g.beginPath();g.moveTo(u,v);g.quadraticCurveTo(u+6,v-2,u+light*18,v);g.stroke()
-   }
+   glints(g,time,0,266,1280,368,105);
    g.restore()
   }
   // Stagger the two canopies without consuming the fishing RNG.
@@ -499,45 +492,6 @@ const RiverFishing=(()=>{
    [48,179,177,354,2.35,8.3,'#ffb743','#cb4c1a'],
    [1215,89,961,508,3.6,10.6,'#f9df68','#bd8524']
   ];
-  const blade=new Path2D('M-13 0 Q-9 -10 4 -6 L3 -8 Q9 -6 16 0 Q8 2 4 7 L3 5 Q-7 10 -13 0Z');
-  function leaves(y){
-   if(phase==='won'||phase==='lost')return;
-   foliage.forEach(([bx,by,lx,ly,fall,delay,sun,shade],i)=>{
-    const period=14.3+i*.17;
-    const t=(time+period-delay)%period;
-    if(t>fall+7)return;
-    const p=clamp(t/fall),drift=Math.max(0,t-fall);
-    const flutter=t*4.7+i*2,wet=t>=fall;
-    const sway=Math.sin(p*Math.PI);
-    const u=bx+(lx-bx)*p+54*sway*Math.sin(flutter*.73)+17*drift+5*Math.sin(drift*1.7);
-    const v=by+(ly-by)*p+12*sway*Math.sin(flutter*1.46)+drift*3+2*Math.sin(drift*4);
-    const size=.79+(ly-300)/490;
-    g.save();
-    g.globalAlpha=clamp(t*5)*clamp(7-drift);
-    // Keep the bite signal and the fighting silhouette readable.
-    if(fighting()||['wait','nibble','bite','hook'].includes(phase)){
-     g.globalAlpha*=clamp((Math.hypot(u-(fighting()?x:target),v-(fighting()?y:depth))-36)/54);
-    }
-    if(wet){
-     g.clip(channel);
-     if(drift<1.1){
-      g.strokeStyle='rgba(215,255,251,'+(.76*(1-drift/1.1))+')';g.lineWidth=1.6;
-      g.beginPath();g.ellipse(lx+6*drift,ly,6+48*drift,2+12*drift,0,0,Math.PI*2);g.stroke()
-     }
-     g.fillStyle='rgba(3,57,60,.42)';
-     g.beginPath();g.ellipse(u+2,v+4,14*size,4*size,0,0,Math.PI*2);g.fill()
-    }
-    g.translate(u,v);
-    g.scale(size,size*(wet?.58+.09*Math.sin(drift*5):1));
-    g.rotate(.22+.46*Math.sin(drift*.96+i)+sway*1.18*Math.sin(flutter*.78));
-    g.scale(1,1-sway*.92*Math.sin(flutter)**2);
-    g.lineWidth=1;g.strokeStyle='#804921';g.fillStyle=shade;g.fill(blade);g.stroke(blade);
-    g.clip(blade);g.fillStyle=sun;g.fillRect(-15,-10,32,10);
-    g.strokeStyle='#fff2a0';g.beginPath();g.moveTo(-14,0);g.lineTo(14,0);
-    g.moveTo(-6,0);g.lineTo(-1,-5);g.moveTo(-2,0);g.lineTo(5,5);g.stroke();
-    g.restore()
-   })
-  }
   function wake(y){
    g.save();g.clip(channel);
    shadow(x,y,-dir,.63);
@@ -562,7 +516,10 @@ const RiverFishing=(()=>{
    const y=depth+(start-dist)*6+Math.sin(time*5)*3;
    river(y);
    if(fighting())wake(y);
-   leaves(y);
+   if(phase!=='won'&&phase!=='lost'){
+    const focus=fighting()?{x,y}:['wait','nibble','bite','hook'].includes(phase)?{x:target,y:depth}:null;
+    leaves(g,time,channel,foliage,focus)
+   }
    angler(dt,phase==='pull',y);
    if(['wait','nibble','bite','hook'].includes(phase))surface();
    g.fillStyle='rgba(237,113,26,'+light.warm*.22+')';g.fillRect(0,0,1280,720);
@@ -606,5 +563,71 @@ const RiverFishing=(()=>{
    g.drawImage(bg,x*scaleX,sourceY+(row+dy)*scaleY,width*scaleX,3*scaleY,x+dx,row,width,3)
   }
  }
- return {play,species,bands}
+ function glints(g,time,left,top,width,height,count){
+   g.lineCap='round';
+   for(let j=0;j<count;j++){
+    const u=left+(j*317+time*17)%width,v=top+(j*137)%height;
+    const light=Math.max(0,Math.sin(j*13+time*2.6));
+    if(!light)continue;
+    g.strokeStyle='rgba(223,255,244,'+light*.52+')';g.lineWidth=1+light;
+    g.beginPath();g.moveTo(u,v);g.quadraticCurveTo(u+6,v-2,u+light*18,v);g.stroke()
+   }
+ }
+ let blade;
+ function leaves(g,time,channel,foliage,focus){
+   const clamp=n=>Math.max(0,Math.min(1,n));
+   blade??=new Path2D('M-13 0 Q-9 -10 4 -6 L3 -8 Q9 -6 16 0 Q8 2 4 7 L3 5 Q-7 10 -13 0Z');
+   foliage.forEach(([bx,by,lx,ly,fall,delay,sun,shade],i)=>{
+    const period=14.3+i*.17;
+    const t=(time+period-delay)%period;
+    if(t>fall+7)return;
+    const p=clamp(t/fall),drift=Math.max(0,t-fall);
+    const flutter=t*4.7+i*2,wet=t>=fall;
+    const sway=Math.sin(p*Math.PI);
+    const u=bx+(lx-bx)*p+54*sway*Math.sin(flutter*.73)+17*drift+5*Math.sin(drift*1.7);
+    const v=by+(ly-by)*p+12*sway*Math.sin(flutter*1.46)+drift*3+2*Math.sin(drift*4);
+    const size=.79+(ly-300)/490;
+    g.save();
+    g.globalAlpha=clamp(t*5)*clamp(7-drift);
+    // Keep the bite signal and the fighting silhouette readable.
+    if(focus)g.globalAlpha*=clamp((Math.hypot(u-focus.x,v-focus.y)-36)/54);
+    if(wet){
+     g.clip(channel);
+     if(drift<1.1){
+      g.strokeStyle='rgba(215,255,251,'+(.76*(1-drift/1.1))+')';g.lineWidth=1.6;
+      g.beginPath();g.ellipse(lx+6*drift,ly,6+48*drift,2+12*drift,0,0,Math.PI*2);g.stroke()
+     }
+     g.fillStyle='rgba(3,57,60,.42)';
+     g.beginPath();g.ellipse(u+2,v+4,14*size,4*size,0,0,Math.PI*2);g.fill()
+    }
+    g.translate(u,v);
+    g.scale(size,size*(wet?.58+.09*Math.sin(drift*5):1));
+    g.rotate(.22+.46*Math.sin(drift*.96+i)+sway*1.18*Math.sin(flutter*.78));
+    g.scale(1,1-sway*.92*Math.sin(flutter)**2);
+    g.lineWidth=1;g.strokeStyle='#804921';g.fillStyle=shade;g.fill(blade);g.stroke(blade);
+    g.clip(blade);g.fillStyle=sun;g.fillRect(-15,-10,32,10);
+    g.strokeStyle='#fff2a0';g.beginPath();g.moveTo(-14,0);g.lineTo(14,0);
+    g.moveTo(-6,0);g.lineTo(-1,-5);g.moveTo(-2,0);g.lineTo(5,5);g.stroke();
+    g.restore()
+   })
+  }
+function pool(c,img,t,{clip,bounds,foliage,falls=[]},lite){
+ const [x,y,w,h]=bounds;
+ c.save();c.clip(clip);
+ bands(c,img,t*.68,x,w,y,y+h,0,img.height/512,img.width/1024);
+ glints(c,t,x,y,w,h,lite?9:21);
+ c.restore();
+ if(foliage)leaves(c,t,clip,foliage);
+ // White water travels down the ledges, staying within the painted falls.
+ c.save();c.lineCap='round';c.lineWidth=1.4;
+ for(const [x,y,w,h] of falls){
+  for(let i=0;i<9;i++){
+   const v=(t*1.7+i*.383)%1,u=x+w*((i*7)%9)/9-6*v;
+   c.strokeStyle='rgba(235,255,255,'+Math.sin(Math.PI*v)*.72+')';
+   c.beginPath();c.moveTo(u,y+v*h);c.lineTo(u-1.5,y+v*h+4);c.stroke()
+  }
+ }
+ c.restore()
+}
+ return {play,species,bands,pool}
 })();

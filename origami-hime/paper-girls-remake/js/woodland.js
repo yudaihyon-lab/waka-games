@@ -362,9 +362,9 @@ const Woodland=(()=>{
  function draw(c,A,area,view,p,actors,paint,t,sky,landLight,lite){
   const {id,props,objects,time,zoom=RootVault.zoom}=area,{left,top}=view;
   c.save();c.scale(zoom,zoom);c.translate(-left,-top);
-  const scene=area.sheet==='entry'?A.entryScene:null;
+  const scene=area.study?A.entryScene:null;
   const layers=[...actors];
-  if(scene)scene.ground(c,A,layers,view,t,sky);
+  if(scene)scene.ground(c,A,layers,view,t,sky,area.study,lite);
   else if(isHeartwood(id)){
    const image=A[area.sheet],h=image.height/(area.sheet==='heartwood'?3:2);
    c.drawImage(image,0,heartwood[id].panel*h+2,image.width,h-4,0,0,1024,area.bridge?342:512)
@@ -409,8 +409,8 @@ const Woodland=(()=>{
   }
   for(const o of layers.sort((a,b)=>a.z-b.z)){
    if(o.render)o.render();
-   else if(scene){
-    c.save();c.translate(0,scene.stepOffset(o.z));paint(o);c.restore()
+   else if(area.study?.stepOffset){
+    c.save();c.translate(0,area.study.stepOffset(o.z));paint(o);c.restore()
    }else paint(o)
   }
   c.restore();

@@ -475,7 +475,7 @@ function startForest(d,north=false,heartwood=false){
   if(debugScene==='amberKing'||debugScene==='boss1')return visitForest(21,20);
   return visitForest(18,0)
  }
- const glade=debugScene==='woodland'&&sceneParams.get('area')==='2'&&!north;
+ const glade=(debugScene==='woodland'||debugScene==='forestEntry')&&sceneParams.get('area')==='2'&&!north;
  visitForest(glade?2:north?9:1,glade?1:north?10:0)
 }
 function meetTrailEnemies(area,pos){
@@ -631,7 +631,7 @@ function visitForest(id,from){
  if(old){old.monsters=monsters;old.drops=drops}
  const visited=run.trail||run.forest;
  const area=visited.get(id)||Woodland.area(id);
- if(id===1&&entryStudy)entryStudy.setup(area);
+ entryStudy?.setup(area);
  visited.set(id,area);
  area.objects.forEach((o,i)=>{o.used=!!forestRecord().used[id+'-'+i]});
  const floor=RootVault.create(area),pos=area.landing(from);
@@ -4860,10 +4860,15 @@ function sceneAssets(waitAll=false){
  return waitAll?Promise.all([scene,street,princess]):scene||street||princess||null
 }
 let entryStudy=null;
-const entryReady=debugScene==='forestEntry'&&import('./forest-entry.mjs?v=1').then(module=>{
+const entryReady=debugScene==='forestEntry'&&import('./forest-entry.mjs?v=2').then(module=>{
  entryStudy=module;
- Object.assign(assets,{entry:'art/forest-entry/clearing.webp',pennant:'art/forest-entry/pennant.webp',entryLeaves:'art/forest-entry/branches.webp'});
- images.entry=areaArt(['entry','pennant','entryLeaves']);
+ const folder='art/forest-entry/';
+ assets.entryLeaves=folder+'branches.webp';
+ assets.pennant=folder+'pennant.webp';
+ for(const {sheet,image,flags} of Object.values(module.layouts)){
+  assets[sheet]=folder+image+'.webp';
+  images[sheet]=areaArt([sheet,...(flags?['pennant']:[])],['entryLeaves'])
+ }
  return module.create(mk)
 });
 const initial=['fieldForest','sailRig','sailLimbs','sailHands','sword','beadAtlas','bagTray',...Object.keys(assets).filter(k=>k.startsWith('weapon'))];
