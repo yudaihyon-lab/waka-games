@@ -1,15 +1,38 @@
+// Cache the near layer at reduced resolution for soft focus on mobile.
+let softFront
+function foreground(){
+ if(!softFront){
+  softFront=document.createElement("canvas")
+  softFront.width=279;softFront.height=93
+  const ctx=softFront.getContext("2d")
+  ctx.imageSmoothingQuality="high"
+  ctx.drawImage(mirrorFront,0,0,279,93)
+ }
+ return softFront
+}
+const budget=createFrameBudget(30)
+let cameraSeconds=0
+function resetPacing(){
+ budget.reset()
+ cameraSeconds=0
+}
+document.addEventListener('visibilitychange',resetPacing)
 function frame(ms){
  requestAnimationFrame(frame)
- if(paused){lastT=ms;return}
+ if(paused||scene==='title'){lastT=ms;resetPacing();return}
  const dt=(fan.active?SkillFan.rate:1)*Math.min(.05,(ms-lastT)/1000);lastT=ms
- if(scene==='title')return
  if(scene==='walk')tick(dt)
  advanceStory(dt)
+ const paced=!trial&&area<2
+ cameraSeconds+=dt
+ if(paced&&!budget.due(ms))return
+ const quality=paced?budget.quality:null
  const x=p.x,y=p.z
- updateCamera(x,y,dt);movieCamera()
+ updateCamera(x,y,cameraSeconds)
+ cameraSeconds=0
  const age=special?t-special.at:0
  const crossing=special&&age>SkillMotion.launch&&age<Sen.stop
- function person(){
+ function person(g=mainContext){
   if(crossing)return
   g.save();g.translate(x,y-p.h*.63);g.scale(k,k)
   if(special)drawIaiPose(faceDir,age)
@@ -17,18 +40,20 @@ function frame(ms){
    const a=slidePose
    actor(faceDir,a.travel*.28/260%1,a.id,a.u,1-a.plant,a.plant<1?a.plant:0,a.slide)
   }
-  else actor(faceDir,cycle%1,poseId,poseT,poseId===1||poseId===2?1:0)
+  else actor(faceDir,cycle%1,poseId,poseT,poseId===1||poseId===2?1:0,0,0,0,g)
   g.restore()
  }
- g.drawImage(bg,0,0)
+ const profile=lit&&lighting&&sceneLights[area]
+ const background=profile?bakedMaps[area]:area===1?mirrorBack:bg
+ g.drawImage(background,0,0)
   g.save();g.clip(water)
- RiverFishing.bands(g,bg,time*.46,700,370,580,679,0,1)
+ drawSurface(g,background,time*.46,quality?.waterEvery??1)
  if(x>620&&x<1150){
  g.save();const depth=scene==='mirror'?.52:.72;g.globalAlpha=scene==='mirror'?.83:.33;g.translate(0,y*(1+depth)-(scene==='mirror'?38:0));g.scale(1,-depth);reflect=true;person();reflect=false;g.restore()
  }
  function ring(u,v,r,alpha){g.strokeStyle='rgba(210,245,255,'+alpha+')';g.lineWidth=1.5;g.beginPath();g.ellipse(u,v,r,r*.24,0,0,2*pi);g.stroke()}
  let rippleAge=time%4
- if(rippleAge<2)ring(852,635,rippleAge*43,.52*(1-rippleAge/2))
+ if(rippleAge<2)ring(852,area===1?654:635,rippleAge*43,.52*(1-rippleAge/2))
  waves=waves.filter(w=>time-w.born<1.1)
  for(const {u,v,born} of waves){
  let a=(time-born)/1.1;ring(u,v,6+78*a,.9*(1-a));ring(u,v,3+51*a,.58*(1-a))
@@ -46,7 +71,9 @@ function frame(ms){
  if(!crossing){
  g.save();g.translate(x,y);g.scale(seat?107:60,13)
  const grad=g.createRadialGradient(0,0,0,0,0,1);grad.addColorStop(0,'#120f22aa');grad.addColorStop(1,'#120f2200');g.fillStyle=grad;g.fillRect(-1,-1,2,2);g.restore()
- person()
+ if(compareLight)$('compareLight').hidden=!sceneLights[area]
+ if(profile&&!special&&!slidePose)lighting.paintActor(g,profile,x,y,person)
+ else person()
  }
  if(special&&age>=Sen.stop&&age<Sen.impact)Sen.flare(g,x,y-76,92,3+26*ease((age-.97)/.20),'#48baff')
  if(area===2&&enemy.z>=y)batDraw()
@@ -59,6 +86,8 @@ function frame(ms){
 
 
  ctrl.drawContacts()
+ if(profile&&quality.dust)lighting.dust(g,profile,time,quality.dust)
+ if(area===1)g.drawImage(foreground(),0,384,1672,557)
  $('stats').hidden=seat
  const value=p.hp?'HP  '+p.hp+' / 100　回復 '+p.heal:'倒れた　タップで再開'
  if($('stats').textContent!==value)$('stats').textContent=value
@@ -75,7 +104,7 @@ $('pad').addEventListener('pointerup',e=>{
  const r=screen1.getBoundingClientRect(),x=(e.clientX-r.left)*1672/r.width,z=(e.clientY-r.top)*941/r.height
  if(valid(x,z))target={x,z}
 },true)
-Promise.all([bg,img,views,bat,hurtArt].map(i=>i.decode())).then(()=>{if(!trial)setScene('title');cacheShade();paintCrest(skillCard);$('loading').hidden=true;requestAnimationFrame(frame)}).catch(()=>{$('loading').textContent='読み込みに失敗しました。タップで再試行'})
+Promise.all([bg,img,views,bat,hurtArt,...(trial?[]:[mirrorFront,...bakedMaps,...(compareLight?[mirrorBack]:[])])].map(i=>i.decode())).then(()=>{if(!trial)setScene('title');cacheShade();paintCrest(skillCard);$('loading').hidden=true;requestAnimationFrame(frame)}).catch(()=>{$('loading').textContent='読み込みに失敗しました。タップで再試行'})
 addEventListener('keydown',e=>{if(paused&&e.code==='Escape'&&!e.repeat){e.stopImmediatePropagation();menu()}},true)
 let hintTimer
 function hint(msg){$('hint').textContent=msg;$('hint').hidden=false;clearTimeout(hintTimer);hintTimer=setTimeout(()=>$('hint').hidden=true,1600)}
@@ -107,7 +136,7 @@ document.addEventListener('contextmenu',e=>e.preventDefault())
 const buttons=[...$('actions').querySelectorAll('button')]
 let view,panX=0,panY=0
 function measure(){
- const w=innerWidth,h=innerHeight,scale=Math.max(w/1672,h/941,trial||area===1?0:w/705)
+ const w=innerWidth,h=innerHeight,scale=Math.max(w/1672,h/941)
  view={w,h,scale,buttons:buttons.map(b=>b.getBoundingClientRect())}
  screen1.style.width=1672*scale+'px'
  panX=panY=NaN
@@ -115,7 +144,7 @@ function measure(){
 function updateCamera(x,y,dt){
  if(!view)measure()
  const {w,h,scale,buttons:rects}=view
- const left=!trial&&area===0?0:!trial&&area===2?1672*scale-w:clamp(x*scale-w*.5,0,1672*scale-w)
+ const left=clamp(x*scale-w*.5,0,1672*scale-w)
  const top=clamp((y-110)*scale-h*.5,0,941*scale-h)
  const rate=1-Math.exp(-10*dt)
  panX=Number.isFinite(panX)?mix(panX,left,rate):left

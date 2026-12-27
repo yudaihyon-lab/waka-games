@@ -4,9 +4,13 @@
 
 ## 再開地点
 
-[開始画面](../play/saiha/index.html) で「はじめから」。右へ歩き、水溜まりで「水面を調べる」または E。さらに右へ進み、攻撃ボタンか J で戦う。右上の「しおり」で手動保存し、開始画面の「つづきから」で復帰。旧操作試遊は [こちら](../play/saiha/index.html?trial)。
+[開始画面](../play/saiha/index.html) で「はじめから」。右奥の出口を抜け、次のマップの水溜まりで「水面を調べる」または E。さらに右奥の出口を抜け、攻撃ボタンか J で戦う。右上の「しおり」で手動保存し、開始画面の「つづきから」で復帰。旧操作試遊は [こちら](../play/saiha/index.html?trial)。
 
 会話は dialogue.js の createDialogue に親要素を渡す。戻り値を say とし、say({art, crop, name}, text) で表示する。crop は任意の画像用 CSS、name は開示時だけ指定。空の台詞で閉じる。スタイルは dialogue.css を読み込む。
+
+## 洞窟の軽量照明
+
+第1・第2区画は同じ描画処理を使う。play/saiha/lighting.js に背景、床、水面、光源を指定する。固定光を変更したらリポジトリをローカル配信して play/saiha/bake.html を WebGL 2 対応ブラウザで開き、対象のボタンから書き出した wake-lit.webp または mirror-lit.webp を play/saiha/ に保存する。元絵は保持する。通常プレイでは WebGL は不要。人物の照明と投影、光の粒は scene-light.js が描く。play/saiha/?light で元絵との切り替えができる。
 
 ## 技の共通品質基準
 

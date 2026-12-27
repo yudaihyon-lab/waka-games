@@ -1,4 +1,6 @@
-const water=new Path2D('M721 630 L790 613 L803 607 L790 598 L818 591 L899 585 L992 594 L990 605 L1044 623 L1010 644 L956 662 L829 670 L750 651 Z')
+const mirrorWater=new Path2D('M694 658 L724 645 L800 628 L786 621 Q882 596 994 619 L987 626 Q1058 636 1070 653 Q1048 685 929 696 Q795 706 694 658 Z')
+const caveWater=new Path2D('M721 630 L790 613 L803 607 L790 598 L818 591 L899 585 L992 594 L990 605 L1044 623 L1010 644 L956 662 L829 670 L750 651 Z')
+let water=caveWater
 let x=466,goal=x,faceDir=6,lastT=0,cycle=0,previous=[false,false],waves=[],ac
 function sound(wet){
  if(!ac)return
@@ -13,3 +15,27 @@ function sound(wet){
   o.connect(v).connect(ac.destination);o.start(s);o.stop(s+.06)
  }
 }
+
+// Cache only the distortion patch. Live reflections and foot ripples stay in sync.
+const drawSurface=(()=>{
+ const patch=document.createElement('canvas')
+ patch.width=400;patch.height=126
+ const ctx=patch.getContext('2d')
+ ctx.translate(-680,-580)
+ let source,remaining=0
+ return function(target,image,seconds,every){
+  if(every===1){
+   remaining=0
+   RiverFishing.bands(target,image,seconds,680,400,580,705,0,1)
+   return
+  }
+  if(source!==image||!remaining){
+   source=image
+   ctx.clearRect(680,580,400,126)
+   RiverFishing.bands(ctx,image,seconds,680,400,580,705,0,1)
+   remaining=every
+  }
+  target.drawImage(patch,680,580)
+  remaining--
+ }
+})()

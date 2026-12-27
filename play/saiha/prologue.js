@@ -19,6 +19,8 @@ function saveGame(){
  }catch{hint('保存できませんでした')}
 }
 function setScene(next){
+ field=area===1?mirrorField:caveField
+ water=area===1?mirrorWater:caveWater
  scene=next;clock=0;resetInput();say(null,'')
  const movie=next!=='walk'
  $('game').classList.toggle('film',movie)
@@ -58,20 +60,27 @@ function cloth(){
 }
 function inspectPool(){
  if($('inspect').hidden||paused)return
- faceDir=0;poseId=0;p.x=863;p.z=579
- waves.push({u:863,v:615,born:time})
+ faceDir=0;poseId=0;p.x=863;p.z=601
+ waves.push({u:863,v:649,born:time})
  setScene('mirror')
+}
+function enterArea(next){
+ area=next
+ p.x=210;p.z=635;p.dir=1;p.aimX=1;p.aimZ=0;p.speed=0
+ faceDir=6;poseId=0;waves=[];previous=[false,false]
+ beginWalk()
 }
 function advanceStory(dt){
  if(trial)return
  clock+=dt
  if(scene==='walk'){
-  if(area===0&&p.x>=636){
-   area=1;measure()
+  const atExit=p.x>=1450
+  if(area===0&&atExit){
+   enterArea(1)
   }else if(area===1){
    $('inspect').hidden=seen||Math.abs(p.x-865)>190||p.z>738
    if(!seen&&p.x>1030){p.x=1030;p.z=Math.min(p.z,737);target=null;if($('hint').hidden)hint('水面を調べよう')}
-   if(seen&&p.x>=1190){faceDir=6;poseId=0;setScene('seam')}
+   if(seen&&atExit){faceDir=6;poseId=0;setScene('seam')}
   }
   return
  }
@@ -90,18 +99,7 @@ function advanceStory(dt){
   if(a>7){seen=true;beginWalk()}
  }else if(scene==='seam'){
   say(unknownGirl,a<1.9?'……変なの':'同じ洞窟……なのかな')
-  if(a>4.5){area=2;p.x=1035;p.z=639;beginWalk();hint('攻撃ボタン ／ J で斬る')}
- }
-}
-function movieCamera(){
- if(trial)return
- const {w,h}=view
- if(scene==='wake'||scene==='mirror'||scene==='seam'){
-  const wake=scene==='wake',mirror=scene==='mirror',q=ease((clock-1.6)/2.6)
-  const scale=Math.max(w/1672,h/941,mirror?h/200:wake?h/405:h/500)
-  const x=mirror?865:wake?mix(593,466,q):1180
-  const y=mirror?627:wake?mix(68,570,q):475
-  screen1.style.transform='translate('+clamp(w*.55-x*scale,w-1672*scale,0)+'px,'+clamp(h*.49-y*scale,h-941*scale,0)+'px) scale('+scale/view.scale+')'
+  if(a>4.5){enterArea(2);hint('攻撃ボタン ／ J で斬る')}
  }
 }
 if(!trial){

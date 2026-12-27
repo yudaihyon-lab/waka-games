@@ -4,6 +4,11 @@ const bg=new Image(),bat=new Image(),hurtArt=new Image()
 const sharedPath='../../origami-hime/paper-girls-remake/'
 const sounds={step:sharedPath+'audio/waraji-steps.mp3',swing:sharedPath+'audio/sword-swings.mp3',hit:sharedPath+'audio/physical-impacts.mp3'}
 bg.src='cave.webp'
+const mirrorBack=new Image(),mirrorFront=new Image()
+if(!trial){
+ if(new URLSearchParams(location.search).has('light'))mirrorBack.src='mirror-cave.webp'
+ mirrorFront.src='mirror-front.webp'
+}
 img.src='../../live-your-life/tests/saiha/kit.png'
 views.src='../../live-your-life/tests/saiha/views.png'
 bat.src=trial?sharedPath+'art/enemy-bat.svg':'maw.svg'
@@ -29,7 +34,9 @@ function tone(f,end,len,volume){if(!ac)return;const a=ac.createOscillator(),v=ac
 function play(k){if(k==='swing')sample(k,0,0,.28,1.1,.53);else if(k==='hit')sample(k,0,0,.34,1,.48);else if(k==='landing')footstep(p.x,p.z)}
 function resetInput(){p.tapQueue=0;p.comboQueued=false;keys.clear();stick=target=null;input.x=input.z=0;input.attack=input.jump=input.dodge=false;$('base').style.display='none'}
 function menu(){paused=!paused;resetInput();$('info').hidden=!paused}
-const field={top:[[115,579],[600,565],[1050,555],[1270,504],[1490,398],[1540,405]],bottom:[[115,672],[315,800],[1100,815],[1350,685],[1480,524],[1540,465]]}
+const mirrorField={top:[[115,579],[600,570],[1150,570],[1330,522],[1450,482],[1540,419]],bottom:[[115,672],[315,800],[1100,815],[1350,685],[1480,524],[1540,465]]}
+const caveField={top:[[115,579],[600,565],[1050,555],[1270,504],[1490,398],[1540,405]],bottom:[[115,672],[315,800],[1100,815],[1350,685],[1480,524],[1540,465]]}
+let field=caveField
 function border(list,x){const i=list.findIndex(q=>q[0]>=x);if(i<=0)return list[0][1];let [a,b]=list[i-1],[d,e]=list[i];return mix(b,e,(x-a)/(d-a))}
 function valid(x,y){return x>=115&&x<=1540&&y>=border(field.top,x)&&y<=border(field.bottom,x)}
 const interior={vault:{move(o,dx,dz){
@@ -39,7 +46,7 @@ const interior={vault:{move(o,dx,dz){
   const step=(entry(at).travel-entry(Math.max(slideStart,at-slideDt)).travel)*.21
   dx=step*p.cutX;dz=step*p.cutZ
  }
- let x=clamp(o.x+dx,!trial&&area===2?1020:115,1540),z=clamp(o.z+dz*.55,border(field.top,x),border(field.bottom,x));if(Math.abs(z-o.z)>Math.abs(dx)*1.1+Math.abs(dz)+.1)return;o.x=x;o.z=z}}}
+ let x=clamp(o.x+dx,115,1540),z=clamp(o.z+dz*.55,border(field.top,x),border(field.bottom,x));if(Math.abs(z-o.z)>Math.abs(dx)*1.1+Math.abs(dz)+.1)return;o.x=x;o.z=z}}}
 // The first part of the lab's run-up is already covered by actual travel.
 const slideStart=.4,slideHit=.473*periods[15],slideEnd=.79
 let slideDt=0,runTime=0,currentSwing=null,airborne=0,slidePose=null
@@ -78,7 +85,7 @@ function cast(d){
 }
 const ctrl=arenaControls()
 function footstep(u,v){
- const wet=(trial||area===1)&&mask.isPointInPath(water,u,v)
+ const wet=mask.isPointInPath(water,u,v)
  if(wet){waves.push({u,v,born:time});sound(true)}
  else{stepIndex=(stepIndex+5)%28;sample('step',stepIndex,stepIndex*.29,.23,1,.41)}
 }

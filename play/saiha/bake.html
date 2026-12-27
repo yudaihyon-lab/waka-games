@@ -1,0 +1,27 @@
+<!doctype html><meta charset="utf-8"><title>洞窟の固定照明を書き出す</title>
+<script src="water.js"></script>
+<script src="lighting.js"></script>
+<script src="../../live-your-life/bake-light.js"></script>
+<body><script>
+async function bake(map){
+ const source=new Image()
+ source.src=map.source
+ await source.decode()
+ const canvas=document.createElement('canvas')
+ canvas.width=source.width;canvas.height=source.height
+ const ctx=canvas.getContext('2d')
+ ctx.drawImage(source,0,0)
+ const renderer=createSceneLight(canvas.width,canvas.height)
+ if(!renderer||!renderer.draw(ctx,map))throw Error('WebGL 2 required')
+ return canvas.toDataURL('image/webp',.94)
+}
+for(const map of sceneLights){
+ const button=document.createElement('button')
+ button.textContent=map.baked
+ button.onclick=async()=>{
+  const a=document.createElement('a')
+  a.href=await bake(map);a.download=map.baked;a.click()
+ }
+ document.body.append(button)
+}
+</script>
