@@ -674,6 +674,10 @@ function leaveForest(north){
   hud()
  })
 }
+function markForestObject(area,o){
+ o.used=true;forestRecord().used[area.id+'-'+area.objects.indexOf(o)]=true;play('coin');
+ if(o.type==='stone')found(area.sealed()?'石碑に光が宿った　あと一つ':'北の道が開いた！');
+}
 function forestAction(area,o){
  if(!o||changingScene||run.done||p.hp<=0)return;
  const danger=monsters.some(e=>e.hp>0);
@@ -700,9 +704,16 @@ function forestAction(area,o){
   blackout(()=>visitForest(o.to,area.id));return
  }
  if(o.used)return;
+ if(o.type==='stone'&&area.startWave){
+  const group=area.startWave(o);
+  if(!group.length)return;
+  $('villageEnter').hidden=true;
+  play('coin');
+  group.forEach(({kind,x,z,forestId},i)=>spawn(false,{kind,forestId,room:0,...RootVault.inBattle({x,z}),born:.55+i*.1}));
+  return
+ }
  if(o.type==='chest'&&(danger||area.pending))return notice('周りの魔物を倒そう',1.5);
- o.used=true;forestRecord().used[area.id+'-'+area.objects.indexOf(o)]=true;play('coin');
- if(o.type==='stone')found(area.sealed()?'石碑に光が宿った　あと一つ':'北の道が開いた！');
+ markForestObject(area,o);
  if(o.type==='mirror'||o.type==='spring'){restAtRecoveryPoint();recoveryLight()}
 
  if(o.type==='chest'){
@@ -717,6 +728,8 @@ function tickForest(dt,floor,pos){
  const a=floor.area;
  if(!run.trail&&a.day!==daylight.dayIndex)populateForest(a);
  a.time+=dt;
+ const clearedStone=a.finishWave?.(monsters);
+ if(clearedStone)markForestObject(a,clearedStone);
  if(a.id===21){
   const king=monsters.find(e=>e.hp>0&&e.kind==='amberKing');
   const rolling=king?.action==='pinball'&&(king.prepare>0||king.bounces>0);
@@ -4862,14 +4875,15 @@ function sceneAssets(waitAll=false){
  return waitAll?Promise.all([scene,street,princess]):scene||street||princess||null
 }
 let entryStudy=null;
-const entryReady=debugScene==='forestEntry'&&import('./forest-entry.mjs?v=4').then(module=>{
+const entryReady=debugScene==='forestEntry'&&import('./forest-entry.mjs?v=5').then(module=>{
  entryStudy=module;
  const folder='art/forest-entry/';
  assets.entryLeaves=folder+'branches.webp';
  assets.pennant=folder+'pennant.webp';
- for(const {sheet,image,flags,shared=[]} of Object.values(module.layouts)){
+ for(const {sheet,image,flags,portal,shared=[]} of Object.values(module.layouts)){
   assets[sheet]=folder+image+'.webp';
-  images[sheet]=areaArt([sheet,...(flags?['pennant']:[])],['entryLeaves',...shared])
+  if(portal)assets[portal.image]=folder+portal.image+'.webp';
+  images[sheet]=areaArt([sheet,...(portal?[portal.image]:[]),...(flags?['pennant']:[])],['entryLeaves',...shared])
  }
  return module.create(mk)
 });

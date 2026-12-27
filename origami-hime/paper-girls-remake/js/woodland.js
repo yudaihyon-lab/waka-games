@@ -364,7 +364,7 @@ const Woodland=(()=>{
   c.save();c.scale(zoom,zoom);c.translate(-left,-top);
   const scene=area.study?A.entryScene:null;
   const layers=[...actors];
-  if(scene)scene.ground(c,A,layers,view,t,sky,area.study,lite);
+  if(scene)scene.ground(c,A,layers,view,t,sky,area.study,lite,area);
   else if(isHeartwood(id)){
    const image=A[area.sheet],h=image.height/(area.sheet==='heartwood'?3:2);
    c.drawImage(image,0,heartwood[id].panel*h+2,image.width,h-4,0,0,1024,area.bridge?342:512)
@@ -398,7 +398,7 @@ const Woodland=(()=>{
     layer(x,z,w,w*h/384,A.props,key%3*384,Math.floor(key/3)*384,384,h)
    }
   }
-  if(area.sealed())layer(512,97,114,108,A.rootTraps,0,0,512,512);
+  if(area.sealed()&&!area.study?.portal)layer(512,97,114,108,A.rootTraps,0,0,512,512);
   for(const o of objects){
    if(o.type==='chest'){
     // The closed and open sprites have different transparent bottom margins.
@@ -406,7 +406,7 @@ const Woodland=(()=>{
     const bottom=o.used?419:400,w=o.width||67;
     layer(o.x,o.z,w,w*bottom/512,A.rootTraps,o.used?512:0,512,512,bottom,2)
    }
-   if(o.type==='spring'||o.type==='stone'&&o.used)glow(o.x,o.z-7,58,'#72ffedcc')
+   if(o.type==='spring'||o.type==='stone'&&o.used&&!o.mask)glow(o.x,o.z-7,58,'#72ffedcc')
   }
   for(const o of layers.sort((a,b)=>a.z-b.z)){
    if(o.render)o.render();

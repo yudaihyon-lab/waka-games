@@ -63,7 +63,22 @@ export const layouts={
      [[215,12,65],[225,12,183],[241,12,198],[256,60,164],[267,96,143]]],
     exits:{W:[34,134,239,23,232]},
     spawns:[[419,289],[674,321],[509,367]],
-    objects:[{x:783,z:267,painted:true,width:96}]}
+    objects:[{x:783,z:267,painted:true,width:96}]},
+ 5:{sheet:'ruins',image:'ruins',portal:{image:'bridgeVista',dir:'N',stop:154,
+      path:'M524 132 L530 72 Q531 31 575 21 Q618 20 641 63 L649 132Z',bounds:[470,18,231,116]},
+    paths:[[[95,551,616],[134,536,639],[150,486,682],[170,458,708],
+      [178,252,744],[195,200,804],[216,143,880],[245,103,954],
+      [270,94,963],[298,143,922],[327,232,882],[352,290,811],
+      [392,369,725],[430,419,635],[458,419,596],[496,404,617]],
+      [[163,969,1012],[180,925,1012],[208,875,944],[234,834,918],[243,843,904]]],
+    exits:{S:[477,510,415,510,486],E:[990,914,197,1000,177],N:[127,584,184,584,111]},
+    objects:[
+     {x:313,z:278,mask:'M259 280 L282 237 Q288 205 324 206 L345 220 L348 266 L370 280Z'},
+     {x:716,z:278,mask:'M665 280 L690 258 L697 217 Q720 193 746 224 L759 265 L776 280Z'}],
+    waves:[['slime','frog','acorn','mushroom','slime','frog','acorn','mushroom'],
+           ['acorn','slime','mushroom','frog','golem','acorn','frog','slime','mushroom','golem']],
+    positions:[[457,210],[623,350],[779,220],[213,320],[610,202],[477,387],
+               [843,288],[207,218],[515,296],[371,365]]}
 };
 function walkable(layout,x,z){
  return layout.paths.some(path=>inside(path,x,z))&&
@@ -72,22 +87,49 @@ function walkable(layout,x,z){
 export const pass=(x,z)=>walkable(layouts[1],x,z);
 const outward={N:(p,x,z,n)=>z<-.2&&p.z<n,S:(p,x,z,n)=>z>.2&&p.z>n,
  W:(p,x,z,n)=>x<-.2&&p.x<n,E:(p,x,z,n)=>x>.2&&p.x>n};
+// Only the last defeat commits a stone. Retreats keep the active group in the visited area.
+function attachWaves(area,layout){
+ area.pack=[];
+ area.activeStone=null;
+ const near=area.near;
+ area.near=p=>area.activeStone?undefined:near(p);
+ area.startWave=stone=>{
+  if(area.activeStone||stone.used||!area.objects.includes(stone))return [];
+  area.activeStone=stone;
+  const wave=area.objects.filter(o=>o.used).length;
+  return layout.waves[wave].map((kind,i)=>{
+   const [x,z]=layout.positions[i];
+   return {kind,x:stone===area.objects[0]?x:1024-x,z,forestId:area.id+'-wave'+wave+'-'+i}
+  })
+ };
+ area.finishWave=enemies=>{
+  if(!area.activeStone||enemies.some(e=>e.hp>0))return;
+  const stone=area.activeStone;
+  area.activeStone=null;
+  stone.used=true;
+  return stone
+ }
+}
 export function setup(area){
  const layout=layouts[area.id];
  if(!layout||area.study)return area;
  const {exits,spawns}=layout;
  Object.assign(area,{study:layout,sheet:layout.sheet,props:[],zoom:1.58,cameraAnchor:.5});
  layout.objects?.forEach((item,i)=>Object.assign(area.objects[i],item));
+ if(layout.waves)attachWaves(area,layout);
  if(spawns)area.pack=area.pack.map(([kind],i)=>[kind,...spawns[i]]);
  for(const g of area.gates){
   const [,,,x,z]=exits[g.dir];Object.assign(g,{x,z})
  }
- area.walkable=(x,z)=>walkable(layout,x,z);
+ const portal=layout.portal;
+ area.walkable=(x,z)=>walkable(layout,x,z)&&
+  !(portal&&area.sealed()&&z<portal.stop)&&
+  !layout.objects?.some(o=>o.mask&&Math.hypot((x-o.x)/47,(z-o.z)/17)<1);
  area.landing=from=>{
   const gate=area.gates.find(g=>g.to===from);
   const [,x,z]=exits[gate.dir];return {x,z}
  };
- area.crossing=(p,dx,dz)=>area.gates.find(g=>outward[g.dir](p,dx,dz,exits[g.dir][0]));
+ area.crossing=(p,dx,dz)=>area.gates.find(g=>!(portal?.dir===g.dir&&area.sealed())&&outward[g.dir](p,dx,dz,exits[g.dir][0]));
  return area
 }
 export function create(mk){
@@ -133,12 +175,30 @@ export function create(mk){
   c.restore()
  }
  let last;
- function ground(c,A,layers,view,t,sky,layout,lite){
+ function ground(c,A,layers,view,t,sky,layout,lite,area){
   const {sheet,water}=layout;
   const img=A[sheet];
   if(last!==sheet){prepare(A);distance(img);last=sheet}
   c.drawImage(img,0,0,1024,512);
   c.drawImage(far,(view.left-107)*.052,0);
+  const portal=layout.portal;
+  if(portal&&!area.sealed()){
+   c.save();
+   c.clip(portal.clip??=new Path2D(portal.path));
+   c.drawImage(A[portal.image],...portal.bounds);
+   c.restore()
+  }
+  for(const o of area.objects)if(o.mask)layers.push({z:o.z,render(){
+   c.save();c.clip(o.clip??=new Path2D(o.mask));
+   c.drawImage(img,0,0,1024,512);
+   if(o.used||area.activeStone===o){
+    const z=o.z-46,g=c.createRadialGradient(o.x,z,1,o.x,z,35);
+    g.addColorStop(0,o.used?'#77fffadd':'#ffad32dd');g.addColorStop(1,'transparent');
+    c.globalCompositeOperation='screen';c.globalAlpha=.82+.18*Math.sin(t*5);
+    c.fillStyle=g;c.fillRect(o.x-35,z-35,70,70)
+   }
+   c.restore()
+  }});
   if(water){
    if(!pools.has(sheet))pools.set(sheet,{...water,clip:new Path2D(water.outline)});
    RiverFishing.pool(c,img,t,pools.get(sheet),lite)

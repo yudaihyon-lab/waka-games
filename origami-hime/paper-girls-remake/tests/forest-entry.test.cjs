@@ -1,6 +1,7 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const mod=import('../js/forest-entry.mjs');
+const forest=require('node:vm').runInNewContext(require('node:fs').readFileSync(require.resolve('../js/woodland.js'),'utf8')+'\nWoodland');
 test('森の入口は石段の両端から旗の間まで連続して歩ける',async()=>{
  const {setup,stepOffset}=await mod;
  const area=setup({id:1,gates:[{dir:'S',to:0},{dir:'N',to:2}]});
@@ -42,7 +43,6 @@ test('木漏れ日の広場は三方向の道で往復でき、泉と根の上�
 });
 test('広場とキノコの森を往復でき、東口から宝箱の手前まで歩ける',async()=>{
  const {setup}=await mod;
- const forest=require('node:vm').runInNewContext(require('node:fs').readFileSync(require.resolve('../js/woodland.js'),'utf8')+'\nWoodland');
  const grove=setup(forest.area(3)),glade=setup(forest.area(2));
  for(const [area,from,dx] of [[grove,2,1],[glade,3,-1]]){
   const gate=area.gates.find(g=>g.to===from),a=area.landing(from);
@@ -60,7 +60,6 @@ test('広場とキノコの森を往復でき、東口から宝箱の手前ま�
 });
 test('獣の巣は遺跡から西口を通って足跡と宝箱まで歩け、崖と巣には入れない',async()=>{
  const {setup}=await mod;
- const forest=require('node:vm').runInNewContext(require('node:fs').readFileSync(require.resolve('../js/woodland.js'),'utf8')+'\nWoodland');
  const den=setup(forest.area(4)),ruins=forest.area(5);
  const entry=den.landing(5),gate=den.gates[0],back=ruins.landing(4);
  assert.equal(den.crossing(gate,-1,0).to,5);
@@ -75,4 +74,34 @@ test('獣の巣は遺跡から西口を通って足跡と宝箱まで歩け、�
  for(const [,x,z] of den.pack)assert.ok(den.walkable(x,z));
  assert.equal(den.near({x:730,z:302}),den.objects[0]);
  for(const [x,z] of [[783,267],[640,195],[307,410],[50,292]])assert.ok(!den.walkable(x,z))
+});
+test('双月の石碑は左右どちらからでも2戦。最後の1体を倒すまで北口を封印',async()=>{
+ const {setup}=await mod;
+ for(const first of [0,1]){
+  const a=setup(forest.area(5)),north=a.gates.find(g=>g.dir==='N');
+  assert.equal(a.pack.length,0);
+  for(const [from,dx,dz] of [[2,0,1],[4,1,0],[6,0,-1]]){
+   const pos=a.landing(from),gate=a.gates.find(g=>g.to===from);
+   assert.ok(a.walkable(pos.x,pos.z));
+   if(from!==6)assert.equal(a.crossing(gate,dx,dz).to,from)
+  }
+  for(const [n,index] of [first,1-first].entries()){
+   const stone=a.objects[index],pos={x:stone.x,z:stone.z+45};
+   assert.ok(a.walkable(pos.x,pos.z)&&!a.walkable(stone.x,stone.z));
+   assert.equal(a.near(pos),stone);
+   const wave=a.startWave(stone);
+   assert.equal(wave.length,n?10:8);
+   for(const {x,z} of wave)assert.ok(a.walkable(x,z),[x,z].join(','));
+   assert.equal(a.near(pos),undefined);
+   assert.equal(a.startWave(a.objects[1-index]).length,0);
+   assert.equal(a.finishWave([{hp:1}]),undefined);
+   assert.ok(a.sealed()&&!a.walkable(north.x,north.z));
+   assert.equal(a.crossing(north,0,-1),undefined);
+   assert.equal(a.finishWave([{hp:0}]),stone);
+   assert.equal(a.startWave(stone).length,0);
+   assert.equal(a.finishWave([]),undefined)
+  }
+  assert.equal(a.crossing(north,0,-1).to,6);
+  for(let z=100;z<=330;z++)assert.ok(a.walkable(584,z))
+ }
 });
