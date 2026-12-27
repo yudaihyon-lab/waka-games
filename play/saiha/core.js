@@ -59,7 +59,7 @@ function startSwing(next){
  return next
 }
 function updateBlade(dt){
- carrySword.tick(dt,!!p.melee)
+ if(!p.dodge)carrySword.tick(dt,!!p.melee)
  armed=carrySword.amount()<1
  airborne=p.h?sat((535-p.vy)/1070):0
 }

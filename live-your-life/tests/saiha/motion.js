@@ -68,7 +68,7 @@ const cuts={
  6:[[0,rest],[.21,[113,65,-30,1.1,-.41]],[.31,[113,65,-30,1.1,-.41]],[.346,[166,70,-65,.46,-.22]],[.395,[151,-44,-220,-.72,1.24]],[.61,[151,-44,-220,-.72,1.24]],[.95,rest],[1,rest]],
  7:[[0,rest],[.21,[96,48,-73,.04,.02]],[.32,[96,48,-73,.04,.02]],[.395,[216,10,-129,0,.02]],[.6,[216,10,-129,0,.02]],[.9,rest],[1,rest]],
  9:[[0,rest],[.19,[101,68,-114,-1.25,.9]],[.43,[101,68,-114,-1.25,.9]],[.48,[81,72,-98,-1.32,.82]],[.82,[101,68,-114,-1.25,.9]],[1,rest]],
- 10:[[0,rest],[.44,[51,100,-34,2.85,-.19]],[.65,[51,100,-34,2.85,-.19]],[1,rest]],
+ // Dodge keeps the blade in its resting grip. Only the body leans.
  11:[[0,rest],[.26,[65,94,-121,2.6,1.05]],[.42,high],[.495,high],[.56,low],[.61,low],[1,rest]],
  12:[[0,rest],[.15,[74,112,0,1.29,-.42]],[.4,[68,112,-9,1.12,-.44]],[1,rest]],
  13:[[0,rest],[.3,[62,91,6,1.14,-.07]],[.63,[62,91,6,1.14,-.07]],[1,rest]]
@@ -110,7 +110,7 @@ function action(id,u,slide=false){
  }
  const crouch=id===11?45*(S(pi*sat(u/.2))+S(pi*sat((u-.76)/.24))):0
  return {id,u,blade,amount,draw,pull,down,air,
-  shift:drive*({5:50,6:40,7:82,10:142,12:-61}[id]||0),
+  shift:drive*({5:50,6:40,7:82,10:42,12:-61}[id]||0),
   drop:crouch-4*air*(1-air)*155+down*135+drive*({5:31,6:24,7:39,9:33,10:98,12:34}[id]||0),
   bend:down*.76+drive*({5:.21,6:.15,7:.33,15:.105,9:.07,10:.61,11:.14,12:-.34}[id]||0)}
 }
@@ -140,6 +140,53 @@ function hilt(grip,d,g=mainContext){
 }
 const headRects=[[54,74,294,374],[407,73,320,374],null,[795,75,316,372],[1188,72,296,346]]
 const torsos=[[78,579,258,392],[455,579,239,392],null,[820,579,250,392],[1209,578,255,392]]
+// Local wrist coordinates. Fingers curl under the knuckle guard, with the
+// thumb on the inner edge. Build one small pixel sprite per grip angle.
+const handTiles=new Map()
+function glove(raised){
+ if(handTiles.has(raised))return handTiles.get(raised)
+ const tile=document.createElement('canvas')
+ tile.width=28;tile.height=31
+ const ctx=tile.getContext('2d')
+ const ink='#16121d',rim='#10101a',leather='#292933',lit='#484752'
+ function box(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(x,y,w,h)}
+ // Stepped silhouette and the two leather folds at the wrist.
+ box(4,6,20,18,ink);box(3,10,22,11,ink);box(6,4,15,22,ink)
+ box(5,8,17,14,leather);box(7,6,12,14,lit)
+ box(5,10,3,11,'#37333c');box(8,8,4,7,'#5c5962')
+ box(12,7,7,10,'#36343e');box(18,9,3,10,'#23202b')
+ box(6,15,15,6,'#201d27')
+ for(let i=0;i<4;i++){
+  const x=5+4*i,y=(raised?11:16)+[0,1,2,1][i]
+  box(x-1,y-1,6,8,ink);box(x,y,4,5,'#ad6751')
+  box(x,y,3,4,'#edaf8c');box(x,y,3,2,'#ffdab2')
+  box(x,y-2,4,2,'#3c3943')
+ }
+ // Folded thumb and the cyan seam on the back of the glove.
+ const y=raised?7:12
+ box(19,y,6,9,ink);box(16,y+3,7,6,ink)
+ box(20,y+1,4,5,'#c17c60');box(18,y+4,5,3,'#f9c298')
+ box(21,y+1,2,4,'#ffdab2')
+ box(10,raised?5:8,2,4,'#258495');box(11,raised?5:8,1,3,'#6ce2ee')
+ if(raised){box(6,20,15,6,leather);box(7,20,3,5,lit);box(10,20,2,4,'#32a6b6')}
+ const cuff=raised?23:1
+ box(4,cuff,19,7,rim);box(5,cuff+1,17,4,leather)
+ box(6,cuff+1,10,1,'#6d6973');box(7,cuff+2,4,2,lit);box(17,cuff+1,4,4,'#1c1923')
+ handTiles.set(raised,tile)
+ return tile
+}
+function fist(g,elbow,hand,sign,raised){
+ // Aim the forearm independently; never invert the fist at foreshortening.
+ const dx=hand.x-elbow.x,dy=hand.y-elbow.y
+ const length=Math.max(1,Math.hypot(dx,dy))
+ const wrist=P(hand.x-dx/length*17,hand.y-dy/length*17)
+ bone(g,img,[202,777,128,77,72,11,74],elbow,wrist)
+ mount(g,hand,Math.atan2(-dx,dy)+(raised?pi:0),()=>{
+  g.scale(sign,1)
+  g.imageSmoothingEnabled=false
+  g.drawImage(glove(raised),-28,-28,56,62)
+ })
+}
 function actor(direction,p,id,u,m,plant=0,slide=0,iai=0,g=mainContext){
  const face=direction>4?-1:1,v=Math.min(direction,8-direction)
  const s=[0,.707,1,.707,0][v],c=[1,.707,0,-.707,-1][v],side=v===2
@@ -189,7 +236,7 @@ function actor(direction,p,id,u,m,plant=0,slide=0,iai=0,g=mainContext){
  const end=proj(-310,-200,122-110*slide-iai*70)
  const sheatheAngle=Math.atan2(end.y-mouth.y,end.x-mouth.x)
  const grip=at(mouth,sheatheAngle,-39,0)
- const swordOut=id>=3||armed
+ const swordOut=armed||F.draw||(id>=3&&id!==10)
  function swordPose(f){
   const [reach,lateral,y,bearing,elev]=f.blade
   const hand=proj(reach,lateral,y)
@@ -255,6 +302,7 @@ function actor(direction,p,id,u,m,plant=0,slide=0,iai=0,g=mainContext){
   if(!F.draw||F.pull>.24)steel(blade.base,blade.tip,false,g)
   hilt(blade.hand,blade.theta,g)
  }
+ const free=!swordOut&&(id<=2||id===10)
  function arm(i){
   const main=i===right,sign=main?1:-1,sideSign=i?-1:1
   const swing=sideSign*C(a+(r?.49:-.23))
@@ -279,11 +327,36 @@ function actor(direction,p,id,u,m,plant=0,slide=0,iai=0,g=mainContext){
     point.x=root.x+offset*s-sign*c*face*width;point.y-=offset*c*.31
    }
   }
+  // The camera sees the runner's forearm end-on. Project the two
+  // endpoints separately so the wrist cannot fold through the shoulder.
+  const toward=free&&c>0
+  const lead=-swing
+  if(free&&v===0){
+   const out=-sign*face
+   elbow=P(root.x+out*(22+m*(r?11:4)),root.y+(r?58-14*swing*swing:81-9*m))
+   hand=P(root.x+out*(r?6-33*lead:22-13*m*lead),
+          root.y+(r?69-68*lead:149-m*(13+24*lead)))
+  }
+  if(free&&v===4&&r){
+   elbow=P(root.x+sign*face*18,root.y+53-12*swing*swing)
+   hand=P(root.x+sign*face*(14-27*lead),root.y+72-69*lead)
+  }
   chains.push([root,elbow,hand])
-  bone(g,img,[229,583,120,186,70,53,180],root,elbow)
-  g.save();g.beginPath();g.arc(elbow.x,elbow.y,15,0,2*pi)
-  g.fillStyle='#f4bc95';g.fill();g.lineWidth=4;g.strokeStyle='#35202a';g.stroke();g.restore()
-  bone(g,img,[202,777,128,199,72,11,136],elbow,hand)
+  function upper(sleeveOnly=false){
+   if(sleeveOnly){g.save();g.beginPath();g.arc(root.x,root.y,55,0,pi*2);g.clip()}
+   bone(g,img,[229,583,120,186,70,53,180],root,elbow)
+   if(sleeveOnly)g.restore()
+  }
+  function lower(){
+   g.save();g.beginPath();g.arc(elbow.x,elbow.y,15,0,2*pi)
+   g.fillStyle='#f4bc95';g.fill();g.lineWidth=4;g.strokeStyle='#35202a';g.stroke();g.restore()
+   if(toward)fist(g,elbow,hand,sign*face,r&&hand.y<elbow.y)
+   else bone(g,img,[202,777,128,199,72,11,136],elbow,hand)
+  }
+  // Keep the near sleeve visible but occlude the forearm with the back.
+  const near=side?i===1:swordOut?c>0:s===0?c>0:i===1
+  const behind=free&&c<0&&r
+  return {upper,lower,near,fore:near&&!behind}
  }
  const upright=r?0:m
  const neck=pos(-3*s,-166),head=P(neck.x+(-10+18*upright)*s,neck.y-1-15*upright+(r?2*S(2*a):1.6*S(2*a-.9))*m)
@@ -303,9 +376,9 @@ function actor(direction,p,id,u,m,plant=0,slide=0,iai=0,g=mainContext){
  const rear=side?0:(C(a)*c>0?1:0)
  leg(rear,shade)
  leg(1-rear)
- const above=i=>side?i===1:swordOut?c>0:s===0?c>0:i===1
+ const arms=[arm(0),arm(1)]
  if(swordOut&&c<0)weapon()
- for(let i=0;i<2;i++)if(!above(i))arm(i)
+ for(const a of arms){if(!a.near||!a.fore)a.upper();if(!a.fore)a.lower()}
  mount(g,h,-lean,()=>{
   if(side)g.drawImage(img,1160,110,238,380,-78,-202,150,235)
   else g.drawImage(views,...torsos[v],-82,-211,164,249)
@@ -314,7 +387,7 @@ function actor(direction,p,id,u,m,plant=0,slide=0,iai=0,g=mainContext){
  g.beginPath();g.moveTo(l.x,l.y);g.bezierCurveTo(70,h.y+125,(110+m*(r?74:20)+12*S(2*a))*Math.max(.82,s),h.y+39,endCable.x,endCable.y);g.strokeStyle='#15151f';g.lineWidth=7;g.stroke()
  if(nearSheath)scabbard()
  if(swordOut&&c>=0)weapon()
- for(let i=0;i<2;i++)if(above(i))arm(i)
+ for(const a of arms){if(a.near)a.upper(!a.fore);if(a.fore)a.lower()}
  mount(g,head,nod,()=>{
   if(side)g.drawImage(img,104,53,363,391,-115,-200,230,248)
   else g.drawImage(views,...headRects[v],-106,-214,212,side?248:v===4?231:251)

@@ -4,16 +4,21 @@ const vm=require('node:vm')
 const fs=require('node:fs')
 const source=name=>fs.readFileSync(__dirname+'/'+name,'utf8')
 function rig(){
+ const layers=[]
  const noop=()=>{}
  let depth=0,blade=null,handle=null,pose
  const g=new Proxy({
   save(){depth++},restore(){depth--},
-  drawImage(_, ...coords){assert.ok(coords.every(Number.isFinite))},
+  drawImage(_, ...coords){
+   if(_.width===28&&_.height===31)layers.push('fist')
+   if(coords[1]===579||coords[1]===578)layers.push('torso')
+   if(coords[0]===202&&coords[1]===777)layers.push('forearm')
+   assert.ok(coords.every(Number.isFinite))},
   translate(x,y){assert.ok(Number.isFinite(x+y))},
   rotate(a){assert.ok(Number.isFinite(a))}
  },{get:(obj,key)=>obj[key]??noop})
  const prefix=source('motion.js').split('const canvas=g.canvas')[0]
- const sandbox={document:{createElement:()=>({})},screen1:{getContext:()=>g},Image:class{},
+ const sandbox={document:{createElement:()=>({getContext:()=>g})},screen1:{getContext:()=>g},Image:class{},
   record:chains=>{pose=chains},weapon:(a,b)=>{blade=[a,b]},grip:p=>{handle=p}}
  const draw=vm.runInNewContext(source('../../../origami-hime/paper-girls/bones.js')+'\n'+prefix+`
   dbg=true;PaperBones.debug=(_,chains)=>record(chains)
@@ -24,19 +29,20 @@ function rig(){
  `,sandbox)
  return (d,id,u,drawn)=>{
   blade=handle=pose=null
+  layers.length=0
   draw(d,id,u,drawn)
   assert.equal(depth,0)
   assert.equal(pose.length,5)
   for(const {x,y} of pose.flat())assert.ok(Number.isFinite(x+y))
-  return {pose,blade,handle}
+  return {pose,blade,handle,layers:layers.slice()}
  }
 }
 test('8方向 × 16動作で全関節と描画座標が有限、描画状態を復帰する',()=>{
  const frame=rig()
  for(let d=0;d<8;d++)for(let id=0;id<16;id++)for(let i=0;i<48;i++){
   const {blade}=frame(d,id,i/48,false)
-  if(id<3)assert.equal(blade,null)
-  if(id>=4&&id<=13||id===15)assert.ok(blade)
+  if(id<3||id===10)assert.equal(blade,null)
+  if(id>=4&&id<=13&&id!==10||id===15)assert.ok(blade)
  }
 })
 test('刀の柄が抜刀後に手首と一致し、抜刀と納刀の軌道が逆順になる',()=>{
@@ -153,4 +159,33 @@ test('一閃は踏み込み直前まで静止し、約0.1秒で移動を終え�
  assert.ok(Math.abs(M.dash(M.launch+M.burst/2)-.5)<1e-6)
  assert.equal(M.dash(Sen.stop),1)
  assert.equal(M.dash(Sen.impact),1)
+})
+
+test('背面と左右の斜め後ろの走行中は両前腕を胴より先に描く',()=>{
+ const frame=rig()
+ for(const d of [3,4,5])for(let i=0;i<60;i++){
+  const {layers}=frame(d,2,i/60,false)
+  assert.deepEqual(layers,['forearm','forearm','torso'])
+ }
+})
+
+test('手前3方向の待機・歩行・走行のみ素手の握りを左右に描く',()=>{
+ const frame=rig()
+ for(let d=0;d<8;d++)for(const id of [0,1,2])for(let i=0;i<24;i++){
+  const hands=drawn=>frame(d,id,i/24,drawn).layers.filter(l=>l==='fist').length
+  assert.equal(hands(false),[0,1,7].includes(d)?2:0)
+  assert.equal(hands(true),0)
+ }
+})
+
+test('回避は納刀状態を維持し、抜刀中は刃の向きと長さを固定する',()=>{
+ const frame=rig()
+ for(let d=0;d<8;d++){
+  const [a,b]=frame(d,10,0,true).blade
+  for(let i=0;i<=32;i++){
+   assert.equal(frame(d,10,i/32,false).blade,null)
+   const [c,e]=frame(d,10,i/32,true).blade
+   assert.ok(Math.hypot(e.x-c.x-b.x+a.x,e.y-c.y-b.y+a.y)<1e-6)
+  }
+ }
 })

@@ -18,7 +18,7 @@ let src=read(base+'motion.js').replace('chains.push([hip','if(id===1||id===2)con
 src=src.replace('F=action(id,u,slide)', 'F=action(id<3&&returning()?14:id,id<3&&returning()?carrySword.amount():u,slide)')
  .replace('const mouth=proj(23,-77,-34)', 'const mouth=proj(23,-77,-34);if(special&&!reflect&&g===mainContext)guardPoint=g.getTransform().transformPoint(mouth)')
  .replace('const jump=S(pi*F.air)', 'const jump=S(pi*(id<3&&airborne?airborne:F.air))')
- .replace('const swordOut=id>=3||armed','const swordOut=id>=3||armed||F.draw')
+ .replace('const breath=strikes', 'if(id===10&&returning()){const draw=action(14,carrySword.amount());Object.assign(F,{draw:true,pull:draw.pull,amount:draw.amount,blade:draw.blade})}\n const breath=strikes')
 const motion=read(base+'motion.js')
 // Use the original preview timing and sprite cache, excluding its fixed stage and targets.
 function section(start,end){
