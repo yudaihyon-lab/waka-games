@@ -1,0 +1,69 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>サイハ ｜ 歩行と走行</title>
+<style>
+*{box-sizing:border-box}body{background:#090f1b;color:#edf5fe;margin:0;display:grid;place-content:center;min-height:100svh;font:14px system-ui}main{width:min(100vw,960px,150svh)}canvas{width:100%;image-rendering:pixelated;display:block}nav{display:flex;gap:5px;padding:9px 4px;flex-wrap:wrap}button{flex:auto;font:inherit;border:1px solid #344559;background:#142036;color:#cee4f7;border-radius:7px;padding:9px 4px;touch-action:manipulation}button.active{background:#74e8dc;color:#081322}</style>
+<main><canvas id="screen1" width="480" height="240"></canvas><nav></nav></main>
+<script src="../../../origami-hime/paper-girls/bones.js"></script>
+<script src="../../../origami-hime/paper-girls/ash-walk.js"></script>
+<script>
+const img=new Image(),g=screen1.getContext('2d'),{point:P,joint,at,mount,bone}=PaperBones,pi=Math.PI,S=Math.sin,C=Math.cos
+let mode=1,face=1,dbg=false,paused=false,phase=0,speed=255,time=0,dist=0
+function actor(p,r,m){
+ const a=p*2*pi,u=C(a*2),lift=r?15:6,h=P(0,-314+m*(r?(-6+lift*u):lift*u)+2*S(time*3)*(1-m)),lean=m*(r?.23:.055)+.018*S(2*a)*m
+ const pos=(x,y)=>at(h,-lean,x,y),chains=[]
+ function leg(i){
+ let t=(p+i*.5)%1,d=r?.34:.56,f=Math.max(0,(t-d)/(1-d)),k=S(pi*f),b=r?100:77
+ let x=t<d?b*(2*t/d-1):b*C(pi*f)+(r?46:20)*S(2*pi*f)
+ let y=k*(r?119:51)*(1+.41*C(pi*f))
+ const hip=P(h.x+(i?8:-8),h.y),foot=P(x*m+(i?36:-30)*(1-m),-58-y*m)
+ const knee=joint(hip,foot,132,144,1)
+ chains.push([hip,knee,foot])
+ bone(g,img,[699,550,140,198,100,36,166],hip,knee)
+ bone(g,img,[700,681,146,231,100,38,215],knee,foot)
+ mount(g,foot,-m*k*(r?1.13:.56),()=>g.drawImage(img,660,858,188,145,-93,-27,120,91))
+ }
+ function arm(i){
+ const root=pos(i?23:12,-127),s=m*(i?1:-1)*C(a-(r?1.1:1.76))
+ const ang=.08+(r?.54:.09)*m+s*(r?.96:.63)
+ const elbow=at(root,-ang,0,79),hand=at(elbow,-ang+.2+m*(r?1.15:.32),0,74)
+ chains.push([root,elbow,hand])
+ bone(g,img,[229,583,120,203,70,53,180],root,elbow)
+ bone(g,img,[202,736,128,240,72,26,177],elbow,hand)
+ }
+ const neck=pos(-3,-166),head=P(neck.x-10,neck.y-1+2*S(2*a)*m)
+ const tie=at(head,-lean*.25,36,-185)
+ mount(g,tie,-.16-m*(r?.78:.32)+m*.17*S(2*a-1.1)+.045*S(time*3),()=>g.drawImage(img,652,10,290,493,-33,-59,192,325))
+ g.save();g.filter='brightness(60%)';leg(0);arm(0);g.restore()
+ leg(1)
+ mount(g,h,-lean,()=>g.drawImage(img,1160,110,238,380,-78,-202,150,235))
+ const l=pos(39,-20),end=pos(40,-117)
+ g.beginPath();g.moveTo(l.x,l.y);g.bezierCurveTo(70, h.y+125,110+m*(r?74:20)+12*S(2*a),h.y+39,end.x,end.y);g.strokeStyle='#15151f';g.lineWidth=7;g.stroke()
+ arm(1)
+ mount(g,head,-lean*.25,()=>g.drawImage(img,104,53,363,391,-152,-259,298,321))
+ if(dbg){chains.push([h,neck,head,tie]);PaperBones.debug(g,chains)}
+}
+const bg=document.createElement('canvas');bg.width=480;bg.height=240
+const b=bg.getContext('2d'),grad=b.createLinearGradient(0,0,0,201)
+;['#0c1632','#243e68','#766694','#f39f8c'].forEach((v,i)=>grad.addColorStop(i/3,v))
+b.fillStyle=grad;b.fillRect(0,0,480,240)
+for(let i=0;i<108;i++){b.fillStyle='#bce6ff99';b.fillRect(i*187%480,i*i*17%128,1,1)}
+for(let y=-24;y<=24;y++){let w=Math.round(Math.sqrt(576-y*y));b.fillStyle='#fff3dc';b.fillRect(391-w,68+y,w*2,1)}
+function draw(){
+ g.imageSmoothingEnabled=false;g.drawImage(bg,0,0)
+ for(let n=0;n<3;n++){
+ g.fillStyle=['#585882','#343f67','#1c2a46'][n]
+ for(let x=0;x<480;x++){
+ let j=x-Math.round(dist*face*[.055,.115,.25][n]),y=135+n*24+17*S(j*.031+n)+9*S(j*.076)+4*S(j*.17)+2*S(j*.39)
+ g.fillRect(x,Math.floor(y),1,90)}
+ }
+ g.fillStyle='#101929';g.fillRect(0,199,480,41)
+ for(let j=-80+((dist*face)%40);j<500;j+=40){let x=Math.floor(j);g.fillStyle='#495378';g.fillRect(x,199,39,9);g.fillStyle='#95aec5';g.fillRect(x,199,39,1);g.fillStyle='#253350';g.fillRect(x+7,210,38,11);g.fillStyle='#62dad2';g.fillRect(x+8,211,7,1)}
+ g.fillStyle='#090e20aa';g.beginPath();g.ellipse(240,201,32,3,0,0,pi*2);g.fill()
+ g.save();g.translate(240,201);g.scale(.224*face,.224);actor(phase%1,mode===2,Math.min(1,speed/245));g.restore()
+ g.fillStyle='#a8f8ec';g.font='bold 9px monospace';g.fillText('LIVE YOUR LIFE   /   I',14,19);g.fillStyle='white';g.font='bold 15px monospace';g.fillText('SAIHA',14,38);g.font='bold 10px monospace';g.fillText(['IDLE','WALK','RUN'][mode],440,19)
+}
+function step(dt){let v=AshWalk.advance(dt,speed,phase,{run:mode===2,v:mode===2?405:255},mode!==0);speed=v.speed;phase=v.phase;dist+=dt*speed*(mode===2?.83:.459);time+=dt;draw()}
+const buttons=['待機','歩く','走る','左右反転','ボーン','一時停止'].map((s,i)=>{const el=document.createElement('button');el.textContent=s;el.onclick=()=>{if(i<3)mode=i;if(i===3)face*=-1;if(i===4)dbg=!dbg;if(i===5){paused=!paused;el.textContent=paused?'再生':'一時停止'}sync();draw()};document.querySelector('nav').append(el);return el})
+function sync(){buttons.forEach((e,i)=>e.classList.toggle('active',i===mode||i===4&&dbg))}
+sync();let last=0;function loop(t){if(!paused)step(Math.min(.04,(t-last)/1000));last=t;requestAnimationFrame(loop)}
+img.onload=()=>{draw();if(!window.recording)requestAnimationFrame(loop)};img.src='kit.png'
+</script></html>
