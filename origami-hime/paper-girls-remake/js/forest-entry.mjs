@@ -81,6 +81,23 @@ export const layouts={
     positions:[[457,210],[623,350],[779,220],[213,320],[610,202],[477,387],
                [843,288],[207,218],[515,296],[371,365]]},
  6:{sheet:'forestBridge',image:'forestBridge',rails:true,canopy:true,
+    water:{
+     // The river bends around two islands. Only this channel uses the fishing ripples.
+     outline:'M815 205 L847 202 Q835 220 783 225 Q794 237 826 237 L785 252 Q823 268 778 288 Q722 299 783 325 L755 324 Q724 313 715 293 Q683 269 735 255 L769 242 Q721 216 815 205Z M725 276 Q747 251 783 273 Q763 282 725 276Z',
+     bounds:[684,200,176,132],
+     // Keep both suspension ropes, foliage, rainbow ledge and rocks outside the flow.
+     mask:'M169 1 Q245 20 239 132 L208 110 L163 110 L159 83 L134 83 L146 112 Q252 106 269 236 L230 210 L209 208 Q265 269 247 333 L215 360 L208 389 L257 331 L292 334 L300 359 Q410 301 439 235 L449 137 L399 112 L367 32 L334 14 L295 7 L340 69 L255 0Z M4 258 Q125 267 136 419 L162 399 L208 397 Q188 267 34 234Z M700 202 L889 143 L902 171 L819 189 L838 207 L860 211 L828 245 L788 255 L809 282 L763 304 L800 332 L751 337 L710 302 L685 273 L725 243Z M735 94 L762 93 L758 166 L739 179Z M965 237 L999 222 L960 309 L944 309Z',
+     currents:[
+      ['M180 4 Q269 25 291 152 T316 346',55,215,24],
+      ['M246 8 Q339 56 365 322',57,251,26],
+      ['M317 10 Q392 45 411 264',34,202,14],
+      ['M158 115 Q271 118 292 343',48,195,20],
+      ['M47 249 Q122 268 153 402',64,178,22],
+      ['M749 93 Q755 110 746 167',12,65,6],
+      ['M991 231 Q971 247 953 304',12,79,6],
+      ['M880 156 Q785 168 832 191 T778 221 Q738 226 784 238 Q820 243 738 260 Q686 271 731 298 Q752 314 778 327',13,69,10],
+      ['M753 259 Q822 274 760 284 T763 319',7,64,5]],
+     spray:[[315,329,138,97],[149,389,99,67],[254,158,61,40]]},
     perspective:[60,460,.48,1.18],
     paths:[[[43,503,528],[89,502,529],[145,497,534],[198,488,544],
      [241,478,555],[286,463,570],[331,443,590],[378,416,616],
@@ -208,7 +225,7 @@ export function create(mk){
    c.restore()
   }});
   if(water){
-   if(!pools.has(sheet))pools.set(sheet,{...water,clip:new Path2D(water.outline)});
+   if(!pools.has(sheet))pools.set(sheet,RiverFishing.preparePool(water));
    RiverFishing.pool(c,img,t,pools.get(sheet),lite)
   }
   if(layout.flags)for(const x of layout.flags)layers.push({z:foot,render:()=>flag(c,x,t)});

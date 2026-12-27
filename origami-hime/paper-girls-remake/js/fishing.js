@@ -611,12 +611,66 @@ const RiverFishing=(()=>{
     g.restore()
    })
   }
-function pool(c,img,t,{clip,bounds,foliage,falls=[]},lite){
+// Cache curved threads of water once. The drawing clock advances foam along
+// the curves without displacing the painted banks or sampling the whole frame.
+function preparePool(water){
+ const pool={...water,clip:new Path2D(water.outline)};
+ if(!water.currents)return pool;
+ pool.mask=new Path2D(water.mask);
+ pool.threads=[];
+ let seed=47;
+ const random=()=>((seed=seed*16807%2147483647)/2147483647);
+ for(const [curve,width,speed,count] of water.currents){
+  for(let i=0;i<count;i++){
+   const path=new Path2D(curve),spread=width*(random()-.5);
+   const size=Math.min(1,speed/125),length=(5+random()*22)*size;
+   pool.threads.push({path,dx:spread,dy:spread*.19,phase:random()*240,
+    dash:[length,17+random()*55,2*size,20+random()*65],
+    speed:speed*(.72+random()*.48),width:(.65+random()**3*6)*size,
+    tint:i%5===0?'#158c9f':'#f2ffff'})
+  }
+ }
+ return pool
+}
+function currents(c,t,water,lite){
+ c.save();c.clip(water.mask);c.lineCap='round';
+ const stride=lite?2:1;
+ for(let i=0;i<water.threads.length;i+=stride){
+  const s=water.threads[i];
+  c.save();c.translate(s.dx,s.dy);
+  c.setLineDash(s.dash);c.lineDashOffset=-t*s.speed-s.phase;
+  c.lineWidth=s.width;c.strokeStyle=s.tint;
+  c.globalAlpha=(.29+.10*Math.sin(t*3+s.phase))/(1+.21*s.width);
+  c.stroke(s.path);c.restore()
+ }
+ // Spray rises from the foot of each drop and disperses in the breeze.
+ c.fillStyle='#efffff';
+ for(const [x,y,width,height] of water.spray){
+  for(let i=0;i<36;i+=stride){
+   const f=(t*(.63+i%5*.09)+i*.618)%1;
+   const drift=(i*17%37/37-.5)*width;
+   const u=x+drift*(1+.42*f)+f*7,v=y-height*f*(1.15-f*.64);
+   c.globalAlpha=Math.sin(f*Math.PI)*(i%4===0?.09:.75);
+   if(i%4===0){
+    const r=10+f*height*.55;
+    const mist=c.createRadialGradient(u,v,0,u,v,r);
+    mist.addColorStop(0,'#efffff');mist.addColorStop(1,'#efffff00');
+    c.fillStyle=mist;c.fillRect(u-r,v-r,r*2,r*2);c.fillStyle='#efffff'
+   }else{
+    c.beginPath();c.arc(u,v,.48+i%3*.3,0,Math.PI*2);c.fill()
+   }
+  }
+ }
+ c.restore()
+}
+function pool(c,img,t,water,lite){
+ const {clip,bounds,foliage,falls=[]}=water;
  const [x,y,w,h]=bounds;
  c.save();c.clip(clip);
  bands(c,img,t*.68,x,w,y,y+h,0,img.height/512,img.width/1024);
  glints(c,t,x,y,w,h,lite?9:21);
  c.restore();
+ if(water.threads)currents(c,t,water,lite);
  if(foliage)leaves(c,t,clip,foliage);
  // White water travels down the ledges, staying within the painted falls.
  c.save();c.lineCap='round';c.lineWidth=1.4;
@@ -629,5 +683,5 @@ function pool(c,img,t,{clip,bounds,foliage,falls=[]},lite){
  }
  c.restore()
 }
- return {play,species,bands,pool}
+ return {play,species,bands,pool,preparePool}
 })();
