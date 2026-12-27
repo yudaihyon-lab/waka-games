@@ -28,3 +28,19 @@ const sceneLights=[{
   {position:[1250,232,300],color:[.53,.23,.08]}
  ]
 }]
+sceneLights.push({
+ source:'gallery.webp',baked:'gallery-lit.webp',
+ floor:new Path2D('M0 515 H3600 V941 H0 Z'),water:new Path2D(),
+ ambient:[.68,.73,.84],relief:2.8,gloss:.36,
+ beam:[1510,680,-.46,270],beamColor:[.53,.67,.87],
+ lights:[
+  {position:[90,465,242],color:[.89,.43,.16]},
+  {position:[348,475,112],color:[.03,.52,.7]},
+  {position:[934,471,150],color:[.02,.39,.52]},
+  {position:[2490,490,138],color:[.02,.49,.64]},
+  {position:[2809,461,130],color:[.02,.42,.52]},
+  {position:[3490,465,242],color:[.95,.46,.2]},
+  {position:[565,215,328],color:[.48,.22,.07]},
+  {position:[2940,228,351],color:[.43,.22,.05]}
+ ]
+})

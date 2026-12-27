@@ -6,7 +6,9 @@ let area=trial?2:0,scene=trial?'walk':'title',clock=0,seen=false,mark=null
 function readMark(){
  try{
   const m=JSON.parse(localStorage.getItem(bookmarkKey))
-  if(m&&Number.isInteger(m.area)&&areas[m.area]&&valid(m.x,m.z)&&m.hp>0&&m.hp<=100&&
+  // Earlier cleared saves used the short cave and its sloping exit.
+  if(m?.area===2&&m.cleared&&valid(m.x,m.z,caveField))m.z=clamp(m.z,545,813)
+  if(m&&Number.isInteger(m.area)&&areas[m.area]&&valid(m.x,m.z,[caveField,mirrorField,galleryField][m.area])&&m.hp>0&&m.hp<=100&&
     Number.isInteger(m.face)&&m.face>=0&&m.face<8&&Number.isInteger(m.heal)&&m.heal>=0&&m.heal<=3&&
     (m.area!==2||m.seen))return m
  }catch{}
@@ -19,15 +21,17 @@ function saveGame(){
  }catch{hint('保存できませんでした')}
 }
 function setScene(next){
- field=area===1?mirrorField:caveField
- water=area===1?mirrorWater:caveWater
- scene=next;clock=0;resetInput();say(null,'')
+ field=[caveField,mirrorField,galleryField][area]
+ water=area===2?sceneLights[2].water:area===1?mirrorWater:caveWater
+ scene=next;clock=0;resetInput()
+ if(next!=='fadeOut')say(null,'')
  const movie=next!=='walk'
  $('game').classList.toggle('film',movie)
  $('game').classList.toggle('peace',movie||area!==2)
  $('titleScreen').hidden=next!=='title'
  $('skip').hidden=next!=='wake'
  const fading=next==='fadeOut'||next==='loadingArea'||next==='fadeIn'
+ $('curtain').style.zIndex=fading?'35':''
  $('curtain').hidden=next!=='wake'&&!fading
  if(next==='wake')$('curtain').style.opacity=1
  $('inspect').hidden=true
@@ -62,14 +66,13 @@ function cloth(){
 }
 function inspectPool(){
  if($('inspect').hidden||paused)return
- faceDir=0;poseId=0;p.x=863;p.z=601
- waves.push({u:863,v:649,born:time})
- setScene('mirror')
+ fadeTo(area,'mirror')
 }
 // Keep the outgoing scene until the screen is completely black. The incoming
 // scene must actually render under the curtain before the reveal can start.
-let destination,firstFrame=false
-function fadeTo(next){
+let destination,firstFrame=false,showReflection=false,arrival
+function fadeTo(next,mode='walk'){
+ arrival=mode
  destination=next
  setScene('fadeOut')
  $('curtain').style.opacity=0
@@ -77,12 +80,17 @@ function fadeTo(next){
 function areaAssets(id){
  if(id===0)return [bakedMaps[0],bg]
  if(id===1)return [mirrorFront,bakedMaps[1],...(compareLight?[mirrorBack]:[])]
- return [bg,bat,hurtArt]
+ return trial?[bg,bat,hurtArt]:[bakedMaps[2],...galleryAssets]
 }
 async function loadDestination(){
  setScene('loadingArea')
  $('curtain').style.opacity=1
  const assets=areaAssets(destination)
+ if(arrival==='mirror'){
+  const portrait=$('subtitle').querySelector('img')
+  if(portrait.getAttribute('src')!==unknownGirl.art)portrait.src=unknownGirl.art
+  assets.push(portrait)
+ }
  try{
   await Promise.all([img,views,...assets].map(image=>image.decode()))
   if(destination===1)foreground()
@@ -98,14 +106,21 @@ async function loadDestination(){
   }
   return
  }
- enterArea(destination)
+ // Change the reflection and pose only under a fully opaque curtain.
+ if(destination!==area)enterArea(destination)
+ else if(arrival==='mirror'){
+  faceDir=0;poseId=0;p.x=863;p.z=601
+  waves.push({u:863,v:649,born:time})
+ }else if(showReflection)seen=true
+ showReflection=arrival==='mirror'
+ firstFrame=false
+ setScene('fadeIn')
+ if(showReflection)say(unknownGirl,'……私？')
 }
 function enterArea(next){
  area=next
  p.x=210;p.z=635;p.dir=1;p.aimX=1;p.aimZ=0;p.speed=0
  faceDir=6;poseId=0;waves=[];previous=[false,false]
- firstFrame=false
- setScene('fadeIn')
 }
 function advanceStory(dt){
  if(trial)return
@@ -132,7 +147,10 @@ function advanceStory(dt){
   if(!firstFrame){clock=0;return}
   $('curtain').style.opacity=1-ease(a/.46)
   if(a>=.46){
-   beginWalk()
+   if(arrival==='mirror'){
+    setScene('mirror')
+    say(unknownGirl,'……私？')
+   }else beginWalk()
    if(area===2)hint('攻撃ボタン ／ J で斬る')
   }
  }else if(scene==='wake'){
@@ -145,7 +163,7 @@ function advanceStory(dt){
   if(a>=15)beginWalk()
  }else if(scene==='mirror'){
   say(unknownGirl,a<1.65?'……私？':a<3.5?'':a<4.9?'…………':'知らない顔……')
-  if(a>7){seen=true;beginWalk()}
+  if(a>7)fadeTo(area)
  }else if(scene==='seam'){
   say(unknownGirl,a<1.9?'……変なの':'同じ洞窟……なのかな')
   if(a>4.5)fadeTo(2)

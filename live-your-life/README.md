@@ -10,7 +10,7 @@
 
 ## 洞窟の軽量照明
 
-第1・第2区画は同じ描画処理を使う。play/saiha/lighting.js に背景、床、水面、光源を指定する。固定光を変更したらリポジトリをローカル配信して play/saiha/bake.html を WebGL 2 対応ブラウザで開き、対象のボタンから書き出した wake-lit.webp または mirror-lit.webp を play/saiha/ に保存する。元絵は保持する。通常プレイでは WebGL は不要。人物の照明と投影、光の粒は scene-light.js が描く。play/saiha/?light で元絵との切り替えができる。
+第1〜第3区画は同じ描画処理を使う。play/saiha/lighting.js に背景、床、水面、光源を指定する。固定光を変更したらリポジトリをローカル配信して play/saiha/bake.html を WebGL 2 対応ブラウザで開き、対象のボタンから書き出した wake-lit.webp、mirror-lit.webp または gallery-lit.webp を play/saiha/ に保存する。元絵は保持する。通常プレイでは WebGL は不要。人物の照明と投影、光の粒は scene-light.js が描く。play/saiha/?light で元絵との切り替えができる。
 
 ## 技の共通品質基準
 

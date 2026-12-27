@@ -1,0 +1,99 @@
+// Third area. World coordinates stay independent of the scrolling view.
+const galleryField={top:[[115,545],[3485,545]],bottom:[[115,813],[3485,813]]}
+const onGallery=()=>!trial&&area===2
+const galleryImage=src=>{
+ const image=new Image()
+ if(!trial)image.src=src
+ return image
+}
+const artPath='../../live-your-life/design/enemies/mushikui/'
+const shell={image:galleryImage(artPath+'parts-v03.webp'),angles:galleryImage(artPath+'angles-v03.webp')}
+const column=galleryImage('pillar.webp')
+const galleryRaw=compareLight?galleryImage('gallery.webp'):null
+const galleryAssets=[column,shell.image,shell.angles,...(galleryRaw?[galleryRaw]:[])]
+let scrollX=0
+let softColumn
+function pillars(){
+ if(!softColumn){
+  softColumn=document.createElement('canvas')
+  softColumn.width=96;softColumn.height=144
+  softColumn.getContext('2d').drawImage(column,0,0,96,144)
+ }
+ for(const [x,h,depth] of [[65,580,.18],[606,321,.19],[1000,760,.21],[1140,278,.21],[2770,450,.17],[3240,725,.2],[3390,330,.2],[3780,510,.19]]){
+  const centre=x-scrollX*depth,w=h*2/3
+  if(centre+w/2<scrollX||centre-w/2>scrollX+1672)continue
+  g.drawImage(softColumn,centre-w/2,1010-h,w,h)
+ }
+}
+const bugScale=.148
+const bugLayer=document.createElement('canvas')
+bugLayer.width=360;bugLayer.height=190
+const bugCtx=bugLayer.getContext('2d')
+if(!trial)Object.assign(enemy,{kind:'mushikui',x:1930,z:674,pose:0,age:0,distance:0,view:1,right:false})
+function bugPose(e,id){
+ if(e.pose!==id){e.pose=id;e.age=0}
+}
+function updateBug(e,dt){
+ if(!e.hp||!p.hp)return
+ e.age+=dt
+ if(e.hit>0){
+  e.hit=Math.max(0,e.hit-dt)
+  e.x=clamp(e.x+e.vx*dt,120,3470)
+  e.z=clamp(e.z+e.vz*dt,545,813)
+  e.vx*=Math.exp(-dt*10);e.vz*=Math.exp(-dt*10)
+  bugPose(e,5)
+  return
+ }
+ if(e.pose===5)bugPose(e,0)
+ const dx=p.x-e.x,dz=(p.z-e.z)/.55,r=Math.hypot(dx,dz)
+ if(e.pose===3){
+  e.wind=Math.max(0,Mushikui.lengths[3]-e.age)
+  if(!e.wind)bugPose(e,4)
+  return
+ }
+ if(e.pose===4){
+  if(e.age>=Mushikui.biteTime&&e.age-dt<Mushikui.biteTime){
+   const along=dx*e.ax+dz*e.az,across=Math.abs(dx*e.az-dz*e.ax)
+   if(along>=-14&&along<=174&&across<72&&p.h<50)ctrl.hurt(16,e.x,e.z)
+  }
+  if(e.age>=Mushikui.lengths[4]){bugPose(e,0);e.cd=.54}
+  return
+ }
+ if(Math.abs(dx)>6)e.right=dx>0
+ if(r>4)e.view=Math.abs(dz)<Math.abs(dx)*.46?1:dz>0?0:2
+ if(!e.alerted){
+  if(r<475){e.alerted=true;bugPose(e,2)}
+  return
+ }
+ if(e.pose===2&&e.age<.5)return
+ e.cd=Math.max(0,e.cd-dt)
+ if(r>115){
+  bugPose(e,1)
+  const step=Math.min(r-112,133*dt)
+  e.x+=dx/r*step;e.z+=dz/r*step*.55
+  e.distance+=step/bugScale
+ }else if(!e.cd){
+  e.ax=r?dx/r:e.right?1:-1;e.az=r?dz/r:0
+  e.wind=Mushikui.lengths[3];bugPose(e,3)
+ }else bugPose(e,0)
+}
+function drawBug(){
+ const e=enemy
+ if(e.x<scrollX-200||e.x>scrollX+1872||(!e.hp&&t-e.died>=1))return
+ const id=!e.hp?6:e.hit>0?5:e.pose
+ const age=id===6?t-e.died:id===5?(1-e.hit/e.hitDuration)*.85:e.age%Mushikui.lengths[id]
+ const leap=id===4?Mushikui.travel(id,age)*bugScale:0
+ const x=e.x+leap*(e.ax||0),y=e.z+leap*(e.az||0)*.55
+ const ctx=bugCtx
+ ctx.clearRect(0,0,360,190)
+ ctx.save();ctx.translate(180,150);ctx.scale(e.right?-bugScale:bugScale,bugScale)
+ Mushikui.draw(ctx,shell,id,age,e.distance,false,e.view)
+ ctx.restore()
+ EnemyReaction.tint(ctx,EnemyReaction.warning(e))
+ g.drawImage(bugLayer,x-180,y-150)
+ if(e.hp)EnemyReaction.glint(g,e,x,y,100)
+ if(e.hp>0&&e.hp<95){
+  g.fillStyle='#241820';g.fillRect(x-40,y-135,80,6)
+  g.fillStyle='#ff9a71';g.fillRect(x-40,y-135,80*e.hp/95,6)
+ }
+}

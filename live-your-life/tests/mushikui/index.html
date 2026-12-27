@@ -1,0 +1,69 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>蟲喰 ｜ 動作試作</title>
+<style>
+body{margin:0;background:#131925;color:#fbedd5;text-align:center;font:16px system-ui}
+main{max-width:960px;margin:auto}h1{font:24px serif;letter-spacing:.18em;margin:12px}
+canvas{display:block;width:100%;max-height:62dvh;object-fit:contain}
+button{font:inherit;background:#212e42;color:inherit;border:1px solid #756754;border-radius:5px;padding:6px 10px;margin:3px}
+button[aria-pressed=true]{background:#a7e1f6;color:#131925}input{width:55%;vertical-align:middle}nav{margin:8px}
+</style>
+<main><h1>蟲喰</h1><canvas width="1100" height="550"></canvas>
+<div id="directions"></div><nav></nav><button id="pause">停止</button><input type="range" min="0" max="1000" value="0" aria-label="再生位置"><button id="bones">骨格</button></main>
+<script src="../../../origami-hime/paper-girls/bones.js"></script>
+<script src="../../mushikui.js"></script>
+<script>
+const canvas=document.querySelector('canvas'),g=canvas.getContext('2d'),art=new Image()
+art.src='../../design/enemies/mushikui/parts-v03.webp'
+const angles=new Image(),skin={image:art,angles}
+angles.src='../../design/enemies/mushikui/angles-v03.webp'
+let direction=0
+const directions=['↙ 左手前','← 左','↖ 左奥','↗ 右奥','→ 右','↘ 右手前'].map((name,i)=>{
+ const button=document.createElement('button')
+ button.textContent=name
+ button.onclick=()=>{
+  direction=i
+  directions.forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
+  render()
+ }
+ document.querySelector('#directions').append(button)
+ return button
+})
+let id=0,t=0,debug=false,paused=false,last=0
+const slider=document.querySelector('input')
+const choices=['待機','移動','発見','予備動作','噛みつき','被弾','撃破'].map((label,i)=>{
+ const b=document.createElement('button')
+ b.textContent=label;b.onclick=()=>select(i)
+ document.querySelector('nav').append(b);return b
+})
+function select(i){
+ id=i;t=0
+ choices.forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
+}
+function render(){
+ const bg=g.createRadialGradient(550,260,35,550,260,650)
+ bg.addColorStop(0,'#718391');bg.addColorStop(1,'#273043')
+ g.fillStyle=bg;g.fillRect(0,0,1100,550)
+ const right=direction>=3,view=right?5-direction:direction
+ const axis=Mushikui.views[view],mid=id===1?465:id===4?173:0
+ const scale=id===1?.38:id===4?.415:.46
+ g.save()
+ g.translate(550+(right?-1:1)*scale*(205+axis.x*mid),(id===1?408:437)-axis.y*mid*scale)
+ g.scale(scale,scale)
+ Mushikui.facing(g,skin,id,t,view,right,debug)
+ g.restore()
+ slider.value=1000*t/Mushikui.lengths[id]
+}
+function frame(ms){
+ if(!paused)t=(t+Math.min(.05,(ms-last)/1000))%Mushikui.lengths[id]
+ last=ms;render();requestAnimationFrame(frame)
+}
+function stop(value){paused=value;document.querySelector('#pause').textContent=paused?'再生':'停止'}
+document.querySelector('#pause').onclick=()=>stop(!paused)
+document.querySelector('#bones').onclick=e=>e.target.setAttribute('aria-pressed',debug=!debug)
+slider.oninput=()=>{stop(true);t=slider.value*Mushikui.lengths[id]/1000}
+select(0)
+Promise.all([art.decode(),angles.decode()]).then(()=>{
+ directions[0].click()
+ requestAnimationFrame(frame)
+})
+</script></html>

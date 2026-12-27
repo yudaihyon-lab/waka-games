@@ -11,7 +11,7 @@ if(!trial){
 }
 img.src='../../live-your-life/tests/saiha/kit.png'
 views.src='../../live-your-life/tests/saiha/views.png'
-bat.src=trial?sharedPath+'art/enemy-bat.svg':'maw.svg'
+if(trial)bat.src=sharedPath+'art/enemy-bat.svg'
 hurtArt.src=sharedPath+'art/enemy-hurt.webp'
 mode='battle'
 const $=id=>document.getElementById(id),c=g,keys=new Set(),input={x:0,z:0,attack:false,jump:false,dodge:false,slash:false},profile={stats:{agility:0}},angleViews=true,journey=null,woods={live:()=>false},fieldActions={hidden:true},arriving=()=>false,clamp=(v,l,r)=>Math.max(l,Math.min(r,v)),rand=(a,b)=>a+Math.random()*(b-a)
@@ -38,7 +38,7 @@ const mirrorField={top:[[115,579],[600,570],[1150,570],[1330,522],[1450,482],[15
 const caveField={top:[[115,579],[600,565],[1050,555],[1270,504],[1490,398],[1540,405]],bottom:[[115,672],[315,800],[1100,815],[1350,685],[1480,524],[1540,465]]}
 let field=caveField
 function border(list,x){const i=list.findIndex(q=>q[0]>=x);if(i<=0)return list[0][1];let [a,b]=list[i-1],[d,e]=list[i];return mix(b,e,(x-a)/(d-a))}
-function valid(x,y){return x>=115&&x<=1540&&y>=border(field.top,x)&&y<=border(field.bottom,x)}
+function valid(x,y,map=field){return x>=115&&x<=map.top.at(-1)[0]&&y>=border(map.top,x)&&y<=border(map.bottom,x)}
 const interior={vault:{move(o,dx,dz){
  if(o===p&&p.melee&&currentSwing.dash){
   // Drive the actual feet along the locked attack vector, including braking.
@@ -46,7 +46,7 @@ const interior={vault:{move(o,dx,dz){
   const step=(entry(at).travel-entry(Math.max(slideStart,at-slideDt)).travel)*.21
   dx=step*p.cutX;dz=step*p.cutZ
  }
- let x=clamp(o.x+dx,115,1540),z=clamp(o.z+dz*.55,border(field.top,x),border(field.bottom,x));if(Math.abs(z-o.z)>Math.abs(dx)*1.1+Math.abs(dz)+.1)return;o.x=x;o.z=z}}}
+ let x=clamp(o.x+dx,115,field.top.at(-1)[0]),z=clamp(o.z+dz*.55,border(field.top,x),border(field.bottom,x));if(Math.abs(z-o.z)>Math.abs(dx)*1.1+Math.abs(dz)+.1)return;o.x=x;o.z=z}}}
 // The first part of the lab's run-up is already covered by actual travel.
 const slideStart=.4,slideHit=.473*periods[15],slideEnd=.79
 let slideDt=0,runTime=0,currentSwing=null,airborne=0,slidePose=null
@@ -134,6 +134,7 @@ function tick(dt){
  }
  if(poseId===1||poseId===2)cycle+=dist/(k*(poseId===2?928:600))
  else previous=[false,false]
+ if(!trial){if(area===2)updateBug(e,dt);return}
  e.hit=Math.max(0,e.hit-dt);e.x=clamp(e.x+e.vx*dt,1020,1370);e.vx*=Math.exp(-dt*10)
  if(e.hp&&p.hp){
  const r=Math.hypot(e.x-p.x,(e.z-p.z)/.65)

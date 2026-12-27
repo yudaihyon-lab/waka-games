@@ -24,7 +24,7 @@ function frame(ms){
  if(scene==='walk')tick(dt)
  advanceStory(dt)
  if(scene==='loadingArea')return
- const paced=!trial&&area<2
+ const paced=!trial
  cameraSeconds+=dt
  if(paced&&!budget.due(ms))return
  const quality=paced?budget.quality:null
@@ -44,13 +44,15 @@ function frame(ms){
   else actor(faceDir,cycle%1,poseId,poseT,poseId===1||poseId===2?1:0,0,0,0,g)
   g.restore()
  }
+ g.setTransform(1,0,0,1,-scrollX,0)
  const profile=lit&&lighting&&sceneLights[area]
- const background=profile?bakedMaps[area]:area===1?mirrorBack:bg
+ const background=profile?bakedMaps[area]:onGallery()?galleryRaw:area===1?mirrorBack:bg
  g.drawImage(background,0,0)
-  g.save();g.clip(water)
+ if(!onGallery()){
+ g.save();g.clip(water)
  drawSurface(g,background,time*.46,quality?.waterEvery??1)
  if(x>620&&x<1150){
- g.save();const depth=scene==='mirror'?.52:.72;g.globalAlpha=scene==='mirror'?.83:.33;g.translate(0,y*(1+depth)-(scene==='mirror'?38:0));g.scale(1,-depth);reflect=true;person();reflect=false;g.restore()
+ g.save();const depth=showReflection?.52:.72;g.globalAlpha=showReflection?.83:.33;g.translate(0,y*(1+depth)-(showReflection?38:0));g.scale(1,-depth);reflect=true;person();reflect=false;g.restore()
  }
  function ring(u,v,r,alpha){g.strokeStyle='rgba(210,245,255,'+alpha+')';g.lineWidth=1.5;g.beginPath();g.ellipse(u,v,r,r*.24,0,0,2*pi);g.stroke()}
  let rippleAge=time%4
@@ -60,6 +62,7 @@ function frame(ms){
  let a=(time-born)/1.1;ring(u,v,6+78*a,.9*(1-a));ring(u,v,3+51*a,.58*(1-a))
  }
  g.restore()
+ }
 
  if(special){
   const dark=ease((age-.03)/.26)*ease((Sen.duration-age)/.46)
@@ -67,7 +70,7 @@ function frame(ms){
   g.fillRect(0,0,g.canvas.width,g.canvas.height)
   showSkill(age)
  }else $('crest').hidden=true
- if(area===2&&enemy.z<y)batDraw()
+ if(area===2&&enemy.z<y)trial?batDraw():drawBug()
  if(special)drawPass(faceDir,age,special)
  if(!crossing){
  g.save();g.translate(x,y);g.scale(seat?107:60,13)
@@ -77,7 +80,7 @@ function frame(ms){
  else person()
  }
  if(special&&age>=Sen.stop&&age<Sen.impact)Sen.flare(g,x,y-76,92,3+26*ease((age-.97)/.20),'#48baff')
- if(area===2&&enemy.z>=y)batDraw()
+ if(area===2&&enemy.z>=y)trial?batDraw():drawBug()
  if(special)bladeFlash(age)
   for(const {u,v,born} of waves){
  const a=(time-born)*3.7;if(a>1)continue
@@ -88,6 +91,8 @@ function frame(ms){
 
  ctrl.drawContacts()
  if(profile&&quality.dust)lighting.dust(g,profile,time,quality.dust)
+ if(onGallery())pillars()
+ g.resetTransform()
  if(area===1)g.drawImage(foreground(),0,384,1672,557)
  $('stats').hidden=seat
  const value=p.hp?'HP  '+p.hp+' / 100　回復 '+p.heal:'倒れた　タップで再開'
@@ -103,7 +108,7 @@ addEventListener('keydown',e=>{target=null;if(e.code==='KeyR')restart();if(e.cod
 $('pad').addEventListener('pointerdown',()=>target=null)
 $('pad').addEventListener('pointerup',e=>{
  if(!stick||Math.hypot(e.clientX-stick.x,e.clientY-stick.y)>5)return
- const r=screen1.getBoundingClientRect(),x=(e.clientX-r.left)*1672/r.width,z=(e.clientY-r.top)*941/r.height
+ const r=screen1.getBoundingClientRect(),x=scrollX+(e.clientX-r.left)*1672/r.width,z=(e.clientY-r.top)*941/r.height
  if(valid(x,z))target={x,z}
 },true)
 // Later maps download in parallel without blocking the opening.
@@ -148,14 +153,16 @@ function measure(){
 function updateCamera(x,y,dt){
  if(!view)measure()
  const {w,h,scale,buttons:rects}=view
- const left=clamp(x*scale-w*.5,0,1672*scale-w)
+ const width=onGallery()?3600:1672
+ const left=clamp(x*scale-w*.5,0,width*scale-w)
  const top=clamp((y-110)*scale-h*.5,0,941*scale-h)
  const rate=1-Math.exp(-10*dt)
  panX=Number.isFinite(panX)?mix(panX,left,rate):left
  panY=Number.isFinite(panY)?mix(panY,top,rate):top
- panX=clamp(panX,Math.max(0,(x+80)*scale-w),Math.min(1672*scale-w,(x-80)*scale))
+ panX=clamp(panX,Math.max(0,(x+80)*scale-w),Math.min(width*scale-w,(x-80)*scale))
  panY=clamp(panY,Math.max(0,(y+44)*scale-h),Math.min(941*scale-h,(y-330)*scale))
- screen1.style.transform='translate3d('+(-panX)+'px,'+(-panY)+'px,0)'
+ scrollX=clamp(Math.floor(panX/scale),0,width-1672)
+ screen1.style.transform='translate3d('+(scrollX*scale-panX)+'px,'+(-panY)+'px,0)'
  const overlaps=(r,u,v,height)=>u*scale-panX>r.left-58&&u*scale-panX<r.right+58&&
   v*scale-panY>r.top-18&&(v-height)*scale-panY<r.bottom+18
  buttons.forEach((b,i)=>b.classList.toggle('obscures',overlaps(rects[i],x,y,310)||
