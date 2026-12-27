@@ -23,6 +23,7 @@ function frame(ms){
  const dt=(fan.active?SkillFan.rate:1)*Math.min(.05,(ms-lastT)/1000);lastT=ms
  if(scene==='walk')tick(dt)
  advanceStory(dt)
+ if(scene==='loadingArea')return
  const paced=!trial&&area<2
  cameraSeconds+=dt
  if(paced&&!budget.due(ms))return
@@ -93,6 +94,7 @@ function frame(ms){
  if($('stats').textContent!==value)$('stats').textContent=value
  if(!p.hp)$("stats").style.pointerEvents='auto'
  updateButtons();window.ready=true
+ if(scene==='fadeIn')firstFrame=true
 }
 function restart(){location.reload()}
 $('stats').onclick=restart
@@ -104,7 +106,9 @@ $('pad').addEventListener('pointerup',e=>{
  const r=screen1.getBoundingClientRect(),x=(e.clientX-r.left)*1672/r.width,z=(e.clientY-r.top)*941/r.height
  if(valid(x,z))target={x,z}
 },true)
-Promise.all([bg,img,views,bat,hurtArt,...(trial?[]:[mirrorFront,...bakedMaps,...(compareLight?[mirrorBack]:[])])].map(i=>i.decode())).then(()=>{if(!trial)setScene('title');cacheShade();paintCrest(skillCard);$('loading').hidden=true;requestAnimationFrame(frame)}).catch(()=>{$('loading').textContent='読み込みに失敗しました。タップで再試行'})
+// Later maps download in parallel without blocking the opening.
+const initialAssets=new Set([img,views,...areaAssets(trial?2:0),...(mark?areaAssets(mark.area):[])])
+Promise.all([...initialAssets].map(i=>i.decode())).then(()=>{if(!trial)setScene('title');cacheShade();paintCrest(skillCard);$('loading').hidden=true;requestAnimationFrame(frame)}).catch(()=>{$('loading').textContent='読み込みに失敗しました。タップで再試行'})
 addEventListener('keydown',e=>{if(paused&&e.code==='Escape'&&!e.repeat){e.stopImmediatePropagation();menu()}},true)
 let hintTimer
 function hint(msg){$('hint').textContent=msg;$('hint').hidden=false;clearTimeout(hintTimer);hintTimer=setTimeout(()=>$('hint').hidden=true,1600)}

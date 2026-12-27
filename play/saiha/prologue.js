@@ -27,7 +27,9 @@ function setScene(next){
  $('game').classList.toggle('peace',movie||area!==2)
  $('titleScreen').hidden=next!=='title'
  $('skip').hidden=next!=='wake'
- $('curtain').hidden=next!=='wake'
+ const fading=next==='fadeOut'||next==='loadingArea'||next==='fadeIn'
+ $('curtain').hidden=next!=='wake'&&!fading
+ if(next==='wake')$('curtain').style.opacity=1
  $('inspect').hidden=true
  $('saveGame').hidden=trial
  enemy.hp=area===2&&!enemy.died?95:0
@@ -64,11 +66,46 @@ function inspectPool(){
  waves.push({u:863,v:649,born:time})
  setScene('mirror')
 }
+// Keep the outgoing scene until the screen is completely black. The incoming
+// scene must actually render under the curtain before the reveal can start.
+let destination,firstFrame=false
+function fadeTo(next){
+ destination=next
+ setScene('fadeOut')
+ $('curtain').style.opacity=0
+}
+function areaAssets(id){
+ if(id===0)return [bakedMaps[0],bg]
+ if(id===1)return [mirrorFront,bakedMaps[1],...(compareLight?[mirrorBack]:[])]
+ return [bg,bat,hurtArt]
+}
+async function loadDestination(){
+ setScene('loadingArea')
+ $('curtain').style.opacity=1
+ const assets=areaAssets(destination)
+ try{
+  await Promise.all([img,views,...assets].map(image=>image.decode()))
+  if(destination===1)foreground()
+ }catch{
+  const retry=$('loading')
+  retry.textContent='読み込みに失敗しました。タップで再試行'
+  retry.style.zIndex=40
+  retry.hidden=false
+  retry.onclick=()=>{
+   retry.hidden=true
+   for(const image of assets.concat(img,views))if(!image.naturalWidth)image.src=image.src
+   loadDestination()
+  }
+  return
+ }
+ enterArea(destination)
+}
 function enterArea(next){
  area=next
  p.x=210;p.z=635;p.dir=1;p.aimX=1;p.aimZ=0;p.speed=0
  faceDir=6;poseId=0;waves=[];previous=[false,false]
- beginWalk()
+ firstFrame=false
+ setScene('fadeIn')
 }
 function advanceStory(dt){
  if(trial)return
@@ -76,7 +113,7 @@ function advanceStory(dt){
  if(scene==='walk'){
   const atExit=p.x>=1450
   if(area===0&&atExit){
-   enterArea(1)
+   fadeTo(1)
   }else if(area===1){
    $('inspect').hidden=seen||Math.abs(p.x-865)>190||p.z>738
    if(!seen&&p.x>1030){p.x=1030;p.z=Math.min(p.z,737);target=null;if($('hint').hidden)hint('水面を調べよう')}
@@ -86,7 +123,19 @@ function advanceStory(dt){
  }
  time+=dt
  const a=clock
- if(scene==='wake'){
+ if(scene==='fadeOut'){
+  $('curtain').style.opacity=ease(a/.38)
+  if(a>=.38)loadDestination()
+ }else if(scene==='loadingArea'){
+  return
+ }else if(scene==='fadeIn'){
+  if(!firstFrame){clock=0;return}
+  $('curtain').style.opacity=1-ease(a/.46)
+  if(a>=.46){
+   beginWalk()
+   if(area===2)hint('攻撃ボタン ／ J で斬る')
+  }
+ }else if(scene==='wake'){
   if(a>=.45&&a-dt<.45)cloth()
   $('curtain').style.opacity=1-ease((a-.85)/1.7)
   bow=.72*(1-ease((a-2.6)/1.6))
@@ -99,7 +148,7 @@ function advanceStory(dt){
   if(a>7){seen=true;beginWalk()}
  }else if(scene==='seam'){
   say(unknownGirl,a<1.9?'……変なの':'同じ洞窟……なのかな')
-  if(a>4.5){enterArea(2);hint('攻撃ボタン ／ J で斬る')}
+  if(a>4.5)fadeTo(2)
  }
 }
 if(!trial){

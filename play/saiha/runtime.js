@@ -658,7 +658,7 @@ function update(dt){const floor=interior.vault;const motion=movement(),ix=p.hp>0
  if(p.h>0&&n>.08){p.airX=ix;p.airZ=iz}
  const travel=p.dodge?{x:p.dx,z:p.dz}:p.h>0&&n<=.08?{x:p.airX,z:p.airZ}:{x:ix,z:iz};
  const grounded=n>0&&!p.melee&&!p.h&&!p.dash&&!p.slashPose&&!p.dodge;
- const ms=p.dodge?870:p.melee?speed*.20:speed;
+ const ms=p.dodge?870:p.melee?speed*.20:grounded&&motion.run?465:speed;
  const x0=p.x,z0=p.z,step=dt;
  if(floor){
   interior.vault.move(p,(travel.x*ms+p.kx)*step,(travel.z*ms+p.kz)*step);
