@@ -187,7 +187,7 @@ function fist(g,elbow,hand,sign,raised){
   g.drawImage(glove(raised),-28,-28,56,62)
  })
 }
-function actor(direction,p,id,u,m,plant=0,slide=0,iai=0,g=mainContext,trail=g===mainContext?g:null){
+function actor(direction,p,id,u,m,plant=0,slide=0,iai=0,g=mainContext,trail=g===mainContext?g:null,pickup=0){
  const face=direction>4?-1:1,v=Math.min(direction,8-direction)
  const s=[0,.707,1,.707,0][v],c=[1,.707,0,-.707,-1][v],side=v===2
  const r=running(id),combat=id>=3&&!r,F=action(id,u,slide),a=p*2*pi,load=C(2*a-1.76)
@@ -359,6 +359,10 @@ function actor(direction,p,id,u,m,plant=0,slide=0,iai=0,g=mainContext,trail=g===
   if(free&&v===4&&r){
    elbow=P(root.x+sign*face*18,root.y+53-12*swing*swing)
    hand=P(root.x+sign*face*(14-27*lead),root.y+72-69*lead)
+  }
+  if(pickup&&side&&i===1){
+   hand=P(mix(hand.x,root.x-169,pickup),mix(hand.y,root.y+35,pickup))
+   elbow=joint(root,hand,93,94,-1)
   }
   chains.push([root,elbow,hand])
   function upper(sleeveOnly=false){

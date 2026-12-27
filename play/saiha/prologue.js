@@ -3,6 +3,7 @@ const unknownGirl={art:'../../live-your-life/design/characters/saiha/saiha-turna
 const bookmarkKey='live-your-life-I-bookmark-v1'
 const areas=['目覚めの区画','反響しない洞窟','岩の継ぎ目']
 let area=trial?2:0,scene=trial?'walk':'title',clock=0,seen=false,mark=null
+let bladeTaken=false,wordReach=0,wordAge=0
 function readMark(){
  try{
   const m=JSON.parse(localStorage.getItem(bookmarkKey))
@@ -16,7 +17,7 @@ function readMark(){
 function saveGame(){
  if(scene!=='walk'||paused||!p.hp||p.melee||special||p.h||p.dodge||area===2&&enemy.hp)return hint('今はしおりを挟めません')
  try{
-  localStorage.setItem(bookmarkKey,JSON.stringify({area,seen,x:p.x,z:p.z,hp:p.hp,heal:p.heal,face:faceDir,cleared:area===2,drop:area===2?{x:enemy.x,z:enemy.z}:undefined}))
+  localStorage.setItem(bookmarkKey,JSON.stringify({area,seen,x:p.x,z:p.z,hp:p.hp,heal:p.heal,face:faceDir,cleared:area===2,crystals:bladeTaken?['刃']:[],drop:area===2?{x:enemy.x,z:enemy.z}:undefined}))
   hint('しおりを挟んだ。'+areas[area]+'から再開')
  }catch{hint('保存できませんでした')}
 }
@@ -48,7 +49,7 @@ function start(saved){
   p.dir=faceDir>4?1:faceDir>0&&faceDir<4?-1:1
   Object.assign(p,{x:saved.x,z:saved.z,hp:saved.hp,heal:saved.heal})
   if(saved.cleared){
-   enemy.died=-10
+   enemy.died=-10;bladeTaken=Array.isArray(saved.crystals)&&saved.crystals.includes('刃')
    const d=saved.drop
    if(d&&Number.isFinite(d.x)&&Number.isFinite(d.z)&&valid(d.x,d.z,galleryField)){enemy.x=d.x;enemy.z=d.z}
   }
@@ -90,7 +91,7 @@ async function loadDestination(){
  setScene('loadingArea')
  $('curtain').style.opacity=1
  const assets=areaAssets(destination)
- if(arrival==='mirror'){
+ if(arrival==='mirror'||arrival==='word'){
   const portrait=$('subtitle').querySelector('img')
   if(portrait.getAttribute('src')!==unknownGirl.art)portrait.src=unknownGirl.art
   assets.push(portrait)
@@ -112,7 +113,12 @@ async function loadDestination(){
  }
  // Change the reflection and pose only under a fully opaque curtain.
  if(destination!==area)enterArea(destination)
- else if(arrival==='mirror'){
+ else if(arrival==='word'){
+  const dir=enemy.x<240? -1 : enemy.x>3360?1:p.x<=enemy.x?1:-1
+  p.x=enemy.x-dir*110;p.z=enemy.z;p.dir=dir;p.aimX=dir;p.aimZ=0;p.speed=0
+  faceDir=dir===1?6:2;poseId=0;target=null;carrySword.reset();armed=false
+  wordAge=0
+ }else if(arrival==='mirror'){
   faceDir=0;poseId=0;p.x=863;p.z=601
   waves.push({u:863,v:649,born:time})
  }else if(showReflection)seen=true
@@ -131,7 +137,10 @@ function advanceStory(dt){
  clock+=dt
  if(scene==='walk'){
   const atExit=p.x>=1450
-  if(area===0&&atExit){
+  if(area===2&&!enemy.hp&&!bladeTaken&&t-enemy.died>1.65&&
+     Math.hypot(p.x-enemy.x,p.z-enemy.z)<105&&p.hp&&!p.melee&&!p.dodge&&!p.h&&!special&&!slidePose){
+   fadeTo(area,'word')
+  }else if(area===0&&atExit){
    fadeTo(1)
   }else if(area===1){
    $('inspect').hidden=seen||Math.abs(p.x-865)>190||p.z>738
@@ -154,8 +163,9 @@ function advanceStory(dt){
    if(arrival==='mirror'){
     setScene('mirror')
     say(unknownGirl,'……私？')
-   }else beginWalk()
-   if(area===2)hint('攻撃ボタン ／ J で斬る')
+   }else if(arrival==='word')setScene('word')
+   else beginWalk()
+   if(area===2&&enemy.hp)hint('攻撃ボタン ／ J で斬る')
   }
  }else if(scene==='wake'){
   if(a>=.45&&a-dt<.45)cloth()
@@ -168,6 +178,15 @@ function advanceStory(dt){
  }else if(scene==='mirror'){
   say(unknownGirl,a<1.65?'……私？':a<3.5?'':a<4.9?'…………':'知らない顔……')
   if(a>7)fadeTo(area)
+ }else if(scene==='word'){
+  wordAge=a
+  wordReach=ease((a-3.5)/.8)*(1-ease((a-6.35)/.8))
+  say(unknownGirl,a<1.5?'…………？':a<2?'':a<4?'文字……？':a<6.6?'':'……私が、出した？')
+  const banner=$('wordGet')
+  banner.hidden=a<4.6||a>=6.6
+  banner.style.opacity=ease((a-4.6)/.3)*ease((6.6-a)/.45)
+  if(a>=6.35)bladeTaken=true
+  if(a>=9)fadeTo(area)
  }else if(scene==='seam'){
   say(unknownGirl,a<1.9?'……変なの':'同じ洞窟……なのかな')
   if(a>4.5)fadeTo(2)

@@ -22,13 +22,13 @@ function createWordDrop(letter,color){
  }
  const pool=c.createRadialGradient(0,0,0,0,0,1)
  pool.addColorStop(0,'white');pool.addColorStop(.28,color);pool.addColorStop(1,'transparent')
- return function drawWord(g,x,z,age){
+ return function drawWord(g,x,z,age,ground=1){
   if(age<=0)return
   const appear=Math.min(1,age*2.5),wave=Math.sin(age*2.4)
   g.save();g.translate(x,z)
   g.globalCompositeOperation='lighter'
   g.save();g.scale(64,13);g.fillStyle=pool
-  g.globalAlpha=appear*(.48-.07*wave);g.fillRect(-1,-1,2,2);g.restore()
+  g.globalAlpha=ground*appear*(.48-.07*wave);g.fillRect(-1,-1,2,2);g.restore()
   for(let i=0;i<8;i++){
    const u=(age*(.33+.04*(i%5))+i*.618)%1
    g.globalAlpha=appear*Math.sin(Math.PI*u)
@@ -38,7 +38,7 @@ function createWordDrop(letter,color){
   }
   g.globalCompositeOperation='source-over'
   g.globalAlpha=appear
-  g.translate(0,-55+wave*4+24*(1-appear)**2)
+  g.translate(0,-55+wave*4*ground+24*(1-appear)**2)
   g.save();g.scale(52,56);g.fillStyle=pool;g.globalAlpha=appear*.32
   g.fillRect(-1,-1,2,2);g.restore()
   // Project the front faces of a rotating hexagonal crystal.
