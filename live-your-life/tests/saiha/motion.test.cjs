@@ -92,3 +92,17 @@ test('走り斬りでも走行中の両脚の軌道は変わらず、刀を離�
   assert.ok(cut.blade&&cut.blade[1].y<0)
  }
 })
+
+test('走り込みの初撃は減速前に一度だけ入り、間合いを保って通常三撃へつなぐ',()=>{
+ const entry=vm.runInNewContext(source('motion.js').split('const names=')[1].split('const canvas=g.canvas')[0].replace(/^/,'const names=')+'\nentry')
+ const hits=[]
+ for(let i=1;i<2350;i++){
+  const a=entry(i/1000),prev=entry((i-1)/1000)
+  if(a.count!==prev.count){
+   hits.push(a.id)
+   if(a.id===15)assert.ok(a.travel>prev.travel&&a.q===0&&a.target-a.travel>580)
+   else assert.equal(Math.round(a.target-a.travel),440)
+  }
+ }
+ assert.deepEqual(hits,[15,6,5,7])
+})

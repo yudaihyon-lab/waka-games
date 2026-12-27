@@ -6,7 +6,7 @@ function cacheShade(){
  const ctx=shade.getContext('2d')
  ctx.filter='brightness(60%)';ctx.drawImage(img,0,0)
 }
-let slow=false,mode=15,dir=6,dbg=false,paused=false,phase=0,speed=405,time=0,dist=0,grid=false,armed=false,elapsed=0
+let slow=false,mode=16,dir=6,dbg=false,paused=false,phase=0,speed=405,time=0,dist=0,grid=false,armed=false,elapsed=0
 // One stride in the left-facing atlas. Plant, push off, tuck, then reach.
 // Phase, ankle x, height above the flat sole, toe rotation.
 const runStride=[
@@ -45,8 +45,8 @@ function walkAnkle(t){
 }
 // Directions start at the front, then turn towards screen left.
 // A single anatomical right hand controls the hilt, even in reflected views.
-const names=['待機','歩く','走る','抜刀','構え','袈裟斬り','斬り上げ','突き','三連斬り','受け','回避','跳躍','被弾','ダウン','納刀','走り斬り']
-const periods=[2,1,1,1.55,2,.86,.86,.76,1.44,1.45,.92,1.13,.89,2.35,1.65,3/2.55]
+const names=['待機','歩く','走る','抜刀','構え','袈裟斬り','斬り上げ','突き','三連斬り','受け','回避','跳躍','被弾','ダウン','納刀','走り斬り','走り込み連撃']
+const periods=[2,1,1,1.55,2,.86,.86,.76,1.44,1.45,.92,1.13,.89,2.35,1.65,3/2.55,2.35]
 const running=id=>id===2||id===15
 const dirs=['正面','左前','左','左後','背面','右後','右','右前']
 const mix=(a,b,q)=>a+(b-a)*q
@@ -136,13 +136,14 @@ function hilt(grip,d){
 }
 const headRects=[[54,74,294,374],[407,73,320,374],null,[795,75,316,372],[1188,72,296,346]]
 const torsos=[[78,579,258,392],[455,579,239,392],null,[820,579,250,392],[1209,578,255,392]]
-function actor(direction,p,id,u,m){
+function actor(direction,p,id,u,m,plant=0){
  const face=direction>4?-1:1,v=Math.min(direction,8-direction)
  const s=[0,.707,1,.707,0][v],c=[1,.707,0,-.707,-1][v],side=v===2
  const r=running(id),combat=id>=3&&!r,F=action(id,u),a=p*2*pi,load=C(2*a-1.76)
+ if(plant)F.blade=follow.map((x,i)=>mix(x,F.blade[i],plant))
  const breath=strikes[F.id]?0:2*S(time*3)*(1-m)
  const h=P(-F.shift*s,-314+m*(r?21+32*load:-13+5*C(2*a-1.24))+breath+F.drop+F.shift*c*.28)
- const lean=(m*(r?.46-.095*load:.032+.013*S(2*a-.9))+F.bend+(combat?.11:0))*s
+ const lean=(m*(r?.46-.095*load:.032+.013*S(2*a-.9))+F.bend+(combat?.11*(1-m):0))*s
  const pos=(x,y)=>at(h,-lean,x,y),chains=[]
  const proj=(f,l,y)=>P(h.x-f*s-l*c*face,h.y+y+.28*(f*c-l*s*face))
  const right=face===1?0:1
@@ -152,7 +153,7 @@ function actor(direction,p,id,u,m){
   const t=(p+i*.5)%1,[x,y,angle]=r?ankle(t,runStride):walkAnkle(t)
   const sign=i===right?1:-1,turn=r?0:m*C(2*pi*t-.06)
   const hip=P(h.x+((i?8:-8)-8*turn)*s-sign*face*c*40,h.y+(r?0:2.5*m*S(2*pi*t-.4)))
-  const forward=-x*m+(combat?sign*(69+F.down*32):-(i?36:-30)*idle)
+  const forward=-x*m+(combat?sign*(69+F.down*32)*(1-m):-(i?36:-30)*idle)
   const jump=S(pi*F.air),lift=y*m+jump*(sign>0?204:121)
   const foot=ground(forward+F.shift*(F.id===10?1:sign>0?.93:.1),sign*(combat?64:44),-58-lift)
   const knee=joint(hip,foot,132,144,1)
@@ -313,10 +314,60 @@ function actor(direction,p,id,u,m){
  if(dbg){chains.push([h,neck,head,tie]);PaperBones.debug(g,chains)}
  g.restore()
 }
+// Approach in rig units. Start the swing outside reach, brake only after impact.
+function entry(t){
+ const speed=260/.28*2.55,stop=440,reach=600,brake=.08
+ const hit=.473*periods[15],target=speed*hit+reach
+ const start=(target-stop)/speed-brake/2
+ const q=sat((t-start)/brake)
+ const travel=speed*(Math.min(t,start)+brake*(q-q*q/2))
+ const followTime=t-(start+brake)
+ const id=t<start?15:followTime<.49?6:followTime<.98?5:7
+ const u=id===15?t/periods[15]:id===6?.23+.77*Math.max(0,followTime)/.49:
+  id===5?(followTime-.49)/.49:sat((followTime-.98)/.55)
+ const hits=[hit,start+brake+.49*(.346-.23)/.77,start+brake+.49*(1+.365),start+brake+.98+.55*.39]
+ const count=hits.filter(x=>t>=x).length
+ return {travel,target,id,u,q,count,age:count?t-hits[count-1]:Infinity}
+}
 const canvas=g.canvas,order=[3,4,5,2,6,1,0,7]
 const bg=g.createLinearGradient(0,0,0,480)
 bg.addColorStop(0,'#0c1930');bg.addColorStop(.66,'#29536a');bg.addColorStop(1,'#182940')
+function sequence(d,x,y,k){
+ const a=entry(elapsed%periods[16]),s=-S(d*pi/4),c=C(d*pi/4)
+ const scale=grid?.091:.323
+ g.save();g.translate(x,y);g.scale(scale,scale);g.translate(-s*940,-c*265)
+ const flash=sat(1-a.age/.16)
+ function post(){
+  g.save();g.translate(s*a.target,c*a.target*.28)
+  g.fillStyle='#091426';g.beginPath();g.ellipse(0,0,133,24,0,0,2*pi);g.fill()
+  g.rotate(s*flash*.17)
+  g.fillStyle='#644439';g.fillRect(-36,-590,72,590)
+  g.fillStyle=flash>.72?'#fff9df':'#ce945f';g.fillRect(-64,-580,128,395)
+  g.fillStyle='#633f32';for(let h of [-556,-531,-260,-235])g.fillRect(-64,h,128,12)
+  g.fillStyle='#f56649';g.beginPath();g.arc(0,-398,41,0,2*pi);g.fill()
+  g.fillStyle='#ffeac5';g.beginPath();g.arc(0,-398,18,0,2*pi);g.fill()
+  g.restore()
+ }
+ if(c<=0)post()
+ g.save();g.translate(s*a.travel,c*a.travel*.28)
+ actor(d,a.travel*.28/260%1,a.id,a.u,1-ease(a.q),a.q<1?ease(a.q):0)
+ g.restore()
+ if(c>0)post()
+ if(flash){
+  g.translate(s*a.target,c*a.target*.28-398)
+  g.globalAlpha=flash
+  const dx=(s<0?-1:1)*(a.count===1?345:214),dy=a.count===2?-185:a.count===4?0:202
+  line(P(-dx,-dy),P(dx,dy),'#63fffaaa',45)
+  line(P(-dx,-dy),P(dx,dy),'#ffffff',12)
+  for(let i=0;i<14;i++){
+   const r=60+(1-flash)*(135+i*11)
+   line(P(C(i*7)*r,S(i*7)*r),P(C(i*7)*r*1.37,S(i*7)*r*1.37),'#ffe197',7)
+  }
+ }
+ g.restore()
+}
 function render(d,x,y,k){
+ if(mode===16)return sequence(d,x,grid?y-17:y-92*Math.abs(C(d*pi/4)),k)
  g.save();g.translate(x,y)
  g.fillStyle='#04122599';g.beginPath();g.ellipse(0,1,126*k,17*k,0,0,pi*2);g.fill()
  g.scale(k,k)
@@ -342,12 +393,12 @@ function draw(){
   for(let i=0;i<3;i++){
    g.fillStyle=['#28445c','#153044','#112537'][i]
    for(let x=0;x<960;x+=2){
-    const n=x+dist*S(dir*pi/4)*(-.1-i*.18)
+    const n=x+(mode===16?0:dist)*S(dir*pi/4)*(-.1-i*.18)
     g.fillRect(x,261+45*i+32*S(.012*n+i)+16*C(.043*n)+4*S(.15*n),2,240)
    }
   }
   g.fillStyle='#0c1c2b';g.fillRect(0,401,960,80)
-  const dx=-dist*S(dir*pi/4)*(mode===15?.401/.224:2)
+  const dx=mode===16?0:-dist*S(dir*pi/4)*(mode===15?.401/.224:2)
   for(let x=dx%80-80;x<960;x+=80){
    g.fillStyle='#3d586a';g.fillRect(x,401,78,12);g.fillStyle='#8db6b9';g.fillRect(x,401,78,2)
   }
