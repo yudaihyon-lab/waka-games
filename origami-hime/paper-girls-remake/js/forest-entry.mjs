@@ -6,13 +6,14 @@ const rows=[
  [276,22,986],[320,57,948],[361,106,900],[396,178,822],
  [421,301,729],[437,393,629],[475,374,643],[482,359,649]
 ];
-function inside(rows,x,z){
+function inside(rows,x,z,project=false){
  if(z<rows[0][0])return false;
  for(let i=1;i<rows.length;i++){
   const [end,l,r]=rows[i];
   if(z>end)continue;
   const [start,a,b]=rows[i-1],f=(z-start)/(end-start);
-  return x>=a+(l-a)*f&&x<=b+(r-b)*f
+  const left=a+(l-a)*f,right=b+(r-b)*f;
+  return project?Math.max(left,Math.min(right,x)):x>=left&&x<=right
  }
  return false
 }
@@ -78,7 +79,13 @@ export const layouts={
     waves:[['slime','frog','acorn','mushroom','slime','frog','acorn','mushroom'],
            ['acorn','slime','mushroom','frog','golem','acorn','frog','slime','mushroom','golem']],
     positions:[[457,210],[623,350],[779,220],[213,320],[610,202],[477,387],
-               [843,288],[207,218],[515,296],[371,365]]}
+               [843,288],[207,218],[515,296],[371,365]]},
+ 6:{sheet:'forestBridge',image:'forestBridge',rails:true,canopy:true,
+    perspective:[60,460,.48,1.18],
+    paths:[[[43,503,528],[89,502,529],[145,497,534],[198,488,544],
+     [241,478,555],[286,463,570],[331,443,590],[378,416,616],
+     [427,381,648],[475,344,686],[501,322,709]]],
+    exits:{S:[477,514,422,514,488],N:[70,515,116,515,55]}}
 };
 function walkable(layout,x,z){
  return layout.paths.some(path=>inside(path,x,z))&&
@@ -116,6 +123,7 @@ export function setup(area){
  const {exits,spawns}=layout;
  Object.assign(area,{study:layout,sheet:layout.sheet,props:[],zoom:1.58,cameraAnchor:.5});
  layout.objects?.forEach((item,i)=>Object.assign(area.objects[i],item));
+ if(layout.rails)area.slideX=(x,z)=>inside(layout.paths[0],x,z,true);
  if(layout.waves)attachWaves(area,layout);
  if(spawns)area.pack=area.pack.map(([kind],i)=>[kind,...spawns[i]]);
  for(const g of area.gates){
@@ -215,7 +223,7 @@ export function create(mk){
    c.restore()
   }
  }
- function front(c,A,{left,top},t,sky,lite){
+ function front(c,A,{left,top},t,sky,lite,layout){
   const dx=left-107;
   c.save();
   for(let i=0;i<(lite?8:20);i++){
@@ -225,6 +233,14 @@ export function create(mk){
    c.beginPath();c.ellipse(0,0,8,4,0,0,Math.PI*2);c.clip();
    c.drawImage(A.entryLeaves,103,28,31,19,-8,-4,16,8);
    c.restore()
+  }
+  if(layout.canopy){
+   for(const side of [-1,1]){
+    c.save();c.translate(640+side*612-dx*.68,-73-top*.6);
+    c.scale(-side,-1);c.rotate(.14+.014*Math.sin(t*.8+side));
+    c.drawImage(leaves,-246,-227,529,273);
+    c.restore()
+   }
   }
   for(const s of [-1,1]){
    c.save();c.translate(640+s*682-dx*.57,720+(50-top)*.75);c.scale(-s,1);

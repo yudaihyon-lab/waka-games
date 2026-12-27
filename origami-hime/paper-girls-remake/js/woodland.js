@@ -383,7 +383,7 @@ const Woodland=(()=>{
    c.fillStyle=g;c.fillRect(x-r,z-r,2*r,2*r)
   };
   if(area.id===8&&left<264)spring(c,A.woodland2,time,lite);
-  if(id===6)river(c,A.woodland1,time,left,top);
+  if(id===6&&!scene)river(c,A.woodland1,time,left,top);
   function layer(x,z,w,h,image,sx,sy,sw,sh,inset=5){
    if(x+w/2<left||x-w/2>left+1280/zoom||z<top||z-h>top+720/zoom)return;
    c.save();c.fillStyle='#36230f44';c.beginPath();c.ellipse(x,z,w*.38,w*.085,0,0,Math.PI*2);c.fill();c.restore();
@@ -415,7 +415,7 @@ const Woodland=(()=>{
    }else paint(o)
   }
   c.restore();
-  scene?.front(c,A,view,t,sky,lite);
+  scene?.front(c,A,view,t,sky,lite,area.study);
   landLight(0);
   c.save();c.globalCompositeOperation='screen';
   const night=1-sky.day;

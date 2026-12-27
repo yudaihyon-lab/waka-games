@@ -105,3 +105,30 @@ test('双月の石碑は左右どちらからでも2戦。最後の1体を倒す
   for(let z=100;z<=330;z++)assert.ok(a.walkable(584,z))
  }
 });
+test('吊り橋は左右に自由に歩け、両端から前進してもロープに沿って渡れる',async()=>{
+ const {setup}=await mod;
+ const vault=require('node:vm').runInNewContext(require('node:fs').readFileSync(require.resolve('../js/root-vault.js'),'utf8')+'\nRootVault');
+ const area=setup(forest.area(6)),floor=vault.create(area);
+ for(const from of [5,7]){
+  const pos=area.landing(from);
+  assert.ok(area.walkable(pos.x,pos.z));
+  assert.equal(area.crossing(pos,0,1),undefined);
+  assert.equal(area.crossing(pos,0,-1),undefined)
+ }
+ for(const x of [350,510,523,680]){
+  const actor=vault.inBattle({x,z:475});
+  floor.move(actor,0,-418/vault.scale);
+  const end=vault.onFloor(actor);
+  assert.equal(area.crossing(end,0,-1)?.to,7);
+  if(x===510||x===523)assert.ok(Math.abs(end.x-x)<.01);
+  floor.move(actor,0,432/vault.scale);
+  assert.equal(area.crossing(vault.onFloor(actor),0,1)?.to,5)
+ }
+ const a=vault.inBattle({x:515,z:427});
+ for(const dir of [-1,1]){
+  floor.move(a,dir*450/vault.scale,0);
+  const {x,z}=vault.onFloor(a);
+  assert.ok(Math.abs(x-(dir<0?381:648))<3);
+  assert.ok(!area.walkable(x+dir*4,z))
+ }
+});

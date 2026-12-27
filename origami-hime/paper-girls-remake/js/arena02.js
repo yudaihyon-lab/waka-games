@@ -910,9 +910,15 @@ function drawVault(list,sh){
   const {x,z}=CloudDragon.seal;
   list.push({z:(z-17)/k,fn:()=>{c.save();c.scale(1/k,1/k);CloudDragon.amber(c,A.cloudAmber,x-left,z-top,t);c.restore()}})
  }
- const actors=list.map(o=>({z:o.z*k,fn:o.fn}));
+ const actors=list.map(o=>({x:o.x,z:o.z*k,fn:o.fn}));
  function paint(o){
-  c.save();c.translate(left,top);c.scale(k,k);o.fn();c.restore()
+  c.save();
+  const perspective=floor.area?.study?.perspective;
+  if(perspective&&o.x!=null){
+   const [far,near,min,max]=perspective,size=min+(max-min)*clamp((o.z-far)/(near-far),0,1);
+   c.translate(o.x*k,o.z);c.scale(size,size);c.translate(-o.x*k,-o.z)
+  }
+  c.translate(left,top);c.scale(k,k);o.fn();c.restore()
  }
  c.save();c.translate(sh,sh*.3);
  if(floor.area)Woodland.draw(c,A,floor.area,{left,top},RootVault.onFloor(p),actors,paint,t,daylight,landLight,light);
@@ -4875,7 +4881,7 @@ function sceneAssets(waitAll=false){
  return waitAll?Promise.all([scene,street,princess]):scene||street||princess||null
 }
 let entryStudy=null;
-const entryReady=debugScene==='forestEntry'&&import('./forest-entry.mjs?v=5').then(module=>{
+const entryReady=debugScene==='forestEntry'&&import('./forest-entry.mjs?v=6').then(module=>{
  entryStudy=module;
  const folder='art/forest-entry/';
  assets.entryLeaves=folder+'branches.webp';
