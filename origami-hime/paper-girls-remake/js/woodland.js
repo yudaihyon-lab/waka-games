@@ -451,16 +451,16 @@ const Woodland=(()=>{
    for(const o of props)if(o.key===2)glow(o.x,o.z-o.w*.6,o.w*.55,'#ff894577');
    c.restore()
   }
-  // Anchor each firefly to the scenery, including while the camera scrolls.
+  // Sunlit dust fades at dusk. Night wildlife belongs to individual scenes.
   const height=area.bridge?342:512;
-  for(let i=0;i<(lite?30:48);i++){
+  if(sky.day>.6)for(let i=0;i<(lite?30:48);i++){
    const seed=i*2.4+id*7;
    const wx=18+(i*379+id*137)%988+10*Math.sin(seed+t*(.35+i%5*.06));
    const wz=16+(i*157+id*83)%(height-32)+8*Math.cos(seed+t*(.45+i%7*.04));
    const x=(wx-left)*zoom,y=(wz-top)*zoom;
    if(x< -9||x>1289||y< -9||y>729)continue;
-   c.globalAlpha=(.55+.41*Math.sin(seed+t*1.6))*(1-.52*sky.day);
-   glow(x,y,sky.day>.6?3:9,id===8?'#87ffff':'#fff79b')
+   c.globalAlpha=(.55+.41*Math.sin(seed+t*1.6))*1.2*(sky.day-.6);
+   glow(x,y,3,id===8?'#87ffff':'#fff79b')
   }
   if(area.sheet!=='heartwood')haze(c,id,t,sky,left,top,lite);
   c.restore();

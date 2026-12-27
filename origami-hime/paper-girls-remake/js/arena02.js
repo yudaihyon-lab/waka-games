@@ -4179,16 +4179,6 @@ function landLight(zone){
    c.fillStyle=pool;c.fillRect(-137,-137,274,274);c.restore()
   }
  }
- if(night>.05&&!cave){
-  const halo=c.createRadialGradient(0,0,0,0,0,17);
-  halo.addColorStop(0,'#feffad');halo.addColorStop(.18,'#b7ed69aa');halo.addColorStop(1,'#9de85b00');
-  for(let j=0;j<24;j++){
-   const x=(j*197+W+45*Math.sin(t*.52+j)-cam*.38)%W;
-   const y=180+(j*109)%310+18*Math.cos(t*.8+j);
-   c.save();c.translate(x,y);c.globalAlpha=night*(.5+.49*Math.sin(t*1.7+j*4));
-   c.fillStyle=halo;c.fillRect(-17,-17,34,34);c.restore()
-  }
- }
  c.restore()
 }
 function paperAir(zone){
