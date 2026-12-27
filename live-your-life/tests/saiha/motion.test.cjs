@@ -1,0 +1,62 @@
+const test=require('node:test')
+const assert=require('node:assert/strict')
+const vm=require('node:vm')
+const fs=require('node:fs')
+const source=name=>fs.readFileSync(__dirname+'/'+name,'utf8')
+function rig(){
+ const noop=()=>{}
+ let depth=0,blade=null,handle=null,pose
+ const g=new Proxy({
+  save(){depth++},restore(){depth--},
+  drawImage(_, ...coords){assert.ok(coords.every(Number.isFinite))},
+  translate(x,y){assert.ok(Number.isFinite(x+y))},
+  rotate(a){assert.ok(Number.isFinite(a))}
+ },{get:(obj,key)=>obj[key]??noop})
+ const prefix=source('motion.js').split('const canvas=g.canvas')[0]
+ const sandbox={document:{createElement:()=>({})},screen1:{getContext:()=>g},Image:class{},
+  record:chains=>{pose=chains},weapon:(a,b)=>{blade=[a,b]},grip:p=>{handle=p}}
+ const draw=vm.runInNewContext(source('../../../origami-hime/paper-girls/bones.js')+'\n'+prefix+`
+  dbg=true;PaperBones.debug=(_,chains)=>record(chains)
+  const rawSteel=steel,rawHilt=hilt
+  steel=(a,b,scabbard)=>{if(!scabbard)weapon(a,b);rawSteel(a,b,scabbard)}
+  hilt=(p,theta)=>{grip(p);rawHilt(p,theta)}
+  ;(d,id,u,drawn)=>{armed=drawn;actor(d,u,id,u,id===1||id===2?1:0)}
+ `,sandbox)
+ return (d,id,u,drawn)=>{
+  blade=handle=pose=null
+  draw(d,id,u,drawn)
+  assert.equal(depth,0)
+  assert.equal(pose.length,5)
+  for(const {x,y} of pose.flat())assert.ok(Number.isFinite(x+y))
+  return {pose,blade,handle}
+ }
+}
+test('8方向 × 15動作で全関節と描画座標が有限、描画状態を復帰する',()=>{
+ const frame=rig()
+ for(let d=0;d<8;d++)for(let id=0;id<15;id++)for(let i=0;i<48;i++){
+  const {blade}=frame(d,id,i/48,false)
+  if(id<3)assert.equal(blade,null)
+  if(id>=4&&id<=13)assert.ok(blade)
+ }
+})
+test('刀の柄が抜刀後に手首と一致し、抜刀と納刀の軌道が逆順になる',()=>{
+ const frame=rig()
+ for(let d=0;d<8;d++)for(let i=0;i<32;i++){
+  const u=i/32
+  for(let id=0;id<=13;id++){
+   const {pose,handle}=frame(d,id,u,true)
+   if(id===3&&u<.24)continue
+   assert.ok(pose.slice(2,4).some(chain=>chain[2]===handle))
+  }
+  const out=frame(d,3,u,false),back=frame(d,14,1-u,false)
+  assert.deepEqual(out.handle,back.handle)
+  assert.deepEqual(out.blade,back.blade)
+ }
+})
+test('斬り上げの溜めとダウン時も切っ先を地面より上に保つ',()=>{
+ const frame=rig()
+ for(let d=0;d<8;d++)for(const id of [6,12,13])for(let i=0;i<60;i++){
+  const {blade}=frame(d,id,i/60,false)
+  assert.ok(blade[1].y<0,JSON.stringify({d,id,i,tip:blade[1]}))
+ }
+})

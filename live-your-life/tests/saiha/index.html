@@ -1,125 +1,23 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>サイハ ｜ 歩行と走行</title>
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>最果サイハ ｜ 八方・刀</title>
 <style>
-*{box-sizing:border-box}body{background:#090f1b;color:#edf5fe;margin:0;display:grid;place-content:center;min-height:100svh;font:14px system-ui}main{width:min(100vw,960px,150svh)}canvas{width:100%;image-rendering:pixelated;display:block}nav{display:flex;gap:5px;padding:9px 4px;flex-wrap:wrap}button{flex:auto;font:inherit;border:1px solid #344559;background:#142036;color:#cee4f7;border-radius:7px;padding:9px 4px;touch-action:manipulation}button.active{background:#74e8dc;color:#081322}</style>
-<main><canvas id="screen1" width="480" height="240"></canvas><nav></nav></main>
+*{box-sizing:border-box}body{background:#091320;color:#e7f3fa;margin:0;display:grid;place-items:center;min-height:100svh;font:14px system-ui}
+main{width:min(100%,1120px,140svh);padding:10px}header,footer,nav{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+header{justify-content:space-between;margin-bottom:10px}b{letter-spacing:.1em;font-size:17px}small{color:#80ccca;letter-spacing:.13em}
+canvas{width:100%;display:block;border-radius:10px;touch-action:manipulation;image-rendering:pixelated}
+nav,footer{margin-top:9px}button{flex:auto;font:inherit;border:1px solid #32475a;color:#e1edf3;background:#142537;border-radius:7px;padding:8px 9px;touch-action:manipulation;cursor:pointer}
+button.active{background:#8ae4d7;color:#091320;border-color:transparent}#actions button.active{background:#ffda98}
+@media(max-width:640px){main{padding:6px}button{padding:6px;font-size:12px}small{font-size:10px}#actions{display:grid;grid-template-columns:repeat(5,1fr)}}
+</style>
+<main>
+<header><b>最果サイハ　《解》</b><small>LIVE YOUR LIFE　/　Ⅰ</small></header>
+<canvas id="screen1" width="960" height="480"></canvas>
+<nav id="directions"></nav><nav id="actions"></nav><footer></footer>
+</main>
 <script src="../../../origami-hime/paper-girls/bones.js"></script>
 <script src="../../../origami-hime/paper-girls/ash-walk.js"></script>
-<script>
-const img=new Image(),g=screen1.getContext('2d'),{point:P,joint,at,mount,bone}=PaperBones,pi=Math.PI,S=Math.sin,C=Math.cos
-let slow=false,mode=1,face=-1,dbg=false,paused=false,phase=0,speed=255,time=0,dist=0
-// One stride in the left-facing atlas. Plant, push off, tuck, then reach.
-// Phase, ankle x, height above the flat sole, toe rotation.
-const runStride=[
- [0,-130,0,.09],[.07,-65,0,0],[.14,0,0,0],[.21,65,0,0],
- [.28,130,15,-.18],[.33,177,61,-.82],[.405,211,107,-1.14],
- [.52,158,155,-1.05],[.62,80,152,-.81],[.74,-55,119,-.51],
- [.84,-151,91,-.23],[.915,-182,61,.17],[.96,-164,28,.24],[1,-130,0,.09]
-]
-// A walking step keeps one foot down throughout. The two shoes share
-// the ground for 10% of the cycle as weight rolls from heel to toe.
-const walkDistance=300
-const walkStride=[
- [0,-80,0,.12],[.085,-54.5,0,0],[.24,-8,0,0],[.42,46,0,0],
- [.50,70,0,-.09],[.60,100,0,-.46],[.66,91,10,-.58],
- [.74,44,17,-.42],[.82,-22,15,-.14],[.90,-74,10,.06],
- [.96,-89,4,.15],[1,-80,0,.12]
-]
-function ankle(t,stride){
- const i=stride.findIndex(row=>row[0]>t)-1
- const a=stride[i],b=stride[i+1],prev=stride[i-1]||stride.at(-2),next=stride[i+2]||stride[1]
- const dt=b[0]-a[0],v=(t-a[0])/dt
- function sample(k){
-  const s=(b[k]-prev[k])*dt/(b[0]-prev[0]+(i===0?1:0))
-  const e=(next[k]-a[k])*dt/(next[0]-a[0]+(b[0]===1?1:0))
-  return a[k]+v*v*(3-2*v)*(b[k]-a[k])+v*(1-v)*((1-v)*s-v*e)
- }
- return [sample(1),Math.max(0,sample(2)),sample(3)]
-}
-function walkAnkle(t){
- const [x,lift,roll]=ankle(t,walkStride)
- const angle=t>=.085&&t<=.42?0:roll
- const pivot=angle>0?14:-69
- const dx=pivot*(1-C(angle))+58*S(angle)
- const dy=pivot*S(angle)+58*(C(angle)-1)
- return [(t<=.60?t*walkDistance-80:x)+dx,(t<=.60?0:lift)+dy,angle]
-}
-function actor(p,r,m){
- const a=p*2*pi,load=C(2*a-1.76)
- const h=P(0,-314+m*(r?21+32*load:-13+5*C(2*a-1.24))+2*S(time*3)*(1-m))
- const lean=m*(r?.46-.095*load:.032+.013*S(2*a-.9))
- const pos=(x,y)=>at(h,-lean,x,y),chains=[]
- function leg(i){
- const t=(p+i*.5)%1
- const [x,y,angle]=r?ankle(t,runStride):walkAnkle(t)
- // Let the advancing hip lead the opposite shoulder without moving the planted shoe.
- const turn=r?0:m*C(2*pi*t-.06)
- const hip=P(h.x+(i?8:-8)-8*turn,h.y+(r?0:2.5*m*S(2*pi*t-.4)))
- const foot=P(x*m+(i?36:-30)*(1-m),-58-y*m)
- const knee=joint(hip,foot,132,144,1)
- chains.push([hip,knee,foot])
- bone(g,img,[699,550,140,198,100,36,166],hip,knee)
- bone(g,img,[700,681,146,231,100,38,215],knee,foot)
- mount(g,foot,m*angle,()=>g.drawImage(img,660,858,188,145,-93,-27,120,91))
- }
- function arm(i){
- const side=i?-1:1
- const swing=side*C(a+(r?.49:-.23))
- const root=pos((i?12:5)+(r?0:7*m*swing),-132+(r?0:3*m*side*S(a-.32)))
- const ang=r?m*(.30+1.28*swing):.08+m*(.13+.38*swing)
- const elbow=at(root,-ang,0,r?94:79),hand=at(elbow,-ang+.2+m*(r?1.14+.23*swing:.30-.10*swing+.12*side*S(a-.23)),0,r?90:74)
- chains.push([root,elbow,hand])
- bone(g,img,[229,583,120,186,70,53,180],root,elbow)
- // Round the skin seam where the two cut ends overlap.
- g.save();g.beginPath();g.arc(elbow.x,elbow.y,15,0,2*pi)
- g.fillStyle='#f4bc95';g.fill();g.lineWidth=4;g.strokeStyle='#35202a';g.stroke();g.restore()
- bone(g,img,[202,777,128,199,72,11,136],elbow,hand)
- }
- const upright=r?0:m
- const neck=pos(-3,-166)
- const head=P(neck.x-10+18*upright,neck.y-1-15*upright+(r?2*S(2*a):1.6*S(2*a-.9))*m)
- const tie=at(head,-lean*.25,26,-142)
- mount(g,tie,-.16-m*(r?.86:.21)+m*(r?.17*S(2*a-1.9):.096*S(2*a-2.45)+.044*S(a-.55))+.045*S(time*3),()=>g.drawImage(img,652,10,290,493,-29,-53,167,305))
- g.save();g.filter='brightness(60%)';leg(0);arm(0);g.restore()
- leg(1)
- mount(g,h,-lean,()=>g.drawImage(img,1160,110,238,380,-78,-202,150,235))
- const l=pos(39,-20),end=pos(40,-117)
- g.beginPath();g.moveTo(l.x,l.y);g.bezierCurveTo(70, h.y+125,110+m*(r?74:20)+12*S(2*a),h.y+39,end.x,end.y);g.strokeStyle='#15151f';g.lineWidth=7;g.stroke()
- arm(1)
- mount(g,head,-lean*.25+.052*upright,()=>g.drawImage(img,104,53,363,391,-115,-200,230,248))
- if(dbg){chains.push([h,neck,head,tie]);PaperBones.debug(g,chains)}
-}
-const bg=document.createElement('canvas');bg.width=480;bg.height=240
-const b=bg.getContext('2d'),grad=b.createLinearGradient(0,0,0,201)
-;['#0c1632','#243e68','#766694','#f39f8c'].forEach((v,i)=>grad.addColorStop(i/3,v))
-b.fillStyle=grad;b.fillRect(0,0,480,240)
-for(let i=0;i<108;i++){b.fillStyle='#bce6ff99';b.fillRect(i*187%480,i*i*17%128,1,1)}
-for(let y=-24;y<=24;y++){let w=Math.round(Math.sqrt(576-y*y));b.fillStyle='#fff3dc';b.fillRect(391-w,68+y,w*2,1)}
-function draw(){
- g.imageSmoothingEnabled=false;g.drawImage(bg,0,0)
- for(let n=0;n<3;n++){
- g.fillStyle=['#585882','#343f67','#1c2a46'][n]
- for(let x=0;x<480;x++){
- let j=x-Math.round(dist*face*[.055,.115,.25][n]),y=135+n*24+17*S(j*.031+n)+9*S(j*.076)+4*S(j*.17)+2*S(j*.39)
- g.fillRect(x,Math.floor(y),1,90)}
- }
- g.fillStyle='#101929';g.fillRect(0,199,480,41)
- for(let j=-80+((dist*face)%40);j<500;j+=40){let x=Math.floor(j);g.fillStyle='#495378';g.fillRect(x,199,39,9);g.fillStyle='#95aec5';g.fillRect(x,199,39,1);g.fillStyle='#253350';g.fillRect(x+7,210,38,11);g.fillStyle='#62dad2';g.fillRect(x+8,211,7,1)}
- g.fillStyle='#090e20aa';g.beginPath();g.ellipse(240,201,32,3,0,0,pi*2);g.fill()
- g.save();g.translate(240,201);g.scale(.224*face,.224);actor(phase%1,mode===2,Math.min(1,speed/245));g.restore()
- g.fillStyle='#a8f8ec';g.font='bold 9px monospace';g.fillText('LIVE YOUR LIFE   /   I',14,19);g.fillStyle='white';g.font='bold 15px monospace';g.fillText('SAIHA',14,38);g.font='bold 10px monospace';g.fillText(['IDLE','WALK','RUN'][mode],440,19)
-}
-function step(dt){
- const run=mode===2
- const v=AshWalk.advance(dt,speed,phase,{run,v:run?405:255},mode!==0)
- // Scale the shared phase for Saiha’s longer walking step. Project the
- // same phase delta onto the road so the planted boot stays on its tile.
- const delta=(v.phase-phase)*(run?1:.59)
- speed=v.speed;phase+=delta
- dist+=delta*.224*(run?260/.28:walkDistance)
- time+=dt;draw()
-}
-const buttons=['待機','歩く','走る','左右反転','ボーン','一時停止','スロー'].map((s,i)=>{const el=document.createElement('button');el.textContent=s;el.onclick=()=>{if(i<3)mode=i;if(i===6)slow=!slow;if(i===3)face*=-1;if(i===4)dbg=!dbg;if(i===5){paused=!paused;el.textContent=paused?'再生':'一時停止'}sync();draw()};document.querySelector('nav').append(el);return el})
-function sync(){buttons.forEach((e,i)=>e.classList.toggle('active',i===mode||i===4&&dbg||i===6&&slow))}
-sync();let last=0;function loop(t){if(!paused)step(Math.min(.04,(t-last)/1000)*(slow?.25:1));last=t;requestAnimationFrame(loop)}
-img.onload=()=>{draw();if(!window.recording)requestAnimationFrame(loop)};img.src='kit.png'
-</script></html>
+<script src="motion.js"></script>
+</html>
