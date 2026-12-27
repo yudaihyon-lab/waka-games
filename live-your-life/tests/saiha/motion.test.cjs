@@ -114,3 +114,34 @@ test('走り込みの初撃は減速前に一度だけ入り、間合いを保�
   assert.equal(first.id,duration<.4?5:15)
  }
 })
+
+function skills(){
+ return vm.runInNewContext(source('../../../origami-hime/paper-girls-remake/js/sen.js')+'\n'+source('skill.js')+'\n;({Sen,SkillMotion})')
+}
+test('一閃は現在地から発動し、終了後も着地点を維持。戻り動作は経路を逆にたどる',()=>{
+ const {Sen,SkillMotion:M}=skills()
+ for(let d=0;d<8;d++){
+  const body={x:421,z:35},route=M.begin(body,d)
+  M.advance(body,route,M.dash(Sen.start))
+  assert.deepEqual(body,{x:421,z:35})
+  M.advance(body,route,M.dash(Sen.stop))
+  const end={...body}
+  assert.ok(end.x>=129.99&&end.x<=830.01&&Math.abs(end.z)<=300.01)
+  assert.notDeepEqual(end,{x:421,z:35})
+  M.advance(body,route,M.dash(Sen.duration+5))
+  assert.deepEqual(body,end)
+  const next=M.begin(body,(d+4)%8)
+  assert.equal(next.x,end.x);assert.equal(next.z,end.z)
+  M.advance(body,route,.5)
+  assert.notDeepEqual(body,end)
+  M.advance(body,route,0)
+  assert.deepEqual(body,{x:421,z:35})
+ }
+})
+test('光の先端は進行方向に沿って命中し、範囲外には届かない',()=>{
+ const {Sen,SkillMotion:M}=skills()
+ const path=M.begin({x:780,z:0},2)
+ assert.equal(M.hit(path,{x:480,z:0}),Sen.impact+Sen.sweep*.5)
+ assert.ok(M.hit(path,{x:680,z:0})<M.hit(path,{x:220,z:0}))
+ for(const target of [{x:900,z:0},{x:100,z:0},{x:480,z:100}])assert.equal(M.hit(path,target),Infinity)
+})

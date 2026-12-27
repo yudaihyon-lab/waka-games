@@ -6,7 +6,7 @@ function cacheShade(){
  const ctx=shade.getContext('2d')
  ctx.filter='brightness(60%)';ctx.drawImage(img,0,0)
 }
-let slow=false,mode=16,dir=6,dbg=false,paused=false,phase=0,speed=405,time=0,dist=0,grid=false,armed=false,elapsed=0
+let slow=false,mode=17,dir=6,dbg=false,paused=false,phase=0,speed=405,time=0,dist=0,grid=false,armed=false,elapsed=0
 // One stride in the left-facing atlas. Plant, push off, tuck, then reach.
 // Phase, ankle x, height above the flat sole, toe rotation.
 const runStride=[
@@ -45,7 +45,7 @@ function walkAnkle(t){
 }
 // Directions start at the front, then turn towards screen left.
 // A single anatomical right hand controls the hilt, even in reflected views.
-const names=['待機','歩く','走る','抜刀','構え','袈裟斬り','斬り上げ','突き','三連斬り','受け','回避','跳躍','被弾','ダウン','納刀','走り斬り','滑り斬り連撃']
+const names=['待機','歩く','走る','抜刀','構え','袈裟斬り','斬り上げ','突き','三連斬り','受け','回避','跳躍','被弾','ダウン','納刀','走り斬り','滑り斬り連撃','居合・一閃']
 const periods=[2,1,1,1.55,2,.86,.86,.76,1.44,1.45,.92,1.13,.89,2.35,1.65,3/2.55,2.35]
 const running=id=>id===2||id===15
 const dirs=['正面','左前','左','左後','背面','右後','右','右前']
@@ -139,15 +139,15 @@ function hilt(grip,d){
 }
 const headRects=[[54,74,294,374],[407,73,320,374],null,[795,75,316,372],[1188,72,296,346]]
 const torsos=[[78,579,258,392],[455,579,239,392],null,[820,579,250,392],[1209,578,255,392]]
-function actor(direction,p,id,u,m,plant=0,slide=0){
+function actor(direction,p,id,u,m,plant=0,slide=0,iai=0){
  const face=direction>4?-1:1,v=Math.min(direction,8-direction)
  const s=[0,.707,1,.707,0][v],c=[1,.707,0,-.707,-1][v],side=v===2
  const r=running(id),combat=id>=3&&!r,F=action(id,u,slide),a=p*2*pi,load=C(2*a-1.76)
  if(plant)F.blade=(slide?slideFinish:follow).map((x,i)=>mix(id===5?readyRun[i]:x,F.blade[i],plant))
  const breath=strikes[F.id]?0:2*S(time*3)*(1-m)
  const h=P(-F.shift*s,-314+m*(r?21+32*load:-13+5*C(2*a-1.24))+breath+F.drop+F.shift*c*.28)
- h.y=mix(h.y,-141,slide)
- const lean=mix(m*(r?.46-.095*load:.032+.013*S(2*a-.9))+F.bend+(combat?.11*(1-m):0),.18,slide)*s
+ h.y=mix(h.y,-141,slide)+iai*68
+ const lean=mix(iai*.34+m*(r?.46-.095*load:.032+.013*S(2*a-.9))+F.bend+(combat?.11*(1-m):0),.18,slide)*s
  const pos=(x,y)=>at(h,-lean,x,y),chains=[]
  const proj=(f,l,y)=>P(h.x-f*s-l*c*face,h.y+y+.28*(f*c-l*s*face))
  const right=face===1?0:1
@@ -157,7 +157,7 @@ function actor(direction,p,id,u,m,plant=0,slide=0){
   const t=(p+i*.5)%1,[x,y,angle]=r?ankle(t,runStride):walkAnkle(t)
   const sign=i===right?1:-1,turn=r?0:m*C(2*pi*t-.06)
   const hip=P(h.x+((i?8:-8)-8*turn)*s-sign*face*c*40,h.y+(r?0:2.5*m*S(2*pi*t-.4)))
-  const forward=-x*m+(combat?sign*(69+F.down*32)*(1-m):-(i?36:-30)*idle)
+  const forward=-x*m+(combat?sign*(69+F.down*32+iai*48)*(1-m):-(i?36:-30)*idle)
   const jump=S(pi*F.air),lift=y*m+jump*(sign>0?204:121)
   const foot=ground(forward+F.shift*(F.id===10?1:sign>0?.93:.1),sign*(combat?64:44),-58-lift)
   if(slide){
@@ -185,7 +185,7 @@ function actor(direction,p,id,u,m,plant=0,slide=0){
   })
  }
  const mouth=proj(23,-77,-34)
- const end=proj(-310,-200,122-110*slide)
+ const end=proj(-310,-200,122-110*slide-iai*70)
  const sheatheAngle=Math.atan2(end.y-mouth.y,end.x-mouth.x)
  const grip=at(mouth,sheatheAngle,-39,0)
  const swordOut=id>=3||armed
@@ -400,7 +400,83 @@ function sequence(d,x,y,k){
  }
  g.restore()
 }
+const fighter={x:180,z:0}
+let path=SkillMotion.begin(fighter,6)
+function cast(d){
+ const next=SkillMotion.begin(fighter,d)
+ if(next.reach<1){path=next;dir=d;elapsed=Sen.duration;return}
+ path=next;dir=d;elapsed=0
+}
+function flashScene(d){
+ const t=Math.min(elapsed,Sen.duration),dash=SkillMotion.dash(t)
+ const body=grid?{x:480+290*S(d*pi/4),z:-290*C(d*pi/4)}:fighter
+ const route=grid?SkillMotion.begin(body,d,580):path
+ if(grid)SkillMotion.advance(body,route,dash)
+ const y=z=>320+z*.28
+ const x0=route.x,y0=y(route.z),vx=route.dx*route.reach,vy=route.dz*route.reach*.28
+ const length=Math.hypot(vx,vy),age=t-Sen.impact
+ const dark=ease((t-.23)/.43)*ease((Sen.duration-t)/.46)
+ g.save()
+ g.fillStyle='#0c2338';g.fillRect(0,225,960,198)
+ for(let j=0;j<8;j++){
+  g.fillStyle='#326075';g.fillRect(0,230+j*27,960,1)
+  for(let i=0;i<11;i++)g.fillRect(i*100+(j%2)*50,230+j*27,1,27)
+ }
+ g.fillStyle='rgba(9,1,27,'+dark*.81+')';g.fillRect(0,0,960,426)
+ const height=76
+ for(const x of [344,523,684]){
+  const dt=t-SkillMotion.hit(route,{x,z:0})
+  const kick=dt>=0?Math.exp(-dt*7):0
+  g.save();g.translate(x+route.dx*24*kick,320-height-9*S(time*3+x)-kick*22)
+  Sen.flare(g,0,0,52,70,'#da467e')
+  for(const side of [-1,1]){
+   g.fillStyle=kick>.43?'white':side>0?'#9b345b':'#ffb59f'
+   g.beginPath();g.moveTo(0,-32);g.lineTo(14*side,0);g.lineTo(0,27);g.fill()
+  }
+  g.restore()
+ }
+ g.save();g.translate(x0,y0-height);g.rotate(Math.atan2(vy,vx))
+ g.globalCompositeOperation='lighter'
+ if(t<Sen.start){
+  const power=ease(t/Sen.start)
+  Sen.flare(g,34,0,120*power+1,9+power*12,'#64faff')
+  for(let i=0;i<30;i++){
+   const r=140*((i*.618+1-t)%1)
+   g.fillStyle='#c9ffff';g.fillRect(34+C(i*4)*r,S(i*4)*r*.56,2,2)
+  }
+ }else if(age<0){
+  const w=dash*length,hold=Sen.unit((t-Sen.stop)/.30)
+  Sen.flare(g,w,0,175,105*(1-hold)+3,'#ff345d')
+  for(let i=0;i<15;i++)line(P(0,S(i*9)*66*(1-hold)**3),P(w,0),'#ff215454',3)
+  line(P(0,0),P(w,0),'#fff5ed',2)
+ }else if(length>0){
+  g.scale(length/1280,.46)
+  Sen.beam(g,age)
+ }
+ g.restore()
+ function pose(x,z,alpha){
+  g.save();g.globalAlpha=alpha;g.translate(x,y(z))
+  g.fillStyle='#030a14aa';g.beginPath();g.ellipse(0,0,48,6,0,0,pi*2);g.fill()
+  g.scale(.31,.31)
+  const pull=ease((t-.59)/.16)*(1-ease((t-.93)/.24))
+  actor(d,0,3,pull,0,0,0,ease(t/.48)*(1-ease((t-1.17)/.48)))
+  g.restore()
+ }
+ if(dash>0&&dash<1)for(let i=3;i;i--){
+  const q=Math.max(0,dash-i*.105)
+  pose(x0+vx*q,route.z+route.dz*route.reach*q,.42/i)
+ }
+ pose(body.x,body.z,1)
+ if(t>=Sen.stop&&age<0)Sen.flare(g,body.x,y(body.z)-height,92,3+26*ease((t-.97)/.20),'#ff3376')
+ g.restore()
+}
+
 function render(d,x,y,k){
+ if(mode===17){
+  g.save()
+  if(grid){g.translate(x-119,y-161);g.scale(.248,.248);g.beginPath();g.rect(0,-100,960,530);g.clip()}
+  flashScene(d);g.restore();return
+ }
  if(mode===16)return sequence(d,x,grid?y-17:y-92*Math.abs(C(d*pi/4)),k)
  g.save();g.translate(x,y)
  g.fillStyle='#04122599';g.beginPath();g.ellipse(0,1,126*k,17*k,0,0,pi*2);g.fill()
@@ -427,7 +503,7 @@ function draw(){
   for(let i=0;i<3;i++){
    g.fillStyle=['#28445c','#153044','#112537'][i]
    for(let x=0;x<960;x+=2){
-    const n=x+(mode===16?0:dist)*S(dir*pi/4)*(-.1-i*.18)
+    const n=x+(mode>=16?0:dist)*S(dir*pi/4)*(-.1-i*.18)
     g.fillRect(x,261+45*i+32*S(.012*n+i)+16*C(.043*n)+4*S(.15*n),2,240)
    }
   }
@@ -446,7 +522,9 @@ function step(dt){
  const delta=(v.phase-phase)*(run?1:.59)
  speed=v.speed;phase+=delta
  dist+=delta*.224*(run?260/.28:walkDistance)
- time+=dt;elapsed+=dt;draw()
+ time+=dt;elapsed+=dt
+ if(mode===17&&!grid)SkillMotion.advance(fighter,path,SkillMotion.dash(elapsed))
+ draw()
 }
 const controls=[]
 function button(target,text,fn,active){
@@ -459,10 +537,25 @@ function sync(){
   el.classList.toggle('active',active());el.setAttribute('aria-pressed',active())
  }
 }
-function choose(d){grid=false;dir=d}
-button('#directions','全方向',()=>grid=true,()=>grid)
+function choose(d){
+ if(mode===17){
+  if(grid){fighter.x=480+290*S(d*pi/4);fighter.z=-290*C(d*pi/4)}
+  else if(elapsed<Sen.duration)return
+  cast(d)
+ }else dir=d
+ grid=false
+}
+button('#directions','全方向',()=>{grid=true;if(mode===17)elapsed=0},()=>grid)
 dirs.forEach((n,d)=>button('#directions',n,()=>choose(d),()=>!grid&&dir===d))
 names.forEach((n,id)=>button('#actions',n,()=>{if(!running(mode)||!running(id)){phase=0;speed=running(id)?405:id===1?255:0}
+ if(id===17){
+  if(mode===17&&!grid){
+   if(elapsed<Sen.duration)return
+   cast(dir)
+  }else if(!grid)cast(dir)
+  else elapsed=0
+  mode=id;return
+ }
  mode=id;elapsed=0},()=>mode===id))
 button('footer','移動中も抜刀',()=>armed=!armed,()=>armed)
 button('footer','ボーン',()=>dbg=!dbg,()=>dbg)
@@ -473,7 +566,7 @@ button('footer','短い助走',()=>{shortRun=!shortRun;mode=16;elapsed=0},()=>sh
 canvas.onclick=e=>{
  const rect=canvas.getBoundingClientRect()
  if(grid)choose(order[Math.floor((e.clientX-rect.left)*4/rect.width)+4*Math.floor((e.clientY-rect.top)*2/rect.height)])
- else grid=true
+ else {grid=true;if(mode===17)elapsed=0}
  sync();draw()
 }
 let last=0
