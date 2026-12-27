@@ -2572,9 +2572,17 @@ function evadeLight(){
  if(t-p.evadedAt<.42)return;
  p.evadedAt=t;tone(1550,2550,.13,.054);tone(2480,1750,.21,.028)
 }
-function hurt(n,fromX,fromZ){
+function hurt(n,fromX,fromZ,shot){
  if(p.hp>0&&p.inv&&t-p.rollAt<.42)evadeLight();
  if(p.inv||p.dodge||p.dash||p.charge?.kind==='slash'||p.slashPose>0||p.hp<=0)return false;
+ if(shot&&CloudDragon.absorb(profile,p,shot)){
+  const gain=Math.min(CloudDragon.refill,Math.max(0,Ink.capacity(level(),profile)-p.mp));
+  p.mp+=gain;
+  if(gain)floaters.push({x:p.x,z:p.z,h:75,s:'＋'+gain,life:1.15,heavy:false,color:'#82f5ff'});
+  for(let i=0;i<10;i++)particles.push({x:shot.x,z:shot.z,h:shot.h,vx:rand(-150,150),vz:rand(-95,95),vy:rand(180,400),a:rand(0,7),spin:rand(-9,9),size:rand(4,10),life:.4,heavy:true,color:i%2?'#65eaff':'#fffbed'});
+  tone(880,1820,.16,.075);
+  return true
+ }
  p.hitAt=t;p.hp=Math.max(0,p.hp-Math.max(1,n-def()));p.inv=.78;p.melee=0;p.comboQueued=false;p.chain=0;p.charge=null;combo=0;comboTime=0;let dx=p.x-fromX,dz=p.z-fromZ,dist=Math.max(1,Math.hypot(dx,dz));p.kx=dx/dist*440;p.kz=dz/dist*280;shake=9;flash=.12;hurtSound();return true}
 function addShot(owner,type,x,z,angle,damage,opts={}){const speed=opts.speed||360;shots.push({owner,type,x,z,px:x,pz:z,h:opts.h??38,vx:Math.cos(angle)*speed,vz:Math.sin(angle)*speed,damage,life:opts.life||1.25,r:opts.r||18,color:opts.color||'#ffc469',light:opts.light||'#fff5d4',age:0,angle})}
 function angleTo(x,z,xx,zz){return Math.atan2(zz-z,xx-x)}
@@ -2694,13 +2702,14 @@ function fireEnemy(e){
  tone(390,160,.14,.06,'triangle')
 }
 function tickShots(dt){
+ if(p.cloudCd>0)p.cloudCd=Math.max(0,p.cloudCd-dt);
  for(let b of shots){b.life-=dt;b.age+=dt;if(b.life<=0)continue;
  const harmless=b.type==='resin'&&!AmberKing.guide(b,p);
  if(b.type==='bubble')b.h=27+7*Math.sin(b.age*6+b.angle);
  b.px=b.x;b.pz=b.z;b.x+=b.vx*dt;b.z+=b.vz*dt;
  if(interior?.vault&&!interior.vault.walkable(b.x*RootVault.scale,b.z*RootVault.scale)){b.life=0;continue}
  if(b.x<-80||b.x>width()+80||b.z<-90||b.z>arenaDepth()+90){b.life=0;continue}
- if(!harmless&&b.owner==='enemy'){if(b.age>.09&&hypot(p.x-b.x,p.z-b.z)<b.r+21&&p.h<b.h+24){if(hurt(b.damage,b.px,b.pz)||p.inv||p.dodge||p.dash)b.life=0}if(b.life>0&&b.age>.09&&withSail()&&buddy&&p.sailHp>0&&hypot(buddy.x-b.x, buddy.z-b.z)<b.r+21&&b.h+24>0){hurtSail(b.damage);b.life=0}
+ if(!harmless&&b.owner==='enemy'){if(b.age>.09&&hypot(p.x-b.x,p.z-b.z)<b.r+21&&p.h<b.h+24){if(hurt(b.damage,b.px,b.pz,b)||p.inv||p.dodge||p.dash)b.life=0}if(b.life>0&&b.age>.09&&withSail()&&buddy&&p.sailHp>0&&hypot(buddy.x-b.x, buddy.z-b.z)<b.r+21&&b.h+24>0){hurtSail(b.damage);b.life=0}
  if(b.life>0&&b.age>.09&&mpHost()&&mpSame()&&mp.remote.hp>0&&hypot(mp.remote.x-b.x,mp.remote.z-b.z)<b.r+21&&mp.remote.h<b.h+24){mpHurtRemote(b.damage,b.px,b.pz);b.life=0}}
  }
  shots=shots.filter(b=>b.life>0).slice(-180);for(let e of effects)e.life-=dt;effects=effects.filter(e=>e.life>0)

@@ -200,10 +200,11 @@ const TravelBook=(()=>{
    const met=p.metSumi||p.townCat;
    const pets=headRight('旅の仲間')+
     row(token(4),'黒猫のスミ',p.townCat?'同行中':met?'お休み中':'未加入',()=>go('pet'),!tab)+
-    (p.cloudDragon?row('☁','雲竜',p.cloudRest?'お休み中':'同行中',()=>go('pet',1),!!tab):'');
-   if(tab&&p.cloudDragon){
-    return [head('ペット')+'<canvas class="kitten" width="480" height="300"></canvas><strong>雲竜</strong><div class="panel">千年の年輪で琥珀から目覚めた竜</div>',
-     pets+primary(p.cloudRest?'一緒に歩く':'休ませる',()=>{p.cloudRest=!p.cloudRest;o.commit();render()})]
+    row('☁','雲竜',!p.cloudDragon?'未加入':p.cloudRest?'お休み中':'同行中',()=>go('pet',1),!!tab);
+   if(tab){
+    return [head('ペット')+'<canvas class="kitten" width="480" height="300"></canvas><strong>雲竜</strong><div class="panel">'+(p.cloudDragon?'千年の年輪で琥珀から目覚めた竜':'琥珀の中で眠る小さな竜')+'</div>',
+     pets+'<div class="panel">'+(p.cloudDragon?CloudDragon.effect:'古樹の奥地「千年の年輪」で<br>琥珀に触れてみよう。')+'</div>'+
+     primary(!p.cloudDragon?'未加入':p.cloudRest?'一緒に歩く':'休ませる',()=>{p.cloudRest=!p.cloudRest;o.commit();render()},!p.cloudDragon)]
    }
    return [head('ペット')+'<canvas class="kitten" width="480" height="300"></canvas><strong>黒猫のスミ</strong><div class="panel">町と木道を一緒に歩くよ</div>',
     pets+
@@ -274,7 +275,7 @@ const TravelBook=(()=>{
     if(tab){
      image(asset('art/cloud-dragon.webp')).then(img=>loop(t=>{
       c.clearRect(0,0,160,100);
-      c.drawImage(img,p.cloudRest?img.width/2:0,0,img.width/2,img.height,14,5+4*Math.sin(t*3),132,88)
+      c.drawImage(img,!p.cloudDragon||p.cloudRest?img.width/2:0,0,img.width/2,img.height,14,5+4*Math.sin(t*3),132,88)
      })).catch(()=>canvas.replaceWith('雲竜'));
      return
     }

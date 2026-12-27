@@ -1,6 +1,13 @@
 // Coordinates on the 1024 x 512 tree ring. The seal is scenery, never a combat obstacle.
 const CloudDragon=(()=>{
  const seal={x:512,z:151,name:'琥珀に触れる'},key='21-0';
+ const cooldown=8,refill=5;
+ const effect='同行中の効果　雲の守り<br>'+cooldown+'秒に1回、敵弾を1発吸い込み<br>インクを'+refill+'回復する。';
+ function absorb(profile,actor,shot){
+  if(!profile.cloudDragon||profile.cloudRest||actor.cloudCd>0||shot.owner!=='enemy'||shot.h<=12)return false;
+  actor.cloudCd=cooldown;
+  return true
+ }
  const unit=x=>Math.max(0,Math.min(1,x));
  function smooth(x){x=unit(x);return x*x*(3-2*x)}
  function action(profile,area,pos,foes){
@@ -104,5 +111,5 @@ const CloudDragon=(()=>{
   c.restore();
   return {x:x+dx,y:y+dy}
  }
- return {seal,key,action,amber,fly,impact,portrait,orbit,smooth}
+ return {absorb,refill,effect,seal,key,action,amber,fly,impact,portrait,orbit,smooth}
 })();

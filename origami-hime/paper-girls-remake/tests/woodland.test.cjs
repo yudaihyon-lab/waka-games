@@ -255,3 +255,26 @@ test('千年の年輪は初回に空。琥珀への接触でのみ甲王戦を�
  assert.equal(area.soul.key,'21-0');
  assert.equal(dragon.action(JSON.parse(JSON.stringify(profile)),area,dragon.seal,[]),undefined)
 });
+
+test('雲の守りは被弾する敵弾だけを吸い、同行を切り替えても連続発動しない',()=>{
+ const profile={},p={hp:100,mp:29,h:0,x:0,z:0};
+ const ctx={p,profile,CloudDragon:load('cloud-dragon','CloudDragon'),Ink:load('otsu','Ink'),
+  level:()=>1,particles:[],floaters:[],tone(){},rand:()=>0,shots:[],effects:[],interior:null,
+  width:()=>100,arenaDepth:()=>100,hypot:Math.hypot,withSail:()=>false,mpHost:()=>false,
+  t:1,def:()=>0,hurtSound(){},combo:0,comboTime:0,shake:0,flash:0};
+ const tick=vm.runInNewContext(section('hurt','addShot')+section('tickShots','beginAttack')+';tickShots',ctx);
+ function hit(h=36){
+  p.inv=0;
+  ctx.shots.push({x:0,z:0,h,r:12,age:.3,life:1,owner:'enemy',type:'fan',vx:0,vz:0,damage:10});
+  tick(0);
+  assert.equal(ctx.shots.length,0)
+ }
+ hit();assert.equal(p.hp,90);
+ profile.cloudDragon=true;profile.cloudRest=true;hit();assert.equal(p.hp,80);
+ profile.cloudRest=false;hit(12);assert.equal(p.hp,70);
+ p.dodge=1;hit();assert.equal(p.cloudCd,undefined);p.dodge=0;
+ hit();assert.equal(p.hp,70);assert.equal(p.mp,30);
+ profile.cloudRest=true;tick(7);profile.cloudRest=false;
+ hit();assert.equal(p.hp,60);
+ tick(1);p.mp=0;hit();assert.equal(p.hp,60);assert.equal(p.mp,5)
+});
