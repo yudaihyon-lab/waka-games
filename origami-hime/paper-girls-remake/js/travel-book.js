@@ -198,8 +198,15 @@ const TravelBook=(()=>{
   }
   function pet(){
    const met=p.metSumi||p.townCat;
+   const pets=headRight('旅の仲間')+
+    row(token(4),'黒猫のスミ',p.townCat?'同行中':met?'お休み中':'未加入',()=>go('pet'),!tab)+
+    (p.cloudDragon?row('☁','雲竜',p.cloudRest?'お休み中':'同行中',()=>go('pet',1),!!tab):'');
+   if(tab&&p.cloudDragon){
+    return [head('ペット')+'<canvas class="kitten" width="480" height="300"></canvas><strong>雲竜</strong><div class="panel">千年の年輪で琥珀から目覚めた竜</div>',
+     pets+primary(p.cloudRest?'一緒に歩く':'休ませる',()=>{p.cloudRest=!p.cloudRest;o.commit();render()})]
+   }
    return [head('ペット')+'<canvas class="kitten" width="480" height="300"></canvas><strong>黒猫のスミ</strong><div class="panel">町と木道を一緒に歩くよ</div>',
-    headRight('旅の仲間')+row(token(4),'黒猫のスミ',p.townCat?'同行中':met?'お休み中':'未加入',()=>{},true)+
+    pets+
     '<div class="panel">三叉路のペット屋で出会える<br>赤い首輪の黒猫。</div>'+
     primary(!met?'ペット屋で会おう':p.townCat?'休ませる':'一緒に歩く',()=>{
      p.metSumi=true;p.townCat=!p.townCat;o.commit();render()
@@ -264,6 +271,13 @@ const TravelBook=(()=>{
    }
    if(page==='pet'){
     const c=canvas.getContext('2d');c.scale(3,3);
+    if(tab){
+     image(asset('art/cloud-dragon.webp')).then(img=>loop(t=>{
+      c.clearRect(0,0,160,100);
+      c.drawImage(img,p.cloudRest?img.width/2:0,0,img.width/2,img.height,14,5+4*Math.sin(t*3),132,88)
+     })).catch(()=>canvas.replaceWith('雲竜'));
+     return
+    }
     loop(t=>{c.clearRect(0,0,160,100);drawTownCat(c,{x:85,dir:1},t,90)})
    }else{
     canvas.classList.add('loadingDemo');

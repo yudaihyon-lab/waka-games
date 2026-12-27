@@ -230,3 +230,28 @@ test('大獏の再戦中と再撃破当日は魂を出さず、翌日から再�
  assert.equal(room.soul.kind,'baku');
  assert.equal(room.encounter(pos,[],{[key]:3},true).length,0);
 });
+
+test('千年の年輪は初回に空。琥珀への接触でのみ甲王戦を始める',()=>{
+ const dragon=load('cloud-dragon','CloudDragon');
+ const area=forest.area(21),monsters=[],daylight={dayIndex:0},profile={};
+ const enter=vm.runInNewContext(section('forestRecord','startForest')+';populateForest',
+  {profile,daylight,monsters,RootVault:vault,spawn:(_,e)=>monsters.push(e)});
+ enter(area);
+ assert.equal(monsters.length,0);
+ assert.equal(dragon.action(profile,area,area.landing(20),monsters),undefined);
+ assert.equal(dragon.action(profile,area,dragon.seal,monsters),'fall');
+ const king={kind:'amberKing',hp:1};
+ assert.equal(dragon.action(profile,area,dragon.seal,[king]),undefined);
+ profile.woodland.defeated['21-0']=0;
+ enter(area);
+ assert.equal(area.soul,null);
+ assert.equal(dragon.action(profile,area,dragon.seal,[]),'free');
+ daylight.dayIndex++;enter(area);
+ assert.equal(area.soul.key,'21-0');
+ assert.equal(dragon.action(profile,area,area.soul,[]),undefined);
+ assert.equal(dragon.action(profile,area,dragon.seal,[king]),undefined);
+ profile.cloudDragon=true;profile.cloudRest=true;
+ enter(area);
+ assert.equal(area.soul.key,'21-0');
+ assert.equal(dragon.action(JSON.parse(JSON.stringify(profile)),area,dragon.seal,[]),undefined)
+});
