@@ -6,19 +6,30 @@ const SwiftRig=(()=>{
  wing=[355,54,381,124,719,163],tail=[395,215,352,119,720,249],
  thigh=[65,360,100,115,119,400],shin=[233,368,111,123,263,402],
  arm=[425,374,74,91,466,402],paw=[572,384,119,102,596,409];
- function step(r,t,x,z,dir,flying,scene){
+ function step(r,t,x,z,dir,flying,scene,facing){
   const gap=t-r.time,reset=r.scene!==scene||!(gap>=0&&gap<.4)||Math.hypot(x-r.x,z-r.z)>300;
-  if(reset)Object.assign(r,{idle:0,stride:0,flight:+flying,wrap:0,sit:0,stand:0,phase:0,offset:-dir*236,dir});
+  const dx=reset?0:x-r.x,dz=reset?0:z-r.z;
+  // Same hysteresis as Ash for callers without an explicit facing.
+  const depth=facing??(reset?0:Math.hypot(dx,dz)<.01?r.depth:
+   Math.abs(dz)>Math.abs(dx)*(r.depth ? .34 : .52)?Math.sign(dz):0);
+  if(reset)Object.assign(r,{depth,yaw:depth,wingYaw:depth,tailYaw:depth,trail:0,idle:0,stride:0,flight:+flying,wrap:0,sit:0,stand:0,phase:0,offset:-dir*236,dir});
   const dt=reset?0:gap,travel=reset?0:Math.hypot(x-r.x,z-r.z);
   const approach=(a,b,rate)=>a+Math.sign(b-a)*Math.min(Math.abs(b-a),dt*rate);
-  r.idle=travel>.01||flying||dir!==r.dir?0:r.idle+dt;
+  r.idle=travel>.01||flying||dir!==r.dir||depth!==r.depth?0:r.idle+dt;
   r.wrap=approach(r.wrap,+(r.idle>3.25),r.idle>3.25?1.4:5);
   if(r.wrap>0)dir=r.dir;
+  else r.depth=depth;
+  // The head leads the shoulders, then the wings and finally the tail.
+  r.yaw=approach(r.yaw,r.depth,6);
+  r.wingYaw=mix(r.wingYaw,r.yaw,1-Math.exp(-dt*10));
+  r.tailYaw=mix(r.tailYaw,r.wingYaw,1-Math.exp(-dt*8));
   r.sit=approach(r.sit,+(r.idle>2.8||r.wrap>0),2.5);
   r.stand=approach(r.stand,+(r.idle>.28&&r.idle<1.85),3.2);
   r.flight=approach(r.flight,+flying,3);
   const near=ease((r.idle-2.12)/.76);
-  const target=-dir*mix(236,133,near);
+  const target=-dir*mix(236-64*Math.abs(r.yaw),133,near);
+  // After waiting, step out of the lane and settle behind Ash.
+  r.trail=approach(r.trail,mix(-r.yaw*(91+33*r.flight),-12,near),550);
   const last=r.offset;
   r.offset=r.wrap>0?last:approach(last,target,670);
   const walk=travel+Math.abs(r.offset-last);
@@ -27,16 +38,23 @@ const SwiftRig=(()=>{
   Object.assign(r,{time:t,x,z,dir,scene});
   return r
  }
- function draw(c,img,r,x,y,scale,front){
+ function draw(c,img,r,x,y,scale,front,views){
   const t=r.time,air=ease(r.flight),up=ease(r.stand)*(1-air),sit=ease(r.sit)*(1-air);
   const wrap=ease(r.wrap)*(1-air),motion=r.stride*(1-air)*(1-up)*(1-sit);
-  if(front&&!wrap)return;
+  const yaw=views?r.yaw:0,depth=views?r.depth:0,side=Math.abs(yaw);
+  const trail=views?r.trail:0;
+  // Walking toward the back puts the follower between Ash and the camera.
+  const closer=trail>35&&!wrap;
+  if(!wrap&&Boolean(front)!==closer)return;
   const breath=sin(2.55*t),flap=sin(t*8);
   const hipY=mix(-65-7*up+33*sit-4*motion*cos(2*r.phase),-169+6*flap,air);
   const angle=-.08-1.24*up-.94*sit+.06*air+.018*breath;
-  const sx=103*cos(angle),sy=103*sin(angle)+4;
-  c.save();c.translate(x,y);c.scale(scale*r.dir,scale);
-  c.translate(mix(r.offset*r.dir,-230,air),hipY-7);
+  const reach=103*cos(angle);
+  const sx=reach*(1-.38*side),sy=103*sin(angle)+4+reach*yaw*.27;
+  const spine=Math.atan2(sy-4,sx);
+  const size=scale*(1+trail*.00066);
+  c.save();c.translate(x,y);c.scale(size*r.dir,size);
+  c.translate(mix(r.offset*r.dir,-230+66*side,air),hipY-7+trail);
   function part(rect,X,Y,a,k,h=k){
    const [u,v,w,l,ox,oy]=rect;
    c.save();c.translate(X,Y);c.rotate(a);c.scale(k,h);
@@ -49,20 +67,27 @@ const SwiftRig=(()=>{
    c.restore()
   }
   // The near curl unrolls from the rump across the boots after Ash has been painted.
-  if(front){
-   part(tail,-22,-hipY-2,.02+.016*breath,-.69*wrap,-.51);
+  if(front&&wrap){
+   part(tail,-22,-hipY-2-trail,.02+.016*breath,-.89*wrap,-.51);
    c.restore();return
   }
   if(air<1){
    c.save();c.globalAlpha*=1-air;c.fillStyle='#291b2352';c.beginPath();
-   c.ellipse(sx*.48,-hipY,42+sx*.44,9,0,0,PI*2);c.fill();c.restore()
+   c.ellipse(sx*.48,-hipY+reach*yaw*.13,42+sx*.44,9,.27*yaw,0,PI*2);c.fill();c.restore()
   }
-  part(tail,-15,4,-.18-.03*sit+.08*sin(3*t)-.1*motion*sin(r.phase),.56*(1-wrap)+.07,.52);
+  function tailBone(){
+   const bend=views?r.tailYaw:0;
+   part(tail,-15,4,.035+.08*air+.055*sin(3*t)-.052*motion*sin(r.phase)+(.14+.16*air)*bend,
+    (.56*(1-wrap)+.07)*(1-.24*Math.abs(bend)),.52)
+  }
   function leg(fore,far){
    const wave=r.phase+(fore!==far?PI:0);
-   const X=(fore?sx:0)+(far?7:-4),Y=fore?sy:0;
+   const across=far?-1:1;
+   const X=(fore?sx:0)+(far?7:-4)-across*yaw*15,Y=(fore?sy:0)+across*side*5;
    let dx=(fore?5:-8)+motion*26*sin(wave)+(far?6:-5);
    let dy=-hipY-Y-7-motion*16*Math.max(0,cos(wave));
+   dy+=yaw*((fore?reach:0)+dx)*.27+across*side*10;
+   dx*=1-.38*side;
    if(fore){
     dx=mix(dx,29,up);dy=mix(dy,38,up);
     dx=mix(dx,45,air);dy=mix(dy,15,air)
@@ -83,14 +108,31 @@ const SwiftRig=(()=>{
    c.restore()
   }
   function wings(far){
+   const turn=views?r.wingYaw:0,spread=Math.abs(turn);
    const lift=air*(.5+.83*flap);
-   part(wing,sx-9,sy-8,.54*angle+lift+(far?.18:0)+.03*breath,.52,far?.46:.58)
+   const bank=(far?1:-1)*turn;
+   // Spread the two wing tips in opposite directions across the depth axis.
+   part(wing,sx-9+bank*12,sy-8+(far?-5:5)*spread,
+    .37*angle+lift+(far?.18:0)+.03*breath+(far?1:-1)*spread*(.22+.25*air),
+    .52*(1+bank*(.34+.26*air)-.09*spread),far?.46:.58)
   }
+  function skull(){
+   const u=sx+29*cos(angle)*(1-.36*side)+6-16*air,v=sy+29*sin(angle)-20+breath*2;
+   const tilt=.08*sit+up*sin(t*5)*.16+.025*breath;
+   if(!depth)return part(head,u,v,tilt,.49);
+   const rear=depth<0;
+   c.save();c.translate(u,v);c.rotate(tilt);
+   c.scale(.286,.286);
+   c.drawImage(views,rear?444:0,59,443,312,rear?-253:-236,-211,443,312);
+   c.restore()
+  }
+  if(yaw>=0)tailBone();
   wings(true);leg(false,true);leg(true,true);
-  part(body,0,0,angle,.54,.61);
+  if(depth<0)skull();
+  part(body,0,0,spine,.54*Math.hypot(sx,sy-4)/103,.61);
   leg(false,false);leg(true,false);wings(false);
-  const look=up*sin(t*5)*.16;
-  part(head,sx+29*cos(angle)+6-16*air,sy+29*sin(angle)-20+breath*2,.08*sit+look+.025*breath,.49);
+  if(yaw<0)tailBone();
+  if(depth>=0)skull();
   c.restore()
  }
  function aura(c,x,y,k,t){
