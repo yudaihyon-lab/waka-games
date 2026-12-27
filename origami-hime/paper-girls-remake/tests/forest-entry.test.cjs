@@ -58,3 +58,21 @@ test('広場とキノコの森を往復でき、東口から宝箱の手前ま�
  chest.used=true;
  assert.equal(grove.near({x:chest.x,z:282}),undefined)
 });
+test('獣の巣は遺跡から西口を通って足跡と宝箱まで歩け、崖と巣には入れない',async()=>{
+ const {setup}=await mod;
+ const forest=require('node:vm').runInNewContext(require('node:fs').readFileSync(require.resolve('../js/woodland.js'),'utf8')+'\nWoodland');
+ const den=setup(forest.area(4)),ruins=forest.area(5);
+ const entry=den.landing(5),gate=den.gates[0],back=ruins.landing(4);
+ assert.equal(den.crossing(gate,-1,0).to,5);
+ assert.equal(den.crossing(gate,1,0),undefined);
+ assert.ok(ruins.walkable(back.x,back.z));
+ assert.equal(ruins.crossing(ruins.gates.find(g=>g.to===4),1,0).to,4);
+ const path=[[gate.x,gate.z],[entry.x,entry.z],[315,287],[555,366],[640,328],[686,296],[730,302]];
+ for(let i=1;i<path.length;i++){
+  const [x,z]=path[i-1],[u,v]=path[i];
+  for(let j=0;j<=100;j++)assert.ok(den.walkable(x+(u-x)*j/100,z+(v-z)*j/100))
+ }
+ for(const [,x,z] of den.pack)assert.ok(den.walkable(x,z));
+ assert.equal(den.near({x:730,z:302}),den.objects[0]);
+ for(const [x,z] of [[783,267],[640,195],[307,410],[50,292]])assert.ok(!den.walkable(x,z))
+});

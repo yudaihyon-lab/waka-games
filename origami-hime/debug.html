@@ -29,7 +29,7 @@ function group(title,keys,names,town=false){
   btn.onclick=()=>{
    last?.classList.remove('chosen');last=btn;btn.classList.add('chosen');
    const params=new URLSearchParams({scene:typeof keys==='string'?keys+i:keys[i],ally:Number(document.querySelector('#ally').checked),level:document.querySelector('#level').value,rank:document.querySelector('#rank').selectedIndex});
-   const area={forestGlade:2,forestMushroom:3}[params.get('scene')];
+   const area={forestGlade:2,forestMushroom:3,forestDen:4}[params.get('scene')];
    if(area){params.set('scene','forestEntry');params.set('area',area)}
    game=document.createElement('iframe');game.title=name;game.allow='autoplay';
    game.src=(town?'origami-room/index.html':'paper-girls-remake/arena.html')+'?'+params;
@@ -42,7 +42,7 @@ addEventListener('message',e=>{
  if(e.origin===location.origin&&game&&e.source===game.contentWindow&&e.data==='leaveRootVault')back.click()
 });
 group('こもれびの森',['woodland'],'森の入口　・　9エリア探索');
-group('比較試遊',['leafStudy','forestEntry','forestGlade','forestMushroom'],'リーフ村　・　立体広場 / 森の入口　・　石段と旗 / 木漏れ日の広場　・　大樹と泉 / キノコの森　・　大傘の宝箱');
+group('比較試遊',['leafStudy','forestEntry','forestGlade','forestMushroom','forestDen'],'リーフ村　・　立体広場 / 森の入口　・　石段と旗 / 木漏れ日の広場　・　大樹と泉 / キノコの森　・　大傘の宝箱 / 獣の巣　・　崖上の足跡');
 group('大樹の王国',['heartwood'],'古樹の奥地　・　5エリア探索');
 group('千年の年輪',['amberKing'],'琥珀の甲王　・　ボス戦');
 group('大樹の地下迷宮',['vault','vault2','vault3','vault4'],'地下1階　・　探索テスト / 地下2階　・　蝶の大広間 / 地下3階　・　絡み根の間 / 地下4階　・　月映えの祭殿');
