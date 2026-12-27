@@ -551,8 +551,6 @@ function touchAmber(floor,action){
   const end=free?11.35:3.02;
   const bar=40*ease(elapsed/.35)*ease((end-elapsed)/.4);
   c.fillStyle='#100d1b';c.fillRect(0,0,W,bar);c.fillRect(0,H-bar,W,bar);
-  if(free&&elapsed>=7.63&&elapsed<10.94)
-   text(c,elapsed<9.92?'アッシュ「……ずっと、ひとりだったの？」':'雲竜「キュウ！」',640,620,32,'#fffbee','#252035');
   c.restore();
   if(elapsed<end)return requestAnimationFrame(step);
   if(free){profile.cloudDragon=true;profile.cloudRest=false;save()}
