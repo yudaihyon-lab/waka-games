@@ -132,3 +132,38 @@ test('吊り橋は左右に自由に歩け、両端から前進してもロー�
   assert.ok(!area.walkable(x+dir*4,z))
  }
 });
+test('迷いの森は橋・泉・古樹と往復でき、根と橋の外は歩けない',async()=>{
+ const {setup}=await mod;
+ const area=setup(forest.area(7));
+ const bridge=area.landing(6);
+ for(let z=bridge.z;z>=90;z--)assert.ok(area.walkable(bridge.x,z));
+ assert.equal(area.crossing({x:bridge.x,z:90},0,-1)?.to,9);
+ for(const [id,dx,dz] of [[6,0,1],[8,-1,0],[9,0,-1]]){
+  const gate=area.gates.find(g=>g.to===id),p=area.landing(id);
+  for(let i=0;i<=50;i++)assert.ok(area.walkable(p.x+(gate.x-p.x)*i/50,p.z+(gate.z-p.z)*i/50));
+  assert.equal(area.crossing(gate,dx,dz)?.to,id);
+  const other=setup(forest.area(id)),back=other.gates.find(g=>g.to===7);
+  assert.equal(other.crossing(back,-dx,-dz)?.to,7)
+ }
+ for(const [,x,z] of area.pack)assert.ok(area.walkable(x,z));
+ assert.ok(!area.walkable(842,242)&&!area.walkable(603,444))
+});
+test('妖精の泉は東口から回復の岩まで歩け、水には入れない',async()=>{
+ const a=(await mod).setup(forest.area(8));
+ assert.equal(a.pack.length,0);
+ const spring=a.objects[0];
+ for(let x=a.landing(7).x;x>=spring.x;x--)assert.ok(a.walkable(x,x>850?232:Math.min(272,232+(850-x)/3)));
+ assert.equal(a.near(spring).type,'spring');
+ assert.ok(!a.walkable(260,275));
+ assert.equal(a.crossing(a.gates[0],1,0).to,7)
+});
+test('古樹の奥地は森の主の出現地点と南北の道がつながる',async()=>{
+ const a=(await mod).setup(forest.area(9));
+ assert.equal(a.pack.length,1);
+ const [[kind,x,z]]=a.pack;
+ assert.equal(kind,'boss');
+ assert.ok(a.walkable(x,z));
+ for(let y=102;y<=490;y++)assert.ok(a.walkable(512,y));
+ assert.equal(a.crossing({x:512,z:102},0,-1).to,10);
+ assert.equal(a.crossing({x:512,z:490},0,1).to,7)
+});

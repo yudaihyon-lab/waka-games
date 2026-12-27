@@ -382,7 +382,7 @@ const Woodland=(()=>{
    const g=c.createRadialGradient(x,z,0,x,z,r);g.addColorStop(0,color);g.addColorStop(1,'transparent');
    c.fillStyle=g;c.fillRect(x-r,z-r,2*r,2*r)
   };
-  if(area.id===8&&left<264)spring(c,A.woodland2,time,lite);
+  if(area.id===8&&!scene&&left<264)spring(c,A.woodland2,time,lite);
   if(id===6&&!scene)river(c,A.woodland1,time,left,top);
   function layer(x,z,w,h,image,sx,sy,sw,sh,inset=5){
    if(x+w/2<left||x-w/2>left+1280/zoom||z<top||z-h>top+720/zoom)return;
