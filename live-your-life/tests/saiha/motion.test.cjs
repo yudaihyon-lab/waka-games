@@ -73,3 +73,13 @@ test('刀は80ms以内で振り抜き、地上の三技は振り切った姿勢�
   }
  }
 })
+test('構え・斬撃・突き・連撃・受け・跳躍の全方向で両手が同じ柄に乗る',()=>{
+ const frame=rig()
+ for(let d=0;d<8;d++)for(const id of [0,1,2,4,5,6,7,8,9,11])for(let i=0;i<60;i++){
+  const {pose,blade,handle}=frame(d,id,i/60,true)
+  const left=pose.slice(2,4).map(chain=>chain[2]).find(p=>p!==handle)
+  const base=blade[0]
+  assert.ok(Math.hypot(left.x-handle.x+(base.x-handle.x)*54/39,
+   left.y-handle.y+(base.y-handle.y)*54/39)<1e-6)
+ }
+})

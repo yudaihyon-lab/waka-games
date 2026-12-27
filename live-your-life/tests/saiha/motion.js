@@ -53,14 +53,14 @@ const sat=x=>Math.max(0,Math.min(1,x))
 function ease(x){x=sat(x);return x*x*(3-2*x)}
 // Each blade key contains forward reach, lateral reach (positive right),
 // wrist height relative to hip, horizontal bearing and elevation in radians.
-const rest=[132,10,-72,.59,.76],high=[65,73,-261,1.18,1.95],low=[116,-80,-12,-1.12,-.46]
+const rest=[132,10,-72,.59,.76],high=[149,38,-246,.48,2.06],low=[148,-48,-29,-.86,-.46]
 // Start, end and release in local clip time. Hold both wrist and hips
 // on contact. Do not ease to a stop at the middle of the blade arc.
 const strikes={5:[.32,.405,.62],6:[.31,.395,.61],7:[.32,.395,.6],11:[.495,.56,.61]}
 const cuts={
  5:[[0,rest],[.23,high],[.32,high],[.365,[188,12,-128,.08,.28]],[.405,low],[.62,low],[.94,rest],[1,rest]],
- 6:[[0,rest],[.21,[62,110,-9,1.48,-.41]],[.31,[62,110,-9,1.48,-.41]],[.346,[166,70,-65,.46,-.22]],[.395,[126,-66,-232,-.82,1.24]],[.61,[126,-66,-232,-.82,1.24]],[.95,rest],[1,rest]],
- 7:[[0,rest],[.21,[52,76,-71,.04,.02]],[.32,[52,76,-71,.04,.02]],[.395,[216,10,-129,0,.02]],[.6,[216,10,-129,0,.02]],[.9,rest],[1,rest]],
+ 6:[[0,rest],[.21,[113,65,-30,1.1,-.41]],[.31,[113,65,-30,1.1,-.41]],[.346,[166,70,-65,.46,-.22]],[.395,[151,-44,-220,-.72,1.24]],[.61,[151,-44,-220,-.72,1.24]],[.95,rest],[1,rest]],
+ 7:[[0,rest],[.21,[96,48,-73,.04,.02]],[.32,[96,48,-73,.04,.02]],[.395,[216,10,-129,0,.02]],[.6,[216,10,-129,0,.02]],[.9,rest],[1,rest]],
  9:[[0,rest],[.19,[101,68,-114,-1.25,.9]],[.43,[101,68,-114,-1.25,.9]],[.48,[81,72,-98,-1.32,.82]],[.82,[101,68,-114,-1.25,.9]],[1,rest]],
  10:[[0,rest],[.44,[51,100,-34,2.85,-.19]],[.65,[51,100,-34,2.85,-.19]],[1,rest]],
  11:[[0,rest],[.26,[65,94,-121,2.6,1.05]],[.42,high],[.495,high],[.56,low],[.61,low],[1,rest]],
@@ -218,15 +218,29 @@ function actor(direction,p,id,u,m){
   steel(mouth,end,true)
   if(!swordOut)hilt(grip,sheatheAngle)
  }
+ // Two fixed sockets on one rigid hilt. Release the pommel to guide the
+ // scabbard during draw / sheathing, and to brace for a dodge or a fall.
+ const pommel=at(blade.hand,blade.theta,-54,0)
+ let support=pommel
+ if(F.draw){
+  const q=ease((F.pull-.73)/.18)
+  support=P(mix(mouth.x,pommel.x,q),mix(mouth.y,pommel.y,q))
+ }else if([10,12,13].includes(F.id)){
+  const q=ease(F.u/.16)*ease((1-F.u)/.2),brace=proj(40,-100,-30)
+  support=P(mix(pommel.x,brace.x,q),mix(pommel.y,brace.y,q))
+ }
+ function weapon(){
+  sweep()
+  if(!F.draw||F.pull>.24)steel(blade.base,blade.tip)
+  hilt(blade.hand,blade.theta)
+ }
  function arm(i){
   const main=i===right,sign=main?1:-1,sideSign=i?-1:1
   const swing=sideSign*C(a+(r?.49:-.23))
   const root=pos(((i?12:5)+(r?0:7*m*swing))*s-sign*c*face*61,-132+(r?0:3*m*sideSign*S(a-.32)))
   let elbow,hand
   if(swordOut){
-   hand=main?blade.hand:proj(40,-100,-30)
-   if(!main&&F.draw)hand=mouth
-   if(!main&&[4,7,9].includes(F.id))hand=at(blade.hand,blade.theta,-52,0)
+   hand=main?blade.hand:support
    if(F.draw&&F.pull<.24){
     const q=ease(F.pull/.24),start=proj(0,sign*90,11)
     hand=P(mix(start.x,hand.x,q),mix(start.y,hand.y,q))
@@ -235,11 +249,6 @@ function actor(direction,p,id,u,m){
    elbow=joint(root,hand,93,94,bend)
    // Keep an elbow outside the ribcage in foreshortened views.
    if(!side){elbow.x=mix(root.x,hand.x,.46)-sign*face*c*41+s*31;elbow.y=mix(root.y,hand.y,.53)+39}
-   if(main){
-    sweep()
-    if(!F.draw||F.pull>.24)steel(blade.base,blade.tip)
-    hilt(blade.hand,blade.theta)
-   }
   }else{
    const ang=r?m*(.30+1.28*swing):.08+m*(.13+.38*swing)
    elbow=at(root,-ang,0,r?94:79)
@@ -274,6 +283,7 @@ function actor(direction,p,id,u,m){
  leg(rear,shade)
  leg(1-rear)
  const above=i=>side?i===1:swordOut?c>0:s===0?c>0:i===1
+ if(swordOut&&c<0)weapon()
  for(let i=0;i<2;i++)if(!above(i))arm(i)
  mount(g,h,-lean,()=>{
   if(side)g.drawImage(img,1160,110,238,380,-78,-202,150,235)
@@ -282,6 +292,7 @@ function actor(direction,p,id,u,m){
  const l=pos(39,-20),endCable=pos(40,-117)
  g.beginPath();g.moveTo(l.x,l.y);g.bezierCurveTo(70,h.y+125,(110+m*(r?74:20)+12*S(2*a))*Math.max(.82,s),h.y+39,endCable.x,endCable.y);g.strokeStyle='#15151f';g.lineWidth=7;g.stroke()
  if(nearSheath)scabbard()
+ if(swordOut&&c>=0)weapon()
  for(let i=0;i<2;i++)if(above(i))arm(i)
  mount(g,head,nod,()=>{
   if(side)g.drawImage(img,104,53,363,391,-115,-200,230,248)
