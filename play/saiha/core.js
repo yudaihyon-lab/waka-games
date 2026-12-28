@@ -19,9 +19,9 @@ let stick=null,run={done:false},comboTime=0,combo=0,t=0,hitstop=0,shake=0,flash=
 const p={x:466,z:636,dir:1,aimX:1,aimZ:0,h:0,kx:0,kz:0,maxHp:100,hp:100,heal:3,inv:0,phase:0,speed:0,chain:0,combo:0,dodge:0,jumpCd:0,land:0,slashPose:0,slashCd:0,hitAt:-8,melee:0}
 const enemy={kind:'bat',x:1230,z:615,r:33,hp:95,vx:0,vz:0,wind:0,hit:0,cd:.85},monsters=[enemy]
 const ashCombos=[null,{duration:.52,hit:.185},{duration:.49,hit:.169},{duration:.55,hit:.206}]
-const atk=()=>trial?28:journalAttack(),def=()=>trial?0:journalDefense(),equipped=()=>({range:1.14,speed:1}),carrySword=PaperGirlsRig.swordCarry(),sx=x=>x,sy=y=>y,style=()=>({color:'#43e7ff',light:'#efffff'}),vulnerable=e=>e.hp>0,strikeCore=()=>false
+const atk=()=>trial?28:journalAttack(),def=()=>trial?0:journalDefense(),equipped=()=>({range:1.14,speed:trial?1:1.28}),carrySword=PaperGirlsRig.swordCarry(),sx=x=>x,sy=y=>y,style=()=>({color:'#43e7ff',light:'#efffff'}),vulnerable=e=>e.hp>0,strikeCore=()=>false
 const canHeal=()=>p.hp>0&&p.heal>0&&p.hp<p.maxHp,recoverParty=n=>p.hp=Math.min(p.maxHp,p.hp+n),hud=()=>{},evadeLight=()=>play('swing'),hurtSound=()=>play('hit'),exploreVault=()=>{},changingScene=false
-function damage(e,n,heavy){if(!e.hp)return;e.hp=Math.max(0,e.hp-n);EnemyReaction.strike(e,e.x-p.x,heavy,1,e.z-p.z);e.wind=0;e.cd=.9;if(!e.hp){e.died=t;if(!trial&&!clearedBugs.has(area)){clearedBugs.add(area);experience.burst(e)}}}
+function damage(e,n,heavy){if(!e.hp)return;if(!trial){duel.hit(e,n,heavy)}else{e.hp=Math.max(0,e.hp-n);EnemyReaction.strike(e,e.x-p.x,heavy,1,e.z-p.z);e.wind=0;e.cd=.9}if(!e.hp){e.died=t;if(!trial&&!clearedBugs.has(area)){clearedBugs.add(area);experience.burst(e)}}}
 function unlock(){
  if(!window.AudioContext&&!window.webkitAudioContext){seat=false;return}
  if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();for(const [key,data] of Object.entries(sounds))fetch(data).then(r=>r.arrayBuffer()).then(a=>ac.decodeAudioData(a)).then(b=>loadedAudio[key]=b).catch(()=>hint('音声を読み込めませんでした'))}
@@ -40,6 +40,7 @@ let field=caveField
 function border(list,x){const i=list.findIndex(q=>q[0]>=x);if(i<=0)return list[0][1];let [a,b]=list[i-1],[d,e]=list[i];return mix(b,e,(x-a)/(d-a))}
 function valid(x,y,map=field){return map.valid?map.valid(x,y):x>=115&&x<=map.top.at(-1)[0]&&y>=border(map.top,x)&&y<=border(map.bottom,x)}
 const interior={vault:{move(o,dx,dz){
+ if(!trial&&o===p&&p.melee)return
  if(o===p&&p.melee&&currentSwing.dash){
   // Drive the actual feet along the locked attack vector, including braking.
   const at=slideEnd-p.melee
@@ -54,7 +55,7 @@ let slideDt=0,runTime=0,currentSwing=null,airborne=0,slidePose=null
 function returning(){return carrySword.amount()>0&&carrySword.amount()<1}
 function startSwing(next){
  const m=ctrl.movement()
- const open=runTime>=runThreshold&&m.run&&Math.hypot(m.x,m.z)>.12&&!p.h
+ const open=trial&&runTime>=runThreshold&&m.run&&Math.hypot(m.x,m.z)>.12&&!p.h
  runTime=0
  if(open){
   currentSwing={dash:true,duration:slideEnd-slideStart,hit:slideHit-slideStart}
@@ -103,7 +104,7 @@ function contact(i,foot,phase,id,face){
 let k=.32,poseId=0,poseT=0
 function tick(dt){
  if(hitstop>0){hitstop-=dt;return}
- t+=dt;time=t;shake=Math.max(0,shake-40*dt);flash=Math.max(0,flash-dt)
+ t+=dt;time=t;if(!trial&&battleRoom())duel.tick(dt);shake=Math.max(0,shake-40*dt);flash=Math.max(0,flash-dt)
  contacts=contacts.filter(m=>t-m.time<.24);particles=particles.filter(spark=>{
   spark.x+=spark.vx*dt;spark.z+=spark.vz*dt
   spark.h+=spark.vy*dt;spark.vy-=470*dt;spark.a+=spark.spin*dt

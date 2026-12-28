@@ -887,16 +887,16 @@ function hurt(n,fromX,fromZ,shot){
   return true
  }
  p.hitAt=t;p.hp=Math.max(0,p.hp-Math.max(1,n-def()));p.inv=.78;p.melee=0;p.tapQueue=0;p.comboQueued=false;p.chain=0;p.charge=null;combo=0;comboTime=0;let dx=p.x-fromX,dz=p.z-fromZ,dist=Math.max(1,Math.hypot(dx,dz));p.kx=dx/dist*440;p.kz=dz/dist*280;shake=9;flash=.12;hurtSound();return true}
-function beginAttack(){if(interior?.vault?.area?.peaceful)return;if(woods.live())return woods.strike();
+function beginAttack(fresh=false){if(!duel.allow(fresh))return;if(p.dodge||input.dodge)duel.queue();if(interior?.vault?.area?.peaceful)return;if(woods.live())return woods.strike();
  if(paused||mode!=='battle'||run?.done||p.hp<=0||p.dodge||p.dash||p.charge||p.slashPose>0)return;
  let next=p.melee>0?Math.min(3,p.combo+1):p.chain>0?p.combo%3+1:1;
  if(p.melee>0){p.tapQueue=Math.min(3-p.combo,(p.tapQueue||0)+1);return}
  if(angleViews){
   const m=movement();
-  AshAngles.face(p,m.x,m.z);
+  duel.aim(m);
   p.cutX=p.depth?p.aimX:p.dir;p.cutZ=p.depth?p.aimZ:0
  }
- next=startSwing(next);carrySword.ready();p.combo=next;p.melee=currentSwing.duration;p.meleeDir=p.dir;p.comboQueued=false;p.hitDone=false;p.chain=p.melee+.32;
+ if(duel.ready())next=1;if(!duel.swing(next))return;next=startSwing(next);duel.commit(currentSwing);carrySword.ready();p.combo=next;p.melee=currentSwing.duration;p.meleeDir=p.dir;p.comboQueued=false;p.hitDone=false;p.chain=currentSwing.counter?0:p.melee+.32;
  play('swing')
 }
 function contact(e){
@@ -931,12 +931,12 @@ function meleeHit(){
   damage(e,Math.round(atk()*(heavy?1.55:p.combo===2?1.08:1)),heavy)
  }
  const st=style(),impact=contacts.at(-1);if(hits&&impact)for(let j=0;j<7;j++)particles.push({x:impact.x,z:impact.z,h:impact.h,vx:p.meleeDir*rand(75,205),vz:rand(-65,65),vy:rand(25,110),a:rand(-3,3),spin:rand(-10,10),size:rand(3,7),color:j%2?st.color:st.light,life:rand(.18,.4)});
- if(hits){swordFeedback(hits)}
+ if(hits){swordFeedback(hits)}else duel.missed()
 }
 function aimDirection(){
  const [x,z]=readInput(),n=Math.hypot(x,z);return n>.08?{x:x/n,z:z/n}:{x:p.dir,z:0};
 }
-function actionRequest(name){if(arriving()||interior?.vault?.area?.peaceful||paused||mode!=='battle'||run?.done||p.hp<=0)return;const [x,z]=readInput();const dir=name==='jump'&&Math.hypot(x,z)<=.08?{x:0,z:0}:aimDirection();if(name==='slash'){cast(dir);return}input[name]=dir}
+function actionRequest(name){if(arriving()||interior?.vault?.area?.peaceful||paused||mode!=='battle'||run?.done||p.hp<=0)return;const [x,z]=readInput();const dir=(name==='jump'||!trial&&name==='dodge')&&Math.hypot(x,z)<=.12?{x:0,z:0}:aimDirection();if(name==='slash'){cast(dir);return}input[name]=dir}
 
 function update(dt){const floor=interior.vault;const motion=movement(),ix=p.hp>0?motion.x:0,iz=p.hp>0?motion.z:0,n=Math.hypot(ix,iz),speed=motion.v;
  p.inv=Math.max(0,p.inv-dt);p.chain=Math.max(0,(p.chain||0)-dt);p.slashCd=Math.max(0,p.slashCd-dt);p.slashPose=Math.max(0,p.slashPose-dt);comboTime=Math.max(0,comboTime-dt);if(!comboTime)combo=0;
@@ -945,26 +945,21 @@ function update(dt){const floor=interior.vault;const motion=movement(),ix=p.hp>0
  }
  if(Math.abs(ix)>.1&&!p.melee&&!p.dash&&!p.slashPose&&p.charge?.kind!=='slash')p.dir=ix>0?1:-1;
  if(mode==='battle'){
- if(input.dodge){const d=input.dodge;input.dodge=false;if(!p.dodge&&!p.dash&&p.charge?.kind!=='slash'&&!(p.dodgeCd>0)){p.rollAt=t;p.dodge=.22;p.dodgeCd=Math.max(.32,.7-profile.stats.agility*.008);p.inv=Math.max(p.inv,.42);p.dx=d.x;p.dz=d.z;if(angleViews){AshAngles.face(p,d.x,d.z)}if(Math.abs(d.x)>.08)p.dir=d.x>0?1:-1;p.melee=0;p.tapQueue=0;p.comboQueued=false;play('swing')}}
+ if(input.dodge){const d=input.dodge;input.dodge=false;if(!p.dodge&&!p.dash&&p.charge?.kind!=='slash'&&!(p.dodgeCd>0)&&duel.roll(d)){p.rollAt=t;p.dodge=.22;p.dodgeCd=Math.max(.32,.7-profile.stats.agility*.008);p.inv=Math.max(p.inv,trial?.42:.27);p.dx=d.x;p.dz=d.z;if(angleViews){AshAngles.face(p,d.x,d.z)}if(Math.abs(d.x)>.08)p.dir=d.x>0?1:-1;p.melee=0;p.tapQueue=0;p.comboQueued=false;play('swing')}}
  p.dodgeCd=Math.max(0,(p.dodgeCd||0)-dt);
  if(input.jump&&p.melee)input.jump=false;if(input.jump){const d=input.jump;input.jump=false;if(!p.h&&!p.jumpCd){p.vy=535;p.h=1;p.jumpCd=.85;p.airX=d.x;p.airZ=d.z;play('swing')}}
  p.jumpCd=Math.max(0,p.jumpCd-dt);p.land=Math.max(0,p.land-dt);
  if(p.h>0){p.h+=p.vy*dt;p.vy-=1420*dt;if(p.h<=0){p.h=0;p.land=.18;p.landSpeed=-p.vy;p.vy=0;play('landing')}}
  if(input.slash){cast(input.slash);input.slash=false;if(tracing)return}if(p.charge){p.charge.time-=dt;if(p.charge.time<=0){const q=p.charge;p.charge=null;executeSkill(q.dir,gemSkill(profile),true)}}
- if(!p.melee&&(input.attack||keys.has('KeyJ')))beginAttack();else if(p.melee<.17&&(input.attack||keys.has('KeyJ')))p.comboQueued=true;
+ if(!p.melee&&(input.attack||keys.has('KeyJ')||duel.buffered()))beginAttack();else if(!currentSwing?.counter&&p.melee<.17&&(input.attack||keys.has('KeyJ')))p.comboQueued=true;
  if(p.melee){const s=currentSwing,before=p.melee;
  if(s.chain&&s.id<7&&(p.comboQueued||p.tapQueue)&&before>=s.duration*.34)s.chain.continued=true;
- p.melee=Math.max(0,p.melee-dt*equipped().speed);if(s.chain&&s.id>5&&!p.h){
-  const travel=s.id===6?(s.chain.linked?170:53):(s.chain.linked?137:0)
-  const delta=travel*k*(chainStep(s.id,1-p.melee/s.duration)-chainStep(s.id,1-before/s.duration))
-  if(delta)interior.vault.move(p,delta*p.cutX,delta*p.cutZ)
- }
- if(!p.hitDone&&s.duration-p.melee>=s.hit){p.hitDone=true;meleeHit()}if(!p.melee&&(p.comboQueued||p.tapQueue)){if(p.tapQueue)p.tapQueue--;p.comboQueued=false;beginAttack()} }
+ p.melee=Math.max(0,p.melee-dt*equipped().speed);if(!p.hitDone&&s.duration-p.melee>=s.hit){p.hitDone=true;meleeHit()}if(!p.melee&&(p.comboQueued||p.tapQueue)){if(p.tapQueue)p.tapQueue--;p.comboQueued=false;beginAttack()} }
  }
  if(p.h>0&&n>.08){p.airX=ix;p.airZ=iz}
  const travel=p.dodge?{x:p.dx,z:p.dz}:p.h>0&&n<=.08?{x:p.airX,z:p.airZ}:{x:ix,z:iz};
  const grounded=n>0&&!p.melee&&!p.h&&!p.dash&&!p.slashPose&&!p.dodge;
- const ms=p.dodge?870:p.melee?speed*.20:grounded&&motion.run?558:speed;
+ const ms=p.dodge?(trial?870:660):p.melee?(trial?speed*.20:0):grounded&&motion.run?558:speed;
  const x0=p.x,z0=p.z,step=dt;
  if(floor){
   interior.vault.move(p,(travel.x*ms+p.kx)*step,(travel.z*ms+p.kz)*step);
@@ -977,10 +972,10 @@ function update(dt){const floor=interior.vault;const motion=movement(),ix=p.hp>0
  p.kx*=Math.pow(.015,dt);p.kz*=Math.pow(.015,dt);p.dodge=Math.max(0,p.dodge-dt);walkPlayer(dt,motion,grounded?Math.hypot(p.x-x0,p.z-z0):0);
 
  }
-addEventListener('keydown',e=>{if((!fieldActions.hidden||mode==='village'||interior?.vault)&&['KeyE','Enter'].includes(e.code)&&!e.target.closest?.('button:focus-visible')){if(!e.repeat){e.preventDefault();if(!fieldActions.hidden){if(fieldActions.querySelectorAll('button').length===1)fieldActions.querySelector('button').click();else fieldActions.querySelector('button').focus()}else enterVillageGate()}return}if(!['ShiftLeft','ShiftRight','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','Space','KeyJ','KeyH','KeyL','KeyI','Escape'].includes(e.code))return;e.preventDefault();if(paused)return;unlock();keys.add(e.code);if(e.code==='KeyJ'&&!e.repeat)beginAttack();if(e.code==='KeyH'&&!e.repeat)heal();if(!e.repeat){if(e.code==='KeyL')actionRequest('jump');if(e.code==='Space')actionRequest('dodge');if(e.code==='KeyI'){if(journey&&mode!=='battle')menu();else actionRequest('slash')}}if(e.code==='Escape'&&!e.repeat)interior?.summit?interior.gates.find(isWalkExit).use():interior&&!interior.vault?exitInterior():menu()});addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',resetInput);$('pad').onpointerdown=e=>{if(paused||stick)return;e.preventDefault();unlock();stick={id:e.pointerId,x:e.clientX,y:e.clientY};let b=$('base'),r=$('pad').getBoundingClientRect();b.style.display='block';b.style.left=e.clientX-r.left+'px';b.style.top=e.clientY-r.top+'px';b.firstElementChild.style.transform='translate(-50%,-50%)';$('pad').setPointerCapture(e.pointerId)};
+addEventListener('keydown',e=>{if((!fieldActions.hidden||mode==='village'||interior?.vault)&&['KeyE','Enter'].includes(e.code)&&!e.target.closest?.('button:focus-visible')){if(!e.repeat){e.preventDefault();if(!fieldActions.hidden){if(fieldActions.querySelectorAll('button').length===1)fieldActions.querySelector('button').click();else fieldActions.querySelector('button').focus()}else enterVillageGate()}return}if(!['ShiftLeft','ShiftRight','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','Space','KeyJ','KeyH','KeyL','KeyI','Escape'].includes(e.code))return;e.preventDefault();if(paused)return;unlock();keys.add(e.code);if(e.code==='KeyJ'&&!e.repeat)beginAttack(true);if(e.code==='KeyH'&&!e.repeat)heal();if(!e.repeat){if(e.code==='KeyL')actionRequest('jump');if(e.code==='Space')actionRequest('dodge');if(e.code==='KeyI'){if(journey&&mode!=='battle')menu();else actionRequest('slash')}}if(e.code==='Escape'&&!e.repeat)interior?.summit?interior.gates.find(isWalkExit).use():interior&&!interior.vault?exitInterior():menu()});addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',resetInput);$('pad').onpointerdown=e=>{if(paused||stick)return;e.preventDefault();unlock();stick={id:e.pointerId,x:e.clientX,y:e.clientY};let b=$('base'),r=$('pad').getBoundingClientRect();b.style.display='block';b.style.left=e.clientX-r.left+'px';b.style.top=e.clientY-r.top+'px';b.firstElementChild.style.transform='translate(-50%,-50%)';$('pad').setPointerCapture(e.pointerId)};
 $('pad').onpointermove=e=>{if(stick?.id!==e.pointerId)return;const dx=e.clientX-stick.x,dz=e.clientY-stick.y,r=AshWalk.radius(journey?.moveWidth||document.querySelector('#game canvas').clientWidth),m=Math.max(r,Math.hypot(dx,dz));input.x=dx/r;input.z=dz/r;$('base').firstElementChild.style.transform='translate(calc(-50% + '+dx/m*36+'px),calc(-50% + '+dz/m*36+'px))'};
 for(let n of ['pointerup','pointercancel','lostpointercapture'])$('pad').addEventListener(n,e=>{if(stick?.id===e.pointerId){stick=null;input.x=input.z=0;$('base').style.display='none'}});
-$('attack').onpointerdown=e=>{e.preventDefault();unlock();input.attack=true;$('attack').setPointerCapture(e.pointerId);beginAttack()};for(let n of ['pointerup','pointercancel','lostpointercapture'])$('attack').addEventListener(n,()=>input.attack=false);$('attack').onclick=e=>{if(e.detail===0){unlock();beginAttack()}};
+$('attack').onpointerdown=e=>{e.preventDefault();unlock();input.attack=true;$('attack').setPointerCapture(e.pointerId);beginAttack(true)};for(let n of ['pointerup','pointercancel','lostpointercapture'])$('attack').addEventListener(n,()=>input.attack=false);$('attack').onclick=e=>{if(e.detail===0){unlock();beginAttack(true)}};
 // Pointer-down fires immediately without releasing the other thumb's captured movement pointer.
 function bindAction(id,fn){
  const el=$(id);

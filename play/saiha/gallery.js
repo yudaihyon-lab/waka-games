@@ -32,9 +32,10 @@ const bugCtx=bugLayer.getContext('2d')
 const battleRoom=()=>area===2||!!caveRooms[area]?.bug
 const clearedBugs=new Set()
 function placeBug(id){
+ duel.reset()
  const spot=caveRooms[id]?.bug??(id===2?[1930,674]:null)
  if(!spot){enemy.hp=0;return}
- Object.assign(enemy,{kind:'mushikui',x:spot[0],z:spot[1],hp:95,vx:0,vz:0,hit:0,wind:0,cd:.85,
+ Object.assign(enemy,{kind:'mushikui',x:spot[0],z:spot[1],hp:200,vx:0,vz:0,hit:0,wind:0,cd:.85,
   pose:0,age:0,distance:0,view:1,right:false,alerted:false,died:undefined})
  if(clearedBugs.has(id)){enemy.hp=0;enemy.died=-10}
 }
@@ -43,6 +44,7 @@ function bugPose(e,id){
 }
 function updateBug(e,dt){
  if(!e.hp||!p.hp)return
+ if(!e.hit)dt*=1.55
  e.age+=dt
  if(e.hit>0){
   e.hit=Math.max(0,e.hit-dt)
@@ -61,7 +63,7 @@ function updateBug(e,dt){
  if(e.pose===4){
   if(e.age>=Mushikui.biteTime&&e.age-dt<Mushikui.biteTime){
    const along=dx*e.ax+dz*e.az,across=Math.abs(dx*e.az-dz*e.ax)
-   if(along>=-14&&along<=174&&across<72&&p.h<50)ctrl.hurt(16,e.x,e.z)
+   if(p.h<50)duel.bite(along>=-14&&along<=174&&across<72)
   }
   if(e.age>=Mushikui.lengths[4]){bugPose(e,0);e.cd=.54}
   return
@@ -73,6 +75,7 @@ function updateBug(e,dt){
   return
  }
  if(e.pose===2&&e.age<.5)return
+ if(duel.plan(e,dt,dx,dz,r))return
  e.cd=Math.max(0,e.cd-dt)
  if(r>115){
   bugPose(e,1)
@@ -124,11 +127,7 @@ function drawBug(){
  ctx.save();ctx.translate(180,150);ctx.scale(e.right?-bugScale:bugScale,bugScale)
  Mushikui.draw(ctx,shell,id,age,e.distance,false,e.view)
  ctx.restore()
- EnemyReaction.tint(ctx,EnemyReaction.warning(e))
+ EnemyReaction.tint(ctx,duel.warning(e))
  g.drawImage(bugLayer,x-180,y-150)
  if(e.hp)EnemyReaction.glint(g,e,x,y,100)
- if(e.hp>0&&e.hp<95){
-  g.fillStyle='#241820';g.fillRect(x-40,y-135,80,6)
-  g.fillStyle='#ff9a71';g.fillRect(x-40,y-135,80*e.hp/95,6)
- }
 }

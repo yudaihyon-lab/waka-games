@@ -21,7 +21,7 @@ function frame(ms){
  requestAnimationFrame(frame)
  seam.update()
  if(paused||scene==='title'){lastT=ms;resetPacing();return}
- const dt=(fan.active?SkillFan.rate:1)*Math.min(.05,(ms-lastT)/1000);lastT=ms
+ const dt=(fan.active?SkillFan.rate:duel.rate())*Math.min(.05,(ms-lastT)/1000);lastT=ms
  if(scene==='walk'){tick(dt);if(!trial)experience.update(dt)}
  advanceStory(dt)
  companion.update(dt)
@@ -144,11 +144,12 @@ function frame(ms){
  caveRooms[area]?.foreground?.()
  if(tumble.active)tumble.draw()
  if(frontMaps[area])g.drawImage(frontMaps[area],...(sceneLights[area].frontRect??[0,0,sceneLights[area].width,sceneLights[area].height]))
+ if(!trial&&battleRoom())duel.paint()
  companion.conversation()
  g.resetTransform()
  if(scene==='gate')stoneGate.whiteout(clock)
  if(area===1)g.drawImage(foreground(),0,384,1672,557)
- $('stats').hidden=seat
+ $('stats').hidden=seat||duel.hud()
  const value=p.hp?'HP  '+p.hp+' / '+p.maxHp+'　回復 '+p.heal:'倒れた　タップで再開'
  if($('stats').textContent!==value)$('stats').textContent=value
  if(!p.hp)$("stats").style.pointerEvents='auto'
