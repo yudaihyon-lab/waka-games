@@ -61,12 +61,12 @@ const RojiV7=(()=>{
    // The upper arm swings in depth. From the front the trailing hand
    // stays outside the thigh, with the thumb leading and palm inward.
    const swing=-cos(2*PI*q-.19)*w,inside=i===1&&pocket
-   const forward=Math.max(0,swing),grip=forward*forward*(3-2*forward)
+   const forward=Math.max(0,swing),grip=0
    const elbow=inside?spine(720,879):at(shoulder,0,i*(38+3*b-3*swing),219-10*swing*swing)
    const angle=i*(-.144+.029*swing+.192*forward*forward)
    const extension=151*cos(.125+.20*swing+.23*forward)
    const wrist=inside?spine(604,1009):at(elbow,angle,0,extension)
-   const hand=at(wrist,angle,0,83-37*grip)
+   const hand=at(wrist,angle,0,83)
    arms.push({i,shoulder,elbow,wrist,hand,inside,swing,angle,grip})
    const base=spine(445+i*147,960)
    // The hem lags the hip and swings clear of the passing boot.

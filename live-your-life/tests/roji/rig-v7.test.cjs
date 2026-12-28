@@ -16,20 +16,16 @@ test('待機と歩行で左手は腰に固定し、両足が同時に浮かな�
   assert.equal(RojiV7.skeleton(state,false).arms[1].inside,false)
  }
 })
-test('伸ばす腕を体側に沿わせ、手首を前腕の軸上に保つ',()=>{
- const grips=[[],[]]
+test('歩行中は指を握らず、手首を前腕の軸上に保つ',()=>{
  for(let tick=0;tick<120;tick++){
   const {arms}=RojiV7.skeleton({phase:tick/120,time:tick/60,speed:145},false)
-  arms.forEach(({shoulder:a,elbow:b,wrist:c,hand:d,grip,swing,i},j)=>{
+  arms.forEach(({shoulder:a,elbow:b,wrist:c,hand:d,grip,swing,i})=>{
    const angle=(p,q)=>Math.atan2(q.x-p.x,q.y-p.y)
-   if(swing<=0){assert.ok(Math.abs(angle(a,b)-angle(b,c))<.12);assert.ok(i*(c.x-b.x)>0);assert.equal(grip,0)}
+   if(swing<=0){assert.ok(Math.abs(angle(a,b)-angle(b,c))<.12);assert.ok(i*(c.x-b.x)>0)}
    assert.ok(Math.abs(angle(b,c)-angle(c,d))<1e-6)
-   assert.ok(grip>=0&&grip<=1)
-   grips[j].push(grip)
+   assert.equal(grip,0)
   })
-  assert.ok(arms[0].grip<.5||arms[1].grip<.5)
  }
- for(const g of grips)assert.ok(Math.min(...g)===0&&Math.max(...g)>.99)
 })
 test('正面走行は前腕と逆側の膝を上げ、肩と骨盤を逆に傾ける',()=>{
  for(let tick=0;tick<180;tick++){
