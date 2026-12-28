@@ -64,7 +64,8 @@ function startSwing(next){
  const afterDash=p.combo===0&&p.chain>0
  const follow=afterDash||(next>1&&currentSwing?.follow)
  const id=(follow?[0,6,5,7]:[0,5,6,7])[next]
- currentSwing={...ashCombos[next],id,follow,hit:ashCombos[next].duration*({5:.365,6:.346,7:.39})[id]}
+ const chain=follow?null:{linked:next>1&&!!currentSwing?.chain?.continued,continued:false}
+ currentSwing={...ashCombos[next],id,follow,chain,hit:ashCombos[next].duration*({5:.365,6:.346,7:follow ? .39 : .36})[id]}
  return next
 }
 function updateBlade(dt){

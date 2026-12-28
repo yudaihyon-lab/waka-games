@@ -62,10 +62,14 @@ const rest=[132,10,-72,.59,.76],high=[149,38,-246,.48,2.06],low=[148,-48,-29,-.8
 const strikes={5:[.32,.405,.62],6:[.31,.395,.61],7:[.32,.395,.6],11:[.495,.56,.61],15:[.442,.502,.625]}
 // Cut across the leading leg during flight. Only the arms hold the finish.
 const readyRun=[168,17,-79,.36,.41],windup=[189,60,-215,.69,1.8],follow=[177,-69,-48,-.97,-.32]
+const middleGuard=[151,0,-28,0,.42]
+const overhead=[112,0,-345,.12,2.67],finish=[153,0,12,.12,-.32]
 const cuts={
  15:[[0,readyRun],[.2,readyRun],[.372,windup],[.442,windup],
      [.473,[238,4,-126,.03,.26]],[.502,follow],[.625,follow],[.88,readyRun],[1,readyRun]],
- 5:[[0,rest],[.23,high],[.32,high],[.365,[188,12,-128,.08,.28]],[.405,low],[.62,low],[.94,rest],[1,rest]],
+ 5:[[0,middleGuard],[.13,[177,0,-173,.12,1.34]],[.25,overhead],[.32,overhead],
+    [.345,[168,0,-253,.12,1.58]],[.365,[210,0,-121,.12,.26]],
+    [.405,finish],[.62,finish],[.96,middleGuard],[1,middleGuard]],
  6:[[0,rest],[.21,[113,65,-30,1.1,-.41]],[.31,[113,65,-30,1.1,-.41]],[.346,[166,70,-65,.46,-.22]],[.395,[151,-44,-220,-.72,1.24]],[.61,[151,-44,-220,-.72,1.24]],[.95,rest],[1,rest]],
  7:[[0,rest],[.21,[96,48,-73,.04,.02]],[.32,[96,48,-73,.04,.02]],[.395,[216,10,-129,0,.02]],[.6,[216,10,-129,0,.02]],[.9,rest],[1,rest]],
  9:[[0,rest],[.19,[101,68,-114,-1.25,.9]],[.43,[101,68,-114,-1.25,.9]],[.48,[81,72,-98,-1.32,.82]],[.82,[101,68,-114,-1.25,.9]],[1,rest]],
@@ -77,20 +81,35 @@ const cuts={
 const slideFinish=[185,-94,-102,-.92,.24]
 const slideKeys=[[0,readyRun],[.33,readyRun],[.435,[110,122,-98,1.36,-.14]],
  [.473,[226,0,-105,.02,.055]],[.502,slideFinish],[1,slideFinish]]
-function action(id,u,slide=false){
+// Normal ground chain only. Dash follow-ups retain their thrust.
+const swept=[115,-114,-61,-1.16,-.045],raised=[147,44,-269,.33,1.18]
+const chainKeys={
+ 6:[[0,finish],[.24,[83,115,-47,1.31,-.16]],[.31,[99,112,-51,1.28,-.12]],
+    [.346,[213,6,-68,.02,-.04]],[.395,swept],[.61,swept],[.96,middleGuard],[1,middleGuard]],
+ 7:[[0,swept],[.22,[107,-98,10,-.72,-.62]],[.32,[126,-84,9,-.65,-.60]],
+    [.36,[212,-16,-85,-.15,.01]],[.395,raised],[.60,raised],[.96,middleGuard],[1,middleGuard]]
+}
+function chainStep(id,u){
+ return id===6?ease((u-.035)/.31):id===7?ease((u-.06)/.30):0
+}
+function action(id,u,slide=false,chain=null){
  if(id===8){
   const t=Math.min(2.9999,u*3)
   id=[5,6,7][Math.floor(t)];u=t%1
  }
  const strike=strikes[id]
- let blade=rest
+ let blade=id===5?middleGuard:rest
  if(cuts[id]){
-  const keys=slide&&id===15?slideKeys:cuts[id],j=keys.findIndex(([t])=>t>=u)
+  const keys=chain&&chainKeys[id]?chainKeys[id]:slide&&id===15?slideKeys:cuts[id],j=keys.findIndex(([t])=>t>=u)
+  if(chain&&j===0)blade=keys[0][1]
   if(j>0){
    const [start,A]=keys[j-1],[end,B]=keys[j],v=(u-start)/(end-start)
    const q=strike&&start>=strike[0]&&end<=strike[1]?v:ease(v)
    blade=q===1?B:A.map((v,k)=>mix(v,B[k],q))
   }
+ }
+ if(chain&&id>5&&!chain.linked&&u<.22){
+  blade=blade.map((x,i)=>mix(middleGuard[i],x,ease(u/.22)))
  }
  const weight=S(pi*u)**2
  let drive=weight
@@ -211,8 +230,78 @@ function fist(g,elbow,hand,sign,raised){
   g.drawImage(glove(raised),-28,-28,56,62)
  })
 }
-// Rear view: the knee strap wraps behind the joint. Keep the plate out of sight.
-function rearLeg(g,hip,knee,foot,far,sign){
+// The straight-on views share the leg underneath the armor.
+function frontPlate(g,knee){
+ mount(g,knee,0,()=>{
+  g.scale(3,3)
+  for(const [y,h,w,color] of [
+   [-12,24,7,'#14111d'],[-9,18,10,'#14111d'],[-6,12,12,'#14111d'],
+   [-10,20,6,'#463c47'],[-8,15,8,'#332e39'],[-5,10,10,'#292632'],
+   [-8,15,5,'#22212a'],[-6,11,7,'#31313a'],[-6,8,5,'#41414b'],
+   [-7,2,4,'#565560'],[5,2,4,'#191923'],[8,1,4,'#635058']
+  ]){g.fillStyle=color;g.fillRect(-w,y,2*w,h)}
+  g.fillStyle='#727079';g.fillRect(-5,-5,2,3)
+  g.fillStyle='#a58056';for(const x of [-9,8])g.fillRect(x,-2,1,2)
+ })
+}
+// Thumb toward the camera, fingertips curving in toward the thigh.
+const relaxedProfile=[
+ '############',
+ '#++++++++++#',
+ '#==========#',
+ '##--------##',
+ '.#++=-----#.',
+ '.#++=--##-#.',
+ '.#++=-#ss##.',
+ '.#++=-#hh#..',
+ '.#==--#hh#..',
+ '.#=---#hh#..',
+ '.#----#sh#..',
+ '.#----#ss#..',
+ '.######ss#..',
+ '.#ssshh##...',
+ '.#shhhhs#...',
+ '.#shhhhs#...',
+ '.#ss#hhs#...',
+ '..#s#shhs#..',
+ '..#s#shhs#..',
+ '...#s#shhs#.',
+ '....###sss#.',
+ '.......###..'
+]
+const profileColors={'#':'#201824','+':'#565260','=':'#373541','-':'#292733',s:'#bd795e',h:'#ffc49c'}
+const relaxedHand=document.createElement('canvas')
+relaxedHand.width=12
+relaxedHand.height=relaxedProfile.length
+relaxedProfile.forEach((row,y)=>{
+ const ctx=relaxedHand.getContext('2d')
+ for(let x=0;x<row.length;x++){
+  if(row[x]==='.')continue
+  ctx.fillStyle=profileColors[row[x]]
+  ctx.fillRect(x,y,1,1)
+ }
+})
+// From behind the thumb is hidden on the far side of the glove.
+const relaxedBack=document.createElement('canvas')
+relaxedBack.width=12
+relaxedBack.height=relaxedHand.height
+{
+ const ctx=relaxedBack.getContext('2d')
+ ctx.drawImage(relaxedHand,0,0)
+ ctx.clearRect(6,4,6,9)
+ ctx.fillStyle=profileColors['#']
+ ctx.fillRect(6,4,4,9)
+ ctx.fillStyle=profileColors['-']
+ ctx.fillRect(6,4,3,8)
+}
+function looseHand(g,hand,angle=.05,mirror=1,back=false){
+ mount(g,hand,angle,()=>{
+  g.scale(mirror,1)
+  g.imageSmoothingEnabled=false
+  g.drawImage(back?relaxedBack:relaxedHand,-19,-30,38,66)
+ })
+}
+function straightLeg(g,hip,knee,foot,far,sign){
  const ink='#13101b'
  g.save()
 
@@ -245,16 +334,43 @@ function rearLeg(g,hip,knee,foot,far,sign){
  ])
  g.restore()
 }
-function actor(direction,p,id,u,m,plant=0,slide=0,iai=0,g=mainContext,trail=g===mainContext?g:null,pickup=0,tumbleKick=0,expression=null){
+function actor(direction,p,id,u,m,plant=0,slide=0,iai=0,g=mainContext,trail=g===mainContext?g:null,pickup=0,tumbleKick=0,expression=null,chain=null){
  const face=direction>4?-1:1,v=Math.min(direction,8-direction)
  const s=[0,.707,1,.707,0][v],c=[1,.707,0,-.707,-1][v],side=v===2
- const r=running(id),combat=id>=3&&!r,F=action(id<3&&returning()?14:id,id<3&&returning()?carrySword.amount():u,slide),a=p*2*pi,load=C(2*a-1.76)
+ if(chain?.continued&&strikes[id])u=Math.min(u,strikes[id][2])
+ const r=running(id),combat=id>=3&&!r,F=action(id<3&&returning()?14:id,id<3&&returning()?carrySword.amount():u,slide,chain),a=p*2*pi,load=C(2*a-1.76)
  if(plant)F.blade=(slide?slideFinish:follow).map((x,i)=>mix(id===5?readyRun[i]:x,F.blade[i],plant))
  if(id===10&&returning()){const draw=action(14,carrySword.amount());Object.assign(F,{draw:true,pull:draw.pull,amount:draw.amount,blade:draw.blade})}
  const breath=strikes[F.id]?0:2*S(time*3)*(1-m)
- const h=P(-F.shift*s,-314+m*(r?21+32*load:-13+5*C(2*a-1.24))+breath+F.drop+F.shift*c*.28)
+ const nextCut=chain&&id>=6&&id<=7
+ const step=nextCut?chainStep(id,u):0
+ const recovery=nextCut?ease((u-.63)/.33):0
+ const link=nextCut&&chain.linked?1:0
+ // Hips lead the shoulders. The ponytail follows the change of direction.
+ const turnAt=t=>id===6?(-.82*ease(t/.22)+1.82*ease((t-.26)/.15))*(1-ease((t-.61)/.35)):
+   (link+(.73-link)*ease(t/.19)-1.39*ease((t-.26)/.16))*(1-ease((t-.60)/.36))
+ // In side view, positive lateral reach times face is away from the camera.
+ const turn=nextCut?turnAt(u):0
+ const away=side&&nextCut&&F.blade[1]*face > 24
+ // Limit the far arc to a three-quarter back view while keeping both hands behind it.
+ const twistScale=away?1-.5*ease((F.blade[1]*face-24)/66):1
+ if(nextCut){
+  const start=id===6?31:21,end=id===6?21:-6
+  F.shift=mix(link*(id===6?50:26),id===6?26:35,step)*(1-recovery)
+  F.drop=(mix(start*link,end,step)+S(pi*step)*(id===6?6:38))*(1-recovery)
+  F.bend=(mix(link*(id===6?.21:.14),id===6?.14:-.08,step)+.09*S(pi*step))*(1-recovery)
+  if(!side)F.blade=F.blade.map((x,i)=>mix(x,rest[i],recovery))
+ }
+ const firstCut=F.id===5&&!plant
+ if(firstCut&&!side){
+  const guard=ease(1-F.u/.13)+ease((F.u-.62)/.34)
+  F.blade=F.blade.map((x,i)=>mix(x,rest[i],guard))
+ }
+ const advance=firstCut?ease((F.u-.17)/.19)*(1-ease((F.u-.66)/.30)):0
+ const frontRest=direction===0&&id===0&&!m&&!seat&&!armed&&!returning()&&!airborne&&!tumbleKick&&!pickup&&!slide&&!iai
+ const h=P(frontRest?-14:-F.shift*s,-314+m*(r?21+32*load:-13+5*C(2*a-1.24))+breath+F.drop+F.shift*c*.28)
  if(seat)h.y=mix(-52,h.y,rise);h.y=mix(h.y,-141,slide)+iai*68
- const lean=seat?-.18*(1-rise)+.38*S(pi*rise)+bow:mix(iai*.34+m*(r?.46-.095*load:.032+.013*S(2*a-.9))+F.bend+(combat?.11*(1-m):0),.18,slide)*s
+ const lean=frontRest?-.055:seat?-.18*(1-rise)+.38*S(pi*rise)+bow:mix(iai*.34+m*(r?.46-.095*load:.032+.013*S(2*a-.9))+F.bend+(combat&&!firstCut&&!nextCut?.11*(1-m):0),.18,slide)*s
  const pos=(x,y)=>at(h,-lean,x,y),chains=[]
  const proj=(f,l,y)=>P(h.x-f*s-l*c*face,h.y+y+.28*(f*c-l*s*face))
  const right=face===1?0:1
@@ -275,6 +391,24 @@ function actor(direction,p,id,u,m,plant=0,slide=0,iai=0,g=mainContext,trail=g===
    foot.x+=tumbleKick*((i?95:-88)+52*S(t*2*pi))
    foot.y-=tumbleKick*(65+54*C(t*2*pi))
   }
+  if(nextCut){
+   // Subtract world travel from the planted foot as the other passes it.
+   const moving=id===6?i===1:i===0
+   const restFoot=i?-36:30
+   const from=link?(id===6?(i?-36:147):(i?101:-23)):restFoot
+   const to=id===6?(i?101:-23):(i?-36:101)
+   const stride=mix(mix(from,to,step),restFoot,recovery)
+   const lift=moving?34*S(pi*step)+16*S(pi*recovery):0
+   Object.assign(foot,ground(stride,sign*44,-58-lift))
+   hip.x+=sign*face*turnAt(u+.05)*s*24*(side?face*twistScale:1)
+  }
+  if(firstCut){
+   // Keep the rear ankle planted at its standing position through the entire cut.
+   const stride=i?-36:30
+   const lift=i?0:28*S(pi*advance)
+   Object.assign(foot,ground(stride+(i?0:advance*117),sign*44,-58-lift))
+  }
+  if(frontRest){hip.y-=sign*4;foot.x=i?66:-56;foot.y=i?-50:-68}
   if(seat)Object.assign(foot,P(mix(i?-156:-257,foot.x,Math.min(1,rise*1.6)),mix(i?-43:-59,foot.y,rise)));const knee=joint(hip,foot,132,144,1)
   if(!side){
    const bend=jump*42+m*(r?88:45)*Math.max(0,-S(2*pi*t))+(combat?53:20)+F.down*52
@@ -282,7 +416,19 @@ function actor(direction,p,id,u,m,plant=0,slide=0,iai=0,g=mainContext,trail=g===
    knee.y=mix(hip.y,foot.y,.49)+c*bend*.24
   }
   if(id===1||id===2)contact(i,foot,t,id,face);chains.push([hip,knee,foot])
-  if(v===4)rearLeg(g,hip,knee,foot,atlas===shade,sign)
+  if(frontRest||(!seat&&(id<=2||firstCut||nextCut)&&v<4&&!side)){
+   straightLeg(g,hip,knee,foot,v!==0&&atlas===shade,sign)
+   if(v===0)frontPlate(g,knee)
+   else{
+    // Turn the plate around the joint, leaving only its rim visible from behind.
+    mount(g,knee,Math.atan2(knee.x-foot.x,foot.y-knee.y)*.35,()=>{
+     g.translate(v===1?-18:-28,0)
+     g.scale(v===1?.79:.27,1)
+     frontPlate(g,P(0,0))
+    })
+   }
+  }
+  else if(v===4)straightLeg(g,hip,knee,foot,atlas===shade,sign)
   else{
    bone(g,atlas,[699,550,140,198,100,36,166],hip,knee)
    bone(g,atlas,[700,681,146,231,100,38,215],knee,foot)
@@ -305,13 +451,17 @@ function actor(direction,p,id,u,m,plant=0,slide=0,iai=0,g=mainContext,trail=g===
  const swordOut=armed||F.draw||(id>=3&&id!==10)
  function swordPose(f){
   const [reach,lateral,y,bearing,elev]=f.blade
-  const hand=proj(reach,lateral,y)
+  // Foreshorten the grip as it wraps around the far side of the ribs.
+  const tuck=side&&nextCut?ease((lateral*face-20)/90):0
+  const hand=proj(reach-52*tuck,lateral,y)
   const dx=-C(elev)*(s*C(bearing)+c*face*S(bearing))
   const dy=-S(elev)+.28*C(elev)*(c*C(bearing)-s*face*S(bearing))
   const theta=Math.atan2(dy,dx)
   return {hand,theta,base:at(hand,theta,39,0),tip:P(hand.x+dx*392,hand.y+dy*392)}
  }
- const blade=swordPose(F)
+ const sideGuard=side&&swordOut&&id===0&&!F.draw&&!seat&&!airborne
+ const sideGrip=sideGuard||(side&&(firstCut||nextCut))
+ const blade=swordPose(sideGuard?{blade:middleGuard}:F)
  // A short afterimage follows the actual edge only during a cut.
  function sweep(g){
   if(!g||!strikes[F.id])return
@@ -323,7 +473,7 @@ function actor(direction,p,id,u,m,plant=0,slide=0,iai=0,g=mainContext,trail=g===
   g.globalCompositeOperation='lighter'
   // Keep the completed stroke visible through the contact pause at 30 fps.
   const head=Math.min(end,F.u)
-  if(F.id===7){
+  if(F.id===7&&!chain){
    const {base,tip}=blade
    g.globalAlpha=fade*.27
    line(base,tip,'#32bfff',42,g)
@@ -340,7 +490,7 @@ function actor(direction,p,id,u,m,plant=0,slide=0,iai=0,g=mainContext,trail=g===
   }
   for(let j=1;j<=10;j++){
    const past=Math.max(start,head-j*.009)
-   const A=swordPose(action(F.id,past,slide))
+   const A=swordPose(action(F.id,past,slide,chain))
    if(r){
     // Keep the afterimage where the edge passed as the runner moves on.
     const travel=(head-past)*3*260/.28
@@ -369,7 +519,7 @@ function actor(direction,p,id,u,m,plant=0,slide=0,iai=0,g=mainContext,trail=g===
  }
  function scabbard(){if(seat)return;
   steel(mouth,end,true,g)
-  if(!swordOut)hilt(grip,sheatheAngle,g)
+  if(!swordOut&&c>=0)hilt(grip,sheatheAngle,g)
  }
  // Two fixed sockets on one rigid hilt. Release the pommel to guide the
  // scabbard during draw / sheathing, and to brace for a dodge or a fall.
@@ -382,9 +532,10 @@ function actor(direction,p,id,u,m,plant=0,slide=0,iai=0,g=mainContext,trail=g===
   const q=ease(F.u/.16)*ease((1-F.u)/.2),brace=proj(40,-100,-30)
   support=P(mix(pommel.x,brace.x,q),mix(pommel.y,brace.y,q))
  }
+ const visibleBlade=swordOut&&(!F.draw||F.pull>.24)
  function weapon(){
   sweep(trail)
-  if(!F.draw||F.pull>.24)steel(blade.base,blade.tip,false,g)
+  if(visibleBlade&&c<=0)steel(blade.base,blade.tip,false,g)
   hilt(blade.hand,blade.theta,g)
  }
  const free=!swordOut&&(id<=2||id===10)
@@ -392,6 +543,7 @@ function actor(direction,p,id,u,m,plant=0,slide=0,iai=0,g=mainContext,trail=g===
   const main=i===right,sign=main?1:-1,sideSign=i?-1:1
   const swing=sideSign*C(a+(r?.49:-.23))
   const root=pos(((i?12:5)+(r?0:7*m*swing))*s-sign*c*face*61,-132+(r?0:3*m*sideSign*S(a-.32)))
+  root.x+=sign*face*turn*s*47*(side?face*twistScale:1)
   let elbow,hand
   if(swordOut){
    hand=main?blade.hand:support
@@ -400,7 +552,12 @@ function actor(direction,p,id,u,m,plant=0,slide=0,iai=0,g=mainContext,trail=g===
     hand=P(mix(start.x,hand.x,q),mix(start.y,hand.y,q))
    }
    const bend=-1
-   elbow=joint(root,hand,93,94,bend)
+   elbow=sideGrip?P(mix(root.x,hand.x,.5)+4,mix(root.y,hand.y,.5)+5):joint(root,hand,93,94,bend)
+   if(side&&(firstCut||nextCut)){
+    const raise=ease((-blade.hand.y+h.y-100)/220)
+    elbow.x-=raise*56
+    elbow.y+=raise*38
+   }
    // Keep an elbow outside the ribcage in foreshortened views.
    if(!side){elbow.x=mix(root.x,hand.x,.46)-sign*face*c*41+s*31;elbow.y=mix(root.y,hand.y,.53)+39}
   }else{
@@ -435,6 +592,10 @@ function actor(direction,p,id,u,m,plant=0,slide=0,iai=0,g=mainContext,trail=g===
     joint.y=mix(joint.y,goal.y,tumbleKick)
    }
   }
+  if(frontRest){
+   elbow=i?P(h.x+139,h.y-78):P(root.x-24,root.y+83)
+   hand=i?P(mouth.x+12,mouth.y+6):P(root.x-26,root.y+156)
+  }
   if(pickup&&side&&i===1){
    hand=P(mix(hand.x,root.x-169,pickup),mix(hand.y,root.y+35,pickup))
    elbow=joint(root,hand,93,94,-1)
@@ -448,7 +609,14 @@ function actor(direction,p,id,u,m,plant=0,slide=0,iai=0,g=mainContext,trail=g===
   function lower(){
    g.save();g.beginPath();g.arc(elbow.x,elbow.y,15,0,2*pi)
    g.fillStyle='#f4bc95';g.fill();g.lineWidth=4;g.strokeStyle='#35202a';g.stroke();g.restore()
-   if(swordOut&&v%2===1&&!F.draw&&(main||hand===pommel)){
+   if(frontRest&&i===right){
+    bone(g,img,[202,777,128,77,72,11,74],elbow,P(hand.x,hand.y-17))
+    looseHand(g,hand)
+   }else if(free&&id===1&&!seat&&!airborne&&!pickup&&!tumbleKick){
+    const angle=Math.atan2(elbow.x-hand.x,hand.y-elbow.y)
+    bone(g,img,[202,777,128,77,72,11,74],elbow,at(hand,angle,0,-17))
+    looseHand(g,hand,angle*.83,s?1:sign*face*(c<0?-1:1),c<0)
+   }else if(swordOut&&(v%2===1||sideGrip||firstCut||nextCut)&&!F.draw&&(main||hand===pommel)){
     // Forearm foreshortens independently of the closed hand on the hilt.
     const angle=Math.atan2(hand.y-elbow.y,hand.x-elbow.x)
     const wrist=at(hand,angle,-14,0)
@@ -472,7 +640,7 @@ function actor(direction,p,id,u,m,plant=0,slide=0,iai=0,g=mainContext,trail=g===
  const nod=seat?-.12*(1-rise)+bow*.45:-lean*.25+.052*upright*s
  const tie=at(head,-lean*.25,[0,23,26,33,0][v],side?-142:-165)
  function hair(){
-  const wind=-.16-m*(r?.86:.21)+m*(r?.17*S(2*a-1.9):.096*S(2*a-2.45)+.044*S(a-.55))+.045*S(time*3)
+  const wind=(nextCut?.39*(turnAt(u-.11)-turn):0)-.16-m*(r?.86:.21)+m*(r?.17*S(2*a-1.9):.096*S(2*a-2.45)+.044*S(a-.55))+.045*S(time*3)
   mount(g,tie,s*wind+(1-s)*(.17*S(a)*m-.28)-s*F.bend*.7,()=>{
    g.scale(1,1-.24*(1-s)*m)
    g.drawImage(img,652,10,290,493,-29,-53,167,305)
@@ -481,28 +649,51 @@ function actor(direction,p,id,u,m,plant=0,slide=0,iai=0,g=mainContext,trail=g===
  g.save();g.scale(face,1)
  if(c>=0)hair()
  const nearSheath=side?face===1:c<0
+ if(!seat&&!swordOut&&c<0)hilt(grip,sheatheAngle,g)
  if(!nearSheath)scabbard()
+ const arms=[arm(0),arm(1)]
+ // The far arm also passes behind the hip and thigh below the belt.
+ const farArm=free&&!seat&&((v===1&&id<=2)||(side&&id===1))
+ if(farArm){arms[0].upper();arms[0].lower()}
  const rear=side?0:(C(a)*c>0?1:0)
  leg(rear,shade)
  leg(1-rear)
- const arms=[arm(0),arm(1)]
- if(swordOut&&c<0)weapon()
- for(const a of arms){if(!a.near||!a.fore)a.upper();if(!a.fore)a.lower()}
+ if(swordOut&&(c<0||away))weapon()
+ // Both grips and forearms pass behind the waist on the far arc.
+ if(away){
+  for(const a of arms){a.upper();a.lower()}
+ }else{
+  for(const a of arms){
+   if(farArm&&a===arms[0])continue
+   if(!a.near||!a.fore)a.upper()
+   if(!a.fore&&!sideGrip)a.lower()
+  }
+ }
  mount(g,h,-lean,()=>{
-  if(side)g.drawImage(img,1160,110,238,380,-78,-202,150,235)
+  if(side&&(away||Math.abs(turn)>.48)){
+   g.drawImage(views,...torsos[away?3:1],-79,-207,158,241)
+  }else if(side)g.drawImage(img,1160,110,238,380,-78,-202,150,235)
   else g.drawImage(views,...torsos[v],-82,-211,164,249)
  })
  const l=pos(39,-20),endCable=pos(40,-117)
  g.beginPath();g.moveTo(l.x,l.y);g.bezierCurveTo(70,h.y+125,(110+m*(r?74:20)+12*S(2*a))*Math.max(.82,s),h.y+39,endCable.x,endCable.y);g.strokeStyle='#15151f';g.lineWidth=7;g.stroke()
  if(nearSheath)scabbard()
- if(swordOut&&c>=0)weapon()
- for(const a of arms){if(a.near)a.upper(!a.fore);if(a.fore)a.lower()}
+ function frontArms(){
+  if(away){arms[1].upper(true);return}
+  if(swordOut&&c>=0)weapon()
+  if(sideGrip)arms[0].lower()
+  for(const a of arms){if(a.near)a.upper(!a.fore);if(a.fore)a.lower()}
+ }
+ const overHead=(firstCut||nextCut)&&c>=0
+ if(!overHead)frontArms()
  mount(g,head,nod,()=>{
   if(side)g.drawImage(img,104,53,363,391,-115,-200,230,248)
   else g.drawImage(views,...headRects[v],-106,-214,212,side?248:v===4?231:251)
   if(expression)expression(g)
  })
+ if(overHead)frontArms()
  if(c<0)hair()
+ if(visibleBlade&&c>0)steel(blade.base,blade.tip,false,g)
  if(dbg){chains.push([h,neck,head,tie]);PaperBones.debug(g,chains)}
  g.restore()
 }
@@ -761,7 +952,14 @@ function update(dt){const floor=interior.vault;const motion=movement(),ix=p.hp>0
  if(p.h>0){p.h+=p.vy*dt;p.vy-=1420*dt;if(p.h<=0){p.h=0;p.land=.18;p.landSpeed=-p.vy;p.vy=0;play('landing')}}
  if(input.slash){cast(input.slash);input.slash=false;if(tracing)return}if(p.charge){p.charge.time-=dt;if(p.charge.time<=0){const q=p.charge;p.charge=null;executeSkill(q.dir,gemSkill(profile),true)}}
  if(!p.melee&&(input.attack||keys.has('KeyJ')))beginAttack();else if(p.melee<.17&&(input.attack||keys.has('KeyJ')))p.comboQueued=true;
- if(p.melee){const s=currentSwing,before=p.melee;p.melee=Math.max(0,p.melee-dt*equipped().speed);if(!p.hitDone&&s.duration-p.melee>=s.hit){p.hitDone=true;meleeHit()}if(!p.melee&&(p.comboQueued||p.tapQueue)){if(p.tapQueue)p.tapQueue--;p.comboQueued=false;beginAttack()} }
+ if(p.melee){const s=currentSwing,before=p.melee;
+ if(s.chain&&s.id<7&&(p.comboQueued||p.tapQueue)&&before>=s.duration*.34)s.chain.continued=true;
+ p.melee=Math.max(0,p.melee-dt*equipped().speed);if(s.chain&&s.id>5&&!p.h){
+  const travel=s.id===6?(s.chain.linked?170:53):(s.chain.linked?137:0)
+  const delta=travel*k*(chainStep(s.id,1-p.melee/s.duration)-chainStep(s.id,1-before/s.duration))
+  if(delta)interior.vault.move(p,delta*p.cutX,delta*p.cutZ)
+ }
+ if(!p.hitDone&&s.duration-p.melee>=s.hit){p.hitDone=true;meleeHit()}if(!p.melee&&(p.comboQueued||p.tapQueue)){if(p.tapQueue)p.tapQueue--;p.comboQueued=false;beginAttack()} }
  }
  if(p.h>0&&n>.08){p.airX=ix;p.airZ=iz}
  const travel=p.dodge?{x:p.dx,z:p.dz}:p.h>0&&n<=.08?{x:p.airX,z:p.airZ}:{x:ix,z:iz};

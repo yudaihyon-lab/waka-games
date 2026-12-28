@@ -55,7 +55,7 @@ function frame(ms){
     trail.translate(x,y-p.h*.63)
     trail.scale(faceDir>4?-k:k,k)
    }
-   actor(faceDir,cycle%1,poseId,poseT,poseId===1||poseId===2?1:0,0,0,0,g,trail,wordReach)
+   actor(faceDir,cycle%1,poseId,poseT,poseId===1||poseId===2?1:0,0,0,0,g,trail,wordReach,0,null,p.melee?currentSwing.chain:null)
    if(trail&&trail!==g)trail.restore()
   }
   g.restore()
