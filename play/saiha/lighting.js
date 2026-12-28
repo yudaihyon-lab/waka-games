@@ -44,3 +44,52 @@ sceneLights.push({
   {position:[2940,228,351],color:[.43,.22,.05]}
  ]
 })
+
+sceneLights.push({
+ source:'absence.webp',baked:'absence.webp',water:new Path2D(),
+ floor:new Path2D('M0 570H320L1240 845V941H0Z M1240 380L1700 260H2070V485Z'),
+ beam:[650,702,-.55,208],beamColor:[.66,.83,1],
+ lights:[
+  {position:[1960,250,225],color:[1,.58,.2]},
+  {position:[1460,340,180],color:[.15,.57,.86]},
+  {position:[1080,510,390],color:[.17,.39,.63]}
+ ]
+})
+
+sceneLights.push({
+ source:'crystal-hall-back.webp',baked:'crystal-hall-back.webp',front:'crystal-hall-front.webp',width:2069,height:941,water:new Path2D(),
+ floor:new Path2D('M0 557L176 503L133 409L1060 359L1550 299L1890 244L1940 450L2069 489V941H0Z'),
+ beam:[993,454,-.55,310],beamColor:[.71,.84,1],
+ lights:[
+  {position:[137,412,235],color:[.95,.49,.16]},
+  {position:[230,472,110],color:[.03,.55,.75]},
+  {position:[1630,286,164],color:[.36,.21,.78]},
+  {position:[1830,233,245],color:[.63,.38,.85]},
+  {position:[1965,415,148],color:[.46,.29,.71]}
+ ]
+})
+
+sceneLights.push({
+ source:'passage-back.webp',baked:'passage-back.webp',width:2048,height:3072,
+ water:new Path2D(),floor:new Path2D(),beam:[493,1198,.54,210],beamColor:[.89,.59,1],
+ lights:[
+  {position:[1050,526,300],color:[.58,.35,.87]},
+  {position:[1150,1340,240],color:[.48,.24,.78]},
+  {position:[1690,1750,155],color:[.1,.61,.77]},
+  {position:[1320,2180,300],color:[.56,.31,.8]},
+  {position:[945,2810,340],color:[.52,.32,.81]}
+ ]
+})
+
+sceneLights.push({
+ source:'deep-crystal.webp',baked:'deep-crystal.webp',width:2500,height:2500,
+ water:new Path2D(),beam:[940,530,.68,260],beamColor:[.8,.59,1],
+ lights:[{position:[1240,1830,490],color:[.83,.28,1]},
+ {position:[1240,290,260],color:[.37,.35,.82]}]
+},{
+ source:'sealed-path-back.webp',baked:'sealed-path-back.webp',width:2508,height:1412,
+ front:'sealed-path-front.webp',frontRect:[135,157,2430,1350],
+ water:new Path2D(),beam:[810,620,-.6,410],beamColor:[.73,.69,1],
+ lights:[{position:[1880,391,400],color:[.68,.25,.92]},
+ {position:[297,518,220],color:[.43,.47,.87]}]
+})

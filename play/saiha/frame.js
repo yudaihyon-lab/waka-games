@@ -54,11 +54,14 @@ function frame(ms){
   }
   g.restore()
  }
- g.setTransform(1,0,0,1,-scrollX,0)
+ g.setTransform(1,0,0,1,-scrollX,-scrollZ)
  const profile=lit&&lighting&&sceneLights[area]
- const background=profile?bakedMaps[area]:onGallery()?galleryRaw:area===1?mirrorBack:bg
- g.drawImage(background,0,0)
- if(!onGallery()){
+ const background=area>=3?bakedMaps[area]:profile?bakedMaps[area]:onGallery()?galleryRaw:area===1?mirrorBack:bg
+ if(area===3)absence.drawFloor(background)
+ else if(area>=4){
+  g.drawImage(background,0,0,sceneLights[area].width,sceneLights[area].height)
+ }else g.drawImage(background,0,0)
+ if(area<2||trial){
  g.save();g.clip(water)
  drawSurface(g,background,time*.46,quality?.waterEvery??1)
  if(x>620&&x<1150){
@@ -80,6 +83,9 @@ function frame(ms){
   g.fillRect(0,0,g.canvas.width,g.canvas.height)
   showSkill(age)
  }else $('crest').hidden=true
+ if(area===7)g.drawImage(sealedPath.seal,1560,63,803,402)
+ if(area===5)passage.middle(y,true)
+ if(area===3)absence.drawMan(y,true,profile)
  if(area===2&&enemy.z<y)trial?batDraw():drawBug()
  if(special)drawPass(faceDir,age,special)
  if(!crossing){
@@ -90,6 +96,8 @@ function frame(ms){
  else person()
  }
  if(special&&age>=Sen.stop&&age<Sen.impact)Sen.flare(g,x,y-76,92,3+26*ease((age-.97)/.20),'#48baff')
+ if(area===5)passage.middle(y,false)
+ if(area===3)absence.drawMan(y,false,profile)
  if(area===2&&enemy.z>=y)trial?batDraw():drawBug()
  if(special)bladeFlash(age)
   for(const {u,v,born} of waves){
@@ -112,6 +120,8 @@ function frame(ms){
  }
  if(profile&&quality.dust)lighting.dust(g,profile,time,quality.dust)
  if(onGallery())pillars()
+ caveRooms[area]?.foreground?.()
+ if(frontMaps[area])g.drawImage(frontMaps[area],...(sceneLights[area].frontRect??[0,0,sceneLights[area].width,sceneLights[area].height]))
  g.resetTransform()
  if(area===1)g.drawImage(foreground(),0,384,1672,557)
  $('stats').hidden=seat
@@ -128,7 +138,7 @@ addEventListener('keydown',e=>{target=null;if(e.code==='KeyR')restart();if(e.cod
 $('pad').addEventListener('pointerdown',()=>target=null)
 $('pad').addEventListener('pointerup',e=>{
  if(!stick||Math.hypot(e.clientX-stick.x,e.clientY-stick.y)>5)return
- const r=screen1.getBoundingClientRect(),x=scrollX+(e.clientX-r.left)*1672/r.width,z=(e.clientY-r.top)*941/r.height
+ const r=screen1.getBoundingClientRect(),x=scrollX+(e.clientX-r.left)*1672/r.width,z=scrollZ+(e.clientY-r.top)*941/r.height
  if(valid(x,z))target={x,z}
 },true)
 // Later maps download in parallel without blocking the opening.
@@ -163,7 +173,7 @@ document.addEventListener('contextmenu',e=>e.preventDefault())
 // Cover the viewport without stretching the terrain. Keep the actor's feet and
 // head visible, and leave buttons where the player's thumb expects them.
 const buttons=[...$('actions').querySelectorAll('button')]
-let view,panX=0,panY=0
+let view,panX=0,panY=0,scrollZ=0
 function measure(){
  const w=innerWidth,h=innerHeight,scale=Math.max(w/1672,h/941)
  view={w,h,scale,buttons:buttons.map(b=>b.getBoundingClientRect())}
@@ -173,16 +183,18 @@ function measure(){
 function updateCamera(x,y,dt){
  if(!view)measure()
  const {w,h,scale,buttons:rects}=view
- const width=onGallery()?3600:1672
+ const width=onGallery()?3600:area===3?absence.width:(sceneLights[area]?.width??1672)
+ const mapHeight=sceneLights[area]?.height??941
  const left=clamp(x*scale-w*.5,0,width*scale-w)
- const top=clamp((y-110)*scale-h*.5,0,941*scale-h)
+ const top=clamp((y-110)*scale-h*.5,0,mapHeight*scale-h)
  const rate=1-Math.exp(-10*dt)
  panX=Number.isFinite(panX)?mix(panX,left,rate):left
  panY=Number.isFinite(panY)?mix(panY,top,rate):top
  panX=clamp(panX,Math.max(0,(x+80)*scale-w),Math.min(width*scale-w,(x-80)*scale))
- panY=clamp(panY,Math.max(0,(y+44)*scale-h),Math.min(941*scale-h,(y-330)*scale))
+ panY=clamp(panY,Math.max(0,(y+44)*scale-h),Math.max(0,Math.min(mapHeight*scale-h,(y-(area>=5?175:330))*scale)))
  scrollX=clamp(Math.floor(panX/scale),0,width-1672)
- screen1.style.transform='translate3d('+(scrollX*scale-panX)+'px,'+(-panY)+'px,0)'
+ scrollZ=clamp(Math.floor(panY/scale),0,mapHeight-941)
+ screen1.style.transform='translate3d('+(scrollX*scale-panX)+'px,'+(scrollZ*scale-panY)+'px,0)'
  const overlaps=(r,u,v,height)=>u*scale-panX>r.left-58&&u*scale-panX<r.right+58&&
   v*scale-panY>r.top-18&&(v-height)*scale-panY<r.bottom+18
  buttons.forEach((b,i)=>b.classList.toggle('obscures',overlaps(rects[i],x,y,310)||

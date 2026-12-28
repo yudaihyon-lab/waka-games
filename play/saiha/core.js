@@ -38,7 +38,7 @@ const mirrorField={top:[[115,579],[600,570],[1150,570],[1330,522],[1450,482],[15
 const caveField={top:[[115,579],[600,565],[1050,555],[1270,504],[1490,398],[1540,405]],bottom:[[115,672],[315,800],[1100,815],[1350,685],[1480,524],[1540,465]]}
 let field=caveField
 function border(list,x){const i=list.findIndex(q=>q[0]>=x);if(i<=0)return list[0][1];let [a,b]=list[i-1],[d,e]=list[i];return mix(b,e,(x-a)/(d-a))}
-function valid(x,y,map=field){return x>=115&&x<=map.top.at(-1)[0]&&y>=border(map.top,x)&&y<=border(map.bottom,x)}
+function valid(x,y,map=field){return map.valid?map.valid(x,y):x>=115&&x<=map.top.at(-1)[0]&&y>=border(map.top,x)&&y<=border(map.bottom,x)}
 const interior={vault:{move(o,dx,dz){
  if(o===p&&p.melee&&currentSwing.dash){
   // Drive the actual feet along the locked attack vector, including braking.
@@ -46,6 +46,7 @@ const interior={vault:{move(o,dx,dz){
   const step=(entry(at).travel-entry(Math.max(slideStart,at-slideDt)).travel)*.21
   dx=step*p.cutX;dz=step*p.cutZ
  }
+ if(field.move)return field.move(o,dx,dz*.55)
  let x=clamp(o.x+dx,115,field.top.at(-1)[0]),z=clamp(o.z+dz*.55,border(field.top,x),border(field.bottom,x));if(Math.abs(z-o.z)>Math.abs(dx)*1.1+Math.abs(dz)+.1)return;o.x=x;o.z=z}}}
 // The first part of the lab's run-up is already covered by actual travel.
 const slideStart=.4,slideHit=.473*periods[15],slideEnd=.79
@@ -130,7 +131,7 @@ function tick(dt){
  runTime=!seat&&!special&&!p.melee&&!p.h&&!p.dodge&&m.run&&dist>.05?runTime+dt:0
  if(!special&&!p.melee&&!p.dodge&&Math.hypot(m.x,m.z)>.12)faceDir=(8+Math.round(Math.atan2(-m.x,m.z)*4/pi))%8
  if(p.melee)faceDir=(8+Math.round(Math.atan2(-p.cutX,p.cutZ)*4/pi))%8
- k=.32*(1+(p.z-680)*.00064)
+ k=field.scale??.32*(1+(p.z-680)*.00064)
  poseId=!p.hp?13:special?3:p.dodge?10:p.melee?(currentSwing.dash?15:currentSwing.id):p.h?0:t-p.hitAt<.29?12:dist>.05?(m.run?2:1):0
  poseT=p.hp?poseId===10?1-p.dodge/.22:p.melee?1-p.melee/currentSwing.duration:poseId===12?(t-p.hitAt)/.29:0:.53
  if(p.melee&&currentSwing.dash){

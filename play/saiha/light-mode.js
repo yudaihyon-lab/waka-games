@@ -17,3 +17,11 @@ if(compareLight){
  }
  $('tools').prepend(toggle)
 }
+
+// Foreground art shares the floor's world coordinates and camera transform.
+const frontMaps=trial?[]:sceneLights.map(map=>{
+ if(!map.front)return null
+ const image=new Image()
+ image.src=map.front
+ return image
+})

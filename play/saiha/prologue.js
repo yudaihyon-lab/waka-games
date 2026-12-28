@@ -1,7 +1,10 @@
 const say=createDialogue($('game'))
 const unknownGirl={art:'../../live-your-life/design/characters/saiha/saiha-turnaround-v02.png',crop:'width:385%;left:-34%;top:-1%;transform:scaleX(-1);transform-origin:22% center'}
 const bookmarkKey='live-your-life-I-bookmark-v1'
-const areas=['目覚めの区画','反響しない洞窟','岩の継ぎ目']
+const areas=['目覚めの区画','反響しない洞窟','岩の継ぎ目','存在しない道','結晶洞窟・大空洞','結晶洞窟・結晶回廊','結晶洞窟・紫晶の深部','結晶洞窟・閉ざされた道']
+function areaField(id,saved){
+ return caveRooms[id]?.field??[caveField,mirrorField,galleryField,saved?absence.savedField(saved):absence.field][id]
+}
 let area=trial?2:0,scene=trial?'walk':'title',clock=0,seen=false,mark=null
 let bladeTaken=false,wordReach=0,wordAge=0
 function readMark(){
@@ -9,21 +12,21 @@ function readMark(){
   const m=JSON.parse(localStorage.getItem(bookmarkKey))
   // Earlier cleared saves used the short cave and its sloping exit.
   if(m?.area===2&&m.cleared&&valid(m.x,m.z,caveField))m.z=clamp(m.z,545,813)
-  if(m&&Number.isInteger(m.area)&&areas[m.area]&&valid(m.x,m.z,[caveField,mirrorField,galleryField][m.area])&&m.hp>0&&m.hp<=100&&
+  if(m&&Number.isInteger(m.area)&&areas[m.area]&&valid(m.x,m.z,areaField(m.area,m))&&m.hp>0&&m.hp<=100&&
     Number.isInteger(m.face)&&m.face>=0&&m.face<8&&Number.isInteger(m.heal)&&m.heal>=0&&m.heal<=3&&
-    (m.area!==2||m.seen))return m
+    (m.area<2||m.seen)&&(m.area<3||m.crystals?.includes('刃')))return m
  }catch{}
 }
 function saveGame(){
  if(scene!=='walk'||paused||!p.hp||p.melee||special||p.h||p.dodge||area===2&&enemy.hp)return hint('今はしおりを挟めません')
  try{
-  localStorage.setItem(bookmarkKey,JSON.stringify({area,seen,x:p.x,z:p.z,hp:p.hp,heal:p.heal,face:faceDir,cleared:area===2,crystals:bladeTaken?['刃']:[],drop:area===2?{x:enemy.x,z:enemy.z}:undefined}))
+  localStorage.setItem(bookmarkKey,JSON.stringify({area,seen,x:p.x,z:p.z,hp:p.hp,heal:p.heal,face:faceDir,path:area===3?absence.save():undefined,cleared:area>=2,crystals:bladeTaken?['刃']:[],drop:area===2?{x:enemy.x,z:enemy.z}:undefined}))
   hint('しおりを挟んだ。'+areas[area]+'から再開')
  }catch{hint('保存できませんでした')}
 }
 function setScene(next){
- field=[caveField,mirrorField,galleryField][area]
- water=area===2?sceneLights[2].water:area===1?mirrorWater:caveWater
+ field=areaField(area)
+ water=area>=2?sceneLights[area].water:area===1?mirrorWater:caveWater
  scene=next;clock=0;resetInput()
  if(next!=='fadeOut')say(null,'')
  const movie=next!=='walk'
@@ -48,6 +51,7 @@ function start(saved){
   area=saved.area;seen=saved.seen;faceDir=saved.face
   p.dir=faceDir>4?1:faceDir>0&&faceDir<4?-1:1
   Object.assign(p,{x:saved.x,z:saved.z,hp:saved.hp,heal:saved.heal})
+  if(area===3)absence.restore(saved)
   if(saved.cleared){
    enemy.died=-10;bladeTaken=Array.isArray(saved.crystals)&&saved.crystals.includes('刃')
    const d=saved.drop
@@ -83,6 +87,11 @@ function fadeTo(next,mode='walk'){
  $('curtain').style.opacity=0
 }
 function areaAssets(id){
+ if(id===7)return [bakedMaps[id],frontMaps[id],sealedPath.seal]
+ if(id===6)return [bakedMaps[id]]
+ if(id===5)return [bakedMaps[id],passage.rocks]
+ if(frontMaps[id])return [bakedMaps[id],frontMaps[id]]
+ if(id===3)return [bakedMaps[3],...absence.assets]
  if(id===0)return [bakedMaps[0],bg]
  if(id===1)return [mirrorFront,bakedMaps[1],...(compareLight?[mirrorBack]:[])]
  return trial?[bg,bat,hurtArt]:[bakedMaps[2],...galleryAssets]
@@ -125,21 +134,60 @@ async function loadDestination(){
  showReflection=arrival==='mirror'
  firstFrame=false
  setScene('fadeIn')
- if(showReflection)say(unknownGirl,'……私？')
+
 }
 function enterArea(next){
  area=next
  p.x=210;p.z=635;p.dir=1;p.aimX=1;p.aimZ=0;p.speed=0
- faceDir=6;poseId=0;waves=[];previous=[false,false]
+ const room=caveRooms[area]
+ if(room){
+  const [x,z]=room.spawn
+  Object.assign(p,{x,z,aimX:area===4?1:0,aimZ:area===4?0:-1})
+  target=null
+  k=room.field.scale??.32
+ }
+ if(area===3){p.z=715;armed=false;carrySword.reset();target=null}
+ faceDir=area>=5?4:6;poseId=0;waves=[];previous=[false,false]
+}
+// [show, resume, line, optional animation endpoint]. Hold only the
+// cinematic clock while the world and idle poses continue to animate.
+const dialogueCues={
+ wake:[[4.1,6.4,'ここ... どこ？',4.2],[8.7,10,'…………'],[10,11.5,'私……'],[12.7,15,'……誰だっけ']],
+ mirror:[[0,1.65,'……私？'],[3.5,4.9,'…………'],[4.9,7,'知らない顔……']],
+ seam:[[0,1.9,'……変なの'],[1.9,4.5,'同じ洞窟……なのかな']],
+ word:[[0,1.5,'…………？'],[2,3.5,'文字……？'],[6.6,9,'……私が、出した？',7.15]]
+}
+function storyClock(dt){
+ const cues=dialogueCues[scene]
+ if(!cues)return clock+dt
+ const active=cues.find(([start,end])=>clock>=start&&clock<end)
+ let next=clock+dt
+ if(active&&!$('subtitle').hidden){
+  if(!say.consume())return Math.min(next,active[3]??active[0])
+  next=active[1]
+ }
+ const line=cues.find(([start,end])=>next>=start&&next<end)
+ if(line)say(unknownGirl,line[2])
+ else if(active)say(null,'')
+ return next
 }
 function advanceStory(dt){
  if(trial)return
- clock+=dt
+ clock=storyClock(dt)
+ if(area===3&&(scene==='walk'||scene==='encounter')){
+  if(scene==='encounter')time+=dt
+  absence.update(dt)
+  if(scene==='walk'&&absence.save().stage==='gone'&&p.x>=1930&&p.z<=355)fadeTo(4)
+  return
+ }
  if(scene==='walk'){
+  if(caveRooms[area]?.exit?.(p.x,p.z)){fadeTo(area+1);return}
   const atExit=p.x>=1450
   if(area===2&&!enemy.hp&&!bladeTaken&&t-enemy.died>1.65&&
      Math.hypot(p.x-enemy.x,p.z-enemy.z)<105&&p.hp&&!p.melee&&!p.dodge&&!p.h&&!special&&!slidePose){
    fadeTo(area,'word')
+  }else if(area===2&&bladeTaken&&p.x>=3420&&p.z<675&&!p.melee&&!p.dodge&&!p.h&&!special&&!slidePose){
+   fadeTo(3)
   }else if(area===0&&atExit){
    fadeTo(1)
   }else if(area===1){
@@ -162,7 +210,6 @@ function advanceStory(dt){
   if(a>=.46){
    if(arrival==='mirror'){
     setScene('mirror')
-    say(unknownGirl,'……私？')
    }else if(arrival==='word')setScene('word')
    else beginWalk()
    if(area===2&&enemy.hp)hint('攻撃ボタン ／ J で斬る')
@@ -173,23 +220,19 @@ function advanceStory(dt){
   bow=.72*(1-ease((a-2.6)/1.6))
   rise=ease((a-6.4)/1.8)
   seat=rise<1
-  say(unknownGirl,a<4.1?'':a<6.4?'ここ... どこ？':a<8.7?'':a<10?'…………':a<11.5?'私……':a<12.7?'':a<15?'……誰だっけ':'')
   if(a>=15)beginWalk()
  }else if(scene==='mirror'){
-  say(unknownGirl,a<1.65?'……私？':a<3.5?'':a<4.9?'…………':'知らない顔……')
-  if(a>7)fadeTo(area)
+  if(a>=7)fadeTo(area)
  }else if(scene==='word'){
   wordAge=a
   wordReach=ease((a-3.5)/.8)*(1-ease((a-6.35)/.8))
-  say(unknownGirl,a<1.5?'…………？':a<2?'':a<4?'文字……？':a<6.6?'':'……私が、出した？')
   const banner=$('wordGet')
   banner.hidden=a<4.6||a>=6.6
   banner.style.opacity=ease((a-4.6)/.3)*ease((6.6-a)/.45)
   if(a>=6.35)bladeTaken=true
   if(a>=9)fadeTo(area)
  }else if(scene==='seam'){
-  say(unknownGirl,a<1.9?'……変なの':'同じ洞窟……なのかな')
-  if(a>4.5)fadeTo(2)
+  if(a>=4.5)fadeTo(2)
  }
 }
 if(!trial){
