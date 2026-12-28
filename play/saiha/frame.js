@@ -21,7 +21,7 @@ function frame(ms){
  requestAnimationFrame(frame)
  if(paused||scene==='title'){lastT=ms;resetPacing();return}
  const dt=(fan.active?SkillFan.rate:1)*Math.min(.05,(ms-lastT)/1000);lastT=ms
- if(scene==='walk')tick(dt)
+ if(scene==='walk'){tick(dt);if(!trial)experience.update(dt)}
  advanceStory(dt)
  if(scene==='loadingArea')return
  const paced=!trial
@@ -118,6 +118,7 @@ function frame(ms){
 
 
  ctrl.drawContacts()
+ if(!trial)experience.draw(g)
  for(const spark of particles){
   g.save()
   g.translate(spark.x,spark.z-spark.h)
@@ -136,7 +137,7 @@ function frame(ms){
  if(scene==='gate')stoneGate.whiteout(clock)
  if(area===1)g.drawImage(foreground(),0,384,1672,557)
  $('stats').hidden=seat
- const value=p.hp?'HP  '+p.hp+' / 100　回復 '+p.heal:'倒れた　タップで再開'
+ const value=p.hp?'HP  '+p.hp+' / '+p.maxHp+'　回復 '+p.heal:'倒れた　タップで再開'
  if($('stats').textContent!==value)$('stats').textContent=value
  if(!p.hp)$("stats").style.pointerEvents='auto'
  updateButtons();window.ready=true
@@ -155,7 +156,7 @@ $('pad').addEventListener('pointerup',e=>{
 // Later maps download in parallel without blocking the opening.
 const initialAssets=new Set([img,views,...areaAssets(trial?2:0),...(mark?areaAssets(mark.area):[])])
 Promise.all([...initialAssets].map(i=>i.decode())).then(()=>{if(!trial)setScene('title');cacheShade();paintCrest(skillCard);$('loading').hidden=true;requestAnimationFrame(frame)}).catch(()=>{$('loading').textContent='読み込みに失敗しました。タップで再試行'})
-addEventListener('keydown',e=>{if(paused&&e.code==='Escape'&&!e.repeat){e.stopImmediatePropagation();menu()}},true)
+addEventListener('keydown',e=>{if(paused&&!document.querySelector('dialog[open]')&&e.code==='Escape'&&!e.repeat){e.stopImmediatePropagation();menu()}},true)
 let hintTimer
 function hint(msg){$('hint').textContent=msg;$('hint').hidden=false;clearTimeout(hintTimer);hintTimer=setTimeout(()=>$('hint').hidden=true,1600)}
 const fan=SkillFan.bind($('slash'),{

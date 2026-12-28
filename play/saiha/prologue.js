@@ -31,17 +31,18 @@ function readMark(){
   const m=JSON.parse(localStorage.getItem(bookmarkKey))
   // Earlier cleared saves used the short cave and its sloping exit.
   if(m?.area===2&&m.cleared&&valid(m.x,m.z,caveField))m.z=clamp(m.z,545,813)
-  if(m&&Number.isInteger(m.area)&&areas[m.area]&&Number.isFinite(m.x)&&Number.isFinite(m.z)&&recoverFooting(m)&&m.hp>0&&m.hp<=100&&
+  if(m&&Number.isInteger(m.area)&&areas[m.area]&&Number.isFinite(m.x)&&Number.isFinite(m.z)&&recoverFooting(m)&&m.hp>0&&m.hp<=journalMax(m.book)&&
     Number.isInteger(m.face)&&m.face>=0&&m.face<8&&Number.isInteger(m.heal)&&m.heal>=0&&m.heal<=3&&
     (m.area<8||m.crystals?.includes('止'))&&(m.area<2||m.seen)&&(m.area<3||m.crystals?.includes('刃')))return m
  }catch{}
 }
-function saveGame(){
- if(scene!=='walk'||paused||!p.hp||p.melee||special||p.h||p.dodge||enemy.hp&&(area===2||enemy.alerted))return hint('今はしおりを挟めません')
+function saveGame(fromBook=false){
+ const tell=msg=>{if(fromBook!==true)hint(msg);return msg}
+ if(scene!=='walk'||(paused&&fromBook!==true)||!p.hp||p.melee||special||p.h||p.dodge||enemy.hp&&(area===2||enemy.alerted))return tell('今はしおりを挟めません')
  try{
-  localStorage.setItem(bookmarkKey,JSON.stringify({area,bugs:[...clearedBugs],seen,x:p.x,z:p.z,hp:p.hp,heal:p.heal,face:faceDir,path:area===3?absence.save():undefined,valleySeen,gateOpen:stoneGate.opened,cleared:area>=2,crystals:stopTaken?['刃','止']:bladeTaken?['刃']:[],drop:area===2?{x:enemy.x,z:enemy.z}:undefined}))
-  hint('しおりを挟んだ。'+areas[area]+'から再開')
- }catch{hint('保存できませんでした')}
+  localStorage.setItem(bookmarkKey,JSON.stringify({area,book:journalSnapshot(),bugs:[...clearedBugs],seen,x:p.x,z:p.z,hp:p.hp,heal:p.heal,face:faceDir,path:area===3?absence.save():undefined,valleySeen,gateOpen:stoneGate.opened,cleared:area>=2,crystals:stopTaken?['刃','止']:bladeTaken?['刃']:[],drop:area===2?{x:enemy.x,z:enemy.z}:undefined}))
+  return tell('しおりを挟んだ。'+areas[area]+'から再開')
+ }catch{return tell('保存できませんでした')}
 }
 function setScene(next){
  field=areaField(area)
@@ -58,12 +59,14 @@ function setScene(next){
  $('curtain').hidden=next!=='wake'&&!fading
  if(next==='wake')$('curtain').style.opacity=1
  $('inspect').hidden=true
+ $('journal').hidden=trial
  $('saveGame').hidden=trial
  interior.vault.area={peaceful:!battleRoom()}
  measure()
 }
 function start(saved){
  unlock()
+ restoreJournal(saved?.book)
  seat=!saved
  if(Array.isArray(saved?.bugs))for(const id of saved.bugs)if(caveRooms[id]?.bug)clearedBugs.add(id)
  placeBug(saved?.area??0)
@@ -107,6 +110,7 @@ function inspectPool(){
 // scene must actually render under the curtain before the reveal can start.
 let destination,firstFrame=false,showReflection=false,arrival
 function fadeTo(next,mode='walk'){
+ experience.collectAll()
  $('curtain').style.background=''
  arrival=mode
  destination=next

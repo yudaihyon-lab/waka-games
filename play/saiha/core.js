@@ -2,7 +2,7 @@ const trial=new URLSearchParams(location.search).has('trial')
 let seat=true,rise=0,bow=0
 const bg=new Image(),bat=new Image(),hurtArt=new Image()
 const sharedPath='../../origami-hime/paper-girls-remake/'
-const sounds={step:sharedPath+'audio/waraji-steps.mp3',swing:sharedPath+'audio/sword-swings.mp3',hit:sharedPath+'audio/physical-impacts.mp3'}
+const sounds={pop:sharedPath+'audio/se_wareru8.mp3',poko:sharedPath+'audio/poko.mp3',step:sharedPath+'audio/waraji-steps.mp3',swing:sharedPath+'audio/sword-swings.mp3',hit:sharedPath+'audio/physical-impacts.mp3'}
 bg.src='cave.webp'
 const mirrorBack=new Image(),mirrorFront=new Image()
 if(!trial){
@@ -16,12 +16,12 @@ hurtArt.src=sharedPath+'art/enemy-hurt.webp'
 mode='battle'
 const $=id=>document.getElementById(id),c=g,keys=new Set(),input={x:0,z:0,attack:false,jump:false,dodge:false,slash:false},profile={stats:{agility:0}},angleViews=true,journey=null,woods={live:()=>false},fieldActions={hidden:true},arriving=()=>false,clamp=(v,l,r)=>Math.max(l,Math.min(r,v)),rand=(a,b)=>a+Math.random()*(b-a)
 let stick=null,run={done:false},comboTime=0,combo=0,t=0,hitstop=0,shake=0,flash=0,lastHitSound=0,particles=[],contacts=[],special=null,target=null,loadedAudio={},stepIndex=0
-const p={x:466,z:636,dir:1,aimX:1,aimZ:0,h:0,kx:0,kz:0,hp:100,heal:3,inv:0,phase:0,speed:0,chain:0,combo:0,dodge:0,jumpCd:0,land:0,slashPose:0,slashCd:0,hitAt:-8,melee:0}
+const p={x:466,z:636,dir:1,aimX:1,aimZ:0,h:0,kx:0,kz:0,maxHp:100,hp:100,heal:3,inv:0,phase:0,speed:0,chain:0,combo:0,dodge:0,jumpCd:0,land:0,slashPose:0,slashCd:0,hitAt:-8,melee:0}
 const enemy={kind:'bat',x:1230,z:615,r:33,hp:95,vx:0,vz:0,wind:0,hit:0,cd:.85},monsters=[enemy]
 const ashCombos=[null,{duration:.52,hit:.185},{duration:.49,hit:.169},{duration:.55,hit:.206}]
-const atk=()=>28,def=()=>0,equipped=()=>({range:1.14,speed:1}),carrySword=PaperGirlsRig.swordCarry(),sx=x=>x,sy=y=>y,style=()=>({color:'#43e7ff',light:'#efffff'}),vulnerable=e=>e.hp>0,strikeCore=()=>false
-const canHeal=()=>p.hp>0&&p.heal>0&&p.hp<100,recoverParty=n=>p.hp=Math.min(100,p.hp+n),hud=()=>{},evadeLight=()=>play('swing'),hurtSound=()=>play('hit'),exploreVault=()=>{},changingScene=false
-function damage(e,n,heavy){e.hp=Math.max(0,e.hp-n);EnemyReaction.strike(e,e.x-p.x,heavy,1,e.z-p.z);e.wind=0;e.cd=.9;if(!e.hp){e.died=t;if(!trial)clearedBugs.add(area)}}
+const atk=()=>trial?28:journalAttack(),def=()=>trial?0:journalDefense(),equipped=()=>({range:1.14,speed:1}),carrySword=PaperGirlsRig.swordCarry(),sx=x=>x,sy=y=>y,style=()=>({color:'#43e7ff',light:'#efffff'}),vulnerable=e=>e.hp>0,strikeCore=()=>false
+const canHeal=()=>p.hp>0&&p.heal>0&&p.hp<p.maxHp,recoverParty=n=>p.hp=Math.min(p.maxHp,p.hp+n),hud=()=>{},evadeLight=()=>play('swing'),hurtSound=()=>play('hit'),exploreVault=()=>{},changingScene=false
+function damage(e,n,heavy){if(!e.hp)return;e.hp=Math.max(0,e.hp-n);EnemyReaction.strike(e,e.x-p.x,heavy,1,e.z-p.z);e.wind=0;e.cd=.9;if(!e.hp){e.died=t;if(!trial&&!clearedBugs.has(area)){clearedBugs.add(area);experience.burst(e)}}}
 function unlock(){
  if(!window.AudioContext&&!window.webkitAudioContext){seat=false;return}
  if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();for(const [key,data] of Object.entries(sounds))fetch(data).then(r=>r.arrayBuffer()).then(a=>ac.decodeAudioData(a)).then(b=>loadedAudio[key]=b).catch(()=>hint('音声を読み込めませんでした'))}
