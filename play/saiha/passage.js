@@ -127,8 +127,8 @@ const sealedPath=(()=>{
  return {...room,seal,drawSeal,open,openField,touches}
 })()
 const caveRooms={
- 4:{...crystalHall,spawn:[210,690],exit:(x,z)=>x>1760&&x<1900&&z<323},
+ 4:{...crystalHall,bug:[1120,630],spawn:[210,690],exit:(x,z)=>x>1760&&x<1900&&z<323},
  5:{...passage,spawn:[824,2870],exit:(x,z)=>x<510&&z<160},
- 6:{...depths,spawn:[1240,2320],exit:(x,z)=>z<240},
+ 6:{...depths,bug:[1250,715],spawn:[1240,2320],exit:(x,z)=>z<240},
  7:{...sealedPath,spawn:[243,1224],exit:(x,z)=>stopTaken&&z<170&&x>2070}
 }

@@ -92,7 +92,7 @@ function frame(ms){
  if(area===7)sealedPath.drawSeal()
  if(area===8)stoneGate.draw(background)
  if(area===3)absence.drawMan(y,true,profile)
- if(area===2&&enemy.z<y)trial?batDraw():drawBug()
+ if(battleRoom()&&enemy.z<y)drawEncounter()
  if(special)drawPass(faceDir,age,special)
  if(!crossing){
  const clipActor=caveRooms[area]?.clipActor
@@ -108,7 +108,7 @@ function frame(ms){
  if(scene==='gate'&&clock<2.1)unravel.draw(clock-.32)
  if(scene==="unseal")unravel.draw(clock)
  if(area===3)absence.drawMan(y,false,profile)
- if(area===2&&enemy.z>=y)trial?batDraw():drawBug()
+ if(battleRoom()&&enemy.z>=y)drawEncounter()
  if(special)bladeFlash(age)
   for(const {u,v,born} of waves){
  const a=(time-born)*3.7;if(a>1)continue

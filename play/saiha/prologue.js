@@ -37,9 +37,9 @@ function readMark(){
  }catch{}
 }
 function saveGame(){
- if(scene!=='walk'||paused||!p.hp||p.melee||special||p.h||p.dodge||area===2&&enemy.hp)return hint('今はしおりを挟めません')
+ if(scene!=='walk'||paused||!p.hp||p.melee||special||p.h||p.dodge||enemy.hp&&(area===2||enemy.alerted))return hint('今はしおりを挟めません')
  try{
-  localStorage.setItem(bookmarkKey,JSON.stringify({area,seen,x:p.x,z:p.z,hp:p.hp,heal:p.heal,face:faceDir,path:area===3?absence.save():undefined,valleySeen,gateOpen:stoneGate.opened,cleared:area>=2,crystals:stopTaken?['刃','止']:bladeTaken?['刃']:[],drop:area===2?{x:enemy.x,z:enemy.z}:undefined}))
+  localStorage.setItem(bookmarkKey,JSON.stringify({area,bugs:[...clearedBugs],seen,x:p.x,z:p.z,hp:p.hp,heal:p.heal,face:faceDir,path:area===3?absence.save():undefined,valleySeen,gateOpen:stoneGate.opened,cleared:area>=2,crystals:stopTaken?['刃','止']:bladeTaken?['刃']:[],drop:area===2?{x:enemy.x,z:enemy.z}:undefined}))
   hint('しおりを挟んだ。'+areas[area]+'から再開')
  }catch{hint('保存できませんでした')}
 }
@@ -50,7 +50,7 @@ function setScene(next){
  if(next!=='fadeOut')say(null,'')
  const movie=next!=='walk'
  $('game').classList.toggle('film',movie)
- $('game').classList.toggle('peace',movie||area!==2)
+ $('game').classList.toggle('peace',movie||!battleRoom())
  $('titleScreen').hidden=next!=='title'
  $('skip').hidden=next!=='wake'
  const fading=next==='fadeOut'||next==='loadingArea'||next==='fadeIn'
@@ -59,15 +59,17 @@ function setScene(next){
  if(next==='wake')$('curtain').style.opacity=1
  $('inspect').hidden=true
  $('saveGame').hidden=trial
- enemy.hp=area===2&&!enemy.died?95:0
- interior.vault.area={peaceful:area!==2}
+ interior.vault.area={peaceful:!battleRoom()}
  measure()
 }
 function start(saved){
  unlock()
  seat=!saved
+ if(Array.isArray(saved?.bugs))for(const id of saved.bugs)if(caveRooms[id]?.bug)clearedBugs.add(id)
+ placeBug(saved?.area??0)
  if(saved){
   valleySeen=saved.valleySeen===true
+  bladeTaken=Array.isArray(saved.crystals)&&saved.crystals.includes('刃')
   stopTaken=saved.area>=7&&saved.crystals?.includes('止')
   if(stopTaken)sealedPath.open()
   if(saved.area===9||saved.area===8&&saved.gateOpen===true)stoneGate.open()
@@ -75,8 +77,9 @@ function start(saved){
   p.dir=faceDir>4?1:faceDir>0&&faceDir<4?-1:1
   Object.assign(p,{x:saved.x,z:saved.z,hp:saved.hp,heal:saved.heal})
   if(area===3)absence.restore(saved)
-  if(saved.cleared){
-   enemy.died=-10;bladeTaken=Array.isArray(saved.crystals)&&saved.crystals.includes('刃')
+  if(saved.cleared&&area===2){
+   enemy.hp=0;clearedBugs.add(2)
+   enemy.died=-10
    const d=saved.drop
    if(d&&Number.isFinite(d.x)&&Number.isFinite(d.z)&&valid(d.x,d.z,galleryField)){enemy.x=d.x;enemy.z=d.z}
   }
@@ -111,6 +114,7 @@ function fadeTo(next,mode='walk'){
  $('curtain').style.opacity=0
 }
 function areaAssets(id){
+ if(caveRooms[id]?.bug)return [bakedMaps[id],shell.image,shell.angles,...(frontMaps[id]?[frontMaps[id]]:[])]
  if(id===8)return [bakedMaps[id],stoneGate.layers]
  if(id===7)return [bakedMaps[id],frontMaps[id],sealedPath.seal]
  if(id===5||id===6||id===9)return [bakedMaps[id]]
@@ -166,6 +170,7 @@ async function loadDestination(){
 }
 function enterArea(next){
  area=next
+ placeBug(area)
  p.x=210;p.z=635;p.dir=1;p.aimX=1;p.aimZ=0;p.speed=0
  const room=caveRooms[area]
  if(room){
@@ -311,7 +316,7 @@ if(!trial){
  $('skip').onclick=beginWalk
  $('inspect').onclick=inspectPool
  addEventListener('keydown',e=>{
-  if(scene==='walk'&&(e.code==='KeyI'||area!==2&&['KeyJ','KeyL','KeyH','Space'].includes(e.code))){e.stopImmediatePropagation();return}
+  if(scene==='walk'&&(e.code==='KeyI'||!battleRoom()&&['KeyJ','KeyL','KeyH','Space'].includes(e.code))){e.stopImmediatePropagation();return}
   if(scene!=='walk'){
    if(e.code==='Escape'&&scene==='wake')beginWalk()
    e.stopImmediatePropagation()

@@ -29,7 +29,15 @@ const bugScale=.148
 const bugLayer=document.createElement('canvas')
 bugLayer.width=360;bugLayer.height=190
 const bugCtx=bugLayer.getContext('2d')
-if(!trial)Object.assign(enemy,{kind:'mushikui',x:1930,z:674,pose:0,age:0,distance:0,view:1,right:false})
+const battleRoom=()=>area===2||!!caveRooms[area]?.bug
+const clearedBugs=new Set()
+function placeBug(id){
+ const spot=caveRooms[id]?.bug??(id===2?[1930,674]:null)
+ if(!spot){enemy.hp=0;return}
+ Object.assign(enemy,{kind:'mushikui',x:spot[0],z:spot[1],hp:95,vx:0,vz:0,hit:0,wind:0,cd:.85,
+  pose:0,age:0,distance:0,view:1,right:false,alerted:false,died:undefined})
+ if(clearedBugs.has(id)){enemy.hp=0;enemy.died=-10}
+}
 function bugPose(e,id){
  if(e.pose!==id){e.pose=id;e.age=0}
 }
@@ -38,8 +46,7 @@ function updateBug(e,dt){
  e.age+=dt
  if(e.hit>0){
   e.hit=Math.max(0,e.hit-dt)
-  e.x=clamp(e.x+e.vx*dt,120,3470)
-  e.z=clamp(e.z+e.vz*dt,545,813)
+  interior.vault.move(e,e.vx*dt,e.vz*dt/.55)
   e.vx*=Math.exp(-dt*10);e.vz*=Math.exp(-dt*10)
   bugPose(e,5)
   return
@@ -70,7 +77,7 @@ function updateBug(e,dt){
  if(r>115){
   bugPose(e,1)
   const step=Math.min(r-112,133*dt)
-  e.x+=dx/r*step;e.z+=dz/r*step*.55
+  interior.vault.move(e,dx/r*step,dz/r*step)
   e.distance+=step/bugScale
  }else if(!e.cd){
   e.ax=r?dx/r:e.right?1:-1;e.az=r?dz/r:0
@@ -78,11 +85,19 @@ function updateBug(e,dt){
  }else bugPose(e,0)
 }
 const drawBladeWord=trial?null:createWordDrop('刃','#65dcff')
+function drawEncounter(){
+ if(trial)return batDraw()
+ const clip=caveRooms[area]?.clipActor
+ g.save()
+ if(clip)clip(g,enemy.z)
+ drawBug()
+ g.restore()
+}
 function drawBug(){
  const e=enemy
  if(e.x<scrollX-200||e.x>scrollX+1872)return
  if(!e.hp&&t-e.died>=1){
-  if(bladeTaken)return
+  if(area!==2||bladeTaken)return
   const a=scene==='word'?wordAge:0
   const pull=ease((a-4)/.8)
   const dx=p.x+p.dir*157*k,dz=p.z-411*k

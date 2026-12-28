@@ -21,7 +21,7 @@ const enemy={kind:'bat',x:1230,z:615,r:33,hp:95,vx:0,vz:0,wind:0,hit:0,cd:.85},m
 const ashCombos=[null,{duration:.52,hit:.185},{duration:.49,hit:.169},{duration:.55,hit:.206}]
 const atk=()=>28,def=()=>0,equipped=()=>({range:1.14,speed:1}),carrySword=PaperGirlsRig.swordCarry(),sx=x=>x,sy=y=>y,style=()=>({color:'#43e7ff',light:'#efffff'}),vulnerable=e=>e.hp>0,strikeCore=()=>false
 const canHeal=()=>p.hp>0&&p.heal>0&&p.hp<100,recoverParty=n=>p.hp=Math.min(100,p.hp+n),hud=()=>{},evadeLight=()=>play('swing'),hurtSound=()=>play('hit'),exploreVault=()=>{},changingScene=false
-function damage(e,n,heavy){e.hp=Math.max(0,e.hp-n);EnemyReaction.strike(e,e.x-p.x,heavy,1,e.z-p.z);e.wind=0;e.cd=.9;if(!e.hp)e.died=t}
+function damage(e,n,heavy){e.hp=Math.max(0,e.hp-n);EnemyReaction.strike(e,e.x-p.x,heavy,1,e.z-p.z);e.wind=0;e.cd=.9;if(!e.hp){e.died=t;if(!trial)clearedBugs.add(area)}}
 function unlock(){
  if(!window.AudioContext&&!window.webkitAudioContext){seat=false;return}
  if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();for(const [key,data] of Object.entries(sounds))fetch(data).then(r=>r.arrayBuffer()).then(a=>ac.decodeAudioData(a)).then(b=>loadedAudio[key]=b).catch(()=>hint('音声を読み込めませんでした'))}
@@ -140,7 +140,7 @@ function tick(dt){
  }
  if(poseId===1||poseId===2)cycle+=dist/(k*(poseId===2?928:600))
  else previous=[false,false]
- if(!trial){if(area===2)updateBug(e,dt);return}
+ if(!trial){if(battleRoom())updateBug(e,dt);return}
  e.hit=Math.max(0,e.hit-dt);e.x=clamp(e.x+e.vx*dt,1020,1370);e.vx*=Math.exp(-dt*10)
  if(e.hp&&p.hp){
  const r=Math.hypot(e.x-p.x,(e.z-p.z)/.65)
