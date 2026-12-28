@@ -12,6 +12,7 @@ body{background:#0d141b;user-select:none;-webkit-user-select:none;-webkit-touch-
 #game{background:#0d141b;touch-action:none}
 #game{overflow:hidden}
 #game canvas{position:absolute;left:0;top:0;width:max(100vw,177.68vh);width:max(100vw,177.68dvh);height:auto}
+#game #valley{left:50%;top:50%;transform:translate(-50%,-50%);background-size:100% 100%;z-index:28}
 #tools{position:absolute;top:max(3%,env(safe-area-inset-top));right:max(2%,env(safe-area-inset-right));display:flex;gap:6px}
 #tools button{font-size:12px;padding:7px 11px;background:#101e29bd;border-radius:24px}
 #game #actions{bottom:max(8px,env(safe-area-inset-bottom));right:max(8px,env(safe-area-inset-right))}
@@ -58,6 +59,7 @@ J 攻撃　Space 回避　L 跳躍　<span class="trialOnly">I 一閃</span>　H
 <button id="resume">つづきから</button>
 <small id="bookmarkInfo"></small></div></section>
 <div id="wordGet" hidden style="position:absolute;top:12%;left:50%;transform:translateX(-50%);z-index:12;text-align:center;color:white;text-shadow:0 1px 4px #001637,0 0 12px #66ddff;font: bold clamp(13px,3vh,24px) serif;letter-spacing:.24em;pointer-events:none">WORD GET<div style="font-size:2em">《刃》</div><small></small></div>
+<canvas hidden id="valley" width="1672" height="941" aria-label="LIVE YOUR LIFE Ⅰ ― 始まりの詩 ― 《LAPIESA》"></canvas>
 <div id="curtain" hidden></div>
 <button id="skip" hidden>スキップ  »</button>
 <script src="../../live-your-life/dialogue.js?v=steady1"></script>
@@ -93,7 +95,8 @@ J 攻撃　Space 回避　L 跳躍　<span class="trialOnly">I 一閃</span>　H
 <script src="gate.js?v=ridge1"></script>
 <script src="ridge.js?v=ridge1"></script>
 <script src="unravel.js?v=stop1"></script>
-<script src="prologue.js?v=ridge1"></script>
+<script src="lapiesa.js?v=1"></script>
+<script src="prologue.js?v=valley1"></script>
 <script src="../../live-your-life/frame-budget.js"></script>
-<script src="frame.js?v=ridge1"></script>
+<script src="frame.js?v=valley1"></script>
 </body></html>

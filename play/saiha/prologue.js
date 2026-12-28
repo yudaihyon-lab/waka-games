@@ -8,7 +8,7 @@ function areaField(id,saved){
  return caveRooms[id]?.field??[caveField,mirrorField,galleryField,saved?absence.savedField(saved):absence.field][id]
 }
 let area=trial?2:0,scene=trial?'walk':'title',clock=0,seen=false,mark=null
-let stopTaken=false,bladeTaken=false,wordReach=0,wordAge=0
+let valleySeen=false,stopTaken=false,bladeTaken=false,wordReach=0,wordAge=0
 // Old saves can lie on a ledge after a collision outline is tightened.
 // Only adjust the in-memory resume point. Never overwrite the saved slot.
 function recoverFooting(m){
@@ -39,7 +39,7 @@ function readMark(){
 function saveGame(){
  if(scene!=='walk'||paused||!p.hp||p.melee||special||p.h||p.dodge||area===2&&enemy.hp)return hint('今はしおりを挟めません')
  try{
-  localStorage.setItem(bookmarkKey,JSON.stringify({area,seen,x:p.x,z:p.z,hp:p.hp,heal:p.heal,face:faceDir,path:area===3?absence.save():undefined,gateOpen:stoneGate.opened,cleared:area>=2,crystals:stopTaken?['刃','止']:bladeTaken?['刃']:[],drop:area===2?{x:enemy.x,z:enemy.z}:undefined}))
+  localStorage.setItem(bookmarkKey,JSON.stringify({area,seen,x:p.x,z:p.z,hp:p.hp,heal:p.heal,face:faceDir,path:area===3?absence.save():undefined,valleySeen,gateOpen:stoneGate.opened,cleared:area>=2,crystals:stopTaken?['刃','止']:bladeTaken?['刃']:[],drop:area===2?{x:enemy.x,z:enemy.z}:undefined}))
   hint('しおりを挟んだ。'+areas[area]+'から再開')
  }catch{hint('保存できませんでした')}
 }
@@ -67,6 +67,7 @@ function start(saved){
  unlock()
  seat=!saved
  if(saved){
+  valleySeen=saved.valleySeen===true
   stopTaken=saved.area>=7&&saved.crystals?.includes('止')
   if(stopTaken)sealedPath.open()
   if(saved.area===9||saved.area===8&&saved.gateOpen===true)stoneGate.open()
@@ -123,6 +124,7 @@ async function loadDestination(){
  setScene('loadingArea')
  $('curtain').style.opacity=1
  const assets=areaAssets(destination)
+ if(arrival==='valley')assets.push(lapiesa.asset())
  if(arrival==='mirror'||arrival==='word'||arrival==='gate'){
   const portrait=$('subtitle').querySelector('img')
   if(portrait.getAttribute('src')!==unknownGirl.art)portrait.src=unknownGirl.art
@@ -144,6 +146,7 @@ async function loadDestination(){
   return
  }
  // Change the reflection and pose only under a fully opaque curtain.
+ lapiesa.show(arrival==='valley')
  if(destination!==area)enterArea(destination)
  else if(arrival==='gate')stoneGate.prepare()
  else if(arrival==='word'){
@@ -220,6 +223,10 @@ function advanceStory(dt){
   return
  }
  if(scene==='walk'){
+  if(area===9&&!valleySeen&&ridge.lookout(p.x,p.z)){
+   fadeTo(9,'valley')
+   return
+  }
   if(area===9&&p.x<161&&p.z<656){fadeTo(8,'returnGate');return}
   if(area===8&&stoneGate.opened&&p.z<446){fadeTo(9);return}
   if(area===8&&!stoneGate.opened&&Math.abs(p.x-836)<176&&p.z<592){
@@ -250,6 +257,10 @@ function advanceStory(dt){
  }
  time+=dt
  const a=clock
+ if(scene==='valley'){
+  if(a>=10){valleySeen=true;fadeTo(9)}
+  return
+ }
  if(scene==='gate'){stoneGate.update(a);return}
  if(scene==='unseal'){unravel.update(a);return}
  if(scene==='fadeOut'){
@@ -264,6 +275,7 @@ function advanceStory(dt){
    if(arrival==='mirror'){
     setScene('mirror')
    }else if(arrival==='word')setScene('word')
+   else if(arrival==='valley')setScene('valley')
    else if(arrival==='gate')setScene('gate')
    else beginWalk()
    if(area===2&&enemy.hp)hint('攻撃ボタン ／ J で斬る')

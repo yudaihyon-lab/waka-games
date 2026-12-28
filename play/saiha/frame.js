@@ -27,6 +27,12 @@ function frame(ms){
  const paced=!trial
  cameraSeconds+=dt
  if(paced&&!budget.due(ms))return
+ if(lapiesa.active){
+  lapiesa.draw(cameraSeconds)
+  cameraSeconds=0
+  if(scene==='fadeIn')firstFrame=true
+  return
+ }
  const quality=paced?budget.quality:null
  const x=p.x,y=p.z
  updateCamera(x,y,cameraSeconds)
