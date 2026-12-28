@@ -365,6 +365,12 @@ if(!trial){
  $('skip').onclick=beginWalk
  $('inspect').onclick=inspectPool
  addEventListener('keydown',e=>{
+  if(area===14&&!paused&&!$('mapExit').hidden&&['KeyE','Enter'].includes(e.code)){
+   e.preventDefault()
+   e.stopImmediatePropagation()
+   if(!e.repeat)outskirts.useExit()
+   return
+  }
   if(area===11&&!paused&&(scene==='walk'||scene==='streetTalk')&&
     (['KeyE','Enter'].includes(e.code)||scene==='streetTalk'&&e.code==='KeyA')){
    e.preventDefault()

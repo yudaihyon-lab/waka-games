@@ -7,12 +7,14 @@ const outskirts=(()=>{
  const baker={name:'baker',x:304,z:721,scale:.294}
  const elder={name:'elder',x:1280,z:644,height:203,scale:.308,
   line:'人探しなら、',second:'そこの変わり者の探偵が引き受けてくれるよ'}
+ const worker={name:'mechanic',x:1560,z:704,scale:-.305}
+ const residents=[elder,worker]
  const locals=[man,baker]
  const offer={...man,line:'えっ、君も依頼？',second:'……お先にどうぞ'}
  const upper=sceneLights[14]
  upper.floor=new Path2D('M70 642L380 592H1260L1420 635L1590 650V758H1102L1090 901H580L568 758H70Z')
  const clear=(x,z,n)=>Math.hypot((x-n.x)/40,(z-n.z)/20)>1
- const terrace=caveMovement((x,z)=>mask.isPointInPath(upper.floor,x,z)&&clear(x,z,elder))
+ const terrace=caveMovement((x,z)=>x<=worker.x-40&&mask.isPointInPath(upper.floor,x,z)&&clear(x,z,elder))
  terrace.scale=.292
  // Use the saved position for validation before the active map is restored.
  const parked={x:1320,z:691}
@@ -34,9 +36,37 @@ const outskirts=(()=>{
   voice=createOverhear(progress===2?[]:[progress===1?offer:man])
   heard=shift=0
  }
+ const exit=$('mapExit')
+ const caption=exit.querySelector('span')
+ let held=false,notice=0
+ function nearExit(){return area===14&&scene==='walk'&&p.x>=worker.x-110}
+ function useExit(){
+  if(paused||exit.hidden||!nearExit()||notice)return
+  notice=2
+  caption.textContent='この先は工事中だよ'
+  exit.querySelector('b').hidden=true
+ }
+ exit.onclick=useExit
+ function updateExit(dt){
+  const pressed=Array.from(navigator.getGamepads?.()||[]).some(pad=>pad?.buttons[0]?.pressed)
+  if(pressed&&!held)useExit()
+  held=pressed
+  exit.hidden=!nearExit()
+  if(notice){
+   notice=exit.hidden?0:Math.max(0,notice-dt)
+   if(!notice){
+    caption.textContent='ワールドマップに出る'
+    exit.querySelector('b').hidden=false
+   }
+  }
+ }
  let rumor=createOverhear([elder])
  function update(dt){
   const upstairs=area===14
+  if(upstairs){
+   updateExit(dt)
+   if(nearExit())return
+  }
   const source=upstairs?rumor:voice
   const npc=upstairs?elder:offer
   const speaker=source.update(p,dt)
@@ -71,7 +101,7 @@ const outskirts=(()=>{
 
  function people(front){
   draw??=Townsfolk.prepare(highway.atlas)
-  for(const [i,n] of (area===14?[elder]:locals).entries()){
+  for(const [i,n] of (area===14?residents:locals).entries()){
    if((n.z>p.z)!==front)continue
    g.save()
    g.translate(n.x,n.z)
@@ -90,12 +120,15 @@ const outskirts=(()=>{
  }
  function foreground(){
   people(true)
-  if(scene==='walk')(area===14?rumor:voice).paint(g,1672)
+  if(scene!=='walk')return
+  if(nearExit()){
+   exit.style.top=Math.max(100,(worker.z-230)*view.scale-panY)+'px'
+  }else (area===14?rumor:voice).paint(g,1672)
  }
  caveRooms[13]={field:closed,spawn:[170,782],foreground}
  caveRooms[14]={field:terrace,spawn:[836,710],foreground}
  reset()
- return {people,reset,visit(){rumor=createOverhear([elder]);heard=0},update,save:()=>progress,fieldFor:value=>value===2?opened:closed}
+ return {people,reset,useExit,visit(){rumor=createOverhear([elder]);heard=0},update,save:()=>progress,fieldFor:value=>value===2?opened:closed}
 })()
 
 // Leave the central pavement walkable behind the foreground roofs.
