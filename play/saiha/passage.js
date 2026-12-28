@@ -71,9 +71,15 @@ const sealedPath=(()=>{
  const seal=galleryImage('sealed-path-seal.webp')
  const rim=[[0,.53],[.1,.6],[.25,.66],[.45,.75],[.6,.85],[.8,.92],[.89,.95]]
  const contact=rim.map(([u,v])=>[x+w*u,z+h*v])
+ // Follow the opaque ridge, excluding the translucent bloom. Leave a
+ // shallow overlap for the boots behind the independently drawn foreground.
+ const near=[[1395,381],[1350,406],[1305,423],[1260,462],[1170,509],
+  [1125,539],[1080,557],[1035,588],[990,591],[945,617],[900,640],
+  [855,651],[810,691],[765,720],[720,732],[675,759],[630,766],
+  [585,779],[540,798],[495,810],[450,840],[360,875],[315,900],[242,906]]
  const room=caveSection(7,scale,
   'M85 417L365 342L699 294L930 270L'+contact.map(pt=>pt.join(' ')).join('L')+
-  'L1395 371L1274 421L1128 504L956 592L821 670L670 750L422 822L242 906H85Z')
+  'L'+near.map(pt=>pt.join(' ')).join('L')+'H85Z')
  function drawSeal(){
   g.save()
   g.scale(scale,scale)
