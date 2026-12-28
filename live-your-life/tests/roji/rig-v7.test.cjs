@@ -16,3 +16,18 @@ test('待機と歩行で左手は腰に固定し、両足が同時に浮かな�
   assert.equal(RojiV7.skeleton(state,false).arms[1].inside,false)
  }
 })
+test('歩行中は両肘を曲げ、手首と拳を前腕の軸上に保ち、左右交互に握りを見せる',()=>{
+ const grips=[[],[]]
+ for(let tick=0;tick<120;tick++){
+  const {arms}=RojiV7.skeleton({phase:tick/120,time:tick/60,speed:145},false)
+  arms.forEach(({shoulder:a,elbow:b,wrist:c,hand:d,grip},j)=>{
+   const angle=(p,q)=>Math.atan2(q.x-p.x,q.y-p.y)
+   assert.ok(Math.abs(angle(a,b)-angle(b,c))>.35)
+   assert.ok(Math.abs(angle(b,c)-angle(c,d))<1e-6)
+   assert.ok(grip>=0&&grip<=1)
+   grips[j].push(grip)
+  })
+  assert.ok(arms[0].grip<.5||arms[1].grip<.5)
+ }
+ for(const g of grips)assert.ok(Math.min(...g)===0&&Math.max(...g)>.99)
+})

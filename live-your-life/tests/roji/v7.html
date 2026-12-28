@@ -7,13 +7,13 @@ nav{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin-top:10px}b
 [aria-pressed=true]{color:#191424;background:#efcd94}
 </style>
 <canvas width="960" height="640"></canvas>
-<nav><button id="walk">歩く</button><button id="pocket">左手をポケットへ</button><button id="bones">ボーン</button><button id="slow">スロー</button><button id="pause">一時停止</button></nav>
+<nav><button id="walk">歩行</button><button id="pocket">左手をポケットへ</button><button id="bones">ボーン</button><button id="slow">スロー</button><button id="pause">一時停止</button></nav>
 <script src="../../../origami-hime/paper-girls/bones.js"></script>
 <script src="../../../origami-hime/paper-girls/ash-walk.js"></script>
 <script src="motion.js"></script><script src="rig-v7.js"></script>
 <script>
 const g=document.querySelector('canvas').getContext('2d'),img=new Image()
-const s={time:0,speed:0,distance:0,phase:0},flags={walk:false,pocket:true,bones:false,slow:false,pause:false}
+const s={time:0,speed:0,distance:0,phase:0},flags={walk:true,pocket:true,bones:false,slow:false,pause:false}
 const bg=g.createRadialGradient(480,282,50,480,282,612)
 bg.addColorStop(0,'#97919c');bg.addColorStop(.63,'#595b70');bg.addColorStop(1,'#353748')
 let actor,last=0

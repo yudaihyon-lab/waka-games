@@ -17,11 +17,16 @@ const RojiV7=(()=>{
    const knee=P((root.x+ankle.x)/2+i*(15+12*lift),root.y+255+42*depth-78*lift)
    legs.push({i,root,knee,ankle,depth,lift})
    const shoulder=spine(445+i*174,717-6*b)
-   const swing=depth*3,inside=i===1&&pocket
-   const elbow=inside?spine(720,879):at(shoulder,0,i*(46+16*swing+4*b),216-14*swing)
-   const wrist=inside?spine(604,1009):at(elbow,0,-i*(5+17*swing),139-17*swing-12*swing*swing)
-   const hand=at(wrist,0,-i*6,88)
-   arms.push({i,shoulder,elbow,wrist,hand,inside,swing})
+   // Opposite arm leads the stepping leg. Project a bent elbow in depth;
+   // keep the fist on the forearm axis throughout the swing.
+   const swing=-cos(2*PI*q-.27)*w,inside=i===1&&pocket
+   const reach=(swing+1)*.5,grip=.3+.7*swing
+   const elbow=inside?spine(720,879):at(shoulder,0,i*(60+4*b-9*swing),210-27*swing*swing+11*swing)
+   const angle=i*(.21+.36*reach)
+   const extension=150*cos(.12+reach*1.01)
+   const wrist=inside?spine(604,1009):at(elbow,angle,0,extension)
+   const hand=at(wrist,angle,0,63-20*grip)
+   arms.push({i,shoulder,elbow,wrist,hand,inside,swing,angle,grip:Math.max(0,grip)})
    const base=spine(445+i*147,960)
    const tip=at(base,.055*sin(t-1.25)*w-i*(.017*b+.033*lift),i*102,636)
    tails.push({base,tip,i})
@@ -30,6 +35,46 @@ const RojiV7=(()=>{
   return {hip,neck,head,roll,chains,arms,legs,tails}
  }
  // Cut the costume into overlapping articulated layers once, retaining the source alpha.
+ // Fingerless glove. Rotate the curled fingers under the knuckle row as
+ // the forearm swings away. The thumb crosses the index and middle fingers.
+ function fist(g,arm){
+  const {i,wrist,angle,grip,swing}=arm
+  const size=1+swing*.135
+  mount(g,wrist,angle,()=>{
+   g.scale(-i*size,size)
+   const ink='#150e18'
+   function pad(x,y,width,h,r,color,edge=0){
+    g.beginPath();g.roundRect(x,y,width,h,r)
+    if(edge){g.lineWidth=edge;g.strokeStyle=ink;g.stroke()}
+    g.fillStyle=color;g.fill()
+   }
+   const ridge=56-grip*43
+   const leather=g.createLinearGradient(-48,0,48,0)
+   for(const [at,c] of [[0,'#211624'],[.4,'#493240'],[.8,'#322131'],[1,'#1c121e']])leather.addColorStop(at,c)
+   pad(-40,-17,80,41,9,leather,8)
+   pad(-43,-8,86,18,7,'#27192a',5)
+   pad(-36,-6,64,4,2,'#594052')
+   pad(-48,3,96,ridge+36,18,leather,9)
+   const h=10+24*grip
+   for(let n=0;n<4;n++){
+    const x=-47+n*23,y=ridge+[0,5,7,4][n]
+    const height=h*(n===0?.74:1)
+    pad(x,y+12,22,height+10,8,'#ac6046',6)
+    pad(x+2,y+15,17,height,6,'#f2a477')
+    pad(x+3,y+17,12,height*.59,5,'#ffd0a1')
+    if(grip>.4)pad(x+5,y+height+10,11,3,1,'#bf7555')
+    pad(x,y-3,22,26,7,leather,4)
+    pad(x+3,y,14,5,2,'#755564')
+    pad(x+1,y+16,20,6,2,'#241523')
+   }
+   // Expose the side of the thumb on the return stroke.
+   g.translate(43,19+grip*10);g.rotate(.24+grip*.92)
+   pad(-13,0,26,38+grip*15,11,'#c87556',7)
+   pad(-10,14,20,20+grip*15,8,'#f7b389')
+   pad(-8,20,9,12+grip*12,4,'#ffcea2')
+   pad(-15,-4,30,23,8,leather,4)
+  })
+ }
  function rig(img){
   function part(points){
    const xs=points.filter((_,i)=>!(i%2)),ys=points.filter((_,i)=>i%2)
@@ -53,8 +98,6 @@ const RojiV7=(()=>{
   const sleeves=[part([91,715,156,664,242,683,305,662,316,708,283,887,248,970,112,996,78,850]),
    part([600,665,733,690,813,868,740,969,633,976,594,921,566,807])]
   const cuffs=[part([164,944,260,931,269,1089,162,1096]),part([644,944,701,943,710,1090,616,1096,634,997])]
-  const hands=[part([167,1053,257,1053,279,1154,258,1220,181,1212,141,1150]),
-   part([625,1063,705,1065,722,1147,690,1219,615,1212,607,1141])]
   const chain=part([513,950,567,950,568,1038,593,1169,519,1169,518,1066])
   return function draw(g,s,x,y,k,pocket,debug){
    const {hip,neck,head:skull,roll,chains,arms,legs:feet,tails}=skeleton(s,pocket)
@@ -98,18 +141,19 @@ const RojiV7=(()=>{
    oval(neck,63,36,'#ae6851')
    paint(body,446,930,mid,roll,1+.012*sin(s.time*2.45))
    paint(chain,540,950,at(hip,roll,94,-90),.12*sin(2*PI*s.phase-.6)*s.speed/145)
-   for(const {i,shoulder,elbow,wrist,hand,inside,swing} of arms){
+   for(const arm of arms){
+    const {i,shoulder,elbow,wrist,inside,swing}=arm
     const j=i<0?0:1
-
     oval(elbow,61,67,'#241621')
-    segment(cuffs[j],i<0?210:672,934,0,141,elbow,wrist)
+    const sleeve=()=>segment(sleeves[j],445+i*174,717,i*46,216,shoulder,elbow)
+    segment(cuffs[j],i<0?210:672,934,0,141,elbow,wrist,1+.08*swing)
+    sleeve()
     if(inside){
      mount(g,wrist,.49,()=>{
       g.fillStyle='#160e19';g.fillRect(-55,-8,111,25)
       g.fillStyle='#513646';g.fillRect(-54,9,108,9)
      })
-    }else paint(hands[j],i<0?210:667,1074,wrist,-i*.06*swing,1-.04*swing,1-.09*swing)
-    segment(sleeves[j],445+i*174,717,i*46,216,shoulder,elbow)
+    }else fist(g,arm)
    }
    paint(trim,318,737,at(hip,roll,-128,-303),roll)
    paint(collar,446,567,neck,roll)
