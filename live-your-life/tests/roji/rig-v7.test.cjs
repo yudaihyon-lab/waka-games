@@ -58,3 +58,19 @@ test('ダッシュでは後ろ肘を肩まで上げ、逆の拳は胸元に、�
  }
  assert.ok(wide-narrow>250)
 })
+test('歩行中は支持脚の靴底が床と同じ速度で動き、腰が支持脚側に乗る',()=>{
+ for(const side of [-1,1]){
+  let prev
+  for(let n=0;n<59;n++){
+   const pose=RojiV7.skeleton({phase:n/100+(side<0?.5:0),speed:145,time:0},false)
+   const {ankle,depth,lift}=pose.legs.find(l=>l.i===side)
+   const sole=ankle.y+157*(1+.1*depth)
+   assert.equal(lift,0)
+   if(prev){
+    assert.ok(Math.abs(sole-prev+1.76)<1e-6)
+   }
+   if(n===28)assert.ok((pose.hip.x-446)*side>20)
+   prev=sole
+  }
+ }
+})

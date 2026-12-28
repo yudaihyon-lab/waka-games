@@ -13,7 +13,7 @@ nav{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin-top:10px}b
 <script src="motion.js"></script><script src="rig-v7.js"></script>
 <script>
 const g=document.querySelector('canvas').getContext('2d'),img=new Image()
-const s={time:0,speed:0,distance:0,phase:0},flags={run:true,walk:false,pocket:false,bones:false,slow:false,pause:false}
+const s={time:0,speed:0,distance:0,phase:0},flags={run:false,walk:true,pocket:false,bones:false,slow:false,pause:false}
 const bg=g.createRadialGradient(480,282,50,480,282,612)
 bg.addColorStop(0,'#97919c');bg.addColorStop(.63,'#595b70');bg.addColorStop(1,'#353748')
 let actor,last=0
@@ -28,7 +28,7 @@ function frame(dt){
  g.fillStyle='#14162a55';g.fillRect(0,485,960,155)
  g.strokeStyle='#e5daec23'
  for(let i=0;i<5;i++){
-  const y=485+(i*41+s.distance*.52)%205
+  const y=485+((i*41-s.distance*.52)%205+205)%205
   g.beginPath();g.moveTo(0,y);g.lineTo(960,y);g.stroke()
  }
  actor(g,s,480,590,.326,flags.pocket,flags.bones)

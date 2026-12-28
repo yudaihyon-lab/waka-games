@@ -43,31 +43,35 @@ const RojiV7=(()=>{
  function skeleton(s,pocket){
   if(s.run)return sprint(s)
   const w=Math.min(1,s.speed/145),t=s.phase*2*PI,b=sin(s.time*2.45)
-  const sway=sin(t-.45)*w,hip=P(446+23*sway,1040+15*cos(2*t-.75)*w)
-  const roll=.027*sway+(pocket?.018:0)
+  // Transfer weight to the planted leg before the opposite heel leaves the ground.
+  const sway=sin(t-.24)*w,hip=P(446+26*sway,1040+10*cos(2*t-.91)*w)
+  const roll=-.029*sway+(pocket?.018:0)
   const spine=(x,y)=>at(hip,roll,x-446,y-1040)
-  const neck=spine(446,567-6*b),head=at(neck,-roll*.56+.012*b,0,-272)
+  const neck=spine(446,567-4*b),head=at(neck,-roll*.54+.008*b,0,-272)
   const chains=[[hip,neck,head]],arms=[],legs=[],tails=[]
   for(const i of [-1,1]){
    const q=(s.phase+(i<0?.5:0))%1,u=Math.max(0,(q-.59)/.41)
    const lift=sin(u*PI)**2*w,depth=(.295-q+u*u*(3-2*u))*w
-   const root=at(hip,0,i*88,64+i*10*sway)
-   const ankle=P(443+i*(124-14*lift),1615+176*depth-80*lift)
-   const knee=P((root.x+ankle.x)/2+i*(15+12*lift),root.y+255+42*depth-78*lift)
+   const root=at(hip,0,i*88,64+i*9*sway)
+   // Match planted sole displacement to the scrolling floor (176 units per cycle).
+   const ankle=P(443+i*(124-39*w-17*lift),1615+(176-157*.10)*depth-62*lift)
+   const knee=P((root.x+ankle.x)/2+i*(13+3*lift),root.y+255+50*depth-60*lift)
    legs.push({i,root,knee,ankle,depth,lift})
    const shoulder=spine(445+i*174,717-6*b)
    // The upper arm swings in depth. From the front the trailing hand
    // stays outside the thigh, with the thumb leading and palm inward.
-   const swing=-cos(2*PI*q-.27)*w,inside=i===1&&pocket
+   const swing=-cos(2*PI*q-.19)*w,inside=i===1&&pocket
    const forward=Math.max(0,swing),grip=forward*forward*(3-2*forward)
-   const elbow=inside?spine(720,879):at(shoulder,0,i*(43+3*b-5*swing),219-19*swing*swing)
-   const angle=i*(-.133+.045*swing+.36*forward*forward)
-   const extension=151*cos(.14+.25*swing+.44*forward)
+   const elbow=inside?spine(720,879):at(shoulder,0,i*(38+3*b-3*swing),219-10*swing*swing)
+   const angle=i*(-.144+.029*swing+.192*forward*forward)
+   const extension=151*cos(.125+.20*swing+.23*forward)
    const wrist=inside?spine(604,1009):at(elbow,angle,0,extension)
    const hand=at(wrist,angle,0,83-37*grip)
    arms.push({i,shoulder,elbow,wrist,hand,inside,swing,angle,grip})
    const base=spine(445+i*147,960)
-   const tip=at(base,.055*sin(t-1.25)*w-i*(.017*b+.033*lift),i*102,636)
+   // The hem lags the hip and swings clear of the passing boot.
+   const flutter=(.5+.5*cos(2*t-2.02))*w
+   const tip=at(base,.048*sin(t-1.02)*w-i*.012*b,i*(102+36*flutter+32*lift),636-22*flutter-30*lift)
    tails.push({base,tip,i})
    chains.push([root,knee,ankle],[shoulder,elbow,wrist,...(inside?[]:[hand])],[base,tip])
   }
@@ -133,14 +137,10 @@ const RojiV7=(()=>{
   }
   const head=part([0,0,877,0,877,492,633,491,618,518,558,537,517,550,466,577,430,575,386,550,322,567,276,529,236,501,0,501])
   const body=part([335,530,573,530,625,502,731,480,788,662,727,725,549,704,568,916,594,1048,549,1114,343,1114,311,1025,331,918,350,697,162,710,87,605,156,472,249,487])
-  const legs=[
-   part([323,1025,462,1025,445,1180,430,1325,416,1480,401,1560,214,1560,237,1450,296,1194]),
-   part([438,1025,568,1025,588,1171,657,1477,666,1560,480,1560,463,1450,446,1190])]
-  const boots=[part([204,1427,415,1427,418,1792,202,1792]),part([471,1427,659,1427,678,1792,467,1792])]
-  const runLegs=[
+  const trousers=[
    part([326,1032,456,1032,441,1195,415,1392,394,1455,299,1455,307,1290]),
    part([441,1032,566,1032,572,1233,597,1438,481,1438,444,1197])]
-  const runBoots=[
+  const boots=[
    part([280,1430,401,1430,399,1635,420,1790,185,1790,185,1640,266,1620]),
    part([485,1430,604,1430,611,1631,701,1641,700,1790,470,1790,470,1640,485,1630])]
   const coats=[part([281,1090,317,1090,283,1340,238,1550,212,1670,32,1670,53,1247,164,1210,206,1223,264,1228,284,1190]),
@@ -190,24 +190,24 @@ const RojiV7=(()=>{
      const axis=Math.atan2(knee.x-ankle.x,Math.max(75,ankle.y-knee.y))
      const scale=1.04+depth*.13
      const height=Math.max(.81,Math.min(1.07,(ankle.y-knee.y)/188))
-     const shoe=()=>paint(runBoots[j],443+i*124,1615,ankle,axis,height,scale)
+     const shoe=()=>paint(boots[j],443+i*124,1615,ankle,axis,height,scale)
      const thigh=()=>{
-      segment(runLegs[j],446+i*88,1104,i*32,255,root,knee,scale)
+      segment(trousers[j],446+i*88,1104,i*32,255,root,knee,scale)
       const a=at(knee,0,0,-12)
       mount(g,a,0,()=>{g.beginPath();g.ellipse(0,0,76*scale,67,0,0,7);g.clip()
-       paint(runLegs[j],446+i*115,1340,P(0,0),0,.83,scale)})
+       paint(trousers[j],446+i*115,1340,P(0,0),0,.83,scale)})
      }
      const cuff=at(ankle,axis,0,-140*height)
      if(cuff.y>knee.y){
-      segment(runLegs[j],446+i*101,1205,0,190,knee,cuff,scale*.98)
+      segment(trousers[j],446+i*101,1205,0,190,knee,cuff,scale*.98)
      }
      if(depth<0){shoe();thigh()}else{thigh();shoe()}
      continue
     }
-    const shin=at(knee,0,0,100)
-    oval(shin,66,93,'#291928')
-    segment(legs[j],446+i*88,1104,i*32,255,root,knee,1+.13*depth)
-    paint(boots[j],443+i*124,1615,ankle,Math.atan2(knee.x-ankle.x,ankle.y-knee.y),1+.1*depth,1+.16*depth)
+    const shin=at(ankle,0,0,-143)
+    segment(trousers[j],446+i*101,1205,0,190,knee,shin,.97)
+    segment(trousers[j],446+i*88,1104,i*32,255,root,knee,1.08+.13*depth)
+    paint(boots[j],443+i*124,1615,ankle,Math.atan2(knee.x-ankle.x,ankle.y-knee.y)*.47,1+.1*depth,1+.16*depth)
    }
    if(s.run)for(const arm of arms)if(arm.swing<-.35)drawArm(arm)
    mount(g,hip,roll,()=>{
