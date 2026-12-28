@@ -84,7 +84,7 @@ function frame(ms){
   showSkill(age)
  }else $('crest').hidden=true
  if(area===7)sealedPath.drawSeal()
- if(area===8){stoneGate.doors(background);stoneGate.seal()}
+ if(area===8)stoneGate.draw(background)
  if(area===3)absence.drawMan(y,true,profile)
  if(area===2&&enemy.z<y)trial?batDraw():drawBug()
  if(special)drawPass(faceDir,age,special)
@@ -99,6 +99,7 @@ function frame(ms){
  if(clipActor)g.restore()
  }
  if(special&&age>=Sen.stop&&age<Sen.impact)Sen.flare(g,x,y-76,92,3+26*ease((age-.97)/.20),'#48baff')
+ if(scene==='gate'&&clock<2.1)unravel.draw(clock-.32)
  if(scene==="unseal")unravel.draw(clock)
  if(area===3)absence.drawMan(y,false,profile)
  if(area===2&&enemy.z>=y)trial?batDraw():drawBug()
@@ -126,6 +127,7 @@ function frame(ms){
  caveRooms[area]?.foreground?.()
  if(frontMaps[area])g.drawImage(frontMaps[area],...(sceneLights[area].frontRect??[0,0,sceneLights[area].width,sceneLights[area].height]))
  g.resetTransform()
+ if(scene==='gate')stoneGate.whiteout(clock)
  if(area===1)g.drawImage(foreground(),0,384,1672,557)
  $('stats').hidden=seat
  const value=p.hp?'HP  '+p.hp+' / 100　回復 '+p.heal:'倒れた　タップで再開'

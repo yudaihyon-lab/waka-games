@@ -19,8 +19,58 @@ const stoneGate=(()=>{
   }
   g.restore()
  }
- function seal(){overlay(crystal,620,345,430,170)}
+ const openFloor=new Path2D(sceneLights[8].floor)
+ openFloor.addPath(new Path2D('M560 540V506H625V409H1047V506H1112V550H560Z'))
+ const openField=caveMovement((x,z)=>mask.isPointInPath(openFloor,x,z))
+ let opened=false
+ function open(){
+  opened=true
+  sceneLights[8].floor=openFloor
+ }
+ function prepare(){
+  Object.assign(p,{x:836,z:568,speed:0,aimX:0,aimZ:-1})
+  target=null;faceDir=4;poseId=0;cycle=0
+ }
+ function update(a){
+  const step=ease((a-7.3)/.84)
+  if(a>=6.65&&!opened){open();field=openField}
+  poseId=step>0&&step<1?1:0
+  cycle=step*.5
+  p.z=568-96*step
+  if(a>=9.6)beginWalk()
+ }
+ function draw(image){
+  const a=scene==='gate'?clock:opened?10:0
+  const t=a-1.84,opening=ease((a-4.32)/2.32)
+  doors(image,opening)
+  if(t<1.65){
+   g.save()
+   g.globalAlpha=1-ease(t/1.65)
+   g.beginPath();g.rect(620,345+ease(t/1.65)*165,430,175);g.clip()
+   overlay(crystal,620,345,430,170)
+   g.restore()
+  }
+  if(t>0&&t<3.25){
+   g.save();g.translate(645,351);unravel.threads(g,t,380,157);g.restore()
+  }
+  if(!opening)return
+  g.save()
+  g.globalCompositeOperation='lighter'
+  g.globalAlpha=opening*.8
+  g.translate(836,478);g.scale(1.45,1)
+  const glow=g.createRadialGradient(0,0,0,0,0,440)
+  glow.addColorStop(0,'#ffedca');glow.addColorStop(.42,'#ffcb8855');glow.addColorStop(1,'#ffca8000')
+  g.fillStyle=glow;g.fillRect(-440,-440,880,880)
+  g.restore()
+ }
+ function whiteout(a){
+  if(a<7.55)return
+  g.save()
+  g.globalAlpha=ease((a-7.55)/.95)*(1-ease((a-8.85)/.75))
+  g.fillStyle='#fff';g.fillRect(0,0,g.canvas.width,g.canvas.height)
+  g.restore()
+ }
  function foreground(){overlay(near,0,610,1672,331)}
- return {...room,layers,doors,seal,foreground,spawn:[836,834]}
+ return {...room,layers,draw,prepare,update,whiteout,open,openField,get opened(){return opened},foreground,spawn:[836,834]}
 })()
 caveRooms[8]=stoneGate
