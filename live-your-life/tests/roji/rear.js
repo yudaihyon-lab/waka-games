@@ -23,11 +23,42 @@ const RojiRear=(()=>{
    legs.push({i,root,knee,heel,kick})
    const base=at(hip,-roll,i*52,-32)
    const flare=.5+.5*cos(2*t-1.7)
-   const tip=at(base,0,i*(109+72*flare)+20*sin(t-1),240-48*flare+i*18*sin(t-.7))
+   const tip=at(base,0,i*(99+56*flare)+20*sin(t-1),240-48*flare+i*18*sin(t-.7))
    tails.push({i,base,tip})
    chains.push([shoulder,elbow,hand],[root,knee,heel],[base,tip])
   }
   return {hip,neck,head,roll,chains,legs,arms,tails}
+ }
+ // Continuous back panel. The vent starts below the seat and follows both hems.
+ function coatBack(g,hip,tails){
+  const left=tails.find(a=>a.i<0).tip,right=tails.find(a=>a.i>0).tip
+  const dx=(left.x+right.x)/2-hip.x,h=(left.y+right.y)/2-hip.y
+  const width=(right.x-left.x)/2
+  g.save()
+  g.translate(hip.x,hip.y)
+  g.transform(1,(right.y-left.y)/(2*width),dx/h,1,0,0)
+  g.scale(width/185,h/190)
+  function fill(path,color){
+   const shape=new Path2D(path)
+   g.fillStyle=color;g.fill(shape)
+  }
+  const edge=new Path2D('M-66 -35 L66 -35 Q86 66 168 173 L122 161 125 175 89 163 96 181 62 164 66 178 31 156 0 111 -31 156 -66 178 -62 164 -96 181 -89 163 -125 175 -122 161 -168 173 Q-86 66 -66 -35Z')
+  g.fillStyle='#241b2b';g.fill(edge);g.strokeStyle='#100d15';g.lineWidth=5;g.stroke(edge)
+  g.clip(edge)
+  for(const i of [-1,1]){
+   g.save();g.scale(i,1)
+   const shade=g.createLinearGradient(0,0,90,-30)
+   const colors=['#17131a','#352930','#211b23','#30242a','#18131b']
+   colors.forEach((c,n)=>shade.addColorStop(n/4,c))
+   fill('M-1 -40H170V195H-1Z',shade)
+   fill('M0 89 Q25 135 120 166 L120 190H0Z','#25162f')
+   fill('M0 100 Q30 140 91 173 L79 190 30 162Z','#51305e')
+   fill('M14 4 Q34 104 107 168 Q58 144 44 119 L57 145 Q15 91 14 4','#151118')
+   fill('M4 20 Q15 93 42 134 L13 103Z','#403039')
+   fill('M0 35 L4 97 0 118Z','#110e15')
+   g.restore()
+  }
+  g.restore()
  }
  function rig(img){
   return function draw(g,s,x,y,scale,debug){
@@ -59,6 +90,7 @@ const RojiRear=(()=>{
      }
     })
    }
+   coatBack(g,hip,tails)
    for(const {i,base,tip} of tails){
     const angle=Math.atan2(base.x-tip.x,tip.y-base.y)
     const length=Math.hypot(base.x-tip.x,tip.y-base.y)
