@@ -1,7 +1,7 @@
 const say=createDialogue($('game'))
 const unknownGirl=dialoguePortrait('../../live-your-life/design/characters/saiha/saiha-turnaround-v02.png',600,121,59,9,{mirror:true})
 const bookmarkKey='live-your-life-I-bookmark-v1'
-const areas=['目覚めの区画','反響しない洞窟','岩の継ぎ目','存在しない道','結晶洞窟・大空洞','結晶洞窟・結晶回廊','結晶洞窟・紫晶の深部','結晶洞窟・閉ざされた道','石扉の間','見晴らし台への山道','山のふもと']
+const areas=['目覚めの区画','反響しない洞窟','岩の継ぎ目','存在しない道','結晶洞窟・大空洞','結晶洞窟・結晶回廊','結晶洞窟・紫晶の深部','結晶洞窟・閉ざされた道','石扉の間','見晴らし台への山道','山のふもと','街道']
 function areaField(id,saved){
  if(id===8&&(saved?saved.gateOpen===true:stoneGate.opened))return stoneGate.openField
  if(id===7&&(saved?saved.crystals?.includes('止'):stopTaken))return sealedPath.openField
@@ -118,6 +118,7 @@ function fadeTo(next,mode='walk'){
  $('curtain').style.opacity=0
 }
 function areaAssets(id){
+ if(id===11)return [bakedMaps[id],highway.atlas]
  if(caveRooms[id]?.bug)return [bakedMaps[id],shell.image,shell.angles,...(frontMaps[id]?[frontMaps[id]]:[])]
  if(id===8)return [bakedMaps[id],stoneGate.layers]
  if(id===7)return [bakedMaps[id],frontMaps[id],sealedPath.seal]
@@ -181,14 +182,16 @@ function enterArea(next){
  const room=caveRooms[area]
  if(room){
   const [x,z]=room.spawn
-  const east=area===4||area===9
+  const east=area===4||area===9||area===11
   Object.assign(p,{x,z,aimX:east?1:0,aimZ:east?0:-1})
+  if(area===11)highway.reset()
+  if(arrival==='returnFoothill')Object.assign(p,{x:1460,z:658,dir:-1,aimX:-1,aimZ:0})
   if(area===8&&arrival==='returnGate')Object.assign(p,{x:836,z:526,aimZ:1})
   target=null
   k=room.field.scale??.32
  }
  if(area===3){p.z=715;armed=false;carrySword.reset();target=null}
- faceDir=arrival==="returnGate"?0:area===9?6:area>=5?4:6;poseId=0;waves=[];previous=[false,false]
+ faceDir=arrival==='returnFoothill'?2:arrival==='returnGate'?0:area===9||area===11?6:area>=5?4:6;poseId=0;waves=[];previous=[false,false]
 }
 // [show, resume, line, optional animation endpoint]. Hold only the
 // cinematic clock while the world and idle poses continue to animate.
@@ -231,6 +234,11 @@ function storyClock(dt){
 function advanceStory(dt){
  if(trial)return
  clock=storyClock(dt)
+ if(area===11){
+  highway.update(dt)
+  if(scene==='walk'&&p.x<122){fadeTo(10,'returnFoothill');return}
+ }
+ if(area===10&&scene==='walk'&&p.x>1550){fadeTo(11);return}
  if(area===3&&(scene==='walk'||scene==='encounter')){
   if(scene==='encounter')time+=dt
   absence.update(dt)
@@ -326,13 +334,20 @@ if(!trial){
  document.getElementById('game').classList.add('story')
  mark=readMark()
  $('resume').disabled=!mark
- $('bookmarkInfo').textContent=mark?'ツギハギの洞窟　／　'+areas[mark.area]:'しおりはありません'
+ $('bookmarkInfo').textContent=mark?(mark.area>=9?'':'ツギハギの洞窟　／　')+areas[mark.area]:'しおりはありません'
  $('newGame').onclick=()=>start()
  $('resume').onclick=()=>start(mark)
  $('saveGame').onclick=saveGame
  $('skip').onclick=beginWalk
  $('inspect').onclick=inspectPool
  addEventListener('keydown',e=>{
+  if(area===11&&!paused&&(scene==='walk'||scene==='streetTalk')&&
+    (['KeyE','Enter'].includes(e.code)||scene==='streetTalk'&&e.code==='KeyA')){
+   e.preventDefault()
+   e.stopImmediatePropagation()
+   if(!e.repeat)highway.interact()
+   return
+  }
   if(scene==='walk'&&(e.code==='KeyI'||!battleRoom()&&['KeyJ','KeyL','KeyH','Space'].includes(e.code))){e.stopImmediatePropagation();return}
   if(scene!=='walk'){
    if(e.code==='Escape'&&scene==='wake')beginWalk()

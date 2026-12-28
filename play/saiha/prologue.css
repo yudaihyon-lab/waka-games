@@ -21,3 +21,8 @@
 #game.story #slash{display:none}
 
 #game.story .trialOnly{display:none}
+
+#roadAdvance{position:absolute;inset:0;z-index:32;touch-action:none}
+#roadTalk{position:absolute;z-index:33;transform:translate(-50%,-50%);width:max(44px,6%);height:auto;aspect-ratio:1;border:0;padding:0;background:none;box-shadow:none;touch-action:manipulation;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#roadTalk b{display:grid;place-items:center;margin:auto;width:clamp(22px,5vh,40px);aspect-ratio:1;border:1.5px solid #eed9a6;border-radius:50%;background:#142331;color:#fff2d5;font:600 clamp(13px,3vh,24px) Georgia,serif;box-shadow:0 1px 5px #080e16b0}
+#roadTalk:active b{color:#142331;background:#eed9a6}

@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>街道の行商人</title>
+
+<style>
+body{margin:0;background:#161d21;display:grid;place-content:center;height:100svh}
+canvas{width:min(100vw,177.68svh);display:block;touch-action:none;cursor:pointer;user-select:none}
+main{position:relative}
+#talk{position:absolute;transform:translate(-50%,-50%);width:max(44px,6%);aspect-ratio:1;border:0;padding:0;background:none;touch-action:manipulation;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#talk b{display:grid;place-items:center;margin:auto;width:clamp(22px,5vh,40px);aspect-ratio:1;box-sizing:border-box;border:1.5px solid #eed9a6;border-radius:50%;background:#142331;color:#fff2d5;font:600 clamp(13px,3vh,24px) Georgia,serif;box-shadow:0 1px 5px #080e16b0}
+#talk:active b{color:#142331;background:#eed9a6}
+</style>
+<main>
+<canvas width="1672" height="941" aria-label="街道をタップするか左右キーでサイハを移動"></canvas>
+<button id="talk" hidden aria-label="話す"><b>A</b></button>
+</main>
+
+<script src="../../merchant.js"></script>
+<script src="../../../origami-hime/paper-girls/bones.js"></script>
+<script src="../../townsfolk.js"></script>
+<script src="../../overhear.js"></script>
+<script>
+const people = [
+  {name:'porter',interactive:true,x:762,z:606,height:212,line:'ん？見ねえ顔だな。'}
+]
+const player={x:88,z:717,height:235}
+const voice=createOverhear(people)
+const canvas=document.querySelector('canvas'), g=canvas.getContext('2d')
+const keys=new Set()
+let destination=null, direction=1, distance=0, seconds=0, last=0
+let backdrop, walk, draw
+const talk=document.querySelector('#talk')
+const dialogue=merchantDialogue(people[0],player)
+function interact(){
+  if(dialogue.active){dialogue.next();talk.hidden=!dialogue.active;return}
+  if(!draw || talk.hidden || !voice.inReach(player,people[0]))return
+  destination=null
+  keys.clear()
+  direction=player.x<=people[0].x?1:-1
+  player.bubbleSide=-direction
+  voice.close()
+  dialogue.next()
+}
+talk.onclick=interact
+function aim(e) {
+  if(dialogue.active)return
+  const r=canvas.getBoundingClientRect()
+  destination=Math.min(1584,Math.max(88,(e.clientX-r.left)*1672/r.width))
+}
+canvas.onpointerdown=e=>{
+  if(dialogue.active){interact();return}
+  canvas.setPointerCapture(e.pointerId)
+  aim(e)
+}
+canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId))aim(e)}
+window.onkeydown=e=>{
+  if(['KeyA','KeyE','Enter'].includes(e.code)){
+    e.preventDefault()
+    if(!e.repeat)interact()
+    return
+  }
+  if(!dialogue.active && ['ArrowLeft','ArrowRight'].includes(e.code)){
+    e.preventDefault()
+    keys.add(e.code)
+    destination=null
+  }
+}
+window.onkeyup=e=>keys.delete(e.code)
+window.onblur=()=>{keys.clear();destination=null}
+function shadow(x,y){
+  g.save()
+  g.translate(x,y)
+  g.scale(79,16)
+  const fade=g.createRadialGradient(0,0,0,0,0,1)
+  fade.addColorStop(0,'#2b1520bf')
+  fade.addColorStop(1,'#2b152000')
+  g.fillStyle=fade
+  g.fillRect(-1,-1,2,2)
+  g.restore()
+}
+let heldA=false
+function step(dt){
+  const pressed=Array.from(navigator.getGamepads?.()||[]).some(p=>p?.buttons[0]?.pressed)
+  if(pressed&&!heldA)interact()
+
+  heldA=pressed
+  seconds+=dt
+  const axis=Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft'))
+  const delta=destination===null?axis*1000:destination-player.x
+  const before=player.x
+  player.x=Math.max(88,Math.min(1584,before+Math.sign(delta)*Math.min(Math.abs(delta),dt*186)))
+  const moved=player.x-before
+  if(moved)direction=Math.sign(moved)
+  distance+=Math.abs(moved)
+  const speaker=dialogue.active?null:voice.update(player,dt)
+
+  g.drawImage(backdrop,0,0,1672,941)
+  people.forEach((p,i)=>{
+    shadow(p.x,p.z)
+    g.save()
+    g.translate(p.x,p.z)
+    if(player.x>p.x && voice.inReach(player,p))g.scale(-1,1)
+    draw(g,p.name,seconds,.33,.37*i)
+    g.restore()
+  })
+  shadow(player.x,player.z)
+  const frame=moved?Math.floor(distance/204*24)%24:24
+  g.save()
+  g.translate(player.x,player.z)
+  g.scale(direction,1)
+  g.drawImage(walk,frame%5*320,Math.floor(frame/5)*288,320,288,-160,-264,320,288)
+  g.restore()
+  const corner=voice.paint(g,canvas.width,dialogue.current)
+  talk.hidden=!corner || (!dialogue.active && !voice.inReach(player,people[0]))
+  if(!talk.hidden){
+    talk.style.left=100*corner.x/canvas.width+'%'
+    talk.style.top=100*corner.y/canvas.height+'%'
+    talk.style.opacity=corner.opacity
+    talk.setAttribute('aria-label',dialogue.active?'次へ':'話す')
+  }
+  return speaker?.name
+}
+function loop(now){
+  if(now-last>=32){
+    step(Math.min(.08,(now-last)/1000))
+    last=now
+  }
+  requestAnimationFrame(loop)
+}
+Promise.all(['../../../play/saiha/road.png','walk.webp','../../design/townsfolk/people.png'].map(async src=>{
+  const img=new Image()
+  img.src=src
+  await img.decode()
+  return img
+})).then(([bg,hero,atlas])=>{
+  backdrop=bg
+  walk=hero
+  draw=Townsfolk.prepare(atlas)
+  step(0)
+  requestAnimationFrame(loop)
+})
+</script>
+</html>

@@ -114,3 +114,9 @@ sceneLights.push({
  water:new Path2D(),beam:[1000,425,.3,650],beamColor:[1,.96,.77],
  lights:[{position:[810,410,630],color:[1,.94,.78]}]
 })
+
+sceneLights.push({
+ source:'road.png',baked:'road.png',width:1672,height:941,
+ water:new Path2D(),beam:[1000,425,.3,650],beamColor:[1,.96,.77],
+ lights:[{position:[810,410,630],color:[1,.94,.78]}]
+})

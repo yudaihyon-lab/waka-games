@@ -91,6 +91,7 @@ function frame(ms){
  }else $('crest').hidden=true
  if(area===7)sealedPath.drawSeal()
  if(area===8)stoneGate.draw(background)
+ if(area===11)highway.person()
  if(area===3)absence.drawMan(y,true,profile)
  if(battleRoom()&&enemy.z<y)drawEncounter()
  if(special)drawPass(faceDir,age,special)

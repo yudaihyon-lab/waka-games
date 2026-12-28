@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>街道の人々 ｜ 待機</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;display:grid;place-content:center;background:#212a29;color:#fff5da;font-family:system-ui,sans-serif}
+main{width:min(96vw,150vh,1200px)}
+header{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+h1{font-size:clamp(14px,2vw,21px);margin:0 auto 0 0}
+button{background:#35423f;border:1px solid #74837a;border-radius:8px;padding:8px 14px;color:inherit;font:inherit;font-size:14px}
+button[aria-pressed=true]{background:#f8dc99;color:#252e29}
+canvas{width:100%;display:block;background:linear-gradient(#dcd5c4,#f2e7d1 78%,#dbccb1);border-radius:12px}
+footer{display:flex;margin:10px 0;font-size:clamp(12px,1.5vw,17px)}
+span{flex:1;text-align:center}
+</style>
+<main>
+<header><h1>街道の人々</h1><button id="bones" aria-pressed="false">ボーン</button><button id="pause">停止</button></header>
+<canvas width="1440" height="660"></canvas>
+<footer><span>パン売り</span><span>荷運び人</span><span>工員</span><span>杖の老婦人</span></footer>
+</main>
+<script src="../../../origami-hime/paper-girls/bones.js"></script>
+<script src="../../townsfolk.js"></script>
+<script>
+const canvas=document.querySelector('canvas'), g=canvas.getContext('2d')
+const pause=document.querySelector('#pause'), bones=document.querySelector('#bones')
+const atlas=new Image()
+atlas.src='../../design/townsfolk/people.png'
+let elapsed=0, last=0, stopped=false, guides=false, draw
+function render(seconds) {
+  g.clearRect(0,0,1440,660)
+  Townsfolk.names.forEach((name,i)=>{
+    g.save()
+    g.translate(180+i*360,595)
+    g.save()
+    g.scale(132,20)
+    const shadow=g.createRadialGradient(0,0,0,0,0,1)
+    shadow.addColorStop(0,'#341d1999')
+    shadow.addColorStop(1,'#341d1900')
+    g.fillStyle=shadow
+    g.fillRect(-1,-1,2,2)
+    g.restore()
+    draw(g,name,seconds,.84,i*.37,guides)
+    g.restore()
+  })
+}
+function tickOnce(now){
+  if(stopped)return
+  if(now-last>=1000/30-1){
+    elapsed+=Math.min(now-last,100)/1000
+    last=now
+    render(elapsed)
+  }
+}
+atlas.decode().then(()=>{
+  draw=Townsfolk.prepare(atlas)
+  let frame
+  function loop(now){
+    tickOnce(now)
+    frame=requestAnimationFrame(loop)
+  }
+  pause.onclick=()=>{
+    stopped=!stopped
+    pause.textContent=stopped?'再生':'停止'
+    if(stopped)cancelAnimationFrame(frame)
+    else {last=performance.now();loop(last)}
+  }
+  bones.onclick=()=>{
+    guides=!guides
+    bones.setAttribute('aria-pressed',guides)
+    render(elapsed)
+  }
+  render(0)
+  loop(performance.now())
+})
+</script>
+</html>
