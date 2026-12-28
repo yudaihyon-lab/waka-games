@@ -2,7 +2,7 @@ const trial=new URLSearchParams(location.search).has('trial')
 let seat=true,rise=0,bow=0
 const bg=new Image(),bat=new Image(),hurtArt=new Image()
 const sharedPath='../../origami-hime/paper-girls-remake/'
-const sounds={pop:sharedPath+'audio/se_wareru8.mp3',poko:sharedPath+'audio/poko.mp3',step:sharedPath+'audio/waraji-steps.mp3',swing:sharedPath+'audio/sword-swings.mp3',hit:sharedPath+'audio/physical-impacts.mp3'}
+const sounds={...(trial?{}:{leather:'leather.mp3',meadow:'meadow.mp3',works:'works.mp3'}),pop:sharedPath+'audio/se_wareru8.mp3',poko:sharedPath+'audio/poko.mp3',step:sharedPath+'audio/waraji-steps.mp3',swing:sharedPath+'audio/sword-swings.mp3',hit:sharedPath+'audio/physical-impacts.mp3'}
 bg.src='cave.webp'
 const mirrorBack=new Image(),mirrorFront=new Image()
 if(!trial){
@@ -89,6 +89,7 @@ const ctrl=arenaControls()
 function footstep(u,v){
  const wet=mask.isPointInPath(water,u,v)
  if(wet){waves.push({u,v,born:time});sound(true)}
+ else if(area===12&&seam.offset(u,v)>=0&&loadedAudio.leather)seam.contact()
  else{stepIndex=(stepIndex+5)%28;sample('step',stepIndex,stepIndex*.29,.23,1,.41)}
 }
 const mask=document.createElement('canvas').getContext('2d')

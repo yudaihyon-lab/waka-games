@@ -19,6 +19,7 @@ function resetPacing(){
 document.addEventListener('visibilitychange',resetPacing)
 function frame(ms){
  requestAnimationFrame(frame)
+ seam.update()
  if(paused||scene==='title'){lastT=ms;resetPacing();return}
  const dt=(fan.active?SkillFan.rate:1)*Math.min(.05,(ms-lastT)/1000);lastT=ms
  if(scene==='walk'){tick(dt);if(!trial)experience.update(dt)}
