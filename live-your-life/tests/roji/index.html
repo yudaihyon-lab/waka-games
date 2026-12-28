@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ロジ ｜ 待機と歩行</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10141b;color:#faeac1;font:15px system-ui;display:flex;align-items:center;justify-content:center;min-height:100dvh}
+canvas{width:min(74vw,177vh);display:block}aside{text-align:center;padding:6px}nav{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:8px auto}
+button{font:inherit;min-height:42px;padding:4px 9px;background:#253033;color:inherit;border:1px solid #826844;border-radius:8px;touch-action:manipulation}
+button[aria-pressed=true]{background:#f4dba1;color:#211810}nav button{font-size:21px}output{display:block;padding:6px}
+@media(orientation:portrait){body{flex-direction:column}canvas{width:100vw}aside{width:min(90vw,290px)}}
+</style>
+<canvas width="960" height="540"></canvas>
+<aside><b>ロジ　／　待機・歩行</b><output></output><nav></nav>
+<button id="walk">立ち止まる</button> <button id="bones">ボーン</button></aside>
+<script src="../../../origami-hime/paper-girls/bones.js"></script>
+<script src="../../../origami-hime/paper-girls/ash-walk.js"></script>
+<script src="motion.js"></script><script>
+const g=document.querySelector('canvas').getContext('2d'),img=new Image(),bg=new Image();
+img.src='kit.png';bg.src='../../../play/saiha/gallery-lit.webp';
+const s={time:0,speed:0,distance:0,phase:0,dir:1};
+let moving=true,debug=false,last,auto=true,elapsed=0,x=0,z=0;
+const buttons=[],order=[2,1,0,7,6,5,4,3];
+function show(){
+ document.querySelector('output').textContent=Roji.directions[s.dir];
+ buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===8?auto:i===s.dir))
+}
+for(const i of [3,4,5,2,8,6,1,0,7]){
+ const b=buttons[i]=document.createElement('button');
+ b.textContent='↓↙←↖↑↗→↘⟳'[i];b.setAttribute('aria-label',Roji.directions[i]||'自動切替');
+ b.onclick=()=>{auto=i===8;if(!auto)s.dir=i;elapsed=0;show()};
+ document.querySelector('nav').append(b)
+}
+function frame(dt){
+ if(auto&&moving){
+  elapsed+=dt;
+  if(elapsed>=1.8){elapsed-=1.8;s.dir=order[(order.indexOf(s.dir)+1)%8];show()}
+ }
+ const prev=s.distance;
+ Roji.advance(s,dt,moving);
+ const step=s.distance-prev,a=s.dir*Math.PI/4;
+ x+=Math.sin(a)*step;z-=Math.cos(a)*step*.39;
+ // Follow for one lap; smoothly recenter during extended single-direction inspection.
+ if(Math.abs(x)>600)x*=Math.exp(-dt*.25);
+ if(Math.abs(z)>100)z*=Math.exp(-dt*.58);
+ g.drawImage(bg,-1300+x,-235+z);
+ g.fillStyle='#0c0e1c44';g.fillRect(0,0,960,540);
+ Roji.draw(g,img,s,480,470,1,debug)
+}
+walk.onclick=()=>{moving=!moving;walk.textContent=moving?'立ち止まる':'歩く'};
+bones.onclick=()=>{debug=!debug;bones.setAttribute('aria-pressed',debug)};
+function tick(now){frame(last?Math.min(.05,(now-last)/1000):0);last=now;requestAnimationFrame(tick)}
+Promise.all([bg.decode(),img.decode()]).then(()=>{show();frame(0);if(!location.search.includes("capture"))requestAnimationFrame(tick)})
+</script></html>
