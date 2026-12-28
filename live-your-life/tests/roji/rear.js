@@ -3,6 +3,7 @@ const RojiRear=(()=>{
  const {point:P,at,mount}=PaperBones
  const {cos,sin,PI,max}=Math
  function skeleton(s){
+  if(s.run===false)return walk(s)
   const pose=RojiV7.skeleton({...s,run:true}),t=2*PI*s.phase
   const hip=P((445-pose.hip.x)*.44,455+(pose.hip.y-1014)*.44)
   const roll=-pose.roll*.76,neck=at(hip,roll,0,-170)
@@ -24,6 +25,28 @@ const RojiRear=(()=>{
    const base=at(hip,-roll,i*52,-32)
    const flare=.5+.5*cos(2*t-1.7)
    const tip=at(base,0,i*(99+56*flare)+20*sin(t-1),240-48*flare+i*18*sin(t-.7))
+   tails.push({i,base,tip})
+   chains.push([shoulder,elbow,hand],[root,knee,heel],[base,tip])
+  }
+  return {hip,neck,head,roll,chains,legs,arms,tails}
+ }
+ function walk(s){
+  const pose=RojiV7.skeleton(s,false),roll=-pose.roll
+  const hip=P((446-pose.hip.x)*.44,455+(pose.hip.y-1040)*.44)
+  const neck=at(hip,roll,0,-170-2*sin(s.time*2.45)),head=at(neck,roll*.35,0,-114)
+  const chains=[[hip,neck,head]],legs=[],arms=[],tails=[]
+  for(const arm of pose.arms){
+   const i=-arm.i,b=-arm.swing
+   const shoulder=at(hip,roll,i*76,-128)
+   const elbow=at(shoulder,0,i*(31+6*b),95-6*b*b)
+   const hand=at(elbow,0,-i*(6-7*b),83+7*b-10*b*b)
+   const {depth,lift}=pose.legs.find(l=>l.i===arm.i)
+   const root=at(hip,-roll,39*i,-8),knee=P(i*42+hip.x*.5,hip.y+143-25*lift)
+   const heel=P(i*(50-10*lift),800-80*depth-46*lift)
+   const base=at(hip,-roll,i*52,-32)
+   const tip=at(base,0,i*(36+9*lift)+10*sin(2*PI*s.phase-.8)*Math.min(1,s.speed/145),288-12*lift)
+   arms.push({i,shoulder,elbow,hand,b})
+   legs.push({i,root,knee,heel,kick:.18*lift})
    tails.push({i,base,tip})
    chains.push([shoulder,elbow,hand],[root,knee,heel],[base,tip])
   }
@@ -103,6 +126,12 @@ const RojiRear=(()=>{
     })
    }
    function forearm({i,elbow,hand,b}){
+    if(s.run===false){
+     const wrist=P(hand.x,hand.y-16)
+     limb(i<0?[216,730,117,138]:[388,730,111,138],elbow,wrist,61,6)
+     RojiV7.relaxedHand(g,wrist,Math.atan2(elbow.x-wrist.x,wrist.y-elbow.y),i,.43)
+     return
+    }
     limb(i<0?[216,730,117,230]:[388,730,111,230],elbow,hand,60+7*b,14)
    }
    for(const a of arms)forearm(a)

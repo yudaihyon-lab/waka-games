@@ -241,5 +241,11 @@ const RojiV7=(()=>{
    g.restore()
   }
  }
- return {skeleton,rig}
+ function relaxedHand(g,wrist,angle,i,k){
+  mount(g,wrist,angle,()=>{
+   g.scale(k,k)
+   glove(g,{i,wrist:P(0,0),angle:0,grip:0,swing:0})
+  })
+ }
+ return {skeleton,rig,relaxedHand}
 })()

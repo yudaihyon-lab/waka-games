@@ -18,3 +18,11 @@ test('背面走りは正面の左右を反転し、接地中の足を奥から�
   }
  }
 })
+test('背面の待機と歩行は裾の左右を保ち、足裏を交互に接地する',()=>{
+ for(const speed of [0,145])for(let n=0;n<100;n++){
+  const pose=RojiRear.skeleton({phase:n/100,speed,time:n/60,run:false})
+  for(const p of pose.chains.flat())assert.ok(Number.isFinite(p.x+p.y))
+  assert.equal(Math.min(...pose.legs.map(l=>l.kick)),0)
+  for(const {i,tip} of pose.tails)assert.ok(tip.x*i>60)
+ }
+})
