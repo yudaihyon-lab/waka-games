@@ -1,0 +1,81 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ロジ　攻撃モーション</title>
+<style>
+body{background:#080c18;color:#eee;margin:0;min-height:100dvh;display:grid;align-content:center;justify-items:center}
+canvas{width:min(100vw,132dvh,1200px);aspect-ratio:16/9}
+nav{display:flex;gap:8px;margin-top:12px;align-items:center}
+button{background:#19243b;color:#f3eee4;padding:8px 12px;border:1px solid #747989;border-radius:6px}
+button[aria-pressed=true]{border-color:#efc783;color:#ffdc99}
+nav{flex-wrap:wrap;justify-content:center} input{width:min(28vw,320px);accent-color:#e2b56a}
+nav{gap:5px;margin-top:7px}button{padding:6px 10px}#dirs button{min-width:36px;font-size:17px}button{touch-action:manipulation}</style>
+<canvas width="1152" height="648"></canvas>
+<nav id="dirs"></nav><nav><button id="pause">停止</button><button id="half">半速</button><button id="bones">骨格</button><button id="back" aria-label="1コマ戻る">◀</button><input type="range" min="0" max="3800" value="0" aria-label="コマ送り"><button id="next" aria-label="1コマ進む">▶</button></nav>
+<script src="../../../origami-hime/paper-girls/bones.js"></script>
+<script src="attack.js"></script>
+<script>
+const canvas=document.querySelector('canvas'),g=canvas.getContext('2d'),seek=document.querySelector('input')
+let bg,render,elapsed=0,prev=0,playing=true
+const on=b=>b.getAttribute('aria-pressed')==='true'
+for(const btn of [half,bones])btn.onclick=()=>btn.setAttribute('aria-pressed',!on(btn))
+function play(v){playing=v;pause.textContent=v?'停止':'再生'}
+pause.onclick=()=>play(!playing)
+seek.oninput=()=>{play(false);elapsed=seek.value/1000}
+function step(n){
+ play(false);elapsed=Math.min(3.8,Math.max(0,(Math.round(elapsed*60)+n)/60))
+}
+document.getElementById('back').onclick=()=>step(-1)
+document.getElementById('next').onclick=()=>step(1)
+const labels=['手前','左手前','左','左奥','奥','右奥','右','右手前','一覧']
+let direction=8
+const dirs=document.getElementById('dirs')
+for(const i of [3,4,5,2,8,6,1,0,7]){
+ const btn=document.createElement('button')
+ btn.textContent=i===8?'一覧':'↓↙←↖↑↗→↘'[i]
+ btn.setAttribute('aria-label',labels[i])
+ btn.setAttribute('aria-pressed',i===direction)
+ btn.onclick=()=>{
+  direction=i
+  for(const b of dirs.children)b.setAttribute('aria-pressed',b===btn)
+ }
+ dirs.append(btn)
+}
+function panel(t,i,x,y,w,h){
+ g.save();g.beginPath();g.rect(x,y,w,h);g.clip()
+ g.translate(x,y);g.scale(w/1152,h/648)
+ g.drawImage(bg,-1100,-220)
+ g.fillStyle='#060e23a6';g.fillRect(0,0,1152,648)
+ const lat=Math.sin(i*Math.PI/4),z=Math.cos(i*Math.PI/4)
+ const k=i===0?.362:z>.4?.388:i===4?.365:z<-.4?.404:.475
+ render(g,t,576+228*lat,z>.4?453:z<-.4?554:559,k,on(bones),i)
+ g.fillStyle='#eee5cf';g.font='bold '+(w<600?40:25)+'px serif'
+ g.fillText((w>800?'ロジ　／　光鎖三連　　':'')+labels[i],34,54)
+ for(const [j,at] of RojiAttack.hits.entries()){
+  g.fillStyle=t>=at?'#ffb24a':'#75665b';g.fillRect(35+j*51,73,45,5)
+ }
+ g.restore()
+}
+function grid(t,angles,cols){
+ const w=canvas.width/cols,h=canvas.height/(angles.length/cols)
+ g.fillStyle='#090d19';g.fillRect(0,0,canvas.width,canvas.height)
+ angles.forEach((i,n)=>{
+  const x=n%cols*w,y=Math.floor(n/cols)*h
+  if(i!==8)return panel(t,i,x+1,y+1,w-2,h-2)
+  g.textAlign='center';g.fillStyle='#f5e7d1';g.font='bold 24px serif'
+  g.fillText('ロジ　光鎖三連',x+w/2,y+h*.42)
+  g.fillStyle='#e8b471';g.font='16px serif'
+  g.fillText((t<1.08?'一段目　鞭打ち':t<1.9?'二段目　横薙ぎ':t<2.85?'三段目　叩きつけ':'引き戻し'),x+w/2,y+h*.61)
+  g.textAlign='left'
+ })
+}
+function draw(t){
+ if(direction===8)grid(t,[3,4,5,2,8,6,1,0,7],3)
+ else panel(t,direction,0,0,1152,648)
+}
+function tick(now){
+ if(playing)elapsed=(elapsed+Math.min(60,now-prev)*.001*(on(half)?.5:1))%3.8
+ prev=now;seek.value=elapsed*1000;draw(elapsed,on(half));requestAnimationFrame(tick)
+}
+Promise.all(['../../../play/saiha/gallery-lit.webp','turnaround-v9.png','trousers.png','coat.png','accessories.png'].map(async url=>{const i=new Image();i.src=url;await i.decode();return i})).then(([image,...sheets])=>{
+ bg=image;render=RojiAttack.rig(...sheets);window.ready=true;requestAnimationFrame(tick)
+})
+</script></html>
