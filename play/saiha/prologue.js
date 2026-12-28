@@ -7,12 +7,27 @@ function areaField(id,saved){
 }
 let area=trial?2:0,scene=trial?'walk':'title',clock=0,seen=false,mark=null
 let bladeTaken=false,wordReach=0,wordAge=0
+// Old saves can lie on a ledge after a collision outline is tightened.
+// Only adjust the in-memory resume point. Never overwrite the saved slot.
+function recoverFooting(m){
+ const map=areaField(m.area,m)
+ if(valid(m.x,m.z,map))return true
+ if(m.area===3)return false
+ for(let r=4;r<=160;r+=4){
+  for(let i=0;i<32;i++){
+   const angle=i*Math.PI/16
+   const x=m.x+r*Math.cos(angle),z=m.z+r*Math.sin(angle)
+   if(valid(x,z,map)){m.x=x;m.z=z;return true}
+  }
+ }
+ return false
+}
 function readMark(){
  try{
   const m=JSON.parse(localStorage.getItem(bookmarkKey))
   // Earlier cleared saves used the short cave and its sloping exit.
   if(m?.area===2&&m.cleared&&valid(m.x,m.z,caveField))m.z=clamp(m.z,545,813)
-  if(m&&Number.isInteger(m.area)&&areas[m.area]&&valid(m.x,m.z,areaField(m.area,m))&&m.hp>0&&m.hp<=100&&
+  if(m&&Number.isInteger(m.area)&&areas[m.area]&&Number.isFinite(m.x)&&Number.isFinite(m.z)&&recoverFooting(m)&&m.hp>0&&m.hp<=100&&
     Number.isInteger(m.face)&&m.face>=0&&m.face<8&&Number.isInteger(m.heal)&&m.heal>=0&&m.heal<=3&&
     (m.area<2||m.seen)&&(m.area<3||m.crystals?.includes('刃')))return m
  }catch{}

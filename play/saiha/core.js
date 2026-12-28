@@ -34,8 +34,8 @@ function tone(f,end,len,volume){if(!ac)return;const a=ac.createOscillator(),v=ac
 function play(k){if(k==='swing')sample(k,0,0,.28,1.1,.53);else if(k==='hit')sample(k,0,0,.34,1,.48);else if(k==='landing')footstep(p.x,p.z)}
 function resetInput(){p.tapQueue=0;p.comboQueued=false;keys.clear();stick=target=null;input.x=input.z=0;input.attack=input.jump=input.dodge=false;$('base').style.display='none'}
 function menu(){paused=!paused;resetInput();$('info').hidden=!paused}
-const mirrorField={top:[[115,579],[600,570],[1150,570],[1330,522],[1450,482],[1540,419]],bottom:[[115,672],[315,800],[1100,815],[1350,685],[1480,524],[1540,465]]}
-const caveField={top:[[115,579],[600,565],[1050,555],[1270,504],[1490,398],[1540,405]],bottom:[[115,672],[315,800],[1100,815],[1350,685],[1480,524],[1540,465]]}
+const mirrorField={top:[[115,579],[600,570],[1150,570],[1330,522],[1450,485],[1540,434]],bottom:[[115,653],[315,790],[1100,815],[1350,685],[1480,524],[1540,465]]}
+const caveField={top:[[115,579],[600,565],[1050,555],[1270,506],[1410,452],[1490,420],[1540,417]],bottom:[[115,653],[315,790],[1100,815],[1350,685],[1480,524],[1540,465]]}
 let field=caveField
 function border(list,x){const i=list.findIndex(q=>q[0]>=x);if(i<=0)return list[0][1];let [a,b]=list[i-1],[d,e]=list[i];return mix(b,e,(x-a)/(d-a))}
 function valid(x,y,map=field){return map.valid?map.valid(x,y):x>=115&&x<=map.top.at(-1)[0]&&y>=border(map.top,x)&&y<=border(map.bottom,x)}

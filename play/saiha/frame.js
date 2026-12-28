@@ -83,7 +83,7 @@ function frame(ms){
   g.fillRect(0,0,g.canvas.width,g.canvas.height)
   showSkill(age)
  }else $('crest').hidden=true
- if(area===7)g.drawImage(sealedPath.seal,1560,63,803,402)
+ if(area===7)sealedPath.drawSeal()
  if(area===5)passage.middle(y,true)
  if(area===3)absence.drawMan(y,true,profile)
  if(area===2&&enemy.z<y)trial?batDraw():drawBug()
