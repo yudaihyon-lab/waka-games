@@ -30,10 +30,12 @@ const seam=(()=>{
  }
  function update(){
   if(!ac||trial)return
+  rojiMusic.volume()
   const audible=!document.hidden&&!paused&&(area>=11&&area<=15)
+  const volume=lapiesa.active?0:rojiMusic.track ? .075 : .32
   const blend=area>=13?1:area===12?clamp(.5+offset(p.x,p.z)/240,0,1):0
-  level('meadow',audible?Math.sqrt(1-blend)*.32:0)
-  level('works',audible?Math.sqrt(blend)*.32:0)
+  level('meadow',audible?Math.sqrt(1-blend)*volume:0)
+  level('works',audible?Math.sqrt(blend)*volume:0)
   if(!audible){
    for(const {source} of loops.values())source.stop(ac.currentTime+.45)
    loops.clear()

@@ -24,6 +24,7 @@ function frame(ms){
  const dt=(fan.active?SkillFan.rate:1)*Math.min(.05,(ms-lastT)/1000);lastT=ms
  if(scene==='walk'){tick(dt);if(!trial)experience.update(dt)}
  advanceStory(dt)
+ companion.update(dt)
  if(scene==='loadingArea')return
  const paced=!trial
  cameraSeconds+=dt
@@ -92,6 +93,7 @@ function frame(ms){
  }else $('crest').hidden=true
  if(area===7)sealedPath.drawSeal()
  if(area===8)stoneGate.draw(background)
+ companion.draw(false,profile)
  if(area===11)highway.person()
  if(area===13||area===14)outskirts.people(false)
  if(area===3)absence.drawMan(y,true,profile)
@@ -107,6 +109,7 @@ function frame(ms){
  else person()
  if(clipActor)g.restore()
  }
+ companion.draw(true,profile)
  if(special&&age>=Sen.stop&&age<Sen.impact)Sen.flare(g,x,y-76,92,3+26*ease((age-.97)/.20),'#48baff')
  if(scene==='gate'&&clock<2.1)unravel.draw(clock-.32)
  if(scene==="unseal")unravel.draw(clock)
@@ -159,7 +162,9 @@ $('pad').addEventListener('pointerup',e=>{
 },true)
 // Later maps download in parallel without blocking the opening.
 const initialAssets=new Set([img,views,...areaAssets(trial?2:0),...(mark?areaAssets(mark.area):[])])
-Promise.all([...initialAssets].map(i=>i.decode())).then(()=>{if(!trial)setScene('title');cacheShade();paintCrest(skillCard);$('loading').hidden=true;requestAnimationFrame(frame)}).catch(()=>{$('loading').textContent='読み込みに失敗しました。タップで再試行'})
+const startup=[...initialAssets].map(i=>i.decode())
+if(mark?.commission)startup.push(companion.prepare())
+Promise.all(startup).then(()=>{if(!trial)setScene('title');cacheShade();paintCrest(skillCard);$('loading').hidden=true;requestAnimationFrame(frame)}).catch(()=>{$('loading').textContent='読み込みに失敗しました。タップで再試行'})
 addEventListener('keydown',e=>{if(paused&&!document.querySelector('dialog[open]')&&e.code==='Escape'&&!e.repeat){e.stopImmediatePropagation();menu()}},true)
 let hintTimer
 function hint(msg){$('hint').textContent=msg;$('hint').hidden=false;clearTimeout(hintTimer);hintTimer=setTimeout(()=>$('hint').hidden=true,1600)}

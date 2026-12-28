@@ -113,6 +113,7 @@ function inspectPool(){
 // scene must actually render under the curtain before the reveal can start.
 let destination,firstFrame=false,showReflection=false,arrival
 function fadeTo(next,mode='walk'){
+ if(rojiMusic.track==='office')rojiMusic.stop()
  experience.collectAll()
  $('curtain').style.background=''
  arrival=mode
@@ -145,7 +146,8 @@ async function loadDestination(){
  try{
   const loads=[img,views,...assets].map(image=>image.decode())
   if(['valley','chain','office'].includes(arrival))loads.push(lapiesa.prepare(arrival))
-  if(arrival==='commission')loads.push(office.prepare())
+  if(arrival==='commission')loads.push(office.prepare(),companion.prepare(),rojiMusic.prepare('join'))
+  if(arrival==='office'||arrival==='commission')loads.push(rojiMusic.prepare('office'))
   await Promise.all(loads)
   if(destination===1)foreground()
  }catch{
@@ -162,6 +164,7 @@ async function loadDestination(){
  }
  // Change the reflection and pose only under a fully opaque curtain.
  lapiesa.show(arrival==='commission'?'office':arrival)
+ if(arrival==='commission'||arrival==='office')rojiMusic.play('office')
  if(arrival==='commission')commission.begin()
  if(arrival==='fromOffice'){
   commission.close()
@@ -341,6 +344,7 @@ function advanceStory(dt){
    else if(lapiesa.active)setScene(arrival)
    else if(tumble.active)setScene(arrival)
    else if(arrival==='gate')setScene('gate')
+   else if(arrival==='fromOffice'){beginWalk();companion.join()}
    else beginWalk()
    if(area===2&&enemy.hp)hint('攻撃ボタン ／ J で斬る')
   }
