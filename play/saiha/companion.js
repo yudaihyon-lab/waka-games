@@ -49,6 +49,7 @@ const companion=(()=>{
   if(room!==area)reset()
   state.time+=dt
   if(scene!=='walk'||dt<=0)return
+  westTalk.update(dt)
   const last=route.at(-1)
   if(distance(last,p)>.01)route.push({x:p.x,z:p.z})
   // Keep the final gap on the polyline. Consume only excess path length.
@@ -83,7 +84,10 @@ const companion=(()=>{
   if(profile)lighting.paintActor(g,profile,x,z,paint)
   else paint(g)
  }
- return {prepare,join,update,draw,get depth(){
+ function conversation(){
+  if(commission.accepted&&rig&&room===area&&area>=10&&!trial)westTalk.draw(g,state)
+ }
+ return {prepare,join,update,draw,conversation,get depth(){
   return commission.accepted&&rig&&room===area&&area>=10&&!trial?state.z:null
  }}
 })()

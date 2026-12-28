@@ -75,5 +75,5 @@ function createOverhear(people) {
     g.restore()
     return {x:x+w+2,y:y+52,opacity:alpha}
   }
-  return {update,paint,inReach,close(){speaker=null;alpha=0}}
+  return {update,paint,bubble,inReach,close(){speaker=null;alpha=0}}
 }

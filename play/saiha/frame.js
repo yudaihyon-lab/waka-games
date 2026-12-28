@@ -144,6 +144,7 @@ function frame(ms){
  caveRooms[area]?.foreground?.()
  if(tumble.active)tumble.draw()
  if(frontMaps[area])g.drawImage(frontMaps[area],...(sceneLights[area].frontRect??[0,0,sceneLights[area].width,sceneLights[area].height]))
+ companion.conversation()
  g.resetTransform()
  if(scene==='gate')stoneGate.whiteout(clock)
  if(area===1)g.drawImage(foreground(),0,384,1672,557)
