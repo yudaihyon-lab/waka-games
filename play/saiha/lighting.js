@@ -134,3 +134,14 @@ sceneLights.push({
  lights:[{position:[245,532,300],color:[1,.63,.32]},
  {position:[1390,490,340],color:[1,.64,.34]}]
 })
+
+sceneLights.push({
+ source:'upper.png',baked:'upper.png',width:1672,height:941,
+ water:new Path2D(),beam:[900,375,-.24,480],beamColor:[.7,.8,1],
+ lights:[{position:[1395,396,300],color:[1,.68,.32]}]
+},{
+ source:'market.png',baked:'market.png',width:1672,height:941,
+ water:new Path2D(),beam:[730,460,-.3,435],beamColor:[.68,.76,1],
+ lights:[{position:[290,543,285],color:[1,.65,.29]},
+ {position:[1340,505,265],color:[1,.67,.35]}]
+})

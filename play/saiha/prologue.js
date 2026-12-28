@@ -1,8 +1,9 @@
 const say=createDialogue($('game'))
 const unknownGirl=dialoguePortrait('../../live-your-life/design/characters/saiha/saiha-turnaround-v02.png',600,121,59,9,{mirror:true})
 const bookmarkKey='live-your-life-I-bookmark-v1'
-const areas=['目覚めの区画','反響しない洞窟','岩の継ぎ目','存在しない道','結晶洞窟・大空洞','結晶洞窟・結晶回廊','結晶洞窟・紫晶の深部','結晶洞窟・閉ざされた道','石扉の間','見晴らし台への山道','山のふもと','街道','世界の継ぎ目','ラクシャ・外縁街']
+const areas=['目覚めの区画','反響しない洞窟','岩の継ぎ目','存在しない道','結晶洞窟・大空洞','結晶洞窟・結晶回廊','結晶洞窟・紫晶の深部','結晶洞窟・閉ざされた道','石扉の間','見晴らし台への山道','山のふもと','街道','世界の継ぎ目','メーテ・外縁街','メーテ・上通り','メーテ・商店街']
 function areaField(id,saved){
+ if(id===13&&saved)return outskirts.fieldFor(saved.raksha)
  if(id===8&&(saved?saved.gateOpen===true:stoneGate.opened))return stoneGate.openField
  if(id===7&&(saved?saved.crystals?.includes('止'):stopTaken))return sealedPath.openField
  return caveRooms[id]?.field??[caveField,mirrorField,galleryField,saved?absence.savedField(saved):absence.field][id]
@@ -40,7 +41,7 @@ function saveGame(fromBook=false){
  const tell=msg=>{if(fromBook!==true)hint(msg);return msg}
  if(scene!=='walk'||(paused&&fromBook!==true)||!p.hp||p.melee||special||p.h||p.dodge||enemy.hp&&(area===2||enemy.alerted))return tell('今はしおりを挟めません')
  try{
-  localStorage.setItem(bookmarkKey,JSON.stringify({area,book:journalSnapshot(),bugs:[...clearedBugs],seen,x:p.x,z:p.z,hp:p.hp,heal:p.heal,face:faceDir,path:area===3?absence.save():undefined,valleySeen,gateOpen:stoneGate.opened,cleared:area>=2,crystals:stopTaken?['刃','止']:bladeTaken?['刃']:[],drop:area===2?{x:enemy.x,z:enemy.z}:undefined}))
+  localStorage.setItem(bookmarkKey,JSON.stringify({area,raksha:outskirts.save(),book:journalSnapshot(),bugs:[...clearedBugs],seen,x:p.x,z:p.z,hp:p.hp,heal:p.heal,face:faceDir,path:area===3?absence.save():undefined,valleySeen,gateOpen:stoneGate.opened,cleared:area>=2,crystals:stopTaken?['刃','止']:bladeTaken?['刃']:[],drop:area===2?{x:enemy.x,z:enemy.z}:undefined}))
   return tell('しおりを挟んだ。'+areas[area]+'から再開')
  }catch{return tell('保存できませんでした')}
 }
@@ -67,6 +68,7 @@ function setScene(next){
 function start(saved){
  unlock()
  restoreJournal(saved?.book)
+ outskirts.reset(saved?.raksha??0)
  seat=!saved
  if(Array.isArray(saved?.bugs))for(const id of saved.bugs)if(caveRooms[id]?.bug)clearedBugs.add(id)
  placeBug(saved?.area??0)
@@ -118,11 +120,11 @@ function fadeTo(next,mode='walk'){
  $('curtain').style.opacity=0
 }
 function areaAssets(id){
- if(id===11||id===13)return [bakedMaps[id],highway.atlas]
+ if(id===11||id===13||id===14)return [bakedMaps[id],highway.atlas]
  if(caveRooms[id]?.bug)return [bakedMaps[id],shell.image,shell.angles,...(frontMaps[id]?[frontMaps[id]]:[])]
  if(id===8)return [bakedMaps[id],stoneGate.layers]
  if(id===7)return [bakedMaps[id],frontMaps[id],sealedPath.seal]
- if(id===5||id===6||id===9||id===10||id===12)return [bakedMaps[id]]
+ if(id===15||id===5||id===6||id===9||id===10||id===12)return [bakedMaps[id]]
  if(frontMaps[id])return [bakedMaps[id],frontMaps[id]]
  if(id===3)return [bakedMaps[3],...absence.assets]
  if(id===0)return [bakedMaps[0],bg]
@@ -182,10 +184,13 @@ function enterArea(next){
  const room=caveRooms[area]
  if(room){
   const [x,z]=room.spawn
-  const east=area===4||area===9||area===11||area===12||area===13
+  const east=area===4||area===9||area===11||area===12||area===13||area===15
   Object.assign(p,{x,z,aimX:east?1:0,aimZ:east?0:-1})
   if(area===11)highway.reset()
   if(area===13)outskirts.reset()
+  if(area===14)outskirts.visit()
+  if(arrival==='downstairs')Object.assign(p,{x:890,z:663,aimX:0,aimZ:1})
+  if(arrival==='fromMarket')Object.assign(p,{x:1480,z:789,dir:-1,aimX:-1,aimZ:0})
   if(arrival==='returnFoothill'||arrival==='returnRoad'||arrival==='returnSeam')Object.assign(p,{x:1460,z:658,dir:-1,aimX:-1,aimZ:0})
   if(area===8&&arrival==='returnGate')Object.assign(p,{x:836,z:526,aimZ:1})
   target=null
@@ -242,7 +247,16 @@ function advanceStory(dt){
  }
  if(area===11&&scene==='walk'&&p.x>1550){fadeTo(12);return}
  if(area===12&&scene==='walk'&&p.x>1550){fadeTo(13);return}
+ if(area===14&&scene==='walk'){
+  if(p.z>837){fadeTo(13,'downstairs');return}
+  outskirts.update(dt)
+  return
+ }
+ if(scene==='yieldDoor'){outskirts.update(dt);return}
+ if(area===15&&scene==='walk'&&p.x<122){fadeTo(13,'fromMarket');return}
  if(area===13&&scene==='walk'){
+  if(p.z<614){fadeTo(14);return}
+  if(p.x>1550){fadeTo(15);return}
   if(p.x<122){fadeTo(12,'returnSeam');return}
   outskirts.update(dt)
   return

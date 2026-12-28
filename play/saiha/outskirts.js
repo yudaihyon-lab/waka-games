@@ -4,20 +4,74 @@ const outskirts=(()=>{
  const floor=map.floor=new Path2D('M70 699L585 688L692 655L730 588H1060L1110 657L1210 687L1600 701V833L1350 883H360L70 821Z')
  const man={name:'mechanic',x:1450,z:708,height:189,scale:-.29,
   line:'ああ...どうしよう',second:'探偵さんに依頼したいけど怖いんだよな...'}
- const locals=[man,{name:'baker',x:304,z:721,scale:.294},{name:'elder',x:920,z:830,scale:.308}]
- const field=caveMovement((x,z)=>{
-  if(!mask.isPointInPath(floor,x,z))return false
-  // The queue blocks the office threshold, not the whole width of the street.
-  if(Math.abs(x-man.x)<62&&z<man.z+32)return false
-  return locals.every(n=>Math.hypot((x-n.x)/40,(z-n.z)/20)>1)
- })
- field.scale=.292
- let draw,voice
- function reset(){voice=createOverhear([man])}
- reset()
+ const baker={name:'baker',x:304,z:721,scale:.294}
+ const elder={name:'elder',x:1280,z:644,height:203,scale:.308,
+  line:'人探しなら、',second:'そこの変わり者の探偵が引き受けてくれるよ'}
+ const locals=[man,baker]
+ const offer={...man,line:'えっ、君も依頼？',second:'……お先にどうぞ'}
+ const upper=sceneLights[14]
+ upper.floor=new Path2D('M70 642L380 592H1260L1420 635L1590 650V758H1102L1090 901H580L568 758H70Z')
+ const clear=(x,z,n)=>Math.hypot((x-n.x)/40,(z-n.z)/20)>1
+ const terrace=caveMovement((x,z)=>mask.isPointInPath(upper.floor,x,z)&&clear(x,z,elder))
+ terrace.scale=.292
+ // Use the saved position for validation before the active map is restored.
+ const parked={x:1320,z:691}
+ function street(open){
+  const result=caveMovement((x,z)=>{
+   if(!mask.isPointInPath(floor,x,z)||!clear(x,z,baker))return false
+   if(open)return clear(x,z,parked)
+   return Math.abs(x-man.x)>=62||z>=740
+  })
+  result.scale=.292
+  return result
+ }
+ const closed=street(false),opened=street(true)
+ let progress=0,heard=0,shift=0,draw,voice
+ function reset(value=progress){
+  progress=value===2?2:value===1?1:0
+  Object.assign(man,progress===2?parked:{x:1450,z:708})
+  caveRooms[13].field=progress===2?opened:closed
+  voice=createOverhear(progress===2?[]:[progress===1?offer:man])
+  heard=shift=0
+ }
+ let rumor=createOverhear([elder])
+ function update(dt){
+  const upstairs=area===14
+  const source=upstairs?rumor:voice
+  const npc=upstairs?elder:offer
+  const speaker=source.update(p,dt)
+  if(shift){
+   shift=Math.min(1,shift+dt/.84)
+   const u=ease(shift)
+   man.x=1450+(parked.x-1450)*u
+   man.z=708+(parked.z-708)*u-5*Math.abs(Math.sin(shift*Math.PI*2))
+   if(shift===1){
+    reset(2)
+    field=opened
+    setScene('walk')
+   }
+   return
+  }
+  if(progress!==(upstairs?0:1))return
+  if(speaker!==npc){heard=0;return}
+  if(!source.inReach(p,npc))return
+  heard+=dt
+  if(heard<(upstairs?5:3.6))return
+  if(upstairs){
+   reset(1)
+  }else{
+   // Wait until the path to the wall is clear before yielding the doorway.
+   if(p.z<735&&p.x<1410){voice=createOverhear([offer]);heard=0;return}
+   shift=.001
+   voice.close()
+   p.speed=poseId=0
+   setScene('yieldDoor')
+  }
+ }
+
  function people(front){
   draw??=Townsfolk.prepare(highway.atlas)
-  for(const [i,n] of locals.entries()){
+  for(const [i,n] of (area===14?[elder]:locals).entries()){
    if((n.z>p.z)!==front)continue
    g.save()
    g.translate(n.x,n.z)
@@ -36,8 +90,37 @@ const outskirts=(()=>{
  }
  function foreground(){
   people(true)
-  if(scene==='walk')voice.paint(g,1672)
+  if(scene==='walk')(area===14?rumor:voice).paint(g,1672)
  }
- caveRooms[13]={field,spawn:[170,782],foreground}
- return {people,reset,update:dt=>voice.update(p,dt)}
+ caveRooms[13]={field:closed,spawn:[170,782],foreground}
+ caveRooms[14]={field:terrace,spawn:[836,710],foreground}
+ reset()
+ return {people,reset,visit(){rumor=createOverhear([elder]);heard=0},update,save:()=>progress,fieldFor:value=>value===2?opened:closed}
 })()
+
+// Leave the central pavement walkable behind the foreground roofs.
+const market=caveSection(15,1,
+ 'M70 698L110 710H306L425 669L464 650L580 637L1155 619L1265 654L1300 680L1470 696L1490 712H1550V779L930 889H790L420 811H70Z')
+market.field.scale=.292
+
+// Cache only the near strip. Downsample once for soft focus on mobile.
+const marketRoof=(()=>{
+ const outline=new Path2D('M0 806L243 802L243 789L257 787L257 769L263 765L270 747L277 765L286 770L283 787L295 787L295 804L385 780L401 760L448 762L884 857L1419 769L1419 748L1427 745L1421 737L1436 714L1452 737L1446 747L1459 747L1459 761L1548 749L1672 730V941H0Z')
+ outline.addPath(new Path2D('M1490 941V824L1530 801L1545 798L1545 756L1561 745L1596 746L1609 756V801L1664 829V941Z'))
+ let roof
+ return function(){
+  if(!roof){
+   roof=document.createElement('canvas')
+   roof.width=209;roof.height=32
+   const ctx=roof.getContext('2d')
+   ctx.imageSmoothingQuality='high'
+   ctx.drawImage(bakedMaps[15],0,685,1672,256,0,0,209,32)
+  }
+  g.save()
+  g.clip(outline)
+  g.imageSmoothingEnabled=true
+  g.drawImage(roof,0,685,1672,256)
+  g.restore()
+ }
+})()
+caveRooms[15]={...market,spawn:[176,753],foreground:marketRoof}
