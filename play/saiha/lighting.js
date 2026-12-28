@@ -93,3 +93,11 @@ sceneLights.push({
  lights:[{position:[1880,391,400],color:[.68,.25,.92]},
  {position:[297,518,220],color:[.43,.47,.87]}]
 })
+
+sceneLights.push({
+ source:'gate-hall.webp',baked:'gate-hall.webp',width:1672,height:941,
+ water:new Path2D(),beam:[836,502,0,320],beamColor:[1,.85,.68],
+ lights:[{position:[836,512,320],color:[1,.76,.54]},
+ {position:[195,550,180],color:[.49,.32,.93]},
+ {position:[1480,550,180],color:[.49,.32,.93]}]
+})

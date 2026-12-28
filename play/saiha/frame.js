@@ -84,6 +84,7 @@ function frame(ms){
   showSkill(age)
  }else $('crest').hidden=true
  if(area===7)sealedPath.drawSeal()
+ if(area===8){stoneGate.doors(background);stoneGate.seal()}
  if(area===3)absence.drawMan(y,true,profile)
  if(area===2&&enemy.z<y)trial?batDraw():drawBug()
  if(special)drawPass(faceDir,age,special)

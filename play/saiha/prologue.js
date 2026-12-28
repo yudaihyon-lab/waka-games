@@ -1,7 +1,7 @@
 const say=createDialogue($('game'))
 const unknownGirl={art:'../../live-your-life/design/characters/saiha/saiha-turnaround-v02.png',crop:'width:385%;left:-34%;top:-1%;transform:scaleX(-1);transform-origin:22% center'}
 const bookmarkKey='live-your-life-I-bookmark-v1'
-const areas=['目覚めの区画','反響しない洞窟','岩の継ぎ目','存在しない道','結晶洞窟・大空洞','結晶洞窟・結晶回廊','結晶洞窟・紫晶の深部','結晶洞窟・閉ざされた道']
+const areas=['目覚めの区画','反響しない洞窟','岩の継ぎ目','存在しない道','結晶洞窟・大空洞','結晶洞窟・結晶回廊','結晶洞窟・紫晶の深部','結晶洞窟・閉ざされた道','石扉の間']
 function areaField(id,saved){
  if(id===7&&(saved?saved.crystals?.includes('止'):stopTaken))return sealedPath.openField
  return caveRooms[id]?.field??[caveField,mirrorField,galleryField,saved?absence.savedField(saved):absence.field][id]
@@ -32,7 +32,7 @@ function readMark(){
   if(m?.area===2&&m.cleared&&valid(m.x,m.z,caveField))m.z=clamp(m.z,545,813)
   if(m&&Number.isInteger(m.area)&&areas[m.area]&&Number.isFinite(m.x)&&Number.isFinite(m.z)&&recoverFooting(m)&&m.hp>0&&m.hp<=100&&
     Number.isInteger(m.face)&&m.face>=0&&m.face<8&&Number.isInteger(m.heal)&&m.heal>=0&&m.heal<=3&&
-    (m.area<2||m.seen)&&(m.area<3||m.crystals?.includes('刃')))return m
+    (m.area<8||m.crystals?.includes('止'))&&(m.area<2||m.seen)&&(m.area<3||m.crystals?.includes('刃')))return m
  }catch{}
 }
 function saveGame(){
@@ -66,7 +66,7 @@ function start(saved){
  unlock()
  seat=!saved
  if(saved){
-  stopTaken=saved.area===7&&saved.crystals?.includes('止')
+  stopTaken=saved.area>=7&&saved.crystals?.includes('止')
   if(stopTaken)sealedPath.open()
   area=saved.area;seen=saved.seen;faceDir=saved.face
   p.dir=faceDir>4?1:faceDir>0&&faceDir<4?-1:1
@@ -107,6 +107,7 @@ function fadeTo(next,mode='walk'){
  $('curtain').style.opacity=0
 }
 function areaAssets(id){
+ if(id===8)return [bakedMaps[id],stoneGate.layers]
  if(id===7)return [bakedMaps[id],frontMaps[id],sealedPath.seal]
  if(id===5||id===6)return [bakedMaps[id]]
  if(frontMaps[id])return [bakedMaps[id],frontMaps[id]]
