@@ -39,9 +39,18 @@ const outskirts=(()=>{
  const exit=$('mapExit')
  const caption=exit.querySelector('span')
  let held=false,notice=0
- function nearExit(){return area===14&&scene==='walk'&&p.x>=worker.x-110}
+ function nearExit(){
+  if(scene!=='walk')return false
+  if(area===14)return p.x>=worker.x-110
+  return area===13&&progress===2&&!commission.accepted&&Math.abs(p.x-1450)<83&&p.z<775
+ }
  function useExit(){
   if(paused||exit.hidden||!nearExit()||notice)return
+  if(area===13){
+   exit.hidden=true
+   fadeTo(13,'commission')
+   return
+  }
   notice=2
   caption.textContent='この先は工事中だよ'
   exit.querySelector('b').hidden=true
@@ -51,6 +60,7 @@ const outskirts=(()=>{
   const pressed=Array.from(navigator.getGamepads?.()||[]).some(pad=>pad?.buttons[0]?.pressed)
   if(pressed&&!held)useExit()
   held=pressed
+  if(exit.hidden&&nearExit())caption.textContent=area===13?'ロジ探偵事務所に入る':'ワールドマップに出る'
   exit.hidden=!nearExit()
   if(notice){
    notice=exit.hidden?0:Math.max(0,notice-dt)
@@ -63,10 +73,8 @@ const outskirts=(()=>{
  let rumor=createOverhear([elder])
  function update(dt){
   const upstairs=area===14
-  if(upstairs){
-   updateExit(dt)
-   if(nearExit())return
-  }
+  updateExit(dt)
+  if(nearExit())return
   const source=upstairs?rumor:voice
   const npc=upstairs?elder:offer
   const speaker=source.update(p,dt)
@@ -122,7 +130,7 @@ const outskirts=(()=>{
   people(true)
   if(scene!=='walk')return
   if(nearExit()){
-   exit.style.top=Math.max(100,(worker.z-230)*view.scale-panY)+'px'
+   exit.style.top=Math.max(100,(area===13?480:worker.z-230)*view.scale-panY)+'px'
   }else (area===14?rumor:voice).paint(g,1672)
  }
  caveRooms[13]={field:closed,spawn:[170,782],foreground}

@@ -41,7 +41,7 @@ function saveGame(fromBook=false){
  const tell=msg=>{if(fromBook!==true)hint(msg);return msg}
  if(scene!=='walk'||(paused&&fromBook!==true)||!p.hp||p.melee||special||p.h||p.dodge||enemy.hp&&(area===2||enemy.alerted))return tell('今はしおりを挟めません')
  try{
-  localStorage.setItem(bookmarkKey,JSON.stringify({area,raksha:outskirts.save(),book:journalSnapshot(),bugs:[...clearedBugs],seen,x:p.x,z:p.z,hp:p.hp,heal:p.heal,face:faceDir,path:area===3?absence.save():undefined,valleySeen,gateOpen:stoneGate.opened,cleared:area>=2,crystals:stopTaken?['刃','止']:bladeTaken?['刃']:[],drop:area===2?{x:enemy.x,z:enemy.z}:undefined}))
+  localStorage.setItem(bookmarkKey,JSON.stringify({area,raksha:outskirts.save(),commission:commission.accepted,book:journalSnapshot(),bugs:[...clearedBugs],seen,x:p.x,z:p.z,hp:p.hp,heal:p.heal,face:faceDir,path:area===3?absence.save():undefined,valleySeen,gateOpen:stoneGate.opened,cleared:area>=2,crystals:stopTaken?['刃','止']:bladeTaken?['刃']:[],drop:area===2?{x:enemy.x,z:enemy.z}:undefined}))
   return tell('しおりを挟んだ。'+areas[area]+'から再開')
  }catch{return tell('保存できませんでした')}
 }
@@ -68,6 +68,7 @@ function setScene(next){
 function start(saved){
  unlock()
  restoreJournal(saved?.book)
+ commission.accepted=saved?.commission===true
  outskirts.reset(saved?.raksha??0)
  seat=!saved
  if(Array.isArray(saved?.bugs))for(const id of saved.bugs)if(caveRooms[id]?.bug)clearedBugs.add(id)
@@ -136,7 +137,7 @@ async function loadDestination(){
  $('curtain').style.opacity=1
  const assets=areaAssets(destination)
  if(arrival==='stumble'||arrival==='bush')assets.push(tumble.faces)
- if(['mirror','word','gate','stumble','bush'].includes(arrival)){
+ if(['commission','mirror','word','gate','stumble','bush'].includes(arrival)){
   const portrait=$('subtitle').querySelector('img')
   if(portrait.getAttribute('src')!==unknownGirl.art)portrait.src=unknownGirl.art
   assets.push(portrait)
@@ -144,6 +145,7 @@ async function loadDestination(){
  try{
   const loads=[img,views,...assets].map(image=>image.decode())
   if(['valley','chain','office'].includes(arrival))loads.push(lapiesa.prepare(arrival))
+  if(arrival==='commission')loads.push(office.prepare())
   await Promise.all(loads)
   if(destination===1)foreground()
  }catch{
@@ -159,7 +161,13 @@ async function loadDestination(){
   return
  }
  // Change the reflection and pose only under a fully opaque curtain.
- lapiesa.show(arrival)
+ lapiesa.show(arrival==='commission'?'office':arrival)
+ if(arrival==='commission')commission.begin()
+ if(arrival==='fromOffice'){
+  commission.close()
+  Object.assign(p,{x:1450,z:765,aimX:0,aimZ:1,speed:0})
+  faceDir=0;poseId=0
+ }
  if(destination!==area)enterArea(destination)
  else if(arrival==='gate')stoneGate.prepare()
  else if(arrival==='word'){
@@ -305,6 +313,7 @@ function advanceStory(dt){
  time+=dt
  const a=clock
  if(scene==='stumble'||scene==='bush'){tumble.update(a);return}
+ if(scene==='commission'){commission.update(dt);return}
  if(scene==='chain'){if(lapiesa.ended)fadeTo(9,'office');return}
  if(scene==='office'){
   if(a>=.3&&a-dt<.3)office.hum(ac)
@@ -365,7 +374,13 @@ if(!trial){
  $('skip').onclick=beginWalk
  $('inspect').onclick=inspectPool
  addEventListener('keydown',e=>{
-  if(area===14&&!paused&&!$('mapExit').hidden&&['KeyE','Enter'].includes(e.code)){
+  if(scene==='commission'&&!paused&&['KeyE','Enter','Space','KeyA'].includes(e.code)){
+   e.preventDefault()
+   e.stopImmediatePropagation()
+   if(!e.repeat)commission.next()
+   return
+  }
+  if((area===13||area===14)&&!paused&&!$('mapExit').hidden&&['KeyE','Enter'].includes(e.code)){
    e.preventDefault()
    e.stopImmediatePropagation()
    if(!e.repeat)outskirts.useExit()

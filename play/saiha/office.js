@@ -45,7 +45,7 @@ const office=(()=>{
   return {dx,dy,length:220+(i*179%610),
    delay:(i*31%73)/690,phase:i*1.71}
  })
- function aura(g,t){
+ function aura(g,t,visitor){
   if(t<=.3||t>3.65)return
   g.save()
   g.fillStyle='rgba(10,3,21,'+(.36*ease((t-.3)/.63)*ease((3.65-t)/.75))+')'
@@ -60,7 +60,7 @@ const office=(()=>{
    g.globalAlpha=alpha;g.strokeStyle=color;g.lineWidth=width;g.stroke(path)
   }
   // Left chest follows the same heel pivot as the sprite.
-  const x=1234,y=332+1.2*Math.sin(age*2.1)
+  const x=visitor?.x??1234,y=visitor?.y??(332+1.2*Math.sin(age*2.1))
   const charge=ease((t-.39)/.29)*ease((1.05-t)/.37)
   glow(x,y,19+42*charge,charge*.9)
   const fade=ease((3.05-t)/.88)
@@ -70,7 +70,7 @@ const office=(()=>{
     const u=1-(1-sat((t-.68-s.delay)/.54))**3
     if(!u)continue
     const {dx,dy,phase}=s
-    const len=s.length*u,drift=Math.sin(phase+t*1.7)*len*.145
+    const len=s.length*u*(visitor?2.5:1),drift=Math.sin(phase+t*1.7)*len*.145
     const ex=x+dx*len,ey=y+dy*len*.74
     silk.moveTo(x,y)
     silk.bezierCurveTo(x+dx*len*.32-dy*drift,y+dy*len*.18+dx*drift,
@@ -82,6 +82,7 @@ const office=(()=>{
    stroke(silk,1.05,.71*fade,'#ff1531')
    glow(x,y,95+110*charge,.35*ease((t-.59)/.16)*fade)
   }
+  if(visitor){g.restore();return}
   // A moving wave travels out of frame, leaving one slender incandescent core.
   const power=ease((t-1.63)/.25)*ease((3.59-t)/.58)
   if(power){
@@ -128,6 +129,7 @@ const office=(()=>{
   }
   g.restore()
   g.save();g.clip(boots);pose();g.restore()
+  if(commission.visible)commission.draw(g,aura)
   if(scene==='office'){
    aura(g,clock)
    // Keep the strands behind the face and the raised arms.

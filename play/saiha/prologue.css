@@ -33,3 +33,6 @@
 #mapExit b{display:grid;place-items:center;width:1.55em;height:1.55em;border:1px solid #efce8e;border-radius:50%;font:bold 1em system-ui;color:#ffe1a8}
 #mapExit:active b{background:#efce8e;color:#121922}
 #game.film #mapExit{display:none}
+#caseCard{position:absolute;z-index:32;left:50%;top:50%;transform:translate(-50%,-50%);width:min(88vw,32em);padding:1.5em 1em;border:1px solid #e1bd7d;outline:1px solid #af8f5d;outline-offset:-6px;background:linear-gradient(120deg,#211929f5,#101c2ff5);box-shadow:0 0 0 100vmax #09051077;color:#ffefd2;font:clamp(14px,3.8vh,24px)/1.8 "Yu Mincho","Noto Serif CJK JP",serif;text-align:center;touch-action:manipulation}
+#caseCard small{display:block;color:#ebcc91;letter-spacing:.23em;font: bold .78em Georgia,serif}
+#caseCard strong{display:block;margin:.35em auto .55em;font-size:1.55em;letter-spacing:.1em}
