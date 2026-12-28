@@ -1,7 +1,7 @@
 const g=document.querySelector('canvas').getContext('2d')
 const s={speed:405,time:0,phase:0,distance:0,dir:2,run:true}
 const modes=[...document.querySelectorAll('section button')],arrows=[]
-let auto=true,elapsed=0,mode=2,last,front,rear,kit,bg
+let auto=true,elapsed=0,mode=2,last,drawRoji,bg
 const pressed=(b,on)=>b.setAttribute('aria-pressed',on)
 const enabled=b=>b.getAttribute('aria-pressed')==='true'
 const [slowBtn,boneBtn,pauseBtn]=document.querySelectorAll('aside>button')
@@ -25,17 +25,16 @@ function frame(dt){
  g.drawImage(bg,-1270,-233)
  g.fillStyle='#0f0e1f55';g.fillRect(0,0,960,600)
  const debug=enabled(boneBtn)
- if(s.dir===0)front(g,s,480,522,.245,false,debug)
- else if(s.dir===4)rear(g,s,480,522,.52,debug)
- else Roji.draw(g,kit,s,480,522,1.15,debug)
+ drawRoji(g,s,480,522,.52,debug)
 }
 function tick(now){
- frame(enabled(pauseBtn)?0:Math.min(.05,(now-last)/1000)*(enabled(slowBtn)?.32:1))
+ frame(enabled(pauseBtn)?0:Math.max(0,Math.min(.05,(now-last)/1000))*(enabled(slowBtn)?.32:1))
  last=now;requestAnimationFrame(tick)
 }
 async function load(src){const img=new Image();img.src=src;await img.decode();return img}
 const path='../../live-your-life/tests/roji/'
-Promise.all([load(path+'kit.png'),load(path+'front-v7.png'),load('../saiha/gallery-lit.webp')]).then(images=>{
- kit=images[0];front=RojiV7.rig(images[1]);rear=RojiRear.rig(kit);bg=images[2]
+const sheets=['turnaround-v9','trousers','coat','accessories','front-v9']
+Promise.all([load('../saiha/gallery-lit.webp'),...sheets.map(name=>load(path+name+'.png'))]).then(([background,...images])=>{
+ bg=background;drawRoji=RojiDirectionsV9.rig(...images)
  show();last=performance.now();tick(last)
 }).catch(e=>{document.querySelector('output').textContent='読み込み失敗';console.error(e)})

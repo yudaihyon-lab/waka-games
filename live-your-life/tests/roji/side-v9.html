@@ -1,0 +1,45 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ロジ ｜ 真横 v9</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#121019;color:#fff;min-height:100dvh;display:grid;place-content:center}
+canvas{width:min(100vw,calc((100dvh - 66px)*1.714));display:block;margin:auto}
+nav{display:flex;justify-content:center;gap:8px;margin:10px}button{background:#272331;color:#eedeba;border:1px solid #685a58;border-radius:7px;font-size:14px;padding:9px 13px}
+[aria-pressed=true]{background:#efd297;color:#201622}
+</style>
+<canvas width="1200" height="700"></canvas>
+<nav><button id="bones">ボーン</button><button id="slow">スロー</button><button id="pause">一時停止</button><button id="step">コマ送り</button></nav>
+<script src="../../../origami-hime/paper-girls/bones.js"></script>
+<script src="../../../origami-hime/paper-girls/ash-walk.js"></script>
+<script src="motion.js"></script><script src="side-v9.js"></script>
+<script>
+const canvas=document.querySelector('canvas'),g=canvas.getContext('2d'),img=new Image()
+const states=[0,145,405].map(speed=>({speed,run:speed>300,phase:0,time:0,distance:0}))
+const flags={bones:false,slow:false,pause:false}
+const bg=g.createLinearGradient(0,0,0,700)
+bg.addColorStop(0,'#55546a');bg.addColorStop(.76,'#a19aa6');bg.addColorStop(1,'#656273')
+let actor,last=0
+function frame(dt){
+ g.fillStyle=bg;g.fillRect(0,0,1200,700)
+ states.forEach((s,i)=>{
+  Roji.advance(s,dt,i>0)
+  const x=200+400*i
+  g.fillStyle='#221a301f';g.fillRect(x-199,542,398,158)
+  g.fillStyle='#e8dced45'
+  for(let n=0;n<6;n++)g.fillRect(x-195+(n*64+s.phase*(s.run?1667:800)*.286)%384,611,12,3)
+  actor(g,s,x,596,.286,flags.bones)
+  g.fillStyle='#fcf1de';g.font='bold 24px sans-serif';g.textAlign='center'
+  g.fillText(['IDLE','WALK','RUN'][i],x,62)
+ })
+}
+for(const b of document.querySelectorAll('button'))b.onclick=()=>{
+ if(b.id==='step'){flags.pause=true;frame(1/60)}
+ else flags[b.id]=!flags[b.id]
+ for(const id in flags)document.getElementById(id).setAttribute('aria-pressed',flags[id])
+}
+function loop(now){
+ frame(flags.pause?0:Math.min(.05,(now-last)/1000)*(flags.slow?.25:1))
+ last=now;requestAnimationFrame(loop)
+}
+img.src='side-v9.png'
+img.decode().then(()=>{actor=RojiSideV9.rig(img);frame(0);if(!location.search.includes('capture'))requestAnimationFrame(loop)})
+</script></html>
