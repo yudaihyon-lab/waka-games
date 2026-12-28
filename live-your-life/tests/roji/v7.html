@@ -1,0 +1,38 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ロジ ｜ 正面 v7</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10101a;color:#e9dcbe;font:15px system-ui;display:grid;place-content:center;height:100dvh}
+canvas{display:block;width:min(100vw,calc((100dvh - 110px)*1.5));margin:auto}
+nav{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin-top:10px}button{border:1px solid #6e625f;color:inherit;background:#241f2a;border-radius:6px;min-height:40px;padding:5px 11px;font:inherit}
+[aria-pressed=true]{color:#191424;background:#efcd94}
+</style>
+<canvas width="960" height="640"></canvas>
+<nav><button id="walk">歩く</button><button id="pocket">左手をポケットへ</button><button id="bones">ボーン</button><button id="slow">スロー</button><button id="pause">一時停止</button></nav>
+<script src="../../../origami-hime/paper-girls/bones.js"></script>
+<script src="../../../origami-hime/paper-girls/ash-walk.js"></script>
+<script src="motion.js"></script><script src="rig-v7.js"></script>
+<script>
+const g=document.querySelector('canvas').getContext('2d'),img=new Image()
+const s={time:0,speed:0,distance:0,phase:0},flags={walk:false,pocket:true,bones:false,slow:false,pause:false}
+const bg=g.createRadialGradient(480,282,50,480,282,612)
+bg.addColorStop(0,'#97919c');bg.addColorStop(.63,'#595b70');bg.addColorStop(1,'#353748')
+let actor,last=0
+function frame(dt){
+ Roji.advance(s,dt,flags.walk)
+ g.fillStyle=bg;g.fillRect(0,0,960,640)
+ g.fillStyle='#14162a55';g.fillRect(0,485,960,155)
+ g.strokeStyle='#e5daec23'
+ for(let i=0;i<5;i++){
+  const y=485+(i*41+s.distance*.52)%205
+  g.beginPath();g.moveTo(0,y);g.lineTo(960,y);g.stroke()
+ }
+ actor(g,s,480,590,.326,flags.pocket,flags.bones)
+}
+for(const b of document.querySelectorAll('button')){
+ const update=()=>b.setAttribute('aria-pressed',flags[b.id])
+ b.onclick=()=>{flags[b.id]=!flags[b.id];update();if(actor)frame(0)};update()
+}
+function tick(t){if(!flags.pause)frame(Math.min(.05,(t-last)/1000)*(flags.slow?.32:1));last=t;requestAnimationFrame(tick)}
+img.src='front-v7.png'
+img.decode().then(()=>{actor=RojiV7.rig(img);frame(0);window.ready=true;if(!window.capture)requestAnimationFrame(tick)})
+</script></html>
