@@ -19,47 +19,28 @@ function caveMovement(inside){
  }
  return {valid:free,move,scale:.32}
 }
-// SCENE 04 / ②. Outline in source pixels, clockwise around the path and spur.
+// SCENE 04 / ②. The floor extends a short way under each near lip.
+// All coordinates refer to the original 1024 x 1536 painting.
 const passage=(()=>{
- const outline=[
-  [74,94],[159,78],[270,104],[449,146],[610,221],[602,304],[527,374],
-  [440,418],[389,521],[384,573],[412,594],[502,642],[595,690],[702,755],[786,836],
-  [835,926],[830,1002],[800,1102],[750,1158],[928,1066],[979,1089],
-  [953,1125],[820,1149],[727,1219],[615,1261],[531,1305],[477,1388],
-  [519,1454],[645,1507],[265,1507],[216,1442],[251,1364],[444,1237],
-  [655,1106],[736,1014],[736,910],[639,829],[548,718],[445,688],
-  [289,751],[154,687],[116,659],[210,583],[236,548],[318,497],
-  [386,411],[537,324],[523,247],[464,185],[412,175],[335,166],[250,151],[177,128],[140,120]
- ]
- const floor=new Path2D()
- outline.forEach(([x,z])=>floor.lineTo(x*2,z*2))
- floor.closePath()
- const rocks=galleryImage('passage-rocks.webp')
- const sprites=[[183,172,380,426],[907,73,338,564],[1538,181,529,428]]
- // [sprite, base x, base z, width] in source coordinates.
- const middle=[[0,398,665,78],[0,682,1149,72]]
- const front=[[2,208,779,147],[1,490,830,107],[2,542,842,125],
-  [2,593,444,118],[1,691,477,114],[2,823,1244,146],[2,182,1527,154],[1,747,1541,119]]
- function draw(list){
-  for(const [id,x,z,w] of list){
-   const rect=sprites[id],h=w*rect[3]/rect[2]
-   g.drawImage(rocks,...rect,2*x-w,2*(z-h*.88),2*w,2*h)
-  }
- }
- const inside=(x,z)=>mask.isPointInPath(floor,x,z)
- function free(x,z){
-  return inside(x,z)&&middle.every(([,cx,cz,w])=>((x-2*cx)/w)**2+((z-2*cz)/(.47*w))**2>=1)
- }
- // Tops on the inside of each turn belong in front of the boots.
- const ledges=rockLayer(5,2,
-  'M52 83L95 89L117 122L169 137L190 134L225 149L228 158L284 178L355 181L380 188L430 180L470 194L505 223L522 246L514 285L145 254Z '+
-  'M111 682L150 697L162 723L221 729L267 766L313 767L392 729L425 707L504 706L565 727L604 784L660 834L730 891L713 935L424 900L240 817L117 738Z '+
-  'M538 1310L701 1220L757 1207L815 1163L875 1139L950 1127L968 1213L634 1390Z')
- return {floor,rocks,field:caveMovement(free),
-  middle:(z,behind)=>draw(middle.filter(([,x,base])=>(2*base<=z)===behind)),
-  foreground:()=>{ledges();draw(front)}}
+ const map=sceneLights[5],scale=2
+ const floor=map.floor=artPathAtScale(
+  'M160 45L218 45L243 67L316 118L453 172L579 212L690 252L774 317L850 398L878 457L878 515L819 558L756 604L680 657L618 725L604 760L656 827L742 885L849 938L916 1005L943 1089L938 1138L798 1231L711 1282L619 1331L583 1404L579 1460L630 1511H277L255 1424L279 1378L351 1316L457 1258L629 1190L726 1148L778 1105L757 1052L690 1005L618 1010L494 975L338 1032L221 982L119 911L86 843L115 794L225 726L302 690L481 634L619 591L708 537L765 495L752 427L649 377L517 294L412 230L286 188L184 126Z',scale)
+ // The little central island has its own footprint, smaller than its image.
+ const base=artPathAtScale('M401 810L410 800L443 798L483 798L518 803L523 823L488 839L438 830Z',scale)
+ const field=caveMovement((x,z)=>mask.isPointInPath(floor,x,z)&&!mask.isPointInPath(base,x,z))
+ const clipActor=createDepthMap(map,scale,[
+  // Upper switchback. The wall ends at the right turn.
+  [467,'M0 0H155L157 45L168 52V82L183 96L196 95L210 104V123L233 133L249 140L260 149V161L280 171L299 168L316 176V188L335 190L350 199L375 198L400 206L413 197L424 199L435 206V221L450 224L463 235L488 231L509 242V264L522 265L539 279L560 273L585 284V305L598 306L618 320L632 320L649 329V354L663 358L672 366V375L701 391V404L717 400L738 411L743 464L747 492L680 530L0 502Z'],
+  // The large bank on the right faces the next stretch of floor.
+  [754,'M1024 350L948 404L891 466L878 483L863 494V509L842 507L824 516V524L808 523L792 532V560L765 572V583L738 590L718 601V624L701 625L685 634V641L668 640L653 649V674L642 675L628 683V704L614 711L609 748L693 798L1024 810Z'],
+  [815,'M404 811L407 772L421 761L433 759L439 763V740L454 730L466 728L486 736V766L499 763L518 773V811L524 820L493 836L446 830Z'],
+  // Lower switchback and the two lips flanking the entrance.
+  [1085,'M0 750L95 814L93 847L120 864V886L145 892L167 905V920L186 921L211 934V947L228 954L243 950L260 959V972L289 987V1000L309 994L334 1003L345 995L362 998V986L389 968L410 961L439 970V961L456 954L475 956L480 947L495 941L511 951V972L532 966L559 982L583 981L601 989L616 975L645 985L668 984L689 994V1017L705 1016L727 1030V1042L749 1055L754 1110L467 1213L0 1164Z'],
+  [1537,'M1024 1010L944 1071L936 1088V1118L910 1135L890 1151V1164L852 1176L826 1196V1203L808 1204L789 1218L763 1234V1251L739 1259L719 1250L702 1260V1273L677 1280L662 1292L641 1284L622 1292L612 1306L592 1316V1359L568 1372V1411L552 1430L551 1453L578 1484L635 1536H1024Z'],
+  [1537,'M0 1290L192 1376L214 1413L241 1432V1451L263 1467V1496L291 1512V1536H0Z']
+ ])
+ return {field,clipActor}
 })()
-sceneLights[5].floor=passage.floor
 
 function artPathAtScale(d,scale){
  const path=new Path2D()
@@ -117,7 +98,7 @@ const sealedPath=(()=>{
 })()
 const caveRooms={
  4:{...crystalHall,spawn:[210,690],exit:(x,z)=>x>1760&&x<1900&&z<323},
- 5:{...passage,spawn:[824,2870],exit:(x,z)=>x<298&&z<290},
+ 5:{...passage,spawn:[824,2870],exit:(x,z)=>x<510&&z<160},
  6:{...depths,spawn:[1240,2320],exit:(x,z)=>z<240},
  7:{...sealedPath,spawn:[243,1224]}
 }

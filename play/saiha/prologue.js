@@ -13,7 +13,9 @@ function recoverFooting(m){
  const map=areaField(m.area,m)
  if(valid(m.x,m.z,map))return true
  if(m.area===3)return false
- for(let r=4;r<=160;r+=4){
+ // The previous corridor had a different route. Resume on nearby floor.
+ const radius=m.area===5?800:160
+ for(let r=4;r<=radius;r+=4){
   for(let i=0;i<32;i++){
    const angle=i*Math.PI/16
    const x=m.x+r*Math.cos(angle),z=m.z+r*Math.sin(angle)
@@ -103,8 +105,7 @@ function fadeTo(next,mode='walk'){
 }
 function areaAssets(id){
  if(id===7)return [bakedMaps[id],frontMaps[id],sealedPath.seal]
- if(id===6)return [bakedMaps[id]]
- if(id===5)return [bakedMaps[id],passage.rocks]
+ if(id===5||id===6)return [bakedMaps[id]]
  if(frontMaps[id])return [bakedMaps[id],frontMaps[id]]
  if(id===3)return [bakedMaps[3],...absence.assets]
  if(id===0)return [bakedMaps[0],bg]

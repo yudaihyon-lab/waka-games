@@ -70,13 +70,13 @@ sceneLights.push({
 })
 
 sceneLights.push({
- source:'passage-back.webp',baked:'passage-back.webp',width:2048,height:3072,
- water:new Path2D(),floor:new Path2D(),beam:[493,1198,.54,210],beamColor:[.89,.59,1],
+ source:'passage-amethyst.webp',baked:'passage-amethyst.webp',width:2048,height:3072,
+ water:new Path2D(),floor:new Path2D(),beam:[680,1500,.55,230],beamColor:[.89,.59,1],
  lights:[
-  {position:[1050,526,300],color:[.58,.35,.87]},
-  {position:[1150,1340,240],color:[.48,.24,.78]},
-  {position:[1690,1750,155],color:[.1,.61,.77]},
-  {position:[1320,2180,300],color:[.56,.31,.8]},
+  {position:[1170,416,300],color:[.58,.35,.87]},
+  {position:[392,1410,240],color:[.48,.24,.78]},
+  {position:[1650,1600,155],color:[.1,.61,.77]},
+  {position:[1020,2240,300],color:[.56,.31,.8]},
   {position:[945,2810,340],color:[.52,.32,.81]}
  ]
 })

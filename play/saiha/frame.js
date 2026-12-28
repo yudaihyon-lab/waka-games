@@ -84,19 +84,20 @@ function frame(ms){
   showSkill(age)
  }else $('crest').hidden=true
  if(area===7)sealedPath.drawSeal()
- if(area===5)passage.middle(y,true)
  if(area===3)absence.drawMan(y,true,profile)
  if(area===2&&enemy.z<y)trial?batDraw():drawBug()
  if(special)drawPass(faceDir,age,special)
  if(!crossing){
+ const clipActor=caveRooms[area]?.clipActor
+ if(clipActor){g.save();clipActor(g,y)}
  g.save();g.translate(x,y);g.scale(seat?107:60,13)
  const grad=g.createRadialGradient(0,0,0,0,0,1);grad.addColorStop(0,'#120f22aa');grad.addColorStop(1,'#120f2200');g.fillStyle=grad;g.fillRect(-1,-1,2,2);g.restore()
  if(compareLight)$('compareLight').hidden=!sceneLights[area]
  if(profile&&!special&&!slidePose)lighting.paintActor(g,profile,x,y,person,armed||!!p.melee)
  else person()
+ if(clipActor)g.restore()
  }
  if(special&&age>=Sen.stop&&age<Sen.impact)Sen.flare(g,x,y-76,92,3+26*ease((age-.97)/.20),'#48baff')
- if(area===5)passage.middle(y,false)
  if(area===3)absence.drawMan(y,false,profile)
  if(area===2&&enemy.z>=y)trial?batDraw():drawBug()
  if(special)bladeFlash(age)
