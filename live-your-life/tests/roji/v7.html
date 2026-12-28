@@ -7,18 +7,23 @@ nav{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin-top:10px}b
 [aria-pressed=true]{color:#191424;background:#efcd94}
 </style>
 <canvas width="960" height="640"></canvas>
-<nav><button id="walk">歩行</button><button id="pocket">左手をポケットへ</button><button id="bones">ボーン</button><button id="slow">スロー</button><button id="pause">一時停止</button></nav>
+<nav><button id="run">走行</button><button id="walk">歩行</button><button id="pocket">左手をポケットへ</button><button id="bones">ボーン</button><button id="slow">スロー</button><button id="pause">一時停止</button></nav>
 <script src="../../../origami-hime/paper-girls/bones.js"></script>
 <script src="../../../origami-hime/paper-girls/ash-walk.js"></script>
 <script src="motion.js"></script><script src="rig-v7.js"></script>
 <script>
 const g=document.querySelector('canvas').getContext('2d'),img=new Image()
-const s={time:0,speed:0,distance:0,phase:0},flags={walk:true,pocket:true,bones:false,slow:false,pause:false}
+const s={time:0,speed:0,distance:0,phase:0},flags={run:true,walk:false,pocket:false,bones:false,slow:false,pause:false}
 const bg=g.createRadialGradient(480,282,50,480,282,612)
 bg.addColorStop(0,'#97919c');bg.addColorStop(.63,'#595b70');bg.addColorStop(1,'#353748')
 let actor,last=0
 function frame(dt){
- Roji.advance(s,dt,flags.walk)
+ s.run=flags.run
+ if(s.run){
+  const next=AshWalk.advance(dt,s.speed,s.phase,{v:405,run:true},true)
+  s.distance+=(next.phase-s.phase)*252
+  Object.assign(s,next);s.time+=dt
+ }else Roji.advance(s,dt,flags.walk)
  g.fillStyle=bg;g.fillRect(0,0,960,640)
  g.fillStyle='#14162a55';g.fillRect(0,485,960,155)
  g.strokeStyle='#e5daec23'
@@ -30,7 +35,11 @@ function frame(dt){
 }
 for(const b of document.querySelectorAll('button')){
  const update=()=>b.setAttribute('aria-pressed',flags[b.id])
- b.onclick=()=>{flags[b.id]=!flags[b.id];update();if(actor)frame(0)};update()
+ b.onclick=()=>{flags[b.id]=!flags[b.id]
+ if(flags[b.id]&&['walk','pocket'].includes(b.id))flags.run=false
+ if(flags.run)flags.walk=flags.pocket=false
+ for(const el of document.querySelectorAll('button'))el.setAttribute('aria-pressed',flags[el.id])
+ if(actor)frame(0)};update()
 }
 function tick(t){if(!flags.pause)frame(Math.min(.05,(t-last)/1000)*(flags.slow?.32:1));last=t;requestAnimationFrame(tick)}
 img.src='front-v7.png'
