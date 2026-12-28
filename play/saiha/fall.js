@@ -27,7 +27,9 @@ const tumble=(()=>{
  const grass=new Path2D('M0 708L144 784L401 763L708 774L958 751L1210 780L1530 748L1672 688V941H0Z')
  const room=caveSection(10,1,'M76 591L604 578L1150 570L1600 580V725L990 726L436 733H76Z')
  caveRooms[10]={...room,spawn:[530,624],foreground(){
-  g.save();g.clip(grass);g.drawImage(bakedMaps[10],0,0,1672,941);g.restore()
+  g.save();g.clip(grass);g.drawImage(bakedMaps[10],0,0,1672,941)
+  if(crescent.active)crescent.dim()
+  g.restore()
  }}
  let shot='',age=0
  function prepare(name){
@@ -85,7 +87,9 @@ const tumble=(()=>{
    const y=391-398*(1-ease(a/.4))+202*roll-68*stand
    pose(398+132*roll,y,Math.PI+.12*Math.sin(a*12)*(1-roll)-1.65*roll-1.49*stand,1-stand,a*2.2)
    if(roll<1){
-    g.save();g.clip(brush);g.drawImage(bakedMaps[10],0,0,1672,941);g.restore()
+    g.save();g.clip(brush);g.drawImage(bakedMaps[10],0,0,1672,941)
+  if(crescent.active)crescent.dim()
+  g.restore()
    }
    pieces(400,406,a-.35,true)
    pieces(462,459,a-1.52,true)

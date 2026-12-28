@@ -34,15 +34,15 @@ const duel=(()=>{
   if(loadedAudio.pop)sample('pop',0,0,loadedAudio.pop.duration,1.15,.88)
   for(let i=0;i<36;i++)fx.push({x:a.x,y:a.z-78,vx:rand(-330,330),vy:rand(-420,60),born:t})
  }
- function hit(e,n,heavy,moon){
+ function hit(e,n,heavy,moon,ally=false){
   if(!e.hp)return
-  const counter=p.melee>0&&currentSwing?.counter===true
-  if(p.melee&&!moon)crescent.charge()
+  const counter=!ally&&p.melee>0&&currentSwing?.counter===true
+  if(!ally&&p.melee&&!moon)crescent.charge()
   const dmg=counter?65:moon&&!e.broken?n:e.broken?Math.round(n*1.9):Math.ceil(n*.18)
   e.hp=Math.max(0,e.hp-dmg)
   if(counter){until=0;shake=9;hitstop=.09;tone(830,1600,.2,.08)}
   if(e.hp)drain(e,counter?68:heavy?12:7)
-  fx.push({x:e.x,y:e.z-125,text:(counter?'COUNTER  ':'')+dmg,color:counter?'#70faff':'#fff',born:t})
+  fx.push({x:e.x,y:e.z-(ally?163:125),text:(counter?'COUNTER  ':'')+dmg,color:ally?'#ffbf63':counter?'#70faff':'#fff',born:t})
  }
  // React only to completed swings. A committed bite keeps its original aim.
  let flank,miss,retreat,side

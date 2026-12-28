@@ -102,11 +102,11 @@ function frame(ms){
  const people=[]
  if(area===11)people.push({z:highway.depth,paint:highway.person})
  if(area===13||area===14)outskirts.people(people)
+ if(battleRoom())people.push({z:enemy.z,paint:drawEncounter})
  if(companion.depth!==null)people.push({z:companion.depth,paint:()=>companion.draw(profile)})
  people.sort((a,b)=>a.z-b.z)
- for(const actor of people)if(actor.z<=y)actor.paint()
+ for(const actor of people)if(actor.z<y||actor.z===y&&actor.paint!==drawEncounter)actor.paint()
  if(area===3)absence.drawMan(y,true,profile)
- if(battleRoom()&&enemy.z<y)drawEncounter()
  if(special)drawPass(faceDir,age,special)
  if(!crossing&&!tumble.active){
  const clipActor=caveRooms[area]?.clipActor
@@ -118,12 +118,11 @@ function frame(ms){
  else person()
  if(clipActor)g.restore()
  }
- for(const actor of people)if(actor.z>y)actor.paint()
+ for(const actor of people)if(actor.z>y||actor.z===y&&actor.paint===drawEncounter)actor.paint()
  if(special&&age>=Sen.stop&&age<Sen.impact)Sen.flare(g,x,y-76,92,3+26*ease((age-.97)/.20),'#48baff')
  if(scene==='gate'&&clock<2.1)unravel.draw(clock-.32)
  if(scene==="unseal")unravel.draw(clock)
  if(area===3)absence.drawMan(y,false,profile)
- if(battleRoom()&&enemy.z>=y)drawEncounter()
  if(crescent.active)crescent.paint()
  if(special)bladeFlash(age)
   for(const {u,v,born} of waves){
@@ -176,7 +175,7 @@ $('pad').addEventListener('pointerup',e=>{
  if(valid(x,z))target={x,z}
 },true)
 // Later maps download in parallel without blocking the opening.
-const initialAssets=new Set([img,views,...areaAssets(trial?2:0),...(mark?areaAssets(mark.area):[])])
+const initialAssets=new Set([img,views,...areaAssets(trial?2:0),...(mark?areaAssets(mark.area,mark.commission):[])])
 const startup=[...initialAssets].map(i=>i.decode())
 if(mark?.commission)startup.push(companion.prepare())
 Promise.all(startup).then(()=>{if(!trial)setScene('title');cacheShade();paintCrest(skillCard);$('loading').hidden=true;requestAnimationFrame(frame)}).catch(()=>{$('loading').textContent='読み込みに失敗しました。タップで再試行'})

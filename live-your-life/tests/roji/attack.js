@@ -72,7 +72,7 @@ const RojiAttack=(()=>{
   function segment(g,o,a,b,span,width){
    place(g,o,a,atan2(a.x-b.x,b.y-a.y),width,Math.max(.16,hypot(b.x-a.x,b.y-a.y)/span))
   }
-  return function draw(g,t,x,y,k,debug=false,dir=6){
+  return function draw(g,t,x,y,k,debug=false,dir=6,battle=null){
    const d=Math.min(dir,8-dir),flip=dir>4?-1:1,rear=d>=3
    const lat=sin(d*PI/4),z=cos(d*PI/4),right=-flip
    // Negative u is forward. The transverse axis always follows his right hand.
@@ -81,7 +81,10 @@ const RojiAttack=(()=>{
    const ramp=(a,b)=>ease((t-a)/(b-a))
    const [hx,hy,lean,yaw,a,f,off,free,drag]=track(t,poses)
    const pelvis=track(t+.075,poses)[3]
+   const settle=battle?1-ramp(.08,.36)+ramp(3.11,3.64):0
    const hip=P(hx,hy+2*sin(PI*t))
+   hip.x+=24*settle
+   hip.y-=5*settle
    const frontStep=ramp(.39,.69)-ramp(3.01,3.34)
    const plant=ramp(2.11,2.4)-ramp(2.86,3.11)
    const pivot=ramp(1.16,1.49)-ramp(1.85,2.15)
@@ -89,6 +92,8 @@ const RojiAttack=(()=>{
    const spine=(u,v)=>at(hip,lean,u,v)
    const root2=project(hip),neck=project(spine(0,-180))
    const roll=lean*lat+.09*yaw*z
+   root2.x+=flip*z*51*settle
+   neck.x+=flip*z*51*settle
    const chains=[[root2,neck,at(neck,0,0,-122)]]
    g.save();g.translate(x,y);g.scale(k*flip,k)
    const shift=90*frontStep+95*plant+39*follow
@@ -103,6 +108,13 @@ const RojiAttack=(()=>{
     const angle=near?-.12*frontStep-.09*plant:.18*sin(PI*frontStep)+.29*sin(PI*plant)
     const hip2=project(root,i*43),ankle2=project(ankle,i*62)
     const knee=project(mid,i*(57+20*plant))
+    if(settle){
+     const planted=i<0
+     ankle2.x+=((planted?32:-62)*lat+z*i*right*(planted?77:93)-ankle2.x)*settle
+     ankle2.y+=(-59+(i*right*lat*78-(planted?32:-62)*z)*.125-ankle2.y)*settle
+     hip2.x+=flip*z*51*settle
+     knee.x+=((hip2.x+ankle2.x)*.5-lat*(planted?9:34)-knee.x)*settle
+    }
     chains.push([hip2,knee,ankle2])
     return {depth:ankle2.depth,paint(){
      const view=d===2?1:rear?0:2
@@ -120,6 +132,7 @@ const RojiAttack=(()=>{
     const A=project(shoulder,i*breadth)
     const B=project(elbow,i*(breadth+25)+reach*.45)
     const C=project(wrist,i*(breadth+15)+reach)
+    for(const pt of [A,B,C])pt.x+=flip*z*51*settle
     const angle=axis(B,C),handAngle=angle+(main?.13*sin(upper-lower)*lat:0)
     chains.push([A,B,C,at(C,handAngle,0,41)])
     const behind=(A.depth+B.depth+C.depth)/3<root2.depth-5
@@ -132,7 +145,7 @@ const RojiAttack=(()=>{
    }
    const active=arm(1,a,f),arms=[arm(-1,off,free),active]
    const base=at(active.wrist,active.angle,0,-10)
-   const arc=(u,v,q)=>{
+   const projectLink=(u,v,q)=>{
     // Keep the distant strike clear of the back silhouette.
     const side=trackSpread*q+bow*sin(q*PI)+(d===4?150*q+104*sin(PI*q):0)
     return {x:u*lat+z*side*right,y:v-u*z*(d===4?.55:.39),
@@ -143,7 +156,23 @@ const RojiAttack=(()=>{
    const u=[-1097,-1039,-1111][index],v=[-227,-340,-44][index]
    const contact=project(P(u,v),[84,56,85][index]+(d===4?150:0))
    contact.y+=[760,610,602][index]*z*(d===4?.23:.07)
-   const chain=back=>whip(g,base,active.angle,t,arc,back,active.behind,z,index,contact)
+   // In battle the outer links follow the target. Lock the spark at impact.
+   const target=battle?.points[index]
+   const offset=P(0,0)
+   if(target){
+    contact.x=(target.x-x)*flip/k
+    contact.y=(target.z-y)/k
+    const tip=track(t,keys),end=projectLink(tip[4],tip[5],1)
+    const pull=ease(1-Math.abs(t-hits[index])/(t<hits[index]?.087:.19))
+    offset.x=(contact.x-base.x-end.x)*pull
+    offset.y=(contact.y-base.y-end.y)*pull
+   }
+   const arc=(u,v,q)=>{
+    const point=projectLink(u,v,q)
+    point.x+=offset.x*q*q;point.y+=offset.y*q*q
+    return point
+   }
+   const chain=back=>whip(g,base,active.angle,t,arc,back,active.behind,z,index,battle&&!target?null:contact)
    chain(true)
    for(const arm of arms)if(arm.behind)arm.paint()
    const cloth=(i)=>place(g,tails[0],project(spine(0,-20),i*51),-lat*drag-i*right*(.09+.27*drag),-i*right*.55,.61)
@@ -255,7 +284,7 @@ const RojiAttack=(()=>{
    const tip=arc(x3,y3,1)
    if((tip.depth<0)===back)flare(tip.x,tip.y,76,54)
    const age=(t-hits[index])/(index===2?.34:.22)
-   if(age>=0&&age<1&&(z<0)===back){
+   if(contact&&age>=0&&age<1&&(z<0)===back){
     const x=contact.x-base.x,y=contact.y-base.y
     g.globalAlpha=1-age
     if(index===2){

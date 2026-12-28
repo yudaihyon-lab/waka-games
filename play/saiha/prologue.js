@@ -73,7 +73,7 @@ function start(saved){
  westTalk.restore(commission.accepted?saved.westTalk:undefined)
  outskirts.reset(saved?.raksha??0)
  seat=!saved
- if(Array.isArray(saved?.bugs))for(const id of saved.bugs)if(caveRooms[id]?.bug)clearedBugs.add(id)
+ if(Array.isArray(saved?.bugs))for(const id of saved.bugs)if(bugSpot(id))clearedBugs.add(id)
  placeBug(saved?.area??0)
  if(saved){
   valleySeen=saved.valleySeen===true
@@ -123,9 +123,9 @@ function fadeTo(next,mode='walk'){
  setScene('fadeOut')
  $('curtain').style.opacity=0
 }
-function areaAssets(id){
+function areaAssets(id,joined=commission.accepted){
  if(id===11||id===13||id===14)return [bakedMaps[id],highway.atlas]
- if(caveRooms[id]?.bug)return [bakedMaps[id],shell.image,shell.angles,...(frontMaps[id]?[frontMaps[id]]:[])]
+ if(id!==2&&bugSpot(id,joined))return [bakedMaps[id],shell.image,shell.angles,...(frontMaps[id]?[frontMaps[id]]:[])]
  if(id===8)return [bakedMaps[id],stoneGate.layers]
  if(id===7)return [bakedMaps[id],frontMaps[id],sealedPath.seal]
  if(id===15||id===5||id===6||id===9||id===10||id===12)return [bakedMaps[id]]
