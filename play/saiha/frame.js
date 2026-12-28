@@ -98,6 +98,7 @@ function frame(ms){
  if(clipActor)g.restore()
  }
  if(special&&age>=Sen.stop&&age<Sen.impact)Sen.flare(g,x,y-76,92,3+26*ease((age-.97)/.20),'#48baff')
+ if(scene==="unseal")unravel.draw(clock)
  if(area===3)absence.drawMan(y,false,profile)
  if(area===2&&enemy.z>=y)trial?batDraw():drawBug()
  if(special)bladeFlash(age)

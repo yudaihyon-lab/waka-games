@@ -80,9 +80,26 @@ const sealedPath=(()=>{
  const room=caveSection(7,scale,
   'M85 417L365 342L699 294L930 270L'+contact.map(pt=>pt.join(' ')).join('L')+
   'L'+near.map(pt=>pt.join(' ')).join('L')+'H85Z')
+ const openFloor=new Path2D(sceneLights[7].floor)
+ openFloor.addPath(artPathAtScale('M1040 272L1160 239L1300 170L1430 85L1465 68H1531L1488 161L1534 214L1451 315L1380 377L1200 350Z',scale))
+ const openField=caveMovement((u,v)=>mask.isPointInPath(openFloor,u,v))
+ let opened=false
+ function open(){
+  if(opened)return
+  opened=true
+  sceneLights[7].floor=openFloor
+ }
+ function touches(u,v){
+  if(opened||u<scale*x-26||u>scale*contact.at(-1)[0])return false
+  return v<=scale*border(contact,u/scale)+46
+ }
  function drawSeal(){
+  const t=scene==='unseal'?clock-2.5:0
+  if(opened&&t>=3.25||opened&&scene!=='unseal')return
   g.save()
   g.scale(scale,scale)
+  g.save()
+  g.globalAlpha=1-ease(t/1.6)
   g.save()
   g.transform(w,0,0,h,x,z)
   g.transform(1,.49,0,1,.45,.745)
@@ -93,10 +110,21 @@ const sealedPath=(()=>{
   g.fillStyle=shade
   g.fillRect(-.56,-.56,1.12,1.12)
   g.restore()
-  g.drawImage(seal,x,z,w,h)
+  if(t<=0)g.drawImage(seal,x,z,w,h)
+  else if(t<1.6){
+   // Peel away from the highest facets, keeping each strand anchored.
+   for(let i=0;i<64;i++){
+    const cut=ease((t-.46*i/64)/1.12)
+    const sy=seal.height*cut,dh=h*(1-cut)
+    if(dh>0)g.drawImage(seal,i*seal.width/64,sy,seal.width/64,seal.height-sy,
+      x+i*w/64,z+h*cut,w/64+.25,dh)
+   }
+  }
+  g.restore()
+  if(t>0){g.translate(x,z);unravel.threads(g,t,w,h)}
   g.restore()
  }
- return {...room,seal,drawSeal}
+ return {...room,seal,drawSeal,open,openField,touches}
 })()
 const caveRooms={
  4:{...crystalHall,spawn:[210,690],exit:(x,z)=>x>1760&&x<1900&&z<323},

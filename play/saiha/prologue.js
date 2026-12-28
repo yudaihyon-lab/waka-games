@@ -3,10 +3,11 @@ const unknownGirl={art:'../../live-your-life/design/characters/saiha/saiha-turna
 const bookmarkKey='live-your-life-I-bookmark-v1'
 const areas=['目覚めの区画','反響しない洞窟','岩の継ぎ目','存在しない道','結晶洞窟・大空洞','結晶洞窟・結晶回廊','結晶洞窟・紫晶の深部','結晶洞窟・閉ざされた道']
 function areaField(id,saved){
+ if(id===7&&(saved?saved.crystals?.includes('止'):stopTaken))return sealedPath.openField
  return caveRooms[id]?.field??[caveField,mirrorField,galleryField,saved?absence.savedField(saved):absence.field][id]
 }
 let area=trial?2:0,scene=trial?'walk':'title',clock=0,seen=false,mark=null
-let bladeTaken=false,wordReach=0,wordAge=0
+let stopTaken=false,bladeTaken=false,wordReach=0,wordAge=0
 // Old saves can lie on a ledge after a collision outline is tightened.
 // Only adjust the in-memory resume point. Never overwrite the saved slot.
 function recoverFooting(m){
@@ -37,7 +38,7 @@ function readMark(){
 function saveGame(){
  if(scene!=='walk'||paused||!p.hp||p.melee||special||p.h||p.dodge||area===2&&enemy.hp)return hint('今はしおりを挟めません')
  try{
-  localStorage.setItem(bookmarkKey,JSON.stringify({area,seen,x:p.x,z:p.z,hp:p.hp,heal:p.heal,face:faceDir,path:area===3?absence.save():undefined,cleared:area>=2,crystals:bladeTaken?['刃']:[],drop:area===2?{x:enemy.x,z:enemy.z}:undefined}))
+  localStorage.setItem(bookmarkKey,JSON.stringify({area,seen,x:p.x,z:p.z,hp:p.hp,heal:p.heal,face:faceDir,path:area===3?absence.save():undefined,cleared:area>=2,crystals:stopTaken?['刃','止']:bladeTaken?['刃']:[],drop:area===2?{x:enemy.x,z:enemy.z}:undefined}))
   hint('しおりを挟んだ。'+areas[area]+'から再開')
  }catch{hint('保存できませんでした')}
 }
@@ -65,6 +66,8 @@ function start(saved){
  unlock()
  seat=!saved
  if(saved){
+  stopTaken=saved.area===7&&saved.crystals?.includes('止')
+  if(stopTaken)sealedPath.open()
   area=saved.area;seen=saved.seen;faceDir=saved.face
   p.dir=faceDir>4?1:faceDir>0&&faceDir<4?-1:1
   Object.assign(p,{x:saved.x,z:saved.z,hp:saved.hp,heal:saved.heal})
@@ -167,7 +170,19 @@ function enterArea(next){
 }
 // [show, resume, line, optional animation endpoint]. Hold only the
 // cinematic clock while the world and idle poses continue to animate.
+function wordBanner(a,start,end,letter,classification=''){
+ const banner=$('wordGet')
+ banner.hidden=a<start||a>=end
+ if(banner.hidden)return
+ if(banner.dataset.letter!==letter){
+  banner.dataset.letter=letter
+  banner.querySelector('div').textContent='《'+letter+'》'
+  banner.querySelector('small').textContent=classification?'分類　'+classification:''
+ }
+ banner.style.opacity=ease((a-start)/.3)*ease((end-a)/.45)
+}
 const dialogueCues={
+ unseal:[[1.8,2,'…………ほどく？'],[5.8,6,'……できた'],[6,6.3,'なんで？'],[10,11,'また……']],
  wake:[[4.1,6.4,'ここ... どこ？',4.2],[8.7,10,'…………'],[10,11.5,'私……'],[12.7,15,'……誰だっけ']],
  mirror:[[0,1.65,'……私？'],[3.5,4.9,'…………'],[4.9,7,'知らない顔……']],
  seam:[[0,1.9,'……変なの'],[1.9,4.5,'同じ洞窟……なのかな']],
@@ -197,6 +212,12 @@ function advanceStory(dt){
   return
  }
  if(scene==='walk'){
+  if(area===7&&!stopTaken&&sealedPath.touches(p.x,p.z)){
+   p.dir=p.x>2070?-1:1;faceDir=p.dir>0?6:2
+   poseId=0;p.speed=0;armed=false;carrySword.reset()
+   setScene('unseal')
+   return
+  }
   if(caveRooms[area]?.exit?.(p.x,p.z)){fadeTo(area+1);return}
   const atExit=p.x>=1450
   if(area===2&&!enemy.hp&&!bladeTaken&&t-enemy.died>1.65&&
@@ -215,6 +236,7 @@ function advanceStory(dt){
  }
  time+=dt
  const a=clock
+ if(scene==='unseal'){unravel.update(a);return}
  if(scene==='fadeOut'){
   $('curtain').style.opacity=ease(a/.38)
   if(a>=.38)loadDestination()
@@ -242,9 +264,7 @@ function advanceStory(dt){
  }else if(scene==='word'){
   wordAge=a
   wordReach=ease((a-3.5)/.8)*(1-ease((a-6.35)/.8))
-  const banner=$('wordGet')
-  banner.hidden=a<4.6||a>=6.6
-  banner.style.opacity=ease((a-4.6)/.3)*ease((6.6-a)/.45)
+  wordBanner(a,4.6,6.6,'刃')
   if(a>=6.35)bladeTaken=true
   if(a>=9)fadeTo(area)
  }else if(scene==='seam'){
