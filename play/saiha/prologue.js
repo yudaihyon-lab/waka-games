@@ -1,5 +1,5 @@
 const say=createDialogue($('game'))
-const unknownGirl={art:'../../live-your-life/design/characters/saiha/saiha-turnaround-v02.png',crop:'width:385%;left:-34%;top:-1%;transform:scaleX(-1);transform-origin:22% center'}
+const unknownGirl=dialoguePortrait('../../live-your-life/design/characters/saiha/saiha-turnaround-v02.png',600,121,59,9,{mirror:true})
 const bookmarkKey='live-your-life-I-bookmark-v1'
 const areas=['目覚めの区画','反響しない洞窟','岩の継ぎ目','存在しない道','結晶洞窟・大空洞','結晶洞窟・結晶回廊','結晶洞窟・紫晶の深部','結晶洞窟・閉ざされた道','石扉の間','見晴らし台への山道','山のふもと']
 function areaField(id,saved){
@@ -140,7 +140,7 @@ async function loadDestination(){
  }
  try{
   const loads=[img,views,...assets].map(image=>image.decode())
-  if(arrival==='valley')loads.push(lapiesa.prepare())
+  if(['valley','chain','office'].includes(arrival))loads.push(lapiesa.prepare(arrival))
   await Promise.all(loads)
   if(destination===1)foreground()
  }catch{
@@ -156,7 +156,7 @@ async function loadDestination(){
   return
  }
  // Change the reflection and pose only under a fully opaque curtain.
- lapiesa.show(arrival==='valley')
+ lapiesa.show(arrival)
  if(destination!==area)enterArea(destination)
  else if(arrival==='gate')stoneGate.prepare()
  else if(arrival==='word'){
@@ -204,6 +204,7 @@ function wordBanner(a,start,end,letter,classification=''){
  banner.style.opacity=ease((a-start)/.3)*ease((end-a)/.45)
 }
 const dialogueCues={
+ office:[[office.pauseAt,office.replyAt,'…………'],[office.replyAt,office.replyAt+.4,'ちけえな']],
  stumble:[[1.61,1.94,'……？'],[2.57,2.78,'えっ']],
  bush:[[3.17,3.62,'…………']],
  gate:[[.18,.45,'これも……'],[6.9,7.3,'……外']],
@@ -223,7 +224,7 @@ function storyClock(dt){
   next=active[1]
  }
  const line=cues.find(([start,end])=>next>=start&&next<end)
- if(line)say(tumble.portrait(scene,line[2]),line[2])
+ if(line)say(scene==='office'?office.speaker:tumble.portrait(scene,line[2]),line[2])
  else if(active)say(null,'')
  return next
 }
@@ -272,6 +273,12 @@ function advanceStory(dt){
  time+=dt
  const a=clock
  if(scene==='stumble'||scene==='bush'){tumble.update(a);return}
+ if(scene==='chain'){if(lapiesa.ended)fadeTo(9,'office');return}
+ if(scene==='office'){
+  if(a>=.3&&a-dt<.3)office.hum(ac)
+  if(a>=office.replyAt+.8)fadeTo(10,'bush')
+  return
+ }
  if(scene==='valley'){
   if(lapiesa.ended){valleySeen=true;fadeTo(9,'stumble')}
   return
@@ -290,7 +297,7 @@ function advanceStory(dt){
    if(arrival==='mirror'){
     setScene('mirror')
    }else if(arrival==='word')setScene('word')
-   else if(arrival==='valley')setScene('valley')
+   else if(lapiesa.active)setScene(arrival)
    else if(tumble.active)setScene(arrival)
    else if(arrival==='gate')setScene('gate')
    else beginWalk()

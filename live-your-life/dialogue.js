@@ -1,3 +1,11 @@
+// Portrait landmarks in source pixels. Match Saiha's crown and eye line
+// across sheets, independent of the dialogue box's responsive dimensions.
+function dialoguePortrait(art,width,eyeX,eyeY,crown,{name='',mirror=false}={}){
+ const scale=32/(eyeY-crown)
+ const anchor=100*eyeX/width
+ const flip=mirror?'transform:scaleX(-1);transform-origin:'+anchor+'% center;':''
+ return {art,name,crop:flip+'width:'+width*scale+'%;left:'+(50-eyeX*scale)+'%;top:'+(35-eyeY*scale*29/30)+'%'}
+}
 // Shared story dialogue. The scene controls timing and supplies the speaker.
 function createDialogue(parent){
  const box=document.createElement('section')

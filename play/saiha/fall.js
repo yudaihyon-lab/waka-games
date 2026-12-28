@@ -2,8 +2,8 @@
 const tumble=(()=>{
  const faces=galleryImage('fall-faces.webp')
  function portrait(name,line){
-  if(name==='stumble'&&line==='えっ')return {art:'fall-faces.webp',crop:'width:220%;left:-8%;top:0'}
-  if(name==='bush')return {art:'fall-faces.webp',crop:'width:220%;left:-116%;top:0'}
+  if(name==='stumble'&&line==='えっ')return dialoguePortrait('fall-faces.webp',1774,544,282,8)
+  if(name==='bush')return dialoguePortrait('fall-faces.webp',1774,1405,289,15)
   return unknownGirl
  }
  // Side head, in the same local coordinates as the kit sprite.
@@ -41,7 +41,7 @@ const tumble=(()=>{
   if(shot==='stumble'){
    if(age<1.05&&a>=1.05)tone(510,150,.085,.05)
    if(age<2.25&&a>=2.25)sample('pop',0,0,.42,.75,.28)
-   if(a>=3.42)fadeTo(10,'bush')
+   if(a>=3.42)fadeTo(9,'chain')
   }else{
    if(age<.36&&a>=.36)cloth()
    if(a>=3.8){shot='';beginWalk()}

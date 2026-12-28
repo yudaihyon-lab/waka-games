@@ -3,17 +3,23 @@ const lapiesa=(()=>{
  const movie=document.createElement('video')
  movie.playsInline=true
  movie.preload='auto'
- function prepare(){
+ let showing=''
+ function prepare(sceneName){
+  if(sceneName==='office')return office.prepare()
   return new Promise((resolve,reject)=>{
    movie.onloadeddata=resolve
    movie.onerror=reject
-   movie.src='lapiesa.mp4'
+   movie.src=sceneName==='chain'?'roji-intro.mp4':'lapiesa.mp4'
    movie.load()
   })
  }
- function show(active){
-  layer.hidden=!active
-  if(active){
+ function show(name){
+  showing=['valley','chain','office'].includes(name)?name:''
+  layer.hidden=!showing
+  layer.onclick=null
+  layer.setAttribute('aria-label',showing==='office'?'ロジ探偵事務所':showing==='chain'?'ロジの鎖':'LIVE YOUR LIFE Ⅰ ― 始まりの詩 ― 《LAPIESA》')
+  if(showing==='office'){movie.pause();office.reset();return}
+  if(showing){
    target=null;p.speed=0;poseId=0;faceDir=4
    movie.muted=false
    movie.play().catch(()=>{
@@ -49,9 +55,11 @@ const lapiesa=(()=>{
   ink.beginPath();ink.moveTo(600+side*d,251)
   ink.lineTo(600+side*(d+10),266);ink.lineTo(600+side*d,281);ink.stroke()
  }
- function draw(){
+ function draw(dt){
+  if(showing==='office')return office.draw(c,dt)
   if(movie.readyState<2)return
   c.drawImage(movie,0,0,layer.width,layer.height)
+  if(showing!=='valley')return
   const t=movie.currentTime
   if(t<10)return
   for(const [y,h,start] of [[0,154,10],[154,84,11],[238,102,12]]){
