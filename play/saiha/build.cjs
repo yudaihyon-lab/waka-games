@@ -50,8 +50,9 @@ const shipped=fs.readFileSync(output,'utf8')
 const boundary=shipped.indexOf('\nfunction arenaControls(){')
 if(boundary<0)throw Error('Missing control boundary')
 const controls=common
+ .replace("'KeyJ','KeyH'","'KeyJ','KeyK','KeyH'")
  .replace(".7-profile.stats.agility","duel.dodgeDelay-profile.stats.agility")
- .replace("if(name==='slash'){cast(dir)", "if(!trial&&name==='jump'){crescent.request();return}if(name==='slash'){cast(dir)")
+ .replace("if(name==='slash'){cast(dir)", "if(!trial&&name==='slash')return;if(!trial&&name==='jump'){crescent.request();return}if(name==='slash'){cast(dir)")
 
  .replace('p.melee?speed*.20:speed;', 'p.melee?speed*.20:grounded&&motion.run?558:speed;')
  .replace("beat.stop);","trial||currentSwing.counter?beat.stop:beat.stop*.46);")
@@ -91,7 +92,7 @@ const controls=common
  b.addEventListener('pointerdown',e=>{input.rise=true;b.setPointerCapture(e.pointerId)});
  for(const n of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,()=>input.rise=false)
 }
-for(const id of ['dodge','jump'])`)
+for(const id of trial?['dodge','jump']:['dodge'])`)
  +'\n'
 if(process.argv.includes('--lab-motion'))fs.writeFileSync(path.join(__dirname,'runtime-lab.js'),labMotion()+controls)
 else fs.writeFileSync(output,shipped.slice(0,boundary)+controls)

@@ -54,6 +54,7 @@ body{background:#0d141b;user-select:none;-webkit-user-select:none;-webkit-touch-
  #game.story #actions #riseCut{right:calc(125 * var(--u));bottom:calc(107 * var(--u));width:calc(84 * var(--u));height:calc(84 * var(--u));font-size:calc(33 * var(--u));line-height:1}
  #game.story #actions #jump{right:calc(27 * var(--u));bottom:calc(125 * var(--u));width:calc(76 * var(--u));height:calc(76 * var(--u))}
 }
+ .skillFan small{white-space:nowrap}
 </style><link rel="stylesheet" href="../../live-your-life/dialogue.css?v=steady1">
 <link rel="stylesheet" href="prologue.css?v=join1"><link rel="stylesheet" href="../../origami-hime/paper-girls-remake/travel-book.css">
 <link rel="stylesheet" href="../../origami-hime/paper-girls-remake/fish-book.css">
@@ -70,10 +71,10 @@ body{background:#0d141b;user-select:none;-webkit-user-select:none;-webkit-touch-
 <button id="loading">洞窟を読み込み中…</button>
 <aside id="info" hidden>
 左側をスライドで移動。大きく倒すと走る。<br>
-<span class="trialOnly">攻撃は連打か長押しで三段斬り。0.4秒走ってから攻撃で滑り斬り。</span><span class="storyOnly">Aは袈裟斬り、Bは斬り上げ。連打・長押しで連撃。<br>赤い点滅に合わせて回避し、攻撃で一撃反撃。<br>ジャスト回避で通常攻撃3回分のフィーバーゲージを獲得。攻撃を重ねると敵がブレイク。<br>手帳の「技」でセットした順に2回攻撃し、技ボタンで発動。再使用は10秒後。<br>通常攻撃を9回当てると8秒間フィーバー。2回の攻撃から連続で技を出せる。</span><span class="trialOnly"><br>跳んでから攻撃でジャンプ斬り。</span><br>
+<span class="trialOnly">攻撃は連打か長押しで三段斬り。0.4秒走ってから攻撃で滑り斬り。</span><span class="storyOnly">Aは袈裟斬り、Bは斬り上げ。連打・長押しで連撃。<br>赤い点滅に合わせて回避し、攻撃で一撃反撃。<br>ジャスト回避で通常攻撃3回分のフィーバーゲージを獲得。攻撃を重ねると敵がブレイク。<br>2回攻撃して技をタップすると技の威力＋20％。<br>直接発動は技を長押しして印へ滑らせ、左スティックで狙って離す。<br>手帳で技をセット。再使用は10秒後。<br>通常攻撃を9回当てると8秒間フィーバー。2回の攻撃から連続で技を出せる。</span><span class="trialOnly"><br>跳んでから攻撃でジャンプ斬り。</span><br>
 <span class="trialOnly">一閃は長押しして「閃」へ滑らせ、方向を決めて離す。<br></span>
 キーボード　E 調べる　WASD・矢印で移動、Shift で走る<br>
-<span class="storyOnly">J A攻撃　K B攻撃</span><span class="trialOnly">J 攻撃</span>　Space 回避　L <span class="storyOnly">技</span><span class="trialOnly">跳躍</span>　<span class="trialOnly">I 一閃</span>　H 回復<br>
+<span class="storyOnly">J A攻撃　K B攻撃</span><span class="trialOnly">J 攻撃</span>　Space 回避　L <span class="storyOnly">連撃技　I 長押し＋1〜4で技選択</span><span class="trialOnly">跳躍</span>　<span class="trialOnly">I 一閃</span>　H 回復<br>
 <button onclick="menu()">戻る</button> <button onclick="restart()">開始画面へ</button>
 </aside>
 <section id="titleScreen" hidden>
@@ -103,11 +104,11 @@ body{background:#0d141b;user-select:none;-webkit-user-select:none;-webkit-touch-
 <script src="../../origami-hime/paper-girls-remake/js/enemy-reaction.js"></script>
 <script src="../../origami-hime/paper-girls-remake/js/sen.js"></script>
 <script src="../../origami-hime/paper-girls-remake/js/fishing.js"></script>
-<script src="../../origami-hime/paper-girls-remake/js/skill-fan.js"></script>
+<script src="../../origami-hime/paper-girls-remake/js/skill-fan.js?v=four1"></script>
 <script src="../../live-your-life/tests/saiha/skill.js"></script>
-<script src="runtime.js?v=senka1"></script>
+<script src="runtime.js?v=fan1"></script>
 <script src="water.js?v=pace1"></script>
-<script src="core.js?v=senka1"></script>
+<script src="core.js?v=fan1"></script>
 <script src="cutin.js?v=ink4"></script>
 
 <script src="../../live-your-life/scene-light.js?v=blade1"></script>
@@ -115,9 +116,10 @@ body{background:#0d141b;user-select:none;-webkit-user-select:none;-webkit-touch-
 <script src="light-mode.js?v=layers2"></script>
 <script src="../../live-your-life/mushikui.js"></script>
 <script src="../../live-your-life/word-drop.js?v=crystal2"></script>
-<script src="sou.js?v=senka1"></script>
-<script src="senka.js?v=senka1"></script>
-<script src="crescent.js?v=senka1"></script>
+<script src="sou.js?v=combo20"></script>
+<script src="senka.js?v=combo20"></script>
+<script src="ground-cut.js?v=combo20"></script>
+<script src="crescent.js?v=combo20"></script>
 <script src="duel.js?v=senka1"></script>
 <script src="gallery.js?v=senka1"></script>
 <script src="../../live-your-life/tests/zufuru/motion.js"></script>
@@ -143,8 +145,8 @@ body{background:#0d141b;user-select:none;-webkit-user-select:none;-webkit-touch-
 <script src="../../origami-hime/paper-girls-remake/js/chiri.js"></script>
 <script src="../../origami-hime/paper-girls-remake/js/kaze.js"></script>
 <script src="../../origami-hime/paper-girls-remake/js/yama.js"></script>
-<script src="travel-book.js?v=senka1"></script>
-<script src="journal.js?v=senka1"></script>
+<script src="travel-book.js?v=ground1"></script>
+<script src="journal.js?v=ground1"></script>
 <script src="fall.js?v=seat2"></script>
 <script src="../../live-your-life/townsfolk.js"></script>
 <script src="../../live-your-life/overhear.js?v=west1"></script>
@@ -160,7 +162,7 @@ body{background:#0d141b;user-select:none;-webkit-user-select:none;-webkit-touch-
 <script src="walking-talk.js"></script>
 <script src="companion.js?v=west1"></script>
 <script src="commission.js?v=join1"></script>
-<script src="prologue.js?v=senka1"></script>
+<script src="prologue.js?v=fan1"></script>
 <script src="../../live-your-life/frame-budget.js"></script>
-<script src="frame.js?v=senka1"></script>
+<script src="frame.js?v=fan1"></script>
 </body></html>

@@ -27,9 +27,10 @@ const Sou=(()=>{
   g.restore()
   return true
  }
- function route(){
+ function route(aim){
   const dx=enemy.x-p.x,dz=(enemy.z-p.z)/.55,d=Math.hypot(dx,dz)
   if(d>reach)return null
+  if(aim&&(dx*aim.x+dz*aim.z<0||Math.abs(dx*aim.z-dz*aim.x)>105))return null
   const x=d>1?dx/d:p.dir,z=d>1?dz/d:0
   let length=0
   for(let i=1;i<=d+104;i+=3){
@@ -48,7 +49,7 @@ const Sou=(()=>{
  function hit(m,r){
   r.hit=true
   if(!enemy.hp||Math.hypot(enemy.x-p.x,(enemy.z-p.z)/.55)>105)return
-  damage(enemy,Math.round(atk()*(r.i?.78:.65)),!!r.i,true)
+  damage(enemy,Math.round(m.power*(r.i?.78:.65)),!!r.i,true)
   if(enemy.hp&&!enemy.broken){
    enemy.wind=0;enemy.hit=enemy.hitDuration=r.i?.32:.45
    enemy.vx=enemy.vz=0;enemy.cd=.3

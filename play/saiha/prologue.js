@@ -399,7 +399,7 @@ if(!trial){
    if(!e.repeat)highway.interact()
    return
   }
-  if(scene==='walk'&&(e.code==='KeyI'||!battleRoom()&&['KeyJ','KeyK','KeyL','KeyH','Space'].includes(e.code))){e.stopImmediatePropagation();return}
+  if(scene==='walk'&&!battleRoom()&&['KeyI','KeyJ','KeyK','KeyL','KeyH','Space'].includes(e.code)){e.stopImmediatePropagation();return}
   if(scene!=='walk'){
    if(e.code==='Escape'&&scene==='wake')beginWalk()
    e.stopImmediatePropagation()

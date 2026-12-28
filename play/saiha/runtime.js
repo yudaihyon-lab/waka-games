@@ -465,8 +465,9 @@ function actor(direction,p,id,u,m,plant=0,slide=0,iai=0,g=mainContext,trail=g===
  const blade=swordPose(sideGuard?{blade:middleGuard}:F)
  // A short afterimage follows the actual edge only during a cut.
  function sweep(g){
-  if(!g||!strikes[F.id])return
-  const [start,end]=strikes[F.id]
+  const interval=F.sweep?.interval||strikes[F.id]
+  if(!g||!interval)return
+  const [start,end]=interval
   const fade=sat((F.u-start)/.025)*(1-sat((F.u-end)/.09))
   if(!fade)return
   let B=blade
@@ -491,7 +492,7 @@ function actor(direction,p,id,u,m,plant=0,slide=0,iai=0,g=mainContext,trail=g===
   }
   for(let j=1;j<=10;j++){
    const past=Math.max(start,head-j*.009)
-   const A=swordPose(action(F.id,past,slide,chain))
+   const A=swordPose(F.sweep?F.sweep.pose(past):action(F.id,past,slide,chain))
    if(r){
     // Keep the afterimage where the edge passed as the runner moves on.
     const travel=(head-past)*3*260/.28
@@ -535,8 +536,8 @@ function actor(direction,p,id,u,m,plant=0,slide=0,iai=0,g=mainContext,trail=g===
  }
  const visibleBlade=swordOut&&(!F.draw||F.pull>.24)
  function weapon(){
-  if(visibleBlade&&F.weapon?.(g,blade))return
   sweep(trail)
+  if(visibleBlade&&F.weapon?.(g,blade))return
   if(visibleBlade&&c<=0)steel(blade.base,blade.tip,false,g)
   hilt(blade.hand,blade.theta,g)
  }
@@ -939,7 +940,7 @@ function meleeHit(){
 function aimDirection(){
  const [x,z]=readInput(),n=Math.hypot(x,z);return n>.08?{x:x/n,z:z/n}:{x:p.dir,z:0};
 }
-function actionRequest(name){if(arriving()||interior?.vault?.area?.peaceful||paused||mode!=='battle'||run?.done||p.hp<=0)return;const [x,z]=readInput();const dir=(name==='jump'||!trial&&name==='dodge')&&Math.hypot(x,z)<=.12?{x:0,z:0}:aimDirection();if(!trial&&name==='jump'){crescent.request();return}if(name==='slash'){cast(dir);return}input[name]=dir}
+function actionRequest(name){if(arriving()||interior?.vault?.area?.peaceful||paused||mode!=='battle'||run?.done||p.hp<=0)return;const [x,z]=readInput();const dir=(name==='jump'||!trial&&name==='dodge')&&Math.hypot(x,z)<=.12?{x:0,z:0}:aimDirection();if(!trial&&name==='slash')return;if(!trial&&name==='jump'){crescent.request();return}if(name==='slash'){cast(dir);return}input[name]=dir}
 
 function update(dt){const floor=interior.vault;const motion=movement(),ix=p.hp>0?motion.x:0,iz=p.hp>0?motion.z:0,n=Math.hypot(ix,iz),speed=motion.v;
  p.inv=Math.max(0,p.inv-dt);p.chain=Math.max(0,(p.chain||0)-dt);p.slashCd=Math.max(0,p.slashCd-dt);p.slashPose=Math.max(0,p.slashPose-dt);comboTime=Math.max(0,comboTime-dt);if(!comboTime)combo=0;
@@ -975,7 +976,7 @@ function update(dt){const floor=interior.vault;const motion=movement(),ix=p.hp>0
  p.kx*=Math.pow(.015,dt);p.kz*=Math.pow(.015,dt);p.dodge=Math.max(0,p.dodge-dt);walkPlayer(dt,motion,grounded?Math.hypot(p.x-x0,p.z-z0):0);
 
  }
-addEventListener('keydown',e=>{if((!fieldActions.hidden||mode==='village'||interior?.vault)&&['KeyE','Enter'].includes(e.code)&&!e.target.closest?.('button:focus-visible')){if(!e.repeat){e.preventDefault();if(!fieldActions.hidden){if(fieldActions.querySelectorAll('button').length===1)fieldActions.querySelector('button').click();else fieldActions.querySelector('button').focus()}else enterVillageGate()}return}if(!['ShiftLeft','ShiftRight','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','Space','KeyJ','KeyH','KeyL','KeyI','Escape'].includes(e.code))return;e.preventDefault();if(paused)return;unlock();keys.add(e.code);if(e.code==='KeyJ'&&!e.repeat)beginAttack(true,'A');if(!trial&&e.code==='KeyK'&&!e.repeat)beginAttack(true,'B');if(e.code==='KeyH'&&!e.repeat)heal();if(!e.repeat){if(e.code==='KeyL')actionRequest('jump');if(e.code==='Space')actionRequest('dodge');if(e.code==='KeyI'){if(journey&&mode!=='battle')menu();else actionRequest('slash')}}if(e.code==='Escape'&&!e.repeat)interior?.summit?interior.gates.find(isWalkExit).use():interior&&!interior.vault?exitInterior():menu()});addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',resetInput);$('pad').onpointerdown=e=>{if(paused||stick)return;e.preventDefault();unlock();stick={id:e.pointerId,x:e.clientX,y:e.clientY};let b=$('base'),r=$('pad').getBoundingClientRect();b.style.display='block';b.style.left=e.clientX-r.left+'px';b.style.top=e.clientY-r.top+'px';b.firstElementChild.style.transform='translate(-50%,-50%)';$('pad').setPointerCapture(e.pointerId)};
+addEventListener('keydown',e=>{if((!fieldActions.hidden||mode==='village'||interior?.vault)&&['KeyE','Enter'].includes(e.code)&&!e.target.closest?.('button:focus-visible')){if(!e.repeat){e.preventDefault();if(!fieldActions.hidden){if(fieldActions.querySelectorAll('button').length===1)fieldActions.querySelector('button').click();else fieldActions.querySelector('button').focus()}else enterVillageGate()}return}if(!['ShiftLeft','ShiftRight','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','Space','KeyJ','KeyK','KeyH','KeyL','KeyI','Escape'].includes(e.code))return;e.preventDefault();if(paused)return;unlock();keys.add(e.code);if(e.code==='KeyJ'&&!e.repeat)beginAttack(true,'A');if(!trial&&e.code==='KeyK'&&!e.repeat)beginAttack(true,'B');if(e.code==='KeyH'&&!e.repeat)heal();if(!e.repeat){if(e.code==='KeyL')actionRequest('jump');if(e.code==='Space')actionRequest('dodge');if(e.code==='KeyI'){if(journey&&mode!=='battle')menu();else actionRequest('slash')}}if(e.code==='Escape'&&!e.repeat)interior?.summit?interior.gates.find(isWalkExit).use():interior&&!interior.vault?exitInterior():menu()});addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',resetInput);$('pad').onpointerdown=e=>{if(paused||stick)return;e.preventDefault();unlock();stick={id:e.pointerId,x:e.clientX,y:e.clientY};let b=$('base'),r=$('pad').getBoundingClientRect();b.style.display='block';b.style.left=e.clientX-r.left+'px';b.style.top=e.clientY-r.top+'px';b.firstElementChild.style.transform='translate(-50%,-50%)';$('pad').setPointerCapture(e.pointerId)};
 $('pad').onpointermove=e=>{if(stick?.id!==e.pointerId)return;const dx=e.clientX-stick.x,dz=e.clientY-stick.y,r=AshWalk.radius(journey?.moveWidth||document.querySelector('#game canvas').clientWidth),m=Math.max(r,Math.hypot(dx,dz));input.x=dx/r;input.z=dz/r;$('base').firstElementChild.style.transform='translate(calc(-50% + '+dx/m*36+'px),calc(-50% + '+dz/m*36+'px))'};
 for(let n of ['pointerup','pointercancel','lostpointercapture'])$('pad').addEventListener(n,e=>{if(stick?.id===e.pointerId){stick=null;input.x=input.z=0;$('base').style.display='none'}});
 $('attack').onpointerdown=e=>{e.preventDefault();unlock();input.attack=true;$('attack').setPointerCapture(e.pointerId);beginAttack(true,'A')};for(let n of ['pointerup','pointercancel','lostpointercapture'])$('attack').addEventListener(n,()=>input.attack=false);$('attack').onclick=e=>{if(e.detail===0){unlock();beginAttack(true,'A')}};
@@ -991,6 +992,6 @@ if(!trial){
  b.addEventListener('pointerdown',e=>{input.rise=true;b.setPointerCapture(e.pointerId)});
  for(const n of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,()=>input.rise=false)
 }
-for(const id of ['dodge','jump'])bindAction(id,()=>actionRequest(id));
+for(const id of trial?['dodge','jump']:['dodge'])bindAction(id,()=>actionRequest(id));
 bindAction('heal',heal);
 return {update,beginAttack,actionRequest,heal,contact,drawContacts,hurt,movement}}

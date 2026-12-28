@@ -188,7 +188,7 @@ const TravelBook=(()=>{
      o.combat.cancel()
      o.commit();render()
     }
-    const desc=skill==='senka'?'花びらとともに一回転し、周囲の敵を吹き飛ばす。':skill==='sou'?'青い残像を引き、踏み込みと返しで二度斬る。':'宙返りで斬り上げ、間合いを取る。'
+    const desc=skill==='ground'?'刀を振り下ろし、地を走る斬撃で前方の敵を貫く。':skill==='senka'?'花びらとともに一回転し、周囲の敵を吹き飛ばす。':skill==='sou'?'青い残像を引き、踏み込みと返しで二度斬る。':'宙返りで斬り上げ、間合いを取る。'
     return [head('技')+Object.keys(names).map(id=>row(token(2),names[id],slotOf(id)||'未セット',()=>{index=id;render()},id===skill)).join('')+
      '<div class="panel">'+desc+'<br>再使用　10秒</div>',
      headRight('攻撃の組み合わせ')+list(pairs,pair=>row('<b>'+pair+'</b>',names[slots[pair]]||'空き',pair===slotOf(skill)?'外す':slots[pair]?'変更':'セット',()=>assign(pair),pair===slotOf(skill)))+

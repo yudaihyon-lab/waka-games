@@ -6,29 +6,30 @@ const crescent=(()=>{
  let move=null, liftAt=-Infinity
  const phase=a=>sat((a-launch)/flight)
  const required=9,feverSeconds=8
- const names={crescent:'三日月',sou:'居合：爽',senka:'旋華'}
- const cooldown={crescent:0,sou:0,senka:0}
+ const names={crescent:'三日月',sou:'居合：爽',senka:'旋華',ground:'地走り'}
+ const cooldown=Object.fromEntries(Object.keys(names).map(id=>[id,0]))
+ function recharge(){for(const id of Object.keys(names))cooldown[id]=0}
  let hits=0,feverEnd=0,readyEnd=0
  const fever=()=>t<feverEnd
  function charge(amount=1){
   if(fever())return
   hits+=amount
   if(hits<required)return
-  hits=0;feverEnd=t+feverSeconds;cooldown.crescent=cooldown.sou=cooldown.senka=0
+  hits=0;feverEnd=t+feverSeconds;recharge()
  }
  function begin(){readyEnd=0}
  function matches(pair){
   const id=profile.combatSlots?.[pair]
-  return Object.hasOwn(names,id)&&t>=cooldown[id]
+  return !fan.cooldown&&Object.hasOwn(names,id)&&t>=cooldown[id]
  }
  function cancel(){
   readyEnd=0
-  if(currentSwing){currentSwing.requested=false;currentSwing.queuedSkill=0}
+  if(currentSwing){currentSwing.requested=false;currentSwing.queuedSkill=0;currentSwing.direct=null}
  }
  function reset(){
   if(move)p.slashPose=0
   move=null;liftAt=-Infinity
-  hits=feverEnd=cooldown.crescent=cooldown.sou=cooldown.senka=0
+  hits=feverEnd=0;recharge()
   cancel()
  }
  function available(){
@@ -36,7 +37,7 @@ const crescent=(()=>{
    !move&&!special&&!p.h&&!p.dodge
  }
  function request(){
-  if(!available())return
+  if(!available()||fan.active)return
   // Preserve a fast A/B + skill tap until the queued blade has landed.
   if(p.melee){
    const queue=p.tapQueue||''
@@ -46,6 +47,7 @@ const crescent=(()=>{
   }else if(t<readyEnd&&matches(currentSwing?.pair))fire()
  }
  function finish(s){
+  if(s.direct&&available()&&matches(s.direct.pair))return fire(s.direct.pair,s.direct.dir)
   if(s.counter||!matches(s.pair)||!available())return false
   readyEnd=t+1.5
   return s.requested?fire():false
@@ -58,7 +60,7 @@ const crescent=(()=>{
   const label=btn.querySelector('small')
   const slots=profile.combatSlots||{}
   const id=slots[pair],left=cooldown[id]-t
-  const text=ready?names[id]:left>0?Math.ceil(left)+'秒':Object.keys(slots).filter(matches).join(' ')||'－'
+  const text=fan.cooldown?Math.ceil(fan.cooldown)+'秒':ready?names[id]:left>0?Math.ceil(left)+'秒':Object.keys(slots).filter(matches).join(' ')||'－'
   if(label.textContent!==text)label.textContent=text
   const bar=$('fever')
   bar.classList.toggle('hot',hot)
@@ -76,14 +78,46 @@ const crescent=(()=>{
   }
   g.restore()
  }
- function fire(){
-  readyEnd=0
-  const id=profile.combatSlots[currentSwing.pair]
-  const route=id==='sou'?Sou.route():null
-  if(id==='sou'&&!route)return false
+ function choices(){
+  const glyph={crescent:'月',sou:'爽',senka:'華',ground:'地'}
+  return ['AA','AB','BA','BB'].flatMap(pair=>{
+   const skill=profile.combatSlots[pair]
+   if(!Object.hasOwn(names,skill))return []
+   const left=Math.ceil(cooldown[skill]-t)
+   return [{pair,skill,id:glyph[skill],cost:left>0?left+'秒':names[skill]}]
+  })
+ }
+ function aim(){
+  const {x,z}=ctrl.movement(),n=Math.hypot(x,z)
+  return n>.08?{x:x/n,z:z/n}:{x:-S(faceDir*pi/4),z:C(faceDir*pi/4)}
+ }
+ function release({pair,skill}){
+  if(!available()||profile.combatSlots[pair]!==skill)return
+  if(!matches(pair))return hint(names[skill]+'　再使用まで'+Math.ceil(cooldown[skill]-t)+'秒')
+  const dir=aim()
+  if(p.melee){
+   currentSwing.direct={pair,dir}
+   currentSwing.requested=false;currentSwing.queuedSkill=0
+   p.tapQueue='';p.comboQueued=false
+  }else fire(pair,dir)
+ }
+ function fire(pair=currentSwing.pair,dir=null){
+  const id=profile.combatSlots[pair]
+  const route=id==='sou'?Sou.route(dir):null
+  if(id==='sou'&&!route){if(dir)hint('敵を射程に入れて狙おう');return false}
+  const {x:dx,z:dz}=dir||{x:p.cutX,z:p.cutZ}
+  const range=id==='ground'?GroundCut.range(p.x,p.z,dx,dz):0
+  if(id==='ground'&&range<24)return false
   if(!fever())cooldown[id]=t+10
-  const dx=p.cutX,dz=p.cutZ
-  move={id,route,start:t-launch,wait:fever()?.075:hold,fast:fever(),x:p.x,z:p.z,dx,dz,sign:Math.abs(dx)>.1?Math.sign(dx):p.dir,hit:false,path:[]}
+  readyEnd=0
+  if(dir){
+   faceDir=(8+Math.round(Math.atan2(-dx,dz)*4/pi))%8
+   if(Math.abs(dx)>.1)p.dir=Math.sign(dx)
+   p.cutX=dx;p.cutZ=dz
+  }
+  // Only combo requests omit the explicit aim supplied by the fan.
+  const power=atk()*(dir===null?1.2:1)
+  move={id,power,route,range,start:t-launch,wait:fever()?.075:hold,fast:fever(),x:p.x,z:p.z,dx,dz,sign:Math.abs(dx)>.1?Math.sign(dx):p.dir,hit:false,path:[]}
   if(route)move.sign=route.sign
   p.slashPose=duration;p.chain=p.combo=p.tapQueue=0
   p.comboQueued=false;target=null
@@ -95,7 +129,7 @@ const crescent=(()=>{
   const x=enemy.x-m.x,z=(enemy.z-m.z)/.55
   const along=x*m.dx+z*m.dz,across=Math.abs(x*m.dz-z*m.dx)
   if(!enemy.hp||along< -24||along>248||across>114)return
-  damage(enemy,Math.round(atk()*1.45),true,true)
+  damage(enemy,Math.round(m.power*1.45),true,true)
   if(enemy.hp){
    liftAt=t
    enemy.wind=0
@@ -116,6 +150,10 @@ const crescent=(()=>{
   p.slashCd=Math.max(0,p.slashCd-dt)
   p.slashPose=Math.max(0,duration-a)
   input.dodge=input.jump=false
+  if(move.id==='ground'){
+   if(GroundCut.update(move,a-launch))move=null
+   return
+  }
   if(move.id==='senka'){
    if(Senka.update(move,a-launch))move=null
    return
@@ -146,6 +184,7 @@ const crescent=(()=>{
   return {q,angle,blade,height:4*q*(1-q)*146,drop,air:q,bend:.28*wind-.5*tuck-.28*recover}
  }
  function drawActor(g){
+  if(move.id==='ground')return GroundCut.draw(g,move,t-move.start-launch)
   if(move.id==='senka')return Senka.draw(g,move,t-move.start-launch)
   if(move.id==='sou')return Sou.draw(g,move,t-move.start-launch)
   const a=t-move.start,f=motion(a)
@@ -187,7 +226,11 @@ const crescent=(()=>{
   const age=t-move.start-launch
   const u=ease((hold-move.wait+.03)/.13)
   g.save()
-  g.translate(g.canvas.width/2,g.canvas.height*.16)
+  // The canvas extends outside the viewport on wide phones.
+  const {w,h,scale}=view
+  g.translate((panX+w/2)/scale-scrollX,(panY+h*.16)/scale-scrollZ)
+  const fit=Math.min(1,w/(590*scale),h/(500*scale))
+  g.scale(fit,fit)
   g.globalAlpha=u*(1-ease((age-.13)/.25))
   const line=g.createLinearGradient(-285,0,285,0)
   for(const [at,color] of [[0,'#4dbaff00'],[.3,'#9beaff'],[.5,'#fff'],[.7,'#9beaff'],[1,'#4dbaff00']])line.addColorStop(at,color)
@@ -286,6 +329,7 @@ const crescent=(()=>{
   const a=t-move.start
   if(move.id==='senka')return Senka.paint(move,a-launch,true)
   shock(move)
+  if(move.id==='ground')return GroundCut.paint(move,a-launch)
   if(move.id==='sou')return Sou.paint(move,a-launch)
   g.save();g.translate(move.x,move.z);g.scale(move.sign,1)
   g.globalCompositeOperation='lighter'
@@ -343,5 +387,5 @@ const crescent=(()=>{
   g.restore()
  }
  function trail(){if(move?.id==='senka')Senka.paint(move,t-move.start-launch,false);if(move?.id==='sou')Sou.trail(move)}
- return {names,trail,begin,request,hud,charge,fever,cancel,aura,freeze,dim,title,burst,get frozen(){return !!move?.wait},finish,update,paint,drawActor,lift,reset,get active(){return !!move}}
+ return {names,available,choices,release,aim,trail,begin,request,hud,charge,fever,cancel,aura,freeze,dim,title,burst,get frozen(){return !!move?.wait},finish,update,paint,drawActor,lift,reset,get active(){return !!move}}
 })()

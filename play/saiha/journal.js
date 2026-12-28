@@ -16,6 +16,8 @@ function restoreJournal(book){
  profile.souUnlocked=true
  if(!book?.senkaUnlocked&&!Object.values(profile.combatSlots).includes("senka")&&!profile.combatSlots.BA)profile.combatSlots.BA="senka"
  profile.senkaUnlocked=true
+ if(!book?.groundUnlocked&&!profile.combatSlots.BB&&!Object.values(profile.combatSlots).includes('ground'))profile.combatSlots.BB='ground'
+ profile.groundUnlocked=true
  TravelGear.prepare(profile)
  Sou.preload(profile.rank)
  MoonBoard.init(profile)

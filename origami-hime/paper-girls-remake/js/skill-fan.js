@@ -90,7 +90,7 @@ const SkillFan=(()=>{
   document.addEventListener('visibilitychange',cancel);
   window.addEventListener('keydown',e=>{
    if(owner!==null&&e.code==='Escape'){e.stopImmediatePropagation();cancel();return}
-   if(owner==='key'&&/^Digit[123]$/.test(e.code)){select(seals[Number(e.key)-1]);return}
+   if(owner==='key'&&(/^Digit[123]$/.test(e.code)||(e.code==='Digit4'&&seals.length===4))){select(seals[Number(e.code.slice(-1))-1]);return}
    if(e.code!=='KeyI'||remaining()||e.repeat||owner!==null||!o.enabled())return;
    e.stopImmediatePropagation();e.preventDefault();owner='key';o.start?.();show()
   },true);

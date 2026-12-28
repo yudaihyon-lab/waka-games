@@ -10,7 +10,7 @@ const Senka=(()=>{
    for(const e of monsters){
     const x=e.x-m.x,z=(e.z-m.z)/.55,d=Math.hypot(x,z)
     if(!e.hp||d>radius)continue
-    damage(e,Math.round(atk()*1.2),true,true)
+    damage(e,Math.round(m.power*1.2),true,true)
     if(e.hp){
      e.wind=0;e.cd=.38
      if(!e.broken)e.hit=e.hitDuration=.62

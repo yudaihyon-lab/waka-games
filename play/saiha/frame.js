@@ -20,6 +20,7 @@ document.addEventListener('visibilitychange',resetPacing)
 function frame(ms){
  requestAnimationFrame(frame)
  seam.update()
+ if(!trial&&fan.active&&!crescent.available())fan.cancel()
  if(paused||scene==='title'){lastT=ms;resetPacing();return}
  const dt=(fan.active?SkillFan.rate:duel.rate())*Math.min(.05,(ms-lastT)/1000);lastT=ms
  if(scene==='walk'){tick(dt);if(!trial&&!crescent.frozen)experience.update(dt)}
@@ -152,6 +153,7 @@ function frame(ms){
  if(frontMaps[area])g.drawImage(frontMaps[area],...(sceneLights[area].frontRect??[0,0,sceneLights[area].width,sceneLights[area].height]))
  if(!trial&&battleRoom())duel.paint()
  companion.conversation()
+ if(!trial&&fan.active)showAim()
  g.resetTransform()
  if(scene==='gate')stoneGate.whiteout(clock)
  if(area===1)g.drawImage(foreground(),0,384,1672,557)
@@ -181,12 +183,34 @@ Promise.all(startup).then(()=>{if(!trial)setScene('title');cacheShade();paintCre
 addEventListener('keydown',e=>{if(paused&&!document.querySelector('dialog[open]')&&e.code==='Escape'&&!e.repeat){e.stopImmediatePropagation();menu()}},true)
 let hintTimer
 function hint(msg){$('hint').textContent=msg;$('hint').hidden=false;clearTimeout(hintTimer);hintTimer=setTimeout(()=>$('hint').hidden=true,1600)}
-const fan=SkillFan.bind($('slash'),{
+const fan=trial?SkillFan.bind($('slash'),{
  enabled:()=>!paused&&p.hp>0&&!crescent.active&&!special&&!p.slashCd&&!p.melee&&!p.dodge&&!p.h,
  moves:()=>[{id:'閃',cost:''}],start:unlock,
  tap:()=>hint('長押しして「閃」に滑らせ、離して発動'),
  fire:()=>ctrl.actionRequest('slash'),timeout:()=>hint('時間切れ　10秒間は技を使えません')
+}):SkillFan.bind($('jump'),{
+ enabled:crescent.available,moves:crescent.choices,start:unlock,
+ tap:()=>ctrl.actionRequest('jump'),fire:crescent.release,
+ empty:()=>hint('手帳で技をセットしよう'),
+ timeout:()=>hint('時間切れ　10秒間は技を使えません')
 })
+function showAim(){
+ const {x,z}=crescent.aim()
+ g.save()
+ g.translate(p.x,p.z)
+ SkillFan.focus(g,0,-88,308)
+ if(fan.move){
+  const id=fan.move.skill
+  g.scale(1,.55);g.rotate(Math.atan2(z,x))
+  SkillFan.mark(g,()=>{
+   if(id==='senka')g.arc(0,0,276,0,2*pi)
+   else if(id==='ground')g.rect(0,-82,GroundCut.range(p.x,p.z,x,z),164)
+   else if(id==='sou')g.rect(0,-105,440,210)
+   else g.rect(-24,-114,272,228)
+  })
+ }
+ g.restore()
+}
 if(!trial){
  $('attack').innerHTML='A<small>袈裟斬り</small>'
  $('jump').innerHTML='技<small>－</small>'
@@ -199,7 +223,7 @@ function updateButtons(){
  $('healText').textContent='回復 '+p.heal
  const remaining=Math.max(fan.cooldown,p.slashCd)
  $('slashText').textContent=remaining>0?remaining.toFixed(1):'一閃'
- if(fan.move){
+ if(trial&&fan.move){
  const m=ctrl.movement(),dx=m.x||(!m.z?p.dir:0),dz=m.z*.55
  let n=0;while(n<490&&valid(p.x+dx*(n+1),p.z+dz*(n+1)))n++
  g.save();g.translate(p.x,p.z);g.rotate(Math.atan2(dz,dx));SkillFan.mark(g,()=>g.rect(0,-34,n*Math.hypot(dx,dz),68));g.restore()
