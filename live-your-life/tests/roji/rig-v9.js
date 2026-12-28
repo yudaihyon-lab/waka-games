@@ -20,13 +20,19 @@ const RojiV9=(()=>{
    const contact=Math.max(0,Math.min(1,(.40-phase)/.12,1))
    const ankle=P(447+(a.x-443)*(run?1.01:.84),1450+(a.y-1615)*(run?.94:1)+(run?contact*(23+phase*35)+23*Math.max(0,(phase-.94)/.06):0))
    const knee=P(447+(k.x-446)*.85,Math.max(root.y+95,1175+(k.y-1359)*.94))
+   // Front walk only. Extend the projected step without changing footfall timing.
+   if(!run){
+    ankle.y+=42*depth
+    knee.y+=13*depth
+   }
    legs.push({i,root,knee,ankle,depth,lift})
    chains.push([root,knee,ankle])
   }
   for(const arm of old.arms){
    const {i,swing}=arm,front=Math.max(0,swing),back=Math.max(0,-swing)
-   const shoulder=at(hip,roll,i*(161-shoulderInset),-267*stretch)
-   const elbow=at(shoulder,0,i*(run?63+53*back:24+3*breath-8*swing),
+   const open=run?1:w
+   const shoulder=at(hip,roll,i*(161-shoulderInset+14*open),-267*stretch+6*open)
+   const elbow=at(shoulder,0,i*(run?72+53*back:24+7*open+3*breath-8*swing),
     run?148-139*back:123-13*swing*swing)
    const angle=run?arm.angle:i*(-.065+.13*swing+.28*front)
    const wrist=at(elbow,angle,0,run?128+22*front:121-55*front-19*back)
