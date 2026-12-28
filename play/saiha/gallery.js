@@ -121,7 +121,7 @@ function drawBug(){
  const id=!e.hp?6:e.hit>0?5:e.pose
  const age=id===6?t-e.died:id===5?(1-e.hit/e.hitDuration)*.85:e.age%Mushikui.lengths[id]
  const leap=id===4?Mushikui.travel(id,age)*bugScale:0
- const x=e.x+leap*(e.ax||0),y=e.z+leap*(e.az||0)*.55
+ const x=e.x+leap*(e.ax||0),y=e.z+leap*(e.az||0)*.55-crescent.lift()
  const ctx=bugCtx
  ctx.clearRect(0,0,360,190)
  ctx.save();ctx.translate(180,150);ctx.scale(e.right?-bugScale:bugScale,bugScale)

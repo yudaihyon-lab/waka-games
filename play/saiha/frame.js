@@ -22,12 +22,12 @@ function frame(ms){
  seam.update()
  if(paused||scene==='title'){lastT=ms;resetPacing();return}
  const dt=(fan.active?SkillFan.rate:duel.rate())*Math.min(.05,(ms-lastT)/1000);lastT=ms
- if(scene==='walk'){tick(dt);if(!trial)experience.update(dt)}
- advanceStory(dt)
- companion.update(dt)
+ if(scene==='walk'){tick(dt);if(!trial&&!crescent.frozen)experience.update(dt)}
+ if(!crescent.frozen){advanceStory(dt)
+ companion.update(dt)}
  if(scene==='loadingArea')return
  const paced=!trial
- cameraSeconds+=dt
+ if(!crescent.frozen)cameraSeconds+=dt
  if(paced&&!budget.due(ms))return
  if(lapiesa.active){
   lapiesa.draw(cameraSeconds)
@@ -44,7 +44,8 @@ function frame(ms){
  function person(g=mainContext){
   if(crossing)return
   g.save();g.translate(x,y-p.h*.63);g.scale(k,k)
-  if(special)drawIaiPose(faceDir,age)
+  if(crescent.active)crescent.drawActor(g)
+  else if(special)drawIaiPose(faceDir,age)
   else if(slidePose){
    const a=slidePose
    actor(faceDir,a.travel*.28/260%1,a.id,a.u,1-a.plant,a.plant<1?a.plant:0,a.slide)
@@ -94,6 +95,9 @@ function frame(ms){
  if(area===7)sealedPath.drawSeal()
  if(area===8)stoneGate.draw(background)
  // Compare every pair of feet, including Roji and residents on the same side of Saiha.
+ if(crescent.active)crescent.dim()
+ crescent.aura()
+ if(crescent.active)crescent.trail()
  const people=[]
  if(area===11)people.push({z:highway.depth,paint:highway.person})
  if(area===13||area===14)outskirts.people(people)
@@ -109,7 +113,7 @@ function frame(ms){
  g.save();g.translate(x,y);g.scale(seat?107:60,13)
  const grad=g.createRadialGradient(0,0,0,0,0,1);grad.addColorStop(0,'#120f22aa');grad.addColorStop(1,'#120f2200');g.fillStyle=grad;g.fillRect(-1,-1,2,2);g.restore()
  if(compareLight)$('compareLight').hidden=!sceneLights[area]
- if(profile&&!special&&!slidePose)lighting.paintActor(g,profile,x,y,person,armed||!!p.melee)
+ if(profile&&!crescent.active&&!special&&!slidePose)lighting.paintActor(g,profile,x,y,person,armed||!!p.melee)
  else person()
  if(clipActor)g.restore()
  }
@@ -119,6 +123,7 @@ function frame(ms){
  if(scene==="unseal")unravel.draw(clock)
  if(area===3)absence.drawMan(y,false,profile)
  if(battleRoom()&&enemy.z>=y)drawEncounter()
+ if(crescent.active)crescent.paint()
  if(special)bladeFlash(age)
   for(const {u,v,born} of waves){
  const a=(time-born)*3.7;if(a>1)continue
@@ -128,6 +133,7 @@ function frame(ms){
 
 
  ctrl.drawContacts()
+ if(!trial)for(const mark of contacts)crescent.burst(mark)
  if(!trial)experience.draw(g)
  for(const spark of particles){
   g.save()
@@ -149,6 +155,7 @@ function frame(ms){
  g.resetTransform()
  if(scene==='gate')stoneGate.whiteout(clock)
  if(area===1)g.drawImage(foreground(),0,384,1672,557)
+ if(crescent.active)crescent.title()
  $('stats').hidden=seat||duel.hud()
  const value=p.hp?'HP  '+p.hp+' / '+p.maxHp+'　回復 '+p.heal:'倒れた　タップで再開'
  if($('stats').textContent!==value)$('stats').textContent=value
@@ -175,14 +182,20 @@ addEventListener('keydown',e=>{if(paused&&!document.querySelector('dialog[open]'
 let hintTimer
 function hint(msg){$('hint').textContent=msg;$('hint').hidden=false;clearTimeout(hintTimer);hintTimer=setTimeout(()=>$('hint').hidden=true,1600)}
 const fan=SkillFan.bind($('slash'),{
- enabled:()=>!paused&&p.hp>0&&!special&&!p.slashCd&&!p.melee&&!p.dodge&&!p.h,
+ enabled:()=>!paused&&p.hp>0&&!crescent.active&&!special&&!p.slashCd&&!p.melee&&!p.dodge&&!p.h,
  moves:()=>[{id:'閃',cost:''}],start:unlock,
  tap:()=>hint('長押しして「閃」に滑らせ、離して発動'),
  fire:()=>ctrl.actionRequest('slash'),timeout:()=>hint('時間切れ　10秒間は技を使えません')
 })
+if(!trial){
+ $('attack').innerHTML='A<small>袈裟斬り</small>'
+ $('jump').innerHTML='技<small>－</small>'
+ $('jump').setAttribute('aria-label','技（L）')
+}
 function updateButtons(){
+ if(!trial)crescent.hud()
  const d=$('dodge');d.classList.toggle('recovering',p.dodgeCd>0)
- d.style.setProperty('--ready',(100-100*(p.dodgeCd||0)/.7)+'%')
+ d.style.setProperty('--ready',(100-100*(p.dodgeCd||0)/duel.dodgeDelay)+'%')
  $('healText').textContent='回復 '+p.heal
  const remaining=Math.max(fan.cooldown,p.slashCd)
  $('slashText').textContent=remaining>0?remaining.toFixed(1):'一閃'

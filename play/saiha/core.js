@@ -2,7 +2,7 @@ const trial=new URLSearchParams(location.search).has('trial')
 let seat=true,rise=0,bow=0
 const bg=new Image(),bat=new Image(),hurtArt=new Image()
 const sharedPath='../../origami-hime/paper-girls-remake/'
-const sounds={...(trial?{}:{leather:'leather.mp3',meadow:'meadow.mp3',works:'works.mp3'}),pop:sharedPath+'audio/se_wareru8.mp3',poko:sharedPath+'audio/poko.mp3',step:sharedPath+'audio/waraji-steps.mp3',swing:sharedPath+'audio/sword-swings.mp3',hit:sharedPath+'audio/physical-impacts.mp3'}
+const sounds={glint:'flash-low2.mp3',...(trial?{}:{leather:'leather.mp3',meadow:'meadow.mp3',works:'works.mp3'}),pop:sharedPath+'audio/se_wareru8.mp3',poko:sharedPath+'audio/poko.mp3',step:sharedPath+'audio/waraji-steps.mp3',swing:sharedPath+'audio/sword-swings.mp3',hit:sharedPath+'audio/physical-impacts.mp3'}
 bg.src='cave.webp'
 const mirrorBack=new Image(),mirrorFront=new Image()
 if(!trial){
@@ -19,9 +19,9 @@ let stick=null,run={done:false},comboTime=0,combo=0,t=0,hitstop=0,shake=0,flash=
 const p={x:466,z:636,dir:1,aimX:1,aimZ:0,h:0,kx:0,kz:0,maxHp:100,hp:100,heal:3,inv:0,phase:0,speed:0,chain:0,combo:0,dodge:0,jumpCd:0,land:0,slashPose:0,slashCd:0,hitAt:-8,melee:0}
 const enemy={kind:'bat',x:1230,z:615,r:33,hp:95,vx:0,vz:0,wind:0,hit:0,cd:.85},monsters=[enemy]
 const ashCombos=[null,{duration:.52,hit:.185},{duration:.49,hit:.169},{duration:.55,hit:.206}]
-const atk=()=>trial?28:journalAttack(),def=()=>trial?0:journalDefense(),equipped=()=>({range:1.14,speed:trial?1:1.28}),carrySword=PaperGirlsRig.swordCarry(),sx=x=>x,sy=y=>y,style=()=>({color:'#43e7ff',light:'#efffff'}),vulnerable=e=>e.hp>0,strikeCore=()=>false
+const atk=()=>trial?28:journalAttack(),def=()=>trial?0:journalDefense(),equipped=()=>({range:1.14,speed:trial?1:currentSwing?.counter?1.28:2.56*.85}),carrySword=PaperGirlsRig.swordCarry(),sx=x=>x,sy=y=>y,style=()=>({color:'#43e7ff',light:'#efffff'}),vulnerable=e=>e.hp>0,strikeCore=()=>false
 const canHeal=()=>p.hp>0&&p.heal>0&&p.hp<p.maxHp,recoverParty=n=>p.hp=Math.min(p.maxHp,p.hp+n),hud=()=>{},evadeLight=()=>play('swing'),hurtSound=()=>play('hit'),exploreVault=()=>{},changingScene=false
-function damage(e,n,heavy){if(!e.hp)return;if(!trial){duel.hit(e,n,heavy)}else{e.hp=Math.max(0,e.hp-n);EnemyReaction.strike(e,e.x-p.x,heavy,1,e.z-p.z);e.wind=0;e.cd=.9}if(!e.hp){e.died=t;if(!trial&&!clearedBugs.has(area)){clearedBugs.add(area);experience.burst(e)}}}
+function damage(e,n,heavy,moon=false){if(!e.hp)return;if(!trial){duel.hit(e,n,heavy,moon)}else{e.hp=Math.max(0,e.hp-n);EnemyReaction.strike(e,e.x-p.x,heavy,1,e.z-p.z);e.wind=0;e.cd=.9}if(!e.hp){e.died=t;if(!trial&&!clearedBugs.has(area)){clearedBugs.add(area);experience.burst(e)}}}
 function unlock(){
  if(!window.AudioContext&&!window.webkitAudioContext){seat=false;return}
  if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();for(const [key,data] of Object.entries(sounds))fetch(data).then(r=>r.arrayBuffer()).then(a=>ac.decodeAudioData(a)).then(b=>loadedAudio[key]=b).catch(()=>hint('音声を読み込めませんでした'))}
@@ -32,7 +32,7 @@ function sample(k,i,start,duration,rate,gain){if(!loadedAudio[k])return
  const s=ac.createBufferSource(),v=ac.createGain();s.buffer=loadedAudio[k];s.playbackRate.value=rate;v.gain.value=gain;s.connect(v).connect(ac.destination);s.start(0,start,duration)}
 function tone(f,end,len,volume){if(!ac)return;const a=ac.createOscillator(),v=ac.createGain();a.frequency.value=f;a.frequency.exponentialRampToValueAtTime(end,ac.currentTime+len);v.gain.value=volume;v.gain.exponentialRampToValueAtTime(.001,ac.currentTime+len);a.connect(v).connect(ac.destination);a.start();a.stop(ac.currentTime+len)}
 function play(k){if(k==='swing')sample(k,0,0,.28,1.1,.53);else if(k==='hit')sample(k,0,0,.34,1,.48);else if(k==='landing')footstep(p.x,p.z)}
-function resetInput(){p.tapQueue=0;p.comboQueued=false;keys.clear();stick=target=null;input.x=input.z=0;input.attack=input.jump=input.dodge=false;$('base').style.display='none'}
+function resetInput(){p.tapQueue=0;p.comboQueued=false;keys.clear();stick=target=null;input.x=input.z=0;input.rise=input.attack=input.jump=input.dodge=false;$('base').style.display='none'}
 function menu(){paused=!paused;resetInput();$('info').hidden=!paused}
 const mirrorField={top:[[115,579],[600,570],[1150,570],[1330,522],[1450,485],[1540,434]],bottom:[[115,653],[315,790],[1100,815],[1350,685],[1480,524],[1540,465]]}
 const caveField={top:[[115,579],[600,565],[1050,555],[1270,506],[1410,452],[1490,420],[1540,417]],bottom:[[115,653],[315,790],[1100,815],[1350,685],[1480,524],[1540,465]]}
@@ -53,7 +53,7 @@ const interior={vault:{move(o,dx,dz){
 const slideStart=.4,slideHit=.473*periods[15],slideEnd=.79
 let slideDt=0,runTime=0,currentSwing=null,airborne=0,slidePose=null
 function returning(){return carrySword.amount()>0&&carrySword.amount()<1}
-function startSwing(next){
+function startSwing(next,key){
  const m=ctrl.movement()
  const open=trial&&runTime>=runThreshold&&m.run&&Math.hypot(m.x,m.z)>.12&&!p.h
  runTime=0
@@ -61,6 +61,16 @@ function startSwing(next){
   currentSwing={dash:true,duration:slideEnd-slideStart,hit:slideHit-slideStart}
   // The opener precedes all three standard hits.
   return 0
+ }
+ if(!trial){
+  const id=key==='B'?6:5
+  const duration=ashCombos[id-4].duration
+  const prior=p.chain>0&&!currentSwing?.counter?currentSwing:null
+  const pair=(prior?.key||'')+key
+  const chain={linked:id===6&&prior?.id===5&&!!prior.chain.continued,continued:false}
+  currentSwing={id,key,pair,chain,duration,hit:duration*(id===6?.346:.365),
+   queuedSkill:Math.max(0,(prior?.queuedSkill||0)-1),requested:prior?.queuedSkill===1}
+  return next
  }
  const afterDash=p.combo===0&&p.chain>0
  const follow=afterDash||(next>1&&currentSwing?.follow)
@@ -70,12 +80,12 @@ function startSwing(next){
  return next
 }
 function updateBlade(dt){
- if(!p.dodge)carrySword.tick(dt,!!p.melee)
+ if(!p.dodge)carrySword.tick(dt,!!p.melee||crescent.active)
  armed=carrySword.amount()<1
  airborne=p.h?sat((535-p.vy)/1070):0
 }
 function cast(d){
- if(special||p.dodge||p.melee||p.h||p.slashCd>0)return
+ if(crescent.active||special||p.dodge||p.melee||p.h||p.slashCd>0)return
  let dx=d.x,dz=d.z*.55,len=0
  while(len<490&&valid(p.x+dx*(len+1),p.z+dz*(len+1)))len++
  if(len<5)return
@@ -103,6 +113,7 @@ function contact(i,foot,phase,id,face){
 }
 let k=.32,poseId=0,poseT=0
 function tick(dt){
+ if(crescent.freeze(dt))return
  if(hitstop>0){hitstop-=dt;return}
  t+=dt;time=t;if(!trial&&battleRoom())duel.tick(dt);shake=Math.max(0,shake-40*dt);flash=Math.max(0,flash-dt)
  contacts=contacts.filter(m=>t-m.time<.24);particles=particles.filter(spark=>{
@@ -119,7 +130,8 @@ function tick(dt){
  }
  let ox=p.x,oz=p.z,m=ctrl.movement()
  slidePose=null;slideDt=dt
- if(special){
+ if(crescent.active)crescent.update(dt)
+ else if(special){
  const a=t-special.at
  p.slashCd=Math.max(0,2.4-a)
  p.inv=p.slashPose=Math.max(0,Sen.duration-a)
@@ -132,7 +144,7 @@ function tick(dt){
  if(stick?.id===-2)stick=null
  let dist=Math.hypot(p.x-ox,(p.z-oz)/.55)
  runTime=!seat&&!special&&!p.melee&&!p.h&&!p.dodge&&m.run&&dist>.05?runTime+dt:0
- if(!special&&!p.melee&&!p.dodge&&Math.hypot(m.x,m.z)>.12)faceDir=(8+Math.round(Math.atan2(-m.x,m.z)*4/pi))%8
+ if(!crescent.active&&!special&&!p.melee&&!p.dodge&&Math.hypot(m.x,m.z)>.12)faceDir=(8+Math.round(Math.atan2(-m.x,m.z)*4/pi))%8
  if(p.melee)faceDir=(8+Math.round(Math.atan2(-p.cutX,p.cutZ)*4/pi))%8
  k=field.scale??.32*(1+(p.z-680)*.00064)
  poseId=!p.hp?13:special?3:p.dodge?10:p.melee?(currentSwing.dash?15:currentSwing.id):p.h?0:t-p.hitAt<.29?12:dist>.05?(m.run?2:1):0

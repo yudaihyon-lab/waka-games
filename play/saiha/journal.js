@@ -10,7 +10,14 @@ function journalDefense(){
 }
 function restoreJournal(book){
  Object.assign(profile,{xp:0,stats:{agility:0,guard:0,power:0,spirit:0},otsuLearned:false},book,{growthVersion:1,economy:2})
+ const saved=book?.combatSlots
+ profile.combatSlots=saved&&typeof saved==='object'?{...saved}:{AA:'crescent'}
+ if(!book?.souUnlocked&&!Object.values(profile.combatSlots).includes('sou')&&!profile.combatSlots.AB)profile.combatSlots.AB='sou'
+ profile.souUnlocked=true
+ if(!book?.senkaUnlocked&&!Object.values(profile.combatSlots).includes("senka")&&!profile.combatSlots.BA)profile.combatSlots.BA="senka"
+ profile.senkaUnlocked=true
  TravelGear.prepare(profile)
+ Sou.preload(profile.rank)
  MoonBoard.init(profile)
  p.maxHp=journalMax(profile)
  p.mp=book?.mp??Ink.capacity(1+Math.floor(profile.xp/150),profile)
@@ -47,11 +54,11 @@ $('journal').onclick=()=>{
  paused=true;resetInput()
  const done=()=>{paused=false;resetInput();resetPacing()}
  try{
-  TravelBook.open({profile,actor:p,battle:battleRoom(),attack:atk,
+  TravelBook.open({combat:crescent,profile,actor:p,battle:battleRoom(),attack:atk,
    boardMusic:journalBoardTitle,
    crystals:[bladeTaken?'刃':'',stopTaken?'止':''].join('')||'―',
    preview:ctx=>actor(1,0,0,0,0,0,0,0,ctx,null),
-   commit:()=>{p.maxHp=journalMax(profile)},
+   commit:()=>{Sou.preload(profile.rank);p.maxHp=journalMax(profile)},
    bookmark:()=>saveGame(true),done,
    use:key=>{
     if(key==='ration'){

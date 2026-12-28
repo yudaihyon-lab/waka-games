@@ -43,43 +43,55 @@ take('function heal(){','function footAudio()')+take('function hurt(n,fromX','fu
 take("addEventListener('keydown',e=>{if((!fieldActions.hidden","document.addEventListener('visibilitychange',")+
 take("$('pad').onpointerdown=e=>","skillFan=SkillFan.bind(")+
 take("for(const id of ['dodge','jump'])bindAction","$('sound').onclick")+
-'return {update,beginAttack,actionRequest,heal,drawContacts,hurt,movement}}'
+'return {update,beginAttack,actionRequest,heal,contact,drawContacts,hurt,movement}}'
 // The shipped rig includes hand-tuned motion that the lab source cannot reproduce.
 const output=path.join(__dirname,'runtime.js')
 const shipped=fs.readFileSync(output,'utf8')
 const boundary=shipped.indexOf('\nfunction arenaControls(){')
 if(boundary<0)throw Error('Missing control boundary')
 const controls=common
+ .replace(".7-profile.stats.agility","duel.dodgeDelay-profile.stats.agility")
+ .replace("if(name==='slash'){cast(dir)", "if(!trial&&name==='jump'){crescent.request();return}if(name==='slash'){cast(dir)")
 
  .replace('p.melee?speed*.20:speed;', 'p.melee?speed*.20:grounded&&motion.run?558:speed;')
+ .replace("beat.stop);","trial||currentSwing.counter?beat.stop:beat.stop*.46);")
  .replace('const st=style();for(let j=0;j<7;j++)', 'const st=style(),impact=contacts.at(-1);if(hits&&impact)for(let j=0;j<7;j++)')
  .replace('x:p.x+p.meleeDir*rand(38,102),z:p.z+rand(-20,20),h:rand(28,85)+p.h','x:impact.x,z:impact.z,h:impact.h')
  .replace('carrySword.ready();p.combo=next;', 'next=startSwing(next);carrySword.ready();p.combo=next;')
  // Preserve quick taps up to the end of the current combo. Holding uses
  // the original repeat window and never fills the tap queue by itself.
- .replace('if(p.melee<.17)p.comboQueued=true','p.tapQueue=Math.min(3-p.combo,(p.tapQueue||0)+1)')
+ .replace('if(p.melee<.17)p.comboQueued=true','if((p.tapQueue||"").length<2)p.tapQueue=(p.tapQueue||"")+key')
  .replaceAll('p.melee=0;p.comboQueued=false','p.melee=0;p.tapQueue=0;p.comboQueued=false')
  .replace('p.chain=.52','p.chain=p.melee+.32')
  .replace('const s=ashCombos[p.combo]', 'const s=currentSwing')
  .replace('p.melee=ashCombos[next].duration','p.melee=currentSwing.duration')
  .replace('if(input.jump){','if(input.jump&&p.melee)input.jump=false;if(input.jump){')
- .replace('if(input.attack||keys.has(\'KeyJ\'))beginAttack();',"if(!p.melee&&(input.attack||keys.has('KeyJ')))beginAttack();else if(p.melee<.17&&(input.attack||keys.has('KeyJ')))p.comboQueued=true;")
- .replace('if(!p.melee&&p.comboQueued){','if(!p.melee&&(p.comboQueued||p.tapQueue)){if(p.tapQueue)p.tapQueue--;')
+ .replace('if(input.attack||keys.has(\'KeyJ\'))beginAttack();',"if(!p.melee&&(input.attack||keys.has('KeyJ')))beginAttack();else if(p.melee<.17&&heldCut())p.comboQueued=true;")
+ .replace('if(!p.melee&&p.comboQueued){','if(!p.melee&&(p.comboQueued||p.tapQueue)){')
  .replace("name==='jump'&&Math.hypot(x,z)<=.08","(name==='jump'||!trial&&name==='dodge')&&Math.hypot(x,z)<=.12")
  .replace("p.dodge?870:p.melee?speed*.20","p.dodge?(trial?870:660):p.melee?(trial?speed*.20:0)")
+ .replace("if(!p.melee&&(p.comboQueued||p.tapQueue)){","if(!p.melee&&crescent.finish(s))return;if(!p.melee&&(p.comboQueued||p.tapQueue)){")
  .replace("if(hits){swordFeedback(hits)}","if(hits){swordFeedback(hits)}else duel.missed()")
- .replace("!(p.dodgeCd>0)){p.rollAt=t;","!(p.dodgeCd>0)&&duel.roll(d)){p.rollAt=t;")
- .replace("next=startSwing(next);","if(duel.ready())next=1;if(!duel.swing(next))return;next=startSwing(next);duel.commit(currentSwing);")
+ .replace("!(p.dodgeCd>0)){p.rollAt=t;","!(p.dodgeCd>0)&&duel.roll()){p.rollAt=t;")
+ .replace("next=startSwing(next);","if(duel.ready())next=1;next=startSwing(next,key);duel.commit(currentSwing);")
  .replace("p.inv,.42","p.inv,trial?.42:.27")
  .replace("AshAngles.face(p,m.x,m.z);","duel.aim(m);")
- .replace("if(!p.melee&&(input.attack||keys.has('KeyJ'))","if(!p.melee&&(input.attack||keys.has('KeyJ')||duel.buffered())")
- .replace("function beginAttack(){","function beginAttack(fresh=false){if(!duel.allow(fresh))return;if(p.dodge||input.dodge)duel.queue();")
- .replace("if(e.code==='KeyJ'&&!e.repeat)beginAttack()","if(e.code==='KeyJ'&&!e.repeat)beginAttack(true)")
- .replace("setPointerCapture(e.pointerId);beginAttack()","setPointerCapture(e.pointerId);beginAttack(true)")
- .replace("unlock();beginAttack()","unlock();beginAttack(true)")
+ .replace("if(!p.melee&&(input.attack||keys.has('KeyJ'))","if(!p.melee&&(heldCut()||duel.buffered())")
+ .replace("function beginAttack(){","function heldCut(){return !trial&&(input.rise||keys.has('KeyK'))?'B':input.attack||keys.has('KeyJ')?'A':null}\nfunction beginAttack(fresh=false,key=duel.buffered()||heldCut()||'A'){if(!duel.allow(fresh))return;if(p.dodge||input.dodge)duel.queue(key);")
+ .replace("if(e.code==='KeyJ'&&!e.repeat)beginAttack()","if(e.code==='KeyJ'&&!e.repeat)beginAttack(true,'A');if(!trial&&e.code==='KeyK'&&!e.repeat)beginAttack(true,'B')")
+ .replace("setPointerCapture(e.pointerId);beginAttack()","setPointerCapture(e.pointerId);beginAttack(true,'A')")
+ .replace("unlock();beginAttack()","unlock();beginAttack(true,'A')")
  .replace("else if(p.melee<.17&&","else if(!currentSwing?.counter&&p.melee<.17&&")
  .replace("p.chain=p.melee+.32;","p.chain=currentSwing.counter?0:p.melee+.32;")
  .replace("const s=currentSwing,before=p.melee;","const s=currentSwing,before=p.melee;\n if(s.chain&&s.id<7&&(p.comboQueued||p.tapQueue)&&before>=s.duration*.34)s.chain.continued=true;\n ")
+ .replace("p.comboQueued=false;beginAttack()", "const key=p.tapQueue?p.tapQueue[0]:heldCut()||'A';if(p.tapQueue)p.tapQueue=p.tapQueue.slice(1);p.comboQueued=false;beginAttack(false,key)")
+ .replace("for(const id of ['dodge','jump'])", `if(!trial){
+ const b=$('riseCut');
+ bindAction('riseCut',()=>beginAttack(true,'B'));
+ b.addEventListener('pointerdown',e=>{input.rise=true;b.setPointerCapture(e.pointerId)});
+ for(const n of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,()=>input.rise=false)
+}
+for(const id of ['dodge','jump'])`)
  +'\n'
 if(process.argv.includes('--lab-motion'))fs.writeFileSync(path.join(__dirname,'runtime-lab.js'),labMotion()+controls)
 else fs.writeFileSync(output,shipped.slice(0,boundary)+controls)

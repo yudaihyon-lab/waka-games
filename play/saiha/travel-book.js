@@ -173,6 +173,27 @@ const TravelBook=(()=>{
     list(keys,id=>row(icon(id),names[id],shop?'◆ '+remedies[id].price:'× '+countOf(id),()=>{index=id;amount=1;render()},k===id))+action]
   }
   function skills(){
+   if(o.combat&&!sail){
+    const slots=p.combatSlots
+    const pairs=['AA','AB','BA','BB']
+    const names=o.combat.names,skill=Object.hasOwn(names,index)?index:'crescent'
+    const slotOf=id=>pairs.find(pair=>slots[pair]===id)
+    function assign(pair){
+     const old=slotOf(skill),displaced=slots[pair]
+     if(old)delete slots[old]
+     if(old!==pair){
+      if(old&&displaced)slots[old]=displaced
+      slots[pair]=skill
+     }
+     o.combat.cancel()
+     o.commit();render()
+    }
+    const desc=skill==='senka'?'花びらとともに一回転し、周囲の敵を吹き飛ばす。':skill==='sou'?'青い残像を引き、踏み込みと返しで二度斬る。':'宙返りで斬り上げ、間合いを取る。'
+    return [head('技')+Object.keys(names).map(id=>row(token(2),names[id],slotOf(id)||'未セット',()=>{index=id;render()},id===skill)).join('')+
+     '<div class="panel">'+desc+'<br>再使用　10秒</div>',
+     headRight('攻撃の組み合わせ')+list(pairs,pair=>row('<b>'+pair+'</b>',names[slots[pair]]||'空き',pair===slotOf(skill)?'外す':slots[pair]?'変更':'セット',()=>assign(pair),pair===slotOf(skill)))+
+     '<div class="panel">左の技を選び、右の枠にセット。</div>']
+   }
    if(sail){
     const m=SailBreaker;
     index=m.name;

@@ -39,13 +39,14 @@ function readMark(){
 }
 function saveGame(fromBook=false){
  const tell=msg=>{if(fromBook!==true)hint(msg);return msg}
- if(scene!=='walk'||(paused&&fromBook!==true)||!p.hp||p.melee||special||p.h||p.dodge||enemy.hp&&(area===2||enemy.alerted))return tell('今はしおりを挟めません')
+ if(scene!=='walk'||(paused&&fromBook!==true)||!p.hp||crescent.active||p.melee||special||p.h||p.dodge||enemy.hp&&(area===2||enemy.alerted))return tell('今はしおりを挟めません')
  try{
   localStorage.setItem(bookmarkKey,JSON.stringify({area,raksha:outskirts.save(),commission:commission.accepted,westTalk:westTalk.save(),book:journalSnapshot(),bugs:[...clearedBugs],seen,x:p.x,z:p.z,hp:p.hp,heal:p.heal,face:faceDir,path:area===3?absence.save():undefined,valleySeen,gateOpen:stoneGate.opened,cleared:area>=2,crystals:stopTaken?['刃','止']:bladeTaken?['刃']:[],drop:area===2?{x:enemy.x,z:enemy.z}:undefined}))
   return tell('しおりを挟んだ。'+areas[area]+'から再開')
  }catch{return tell('保存できませんでした')}
 }
 function setScene(next){
+ if(next!=='walk')crescent.reset()
  field=areaField(area)
  water=area>=2?sceneLights[area].water:area===1?mirrorWater:caveWater
  scene=next;clock=0;resetInput()
@@ -398,7 +399,7 @@ if(!trial){
    if(!e.repeat)highway.interact()
    return
   }
-  if(scene==='walk'&&(e.code==='KeyI'||!battleRoom()&&['KeyJ','KeyL','KeyH','Space'].includes(e.code))){e.stopImmediatePropagation();return}
+  if(scene==='walk'&&(e.code==='KeyI'||!battleRoom()&&['KeyJ','KeyK','KeyL','KeyH','Space'].includes(e.code))){e.stopImmediatePropagation();return}
   if(scene!=='walk'){
    if(e.code==='Escape'&&scene==='wake')beginWalk()
    e.stopImmediatePropagation()

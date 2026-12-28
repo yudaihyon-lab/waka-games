@@ -36,14 +36,24 @@ body{background:#0d141b;user-select:none;-webkit-user-select:none;-webkit-touch-
 @media (orientation:portrait){#rotate{display:grid;position:fixed;inset:0;place-content:center;text-align:center;color:#ffefc8;line-height:2;background:#0c1829ed;z-index:50}}
  #bars{position:absolute;inset:3% 2% auto;display:flex;justify-content:flex-start;gap:2%;pointer-events:none;z-index:9;font:bold clamp(11px,3vh,21px) serif;color:white;text-shadow:0 1px 4px #000}
  #bars section{width:27%;padding:5px 9px;background:linear-gradient(90deg,#030e20cc,transparent)}
- #bars section+section{text-align:right;background:linear-gradient(-90deg,#030e20cc,transparent)}
  #bars i{display:block;height:1.3vh;margin:.75vh 0;background:#07131eaa;box-shadow:0 0 0 1px #fff5}
  #bars b{display:block;background:#88ebd5;height:100%;transform-origin:left}
- #bars section+section b{transform-origin:right;background:#ff946c}
- #bars i+i b,#bars section+section i+i b{background:#80cfff}
  #bars span{font:75% sans-serif;color:#b6e7ff}
  #game.film #bars{display:none}
  #game:not(.story) .storyOnly,#bars[hidden]{display:none}
+#game.story #actions #jump{font-family:serif;color:#e5faff;background:radial-gradient(at 35% 15%,#275878,#071a35);border-color:#75bdde}
+#game.story #actions #jump small{font-size:clamp(9px,calc(11 * var(--u,1px)),12px);white-space:nowrap}
+#game.story #actions #jump.primed{opacity:1;color:white;border-color:white;background:radial-gradient(at 45% 25%,#58ddff,#0553ab 68%);box-shadow:0 0 16px #34dfff,inset 0 0 10px #bffaff}
+#bars #fever{position:relative;height:clamp(10px,2.2vh,16px);overflow:hidden}
+#bars #fever b{background:linear-gradient(90deg,#3054d2,#29e3ff);transform:scaleX(0)}
+#bars #fever em{position:absolute;inset:0;text-align:center;letter-spacing:.18em;font:bold 10px/1.1 sans-serif;text-shadow:0 1px 2px black}
+#bars #fever.hot{box-shadow:0 0 10px #31ccff}
+#game.story #actions #riseCut{font:bold clamp(25px,3vw,38px) serif;background:radial-gradient(at 45% 15%,#a479db,#4a346d 75%);color:#fff6fc;border-color:#e6ccff}
+#game.story #actions #attack{font-family:serif;font-weight:bold}
+@media(pointer:coarse),(max-width:1024px){
+ #game.story #actions #riseCut{right:calc(125 * var(--u));bottom:calc(107 * var(--u));width:calc(84 * var(--u));height:calc(84 * var(--u));font-size:calc(33 * var(--u));line-height:1}
+ #game.story #actions #jump{right:calc(27 * var(--u));bottom:calc(125 * var(--u));width:calc(76 * var(--u));height:calc(76 * var(--u))}
+}
 </style><link rel="stylesheet" href="../../live-your-life/dialogue.css?v=steady1">
 <link rel="stylesheet" href="prologue.css?v=join1"><link rel="stylesheet" href="../../origami-hime/paper-girls-remake/travel-book.css">
 <link rel="stylesheet" href="../../origami-hime/paper-girls-remake/fish-book.css">
@@ -53,17 +63,17 @@ body{background:#0d141b;user-select:none;-webkit-user-select:none;-webkit-touch-
 <main id="game">
 <canvas id="screen1" width="1672" height="941" aria-label="ツギハギの洞窟"></canvas>
 <canvas hidden id="crest" width="1400" height="280" aria-label="居合・一閃"></canvas>
-<div id="pad" aria-label="スライドして移動"><div id="base"><i></i></div></div><div id="actions"><button id="heal"><img src="../../origami-hime/paper-girls/assets/campaign/hp.webp" alt=""><small id="healText">回復</small></button><button id="slash" class="otsu-ready" aria-label="一閃（Iキー）"><span class="slash-icon">閃</span><small id="slashText">一閃</small></button><button id="jump">↑<small>跳ぶ</small></button><button id="dodge">↝<small>回避</small></button><button id="attack">⚔<small>攻撃</small></button></div>
-<div id="bars" hidden><section>サイハ　<span></span><i><b></b></i><i><b></b></i></section><section>蟲喰　<span></span><i><b></b></i><i><b></b></i></section></div>
+<div id="pad" aria-label="スライドして移動"><div id="base"><i></i></div></div><div id="actions"><button id="heal"><img src="../../origami-hime/paper-girls/assets/campaign/hp.webp" alt=""><small id="healText">回復</small></button><button id="slash" class="otsu-ready" aria-label="一閃（Iキー）"><span class="slash-icon">閃</span><small id="slashText">一閃</small></button><button id="jump">↑<small>跳ぶ</small></button><button id="dodge">↝<small>回避</small></button><button id="riseCut" class="storyOnly">B<small>斬り上げ</small></button><button id="attack">⚔<small>攻撃</small></button></div>
+<div id="bars" hidden><section>サイハ　<span></span><i><b></b></i><i id="fever"><b></b><em>FEVER</em></i></section></div>
 <div id="stats" hidden></div><div id="tools"><button id="full">全画面</button><button id="journal" hidden>手帳</button><button id="saveGame" hidden>しおり</button><button id="help">操作</button></div>
 <div id="hint" hidden></div>
 <button id="loading">洞窟を読み込み中…</button>
 <aside id="info" hidden>
 左側をスライドで移動。大きく倒すと走る。<br>
-攻撃は連打か長押しで三段斬り。<span class="trialOnly">0.4秒走ってから攻撃で滑り斬り。</span><span class="storyOnly">赤い点滅に合わせて回避し、攻撃で一撃反撃。<br>青は攻撃・回避・ガードで共用。ゼロでブレイク。</span><br>跳んでから攻撃でジャンプ斬り。<br>
+<span class="trialOnly">攻撃は連打か長押しで三段斬り。0.4秒走ってから攻撃で滑り斬り。</span><span class="storyOnly">Aは袈裟斬り、Bは斬り上げ。連打・長押しで連撃。<br>赤い点滅に合わせて回避し、攻撃で一撃反撃。<br>ジャスト回避で通常攻撃3回分のフィーバーゲージを獲得。攻撃を重ねると敵がブレイク。<br>手帳の「技」でセットした順に2回攻撃し、技ボタンで発動。再使用は10秒後。<br>通常攻撃を9回当てると8秒間フィーバー。2回の攻撃から連続で技を出せる。</span><span class="trialOnly"><br>跳んでから攻撃でジャンプ斬り。</span><br>
 <span class="trialOnly">一閃は長押しして「閃」へ滑らせ、方向を決めて離す。<br></span>
 キーボード　E 調べる　WASD・矢印で移動、Shift で走る<br>
-J 攻撃　Space 回避　L 跳躍　<span class="trialOnly">I 一閃</span>　H 回復<br>
+<span class="storyOnly">J A攻撃　K B攻撃</span><span class="trialOnly">J 攻撃</span>　Space 回避　L <span class="storyOnly">技</span><span class="trialOnly">跳躍</span>　<span class="trialOnly">I 一閃</span>　H 回復<br>
 <button onclick="menu()">戻る</button> <button onclick="restart()">開始画面へ</button>
 </aside>
 <section id="titleScreen" hidden>
@@ -95,9 +105,9 @@ J 攻撃　Space 回避　L 跳躍　<span class="trialOnly">I 一閃</span>　H
 <script src="../../origami-hime/paper-girls-remake/js/fishing.js"></script>
 <script src="../../origami-hime/paper-girls-remake/js/skill-fan.js"></script>
 <script src="../../live-your-life/tests/saiha/skill.js"></script>
-<script src="runtime.js?v=guard5"></script>
+<script src="runtime.js?v=senka1"></script>
 <script src="water.js?v=pace1"></script>
-<script src="core.js?v=guard5"></script>
+<script src="core.js?v=senka1"></script>
 <script src="cutin.js?v=ink4"></script>
 
 <script src="../../live-your-life/scene-light.js?v=blade1"></script>
@@ -105,8 +115,11 @@ J 攻撃　Space 回避　L 跳躍　<span class="trialOnly">I 一閃</span>　H
 <script src="light-mode.js?v=layers2"></script>
 <script src="../../live-your-life/mushikui.js"></script>
 <script src="../../live-your-life/word-drop.js?v=crystal2"></script>
-<script src="duel.js?v=guard5"></script>
-<script src="gallery.js?v=guard5"></script>
+<script src="sou.js?v=senka1"></script>
+<script src="senka.js?v=senka1"></script>
+<script src="crescent.js?v=senka1"></script>
+<script src="duel.js?v=senka1"></script>
+<script src="gallery.js?v=senka1"></script>
 <script src="../../live-your-life/tests/zufuru/motion.js"></script>
 <script src="absence.js?v=steady1"></script>
 <script src="crystal-hall.js?v=ledge1"></script>
@@ -130,8 +143,8 @@ J 攻撃　Space 回避　L 跳躍　<span class="trialOnly">I 一閃</span>　H
 <script src="../../origami-hime/paper-girls-remake/js/chiri.js"></script>
 <script src="../../origami-hime/paper-girls-remake/js/kaze.js"></script>
 <script src="../../origami-hime/paper-girls-remake/js/yama.js"></script>
-<script src="travel-book.js"></script>
-<script src="journal.js"></script>
+<script src="travel-book.js?v=senka1"></script>
+<script src="journal.js?v=senka1"></script>
 <script src="fall.js?v=seat2"></script>
 <script src="../../live-your-life/townsfolk.js"></script>
 <script src="../../live-your-life/overhear.js?v=west1"></script>
@@ -147,7 +160,7 @@ J 攻撃　Space 回避　L 跳躍　<span class="trialOnly">I 一閃</span>　H
 <script src="walking-talk.js"></script>
 <script src="companion.js?v=west1"></script>
 <script src="commission.js?v=join1"></script>
-<script src="prologue.js?v=west1"></script>
+<script src="prologue.js?v=senka1"></script>
 <script src="../../live-your-life/frame-budget.js"></script>
-<script src="frame.js?v=guard5"></script>
+<script src="frame.js?v=senka1"></script>
 </body></html>

@@ -2,60 +2,43 @@
 const duel=(()=>{
  const hud=$('bars')
  const fx=[]
- let lowUntil
- function spend(cost,dodging=false){
-  if(trial||!enemy.hp)return true
-  if(p.broken)return false
-  if(p.guard+1e-8<cost){
-   lowUntil=t+.25
-   return false
-  }
-  lowUntil=0
-  drain(p,cost,dodging)
-  return true
- }
- function swing(next){
-  if(spend(next===3?15:10))return true
-  p.tapQueue=0;p.comboQueued=false
-  return false
- }
- function roll(d){
-  const cost=d.x||d.z?20:15
+ const dodgeDelay=trial?.7:.55
+ function roll(){
   if(trial)return true
-  if(!spend(cost,true))return false
-  origin={x:p.x,z:p.z,cost}
+  crescent.cancel();p.chain=0
+  origin={x:p.x,z:p.z}
   target=null;p.kx=p.kz=0
   return true
  }
- let origin,until=0,slow=0,buffer=0
+ let origin,until=0,slow=0,buffer=0,bufferKey='A'
  function reset(){
+  crescent.reset()
   flank=miss=retreat=0;side=1
-  for(const a of [p,enemy])Object.assign(a,{guard:100,broken:0,lastGuard:-10})
+  Object.assign(enemy,{guard:100,broken:0,lastGuard:-10})
   fx.length=0
-  lowUntil=until=slow=buffer=0
+  until=slow=buffer=0
   origin=null;needsPress=false
  }
  function label(a,text,color){
   fx.push({x:a.x,y:a.z-192,text,color,born:t})
  }
- function drain(a,n,defer=false){
+ function drain(a,n){
   if(a.broken)return
   a.guard=a.guard-n<1e-8?0:a.guard-n;a.lastGuard=t
-  if(a.guard||defer)return
-  a.broken=t+(a===p?2.25:1.65)
-  if(a===enemy){
-   EnemyReaction.strike(a,a.x-p.x,true,1,a.z-p.z)
-   a.hit=a.hitDuration=1.65;a.wind=0;a.cd=.15
-  }
+  if(a.guard)return
+  a.broken=t+1.65
+  EnemyReaction.strike(a,a.x-p.x,true,1,a.z-p.z)
+  a.hit=a.hitDuration=1.65;a.wind=0;a.cd=.15
   label(a,'BREAK','#ffcd89')
   hitstop=.105;shake=11
   if(loadedAudio.pop)sample('pop',0,0,loadedAudio.pop.duration,1.15,.88)
   for(let i=0;i<36;i++)fx.push({x:a.x,y:a.z-78,vx:rand(-330,330),vy:rand(-420,60),born:t})
  }
- function hit(e,n,heavy){
+ function hit(e,n,heavy,moon){
   if(!e.hp)return
   const counter=p.melee>0&&currentSwing?.counter===true
-  const dmg=counter?65:e.broken?Math.round(n*1.9):Math.ceil(n*.18)
+  if(p.melee&&!moon)crescent.charge()
+  const dmg=counter?65:moon&&!e.broken?n:e.broken?Math.round(n*1.9):Math.ceil(n*.18)
   e.hp=Math.max(0,e.hp-dmg)
   if(counter){until=0;shake=9;hitstop=.09;tone(830,1600,.2,.08)}
   if(e.hp)drain(e,counter?68:heavy?12:7)
@@ -65,7 +48,7 @@ const duel=(()=>{
  let flank,miss,retreat,side
  function missed(){miss=t+.61}
  function plan(e,dt,dx,dz,r){
-  const punish=t<miss||p.broken
+  const punish=t<miss
   if(punish){
    e.cd=Math.min(e.cd,.08)
    flank=0
@@ -101,38 +84,23 @@ const duel=(()=>{
    const x=origin.x-e.x,z=(origin.z-e.z)/.55,d=x*e.ax+z*e.az
    if(inside||(d>=-14&&d<=174&&Math.abs(x*e.az-z*e.ax)<72)){
     until=t+.87;slow=t+.155
-    p.guard=Math.min(100,p.guard+origin.cost)
+    crescent.charge(3)
     origin=null;label(p,'JUST','#86faff');tone(440,1440,.21,.08);return
    }
   }
   if(!inside||p.inv||p.dodge)return
-  const safe=!p.melee&&!p.broken
-  if(ctrl.hurt(p.broken?42:safe?3:34,e.x,e.z)){
-   drain(p,safe?34:48)
-   if(safe){p.kx*=.18;p.kz*=.18;flash=0;shake=3;if(!p.broken)label(p,'GUARD','#a9ddff')}
-  }
+  if(ctrl.hurt(20,e.x,e.z))crescent.cancel()
  }
  function tick(dt){
-  // Settle the last points of a dodge after the perfect-dodge window.
-  if(!p.guard&&!p.broken&&t-p.rollAt>.24)drain(p,0)
-  if(p.melee||p.dodge)p.lastGuard=t
-  if(!p.broken&&t>p.lastGuard+.5)p.guard=Math.min(100,p.guard+Math.min(dt,t-p.lastGuard-.5)*30)
-  for(const a of [p,enemy]){
-   if(a.broken&&t>=a.broken){a.guard=100;a.broken=0}
-   if(a===enemy&&!a.broken&&t-a.lastGuard>2.5)a.guard=Math.min(100,a.guard+dt*20)
-  }
+  if(enemy.broken&&t>=enemy.broken){enemy.guard=100;enemy.broken=0}
+  if(!enemy.broken&&t-enemy.lastGuard>2.5)enemy.guard=Math.min(100,enemy.guard+dt*20)
  }
  function drawHud(){
   const visible=!trial&&scene==='walk'&&battleRoom()&&p.hp>0&&enemy.hp>0
   hud.hidden=!visible
   if(!visible)return false
-  for(const [i,a] of [p,enemy].entries()){
-   const el=hud.children[i]
-   el.querySelector('span').textContent=a.broken?'BREAK':i?'':t<lowUntil?'残量不足':until>t?'反撃！':p.dodgeCd>0?'回避準備中':p.melee?'攻撃中':'自動ガード'
-   const bars=el.querySelectorAll('b')
-   bars[0].style.transform='scaleX('+a.hp/(i?200:p.maxHp)+')'
-   bars[1].style.transform='scaleX('+a.guard/100+')'
-  }
+  hud.querySelector('span').textContent=until>t?'反撃！':p.dodgeCd>0?'回避準備中':p.melee?'攻撃中':''
+  hud.querySelector('b').style.transform='scaleX('+p.hp/p.maxHp+')'
   return true
  }
  function warning(e){
@@ -178,11 +146,12 @@ const duel=(()=>{
   return !needsPress
  }
  function commit(s){
+  crescent.begin()
   s.counter=ready()
   if(!s.counter)return
   until=buffer=0
   p.tapQueue=0;p.comboQueued=false
   needsPress=true
  }
- return {ready,allow,commit,plan,missed,reset,hud:drawHud,hit,bite,tick,paint,warning,aim,rate:()=>t<slow?.32:1,roll,swing,queue(){buffer=t+.29},buffered:()=>t<buffer}
+ return {ready,allow,commit,plan,missed,reset,hud:drawHud,hit,bite,tick,paint,warning,aim,rate:()=>t<slow?.32:1,roll,dodgeDelay,queue(key){buffer=t+.29;bufferKey=key},buffered:()=>t<buffer?bufferKey:null}
 })()
