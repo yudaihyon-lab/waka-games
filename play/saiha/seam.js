@@ -30,8 +30,8 @@ const seam=(()=>{
  }
  function update(){
   if(!ac||trial)return
-  const audible=!document.hidden&&!paused&&(area===11||area===12)
-  const blend=area===12?clamp(.5+offset(p.x,p.z)/240,0,1):0
+  const audible=!document.hidden&&!paused&&(area===11||area===12||area===13)
+  const blend=area===13?1:area===12?clamp(.5+offset(p.x,p.z)/240,0,1):0
   level('meadow',audible?Math.sqrt(1-blend)*.32:0)
   level('works',audible?Math.sqrt(blend)*.32:0)
   if(!audible){

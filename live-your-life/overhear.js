@@ -16,7 +16,7 @@ function createOverhear(people) {
     }
     if (speaker) {
       age += dt
-      if (!nearby.has(speaker) || (!speaker.interactive && age > 3.6)) leaving = true
+      if (!nearby.has(speaker) || (!speaker.interactive && age > (speaker.second?6.6:3.6))) leaving = true
       alpha = leaving ? Math.max(0, alpha-dt/.24) : Math.min(1, alpha+dt/.19)
       if (!alpha) speaker = null
     }
@@ -30,7 +30,10 @@ function createOverhear(people) {
   }
   function paint(g, width, current) {
     if (current) return bubble(g,width,current[0],current[1],1)
-    if (speaker) return bubble(g,width,speaker,speaker.line,alpha)
+    if (!speaker)return
+    if (!speaker.second)return bubble(g,width,speaker,speaker.line,alpha)
+    const fade=Math.min(1,Math.abs(age-2)/.18)
+    return bubble(g,width,speaker,age<2?speaker.line:speaker.second,alpha*fade)
   }
   function bubble(g,width,speaker,line,alpha) {
     if (!speaker || alpha<=0) return

@@ -127,3 +127,10 @@ sceneLights.push({
  lights:[{position:[480,440,560],color:[1,.94,.76]},
  {position:[1160,480,260],color:[1,.62,.28]}]
 })
+
+sceneLights.push({
+ source:'outskirts.png',baked:'outskirts.png',width:1672,height:941,
+ water:new Path2D(),beam:[830,460,-.3,435],beamColor:[.68,.76,1],
+ lights:[{position:[245,532,300],color:[1,.63,.32]},
+ {position:[1390,490,340],color:[1,.64,.34]}]
+})

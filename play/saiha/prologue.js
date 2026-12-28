@@ -1,7 +1,7 @@
 const say=createDialogue($('game'))
 const unknownGirl=dialoguePortrait('../../live-your-life/design/characters/saiha/saiha-turnaround-v02.png',600,121,59,9,{mirror:true})
 const bookmarkKey='live-your-life-I-bookmark-v1'
-const areas=['目覚めの区画','反響しない洞窟','岩の継ぎ目','存在しない道','結晶洞窟・大空洞','結晶洞窟・結晶回廊','結晶洞窟・紫晶の深部','結晶洞窟・閉ざされた道','石扉の間','見晴らし台への山道','山のふもと','街道','世界の継ぎ目']
+const areas=['目覚めの区画','反響しない洞窟','岩の継ぎ目','存在しない道','結晶洞窟・大空洞','結晶洞窟・結晶回廊','結晶洞窟・紫晶の深部','結晶洞窟・閉ざされた道','石扉の間','見晴らし台への山道','山のふもと','街道','世界の継ぎ目','ラクシャ・外縁街']
 function areaField(id,saved){
  if(id===8&&(saved?saved.gateOpen===true:stoneGate.opened))return stoneGate.openField
  if(id===7&&(saved?saved.crystals?.includes('止'):stopTaken))return sealedPath.openField
@@ -118,7 +118,7 @@ function fadeTo(next,mode='walk'){
  $('curtain').style.opacity=0
 }
 function areaAssets(id){
- if(id===11)return [bakedMaps[id],highway.atlas]
+ if(id===11||id===13)return [bakedMaps[id],highway.atlas]
  if(caveRooms[id]?.bug)return [bakedMaps[id],shell.image,shell.angles,...(frontMaps[id]?[frontMaps[id]]:[])]
  if(id===8)return [bakedMaps[id],stoneGate.layers]
  if(id===7)return [bakedMaps[id],frontMaps[id],sealedPath.seal]
@@ -182,10 +182,11 @@ function enterArea(next){
  const room=caveRooms[area]
  if(room){
   const [x,z]=room.spawn
-  const east=area===4||area===9||area===11||area===12
+  const east=area===4||area===9||area===11||area===12||area===13
   Object.assign(p,{x,z,aimX:east?1:0,aimZ:east?0:-1})
   if(area===11)highway.reset()
-  if(arrival==='returnFoothill'||arrival==='returnRoad')Object.assign(p,{x:1460,z:658,dir:-1,aimX:-1,aimZ:0})
+  if(area===13)outskirts.reset()
+  if(arrival==='returnFoothill'||arrival==='returnRoad'||arrival==='returnSeam')Object.assign(p,{x:1460,z:658,dir:-1,aimX:-1,aimZ:0})
   if(area===8&&arrival==='returnGate')Object.assign(p,{x:836,z:526,aimZ:1})
   target=null
   k=room.field.scale??.32
@@ -240,6 +241,12 @@ function advanceStory(dt){
   if(scene==='walk'&&p.x<122){fadeTo(10,'returnFoothill');return}
  }
  if(area===11&&scene==='walk'&&p.x>1550){fadeTo(12);return}
+ if(area===12&&scene==='walk'&&p.x>1550){fadeTo(13);return}
+ if(area===13&&scene==='walk'){
+  if(p.x<122){fadeTo(12,'returnSeam');return}
+  outskirts.update(dt)
+  return
+ }
  if(area===12&&scene==='walk'&&p.x<122){fadeTo(11,'returnRoad');return}
  if(area===10&&scene==='walk'&&p.x>1550){fadeTo(11);return}
  if(area===3&&(scene==='walk'||scene==='encounter')){
