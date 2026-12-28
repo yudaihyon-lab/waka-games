@@ -245,7 +245,7 @@ function rearLeg(g,hip,knee,foot,far,sign){
  ])
  g.restore()
 }
-function actor(direction,p,id,u,m,plant=0,slide=0,iai=0,g=mainContext,trail=g===mainContext?g:null,pickup=0){
+function actor(direction,p,id,u,m,plant=0,slide=0,iai=0,g=mainContext,trail=g===mainContext?g:null,pickup=0,tumbleKick=0,expression=null){
  const face=direction>4?-1:1,v=Math.min(direction,8-direction)
  const s=[0,.707,1,.707,0][v],c=[1,.707,0,-.707,-1][v],side=v===2
  const r=running(id),combat=id>=3&&!r,F=action(id<3&&returning()?14:id,id<3&&returning()?carrySword.amount():u,slide),a=p*2*pi,load=C(2*a-1.76)
@@ -270,6 +270,10 @@ function actor(direction,p,id,u,m,plant=0,slide=0,iai=0,g=mainContext,trail=g===
   if(slide){
    const goal=ground(sign>0?251:-209,sign*67,sign>0?-53:-57)
    foot.x=mix(foot.x,goal.x,slide);foot.y=mix(foot.y,goal.y,slide)
+  }
+  if(tumbleKick){
+   foot.x+=tumbleKick*((i?95:-88)+52*S(t*2*pi))
+   foot.y-=tumbleKick*(65+54*C(t*2*pi))
   }
   if(seat)Object.assign(foot,P(mix(i?-156:-257,foot.x,Math.min(1,rise*1.6)),mix(i?-43:-59,foot.y,rise)));const knee=joint(hip,foot,132,144,1)
   if(!side){
@@ -422,6 +426,15 @@ function actor(direction,p,id,u,m,plant=0,slide=0,iai=0,g=mainContext,trail=g===
    elbow=P(root.x+sign*face*18,root.y+53-12*swing*swing)
    hand=P(root.x+sign*face*(14-27*lead),root.y+72-69*lead)
   }
+  if(tumbleKick){
+   const wave=(i?1:-1)*(2.14+.64*S(a+i*pi))
+   const raised=at(root,wave,0,87)
+   const reach=at(raised,wave+.43*C(a),0,83)
+   for(const [joint,goal] of [[elbow,raised],[hand,reach]]){
+    joint.x=mix(joint.x,goal.x,tumbleKick)
+    joint.y=mix(joint.y,goal.y,tumbleKick)
+   }
+  }
   if(pickup&&side&&i===1){
    hand=P(mix(hand.x,root.x-169,pickup),mix(hand.y,root.y+35,pickup))
    elbow=joint(root,hand,93,94,-1)
@@ -487,6 +500,7 @@ function actor(direction,p,id,u,m,plant=0,slide=0,iai=0,g=mainContext,trail=g===
  mount(g,head,nod,()=>{
   if(side)g.drawImage(img,104,53,363,391,-115,-200,230,248)
   else g.drawImage(views,...headRects[v],-106,-214,212,side?248:v===4?231:251)
+  if(expression)expression(g)
  })
  if(c<0)hair()
  if(dbg){chains.push([h,neck,head,tie]);PaperBones.debug(g,chains)}

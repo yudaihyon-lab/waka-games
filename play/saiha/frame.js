@@ -94,7 +94,7 @@ function frame(ms){
  if(area===3)absence.drawMan(y,true,profile)
  if(battleRoom()&&enemy.z<y)drawEncounter()
  if(special)drawPass(faceDir,age,special)
- if(!crossing){
+ if(!crossing&&!tumble.active){
  const clipActor=caveRooms[area]?.clipActor
  if(clipActor){g.save();clipActor(g,y)}
  g.save();g.translate(x,y);g.scale(seat?107:60,13)
@@ -132,6 +132,7 @@ function frame(ms){
  if(profile&&quality.dust)lighting.dust(g,profile,time,quality.dust)
  if(onGallery())pillars()
  caveRooms[area]?.foreground?.()
+ if(tumble.active)tumble.draw()
  if(frontMaps[area])g.drawImage(frontMaps[area],...(sceneLights[area].frontRect??[0,0,sceneLights[area].width,sceneLights[area].height]))
  g.resetTransform()
  if(scene==='gate')stoneGate.whiteout(clock)

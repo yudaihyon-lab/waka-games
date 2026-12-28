@@ -108,3 +108,9 @@ sceneLights.push({
  lights:[{position:[820,450,550],color:[.94,.88,.66]},
  {position:[2550,350,750],color:[1,.94,.77]}]
 })
+
+sceneLights.push({
+ source:'foothill.webp',baked:'foothill.webp',width:1672,height:941,
+ water:new Path2D(),beam:[1000,425,.3,650],beamColor:[1,.96,.77],
+ lights:[{position:[810,410,630],color:[1,.94,.78]}]
+})

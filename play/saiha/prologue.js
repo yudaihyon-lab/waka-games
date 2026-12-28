@@ -1,7 +1,7 @@
 const say=createDialogue($('game'))
 const unknownGirl={art:'../../live-your-life/design/characters/saiha/saiha-turnaround-v02.png',crop:'width:385%;left:-34%;top:-1%;transform:scaleX(-1);transform-origin:22% center'}
 const bookmarkKey='live-your-life-I-bookmark-v1'
-const areas=['目覚めの区画','反響しない洞窟','岩の継ぎ目','存在しない道','結晶洞窟・大空洞','結晶洞窟・結晶回廊','結晶洞窟・紫晶の深部','結晶洞窟・閉ざされた道','石扉の間','見晴らし台への山道']
+const areas=['目覚めの区画','反響しない洞窟','岩の継ぎ目','存在しない道','結晶洞窟・大空洞','結晶洞窟・結晶回廊','結晶洞窟・紫晶の深部','結晶洞窟・閉ざされた道','石扉の間','見晴らし台への山道','山のふもと']
 function areaField(id,saved){
  if(id===8&&(saved?saved.gateOpen===true:stoneGate.opened))return stoneGate.openField
  if(id===7&&(saved?saved.crystals?.includes('止'):stopTaken))return sealedPath.openField
@@ -121,7 +121,7 @@ function areaAssets(id){
  if(caveRooms[id]?.bug)return [bakedMaps[id],shell.image,shell.angles,...(frontMaps[id]?[frontMaps[id]]:[])]
  if(id===8)return [bakedMaps[id],stoneGate.layers]
  if(id===7)return [bakedMaps[id],frontMaps[id],sealedPath.seal]
- if(id===5||id===6||id===9)return [bakedMaps[id]]
+ if(id===5||id===6||id===9||id===10)return [bakedMaps[id]]
  if(frontMaps[id])return [bakedMaps[id],frontMaps[id]]
  if(id===3)return [bakedMaps[3],...absence.assets]
  if(id===0)return [bakedMaps[0],bg]
@@ -132,7 +132,8 @@ async function loadDestination(){
  setScene('loadingArea')
  $('curtain').style.opacity=1
  const assets=areaAssets(destination)
- if(arrival==='mirror'||arrival==='word'||arrival==='gate'){
+ if(arrival==='stumble'||arrival==='bush')assets.push(tumble.faces)
+ if(['mirror','word','gate','stumble','bush'].includes(arrival)){
   const portrait=$('subtitle').querySelector('img')
   if(portrait.getAttribute('src')!==unknownGirl.art)portrait.src=unknownGirl.art
   assets.push(portrait)
@@ -167,6 +168,7 @@ async function loadDestination(){
   faceDir=0;poseId=0;p.x=863;p.z=601
   waves.push({u:863,v:649,born:time})
  }else if(showReflection)seen=true
+ tumble.prepare(['stumble','bush'].includes(arrival)?arrival:'')
  showReflection=arrival==='mirror'
  firstFrame=false
  setScene('fadeIn')
@@ -202,6 +204,8 @@ function wordBanner(a,start,end,letter,classification=''){
  banner.style.opacity=ease((a-start)/.3)*ease((end-a)/.45)
 }
 const dialogueCues={
+ stumble:[[1.61,1.94,'……？'],[2.57,2.78,'えっ']],
+ bush:[[3.17,3.62,'…………']],
  gate:[[.18,.45,'これも……'],[6.9,7.3,'……外']],
  unseal:[[1.8,2,'…………ほどく？'],[5.8,6,'……できた'],[6,6.3,'なんで？'],[10,11,'また……']],
  wake:[[4.1,6.4,'ここ... どこ？',4.2],[8.7,10,'…………'],[10,11.5,'私……'],[12.7,15,'……誰だっけ']],
@@ -219,7 +223,7 @@ function storyClock(dt){
   next=active[1]
  }
  const line=cues.find(([start,end])=>next>=start&&next<end)
- if(line)say(unknownGirl,line[2])
+ if(line)say(tumble.portrait(scene,line[2]),line[2])
  else if(active)say(null,'')
  return next
 }
@@ -233,8 +237,8 @@ function advanceStory(dt){
   return
  }
  if(scene==='walk'){
-  if(area===9&&!valleySeen&&ridge.lookout(p.x,p.z)){
-   fadeTo(9,'valley')
+  if(area===9&&ridge.lookout(p.x,p.z)){
+   fadeTo(9,valleySeen?'stumble':'valley')
    return
   }
   if(area===9&&p.x<161&&p.z<656){fadeTo(8,'returnGate');return}
@@ -267,8 +271,9 @@ function advanceStory(dt){
  }
  time+=dt
  const a=clock
+ if(scene==='stumble'||scene==='bush'){tumble.update(a);return}
  if(scene==='valley'){
-  if(lapiesa.ended){valleySeen=true;fadeTo(9)}
+  if(lapiesa.ended){valleySeen=true;fadeTo(9,'stumble')}
   return
  }
  if(scene==='gate'){stoneGate.update(a);return}
@@ -286,6 +291,7 @@ function advanceStory(dt){
     setScene('mirror')
    }else if(arrival==='word')setScene('word')
    else if(arrival==='valley')setScene('valley')
+   else if(tumble.active)setScene(arrival)
    else if(arrival==='gate')setScene('gate')
    else beginWalk()
    if(area===2&&enemy.hp)hint('攻撃ボタン ／ J で斬る')
