@@ -101,3 +101,10 @@ sceneLights.push({
  {position:[195,550,180],color:[.49,.32,.93]},
  {position:[1480,550,180],color:[.49,.32,.93]}]
 })
+
+sceneLights.push({
+ source:'ridge.webp',baked:'ridge.webp',width:3258,height:1086,
+ water:new Path2D(),beam:[2360,435,.35,720],beamColor:[1,.96,.77],
+ lights:[{position:[820,450,550],color:[.94,.88,.66]},
+ {position:[2550,350,750],color:[1,.94,.77]}]
+})

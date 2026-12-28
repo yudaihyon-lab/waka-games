@@ -37,7 +37,12 @@ const stoneGate=(()=>{
   poseId=step>0&&step<1?1:0
   cycle=step*.5
   p.z=568-96*step
-  if(a>=9.6)beginWalk()
+  if(a>=8.85){
+   // The gate has already faded to white. Hold it through decode and first paint.
+   destination=9;arrival='walk'
+   $('curtain').style.background='white'
+   loadDestination()
+  }
  }
  function draw(image){
   const a=scene==='gate'?clock:opened?10:0
@@ -66,7 +71,7 @@ const stoneGate=(()=>{
  function whiteout(a){
   if(a<7.55)return
   g.save()
-  g.globalAlpha=ease((a-7.55)/.95)*(1-ease((a-8.85)/.75))
+  g.globalAlpha=ease((a-7.55)/.95)
   g.fillStyle='#fff';g.fillRect(0,0,g.canvas.width,g.canvas.height)
   g.restore()
  }

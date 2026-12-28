@@ -1,7 +1,7 @@
 const say=createDialogue($('game'))
 const unknownGirl={art:'../../live-your-life/design/characters/saiha/saiha-turnaround-v02.png',crop:'width:385%;left:-34%;top:-1%;transform:scaleX(-1);transform-origin:22% center'}
 const bookmarkKey='live-your-life-I-bookmark-v1'
-const areas=['目覚めの区画','反響しない洞窟','岩の継ぎ目','存在しない道','結晶洞窟・大空洞','結晶洞窟・結晶回廊','結晶洞窟・紫晶の深部','結晶洞窟・閉ざされた道','石扉の間']
+const areas=['目覚めの区画','反響しない洞窟','岩の継ぎ目','存在しない道','結晶洞窟・大空洞','結晶洞窟・結晶回廊','結晶洞窟・紫晶の深部','結晶洞窟・閉ざされた道','石扉の間','見晴らし台への山道']
 function areaField(id,saved){
  if(id===8&&(saved?saved.gateOpen===true:stoneGate.opened))return stoneGate.openField
  if(id===7&&(saved?saved.crystals?.includes('止'):stopTaken))return sealedPath.openField
@@ -39,7 +39,7 @@ function readMark(){
 function saveGame(){
  if(scene!=='walk'||paused||!p.hp||p.melee||special||p.h||p.dodge||area===2&&enemy.hp)return hint('今はしおりを挟めません')
  try{
-  localStorage.setItem(bookmarkKey,JSON.stringify({area,seen,x:p.x,z:p.z,hp:p.hp,heal:p.heal,face:faceDir,path:area===3?absence.save():undefined,gateOpen:area===8&&stoneGate.opened,cleared:area>=2,crystals:stopTaken?['刃','止']:bladeTaken?['刃']:[],drop:area===2?{x:enemy.x,z:enemy.z}:undefined}))
+  localStorage.setItem(bookmarkKey,JSON.stringify({area,seen,x:p.x,z:p.z,hp:p.hp,heal:p.heal,face:faceDir,path:area===3?absence.save():undefined,gateOpen:stoneGate.opened,cleared:area>=2,crystals:stopTaken?['刃','止']:bladeTaken?['刃']:[],drop:area===2?{x:enemy.x,z:enemy.z}:undefined}))
   hint('しおりを挟んだ。'+areas[area]+'から再開')
  }catch{hint('保存できませんでした')}
 }
@@ -69,7 +69,7 @@ function start(saved){
  if(saved){
   stopTaken=saved.area>=7&&saved.crystals?.includes('止')
   if(stopTaken)sealedPath.open()
-  if(saved.area===8&&saved.gateOpen===true)stoneGate.open()
+  if(saved.area===9||saved.area===8&&saved.gateOpen===true)stoneGate.open()
   area=saved.area;seen=saved.seen;faceDir=saved.face
   p.dir=faceDir>4?1:faceDir>0&&faceDir<4?-1:1
   Object.assign(p,{x:saved.x,z:saved.z,hp:saved.hp,heal:saved.heal})
@@ -103,6 +103,7 @@ function inspectPool(){
 // scene must actually render under the curtain before the reveal can start.
 let destination,firstFrame=false,showReflection=false,arrival
 function fadeTo(next,mode='walk'){
+ $('curtain').style.background=''
  arrival=mode
  destination=next
  setScene('fadeOut')
@@ -111,7 +112,7 @@ function fadeTo(next,mode='walk'){
 function areaAssets(id){
  if(id===8)return [bakedMaps[id],stoneGate.layers]
  if(id===7)return [bakedMaps[id],frontMaps[id],sealedPath.seal]
- if(id===5||id===6)return [bakedMaps[id]]
+ if(id===5||id===6||id===9)return [bakedMaps[id]]
  if(frontMaps[id])return [bakedMaps[id],frontMaps[id]]
  if(id===3)return [bakedMaps[3],...absence.assets]
  if(id===0)return [bakedMaps[0],bg]
@@ -165,12 +166,14 @@ function enterArea(next){
  const room=caveRooms[area]
  if(room){
   const [x,z]=room.spawn
-  Object.assign(p,{x,z,aimX:area===4?1:0,aimZ:area===4?0:-1})
+  const east=area===4||area===9
+  Object.assign(p,{x,z,aimX:east?1:0,aimZ:east?0:-1})
+  if(area===8&&arrival==='returnGate')Object.assign(p,{x:836,z:526,aimZ:1})
   target=null
   k=room.field.scale??.32
  }
  if(area===3){p.z=715;armed=false;carrySword.reset();target=null}
- faceDir=area>=5?4:6;poseId=0;waves=[];previous=[false,false]
+ faceDir=arrival==="returnGate"?0:area===9?6:area>=5?4:6;poseId=0;waves=[];previous=[false,false]
 }
 // [show, resume, line, optional animation endpoint]. Hold only the
 // cinematic clock while the world and idle poses continue to animate.
@@ -217,6 +220,8 @@ function advanceStory(dt){
   return
  }
  if(scene==='walk'){
+  if(area===9&&p.x<161&&p.z<656){fadeTo(8,'returnGate');return}
+  if(area===8&&stoneGate.opened&&p.z<446){fadeTo(9);return}
   if(area===8&&!stoneGate.opened&&Math.abs(p.x-836)<176&&p.z<592){
    fadeTo(8,'gate')
    return
