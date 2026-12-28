@@ -77,12 +77,13 @@ const companion=(()=>{
    state.dir=(8+Math.round(Math.atan2(state.x-p.x,(p.z-state.z)/.55)*4/Math.PI))%8
   }
  }
- function draw(front,profile){
-  if(!commission.accepted||!rig||room!==area||area<10||trial||(state.z>p.z)!==front)return
+ function draw(profile){
   const {x,z}=state
   const paint=ctx=>rig(ctx,state,x,z,(field.scale??.32)*.99)
   if(profile)lighting.paintActor(g,profile,x,z,paint)
   else paint(g)
  }
- return {prepare,join,update,draw}
+ return {prepare,join,update,draw,get depth(){
+  return commission.accepted&&rig&&room===area&&area>=10&&!trial?state.z:null
+ }}
 })()

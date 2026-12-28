@@ -21,6 +21,13 @@ const office=(()=>{
   await Promise.all([room,portrait,seated].map(img=>img.decode()))
  }
  const desk=new Path2D('M958 273L1332 466L1329 539L1212 656L814 471L816 358Z')
+ // Keep the seat fixed. Transform the boot mask, contact shadows and chest with the actor.
+ const size=.78,seatX=1220,seatY=379
+ function seatedSpace(g){
+  g.translate(seatX,seatY)
+  g.scale(size,size)
+  g.translate(-seatX,-seatY)
+ }
  const boots=new Path2D('M992 276H1121L1132 352Q1114 363 1106 370L1093 371L1084 368L1066 368L1053 377L1008 379Z')
  // The low resonance rises with the dimming, then thins as Saiha's thread extends.
  function hum(ctx){
@@ -60,7 +67,8 @@ const office=(()=>{
    g.globalAlpha=alpha;g.strokeStyle=color;g.lineWidth=width;g.stroke(path)
   }
   // Left chest follows the same heel pivot as the sprite.
-  const x=visitor?.x??1234,y=visitor?.y??(332+1.2*Math.sin(age*2.1))
+  const x=visitor?.x??(seatX+(1234-seatX)*size)
+  const y=visitor?.y??(seatY+(332-seatY+1.2*Math.sin(age*2.1))*size)
   const charge=ease((t-.39)/.29)*ease((1.05-t)/.37)
   glow(x,y,19+42*charge,charge*.9)
   const fade=ease((3.05-t)/.88)
@@ -118,9 +126,10 @@ const office=(()=>{
    }
    g.restore()
   }
-  pose()
+  g.save();seatedSpace(g);pose();g.restore()
   g.save();g.clip(desk)
   g.drawImage(room,0,0,1672,941)
+  seatedSpace(g)
   for(const [x,y,w,h] of [[1064,370,76,19],[1037,373,29,7],[1047,346,34,8]]){
    g.save();g.translate(x,y);g.scale(w,h)
    const shade=g.createRadialGradient(0,0,0,0,0,1)
@@ -128,13 +137,13 @@ const office=(()=>{
    g.fillStyle=shade;g.fillRect(-1,-1,2,2);g.restore()
   }
   g.restore()
-  g.save();g.clip(boots);pose();g.restore()
+  g.save();seatedSpace(g);g.clip(boots);pose();g.restore()
   if(commission.visible)commission.draw(g,aura)
   if(scene==='office'){
    aura(g,clock)
    // Keep the strands behind the face and the raised arms.
    if(clock>.3&&clock<3.65){
-    g.save();g.beginPath();g.rect(1144,197,200,121);g.clip();pose();g.restore()
+    g.save();seatedSpace(g);g.beginPath();g.rect(1144,197,200,121);g.clip();pose();g.restore()
    }
   }
  }

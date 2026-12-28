@@ -78,5 +78,5 @@ const highway=(()=>{
   talk.setAttribute('aria-label',dialogue.active?'次へ':'話す')
  }
  caveRooms[11]={...room,spawn:[168,659],foreground}
- return {atlas,person,update,interact,reset}
+ return {atlas,person,update,interact,reset,get depth(){return merchant.z}}
 })()

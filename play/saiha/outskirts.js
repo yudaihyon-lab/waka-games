@@ -107,27 +107,28 @@ const outskirts=(()=>{
   }
  }
 
- function people(front){
+ function people(queue){
   draw??=Townsfolk.prepare(highway.atlas)
   for(const [i,n] of (area===14?residents:locals).entries()){
-   if((n.z>p.z)!==front)continue
-   g.save()
-   g.translate(n.x,n.z)
-   g.save()
-   g.scale(64,13)
-   const shadow=g.createRadialGradient(0,0,0,0,0,1)
-   shadow.addColorStop(0,'#170c1bd0')
-   shadow.addColorStop(1,'#170c1b00')
-   g.fillStyle=shadow
-   g.fillRect(-1,-1,2,2)
-   g.restore()
-   if(n.scale<0)g.scale(-1,1)
-   draw(g,n.name,time,Math.abs(n.scale),i*.37)
-   g.restore()
+   queue.push({z:n.z,paint:()=>person(n,i)})
   }
  }
+ function person(n,i){
+  g.save()
+  g.translate(n.x,n.z)
+  g.save()
+  g.scale(64,13)
+  const shadow=g.createRadialGradient(0,0,0,0,0,1)
+  shadow.addColorStop(0,'#170c1bd0')
+  shadow.addColorStop(1,'#170c1b00')
+  g.fillStyle=shadow
+  g.fillRect(-1,-1,2,2)
+  g.restore()
+  if(n.scale<0)g.scale(-1,1)
+  draw(g,n.name,time,Math.abs(n.scale),i*.37)
+  g.restore()
+ }
  function foreground(){
-  people(true)
   if(scene!=='walk')return
   if(nearExit()){
    exit.style.top=Math.max(100,(area===13?480:worker.z-230)*view.scale-panY)+'px'

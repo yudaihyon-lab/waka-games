@@ -93,9 +93,13 @@ function frame(ms){
  }else $('crest').hidden=true
  if(area===7)sealedPath.drawSeal()
  if(area===8)stoneGate.draw(background)
- companion.draw(false,profile)
- if(area===11)highway.person()
- if(area===13||area===14)outskirts.people(false)
+ // Compare every pair of feet, including Roji and residents on the same side of Saiha.
+ const people=[]
+ if(area===11)people.push({z:highway.depth,paint:highway.person})
+ if(area===13||area===14)outskirts.people(people)
+ if(companion.depth!==null)people.push({z:companion.depth,paint:()=>companion.draw(profile)})
+ people.sort((a,b)=>a.z-b.z)
+ for(const actor of people)if(actor.z<=y)actor.paint()
  if(area===3)absence.drawMan(y,true,profile)
  if(battleRoom()&&enemy.z<y)drawEncounter()
  if(special)drawPass(faceDir,age,special)
@@ -109,7 +113,7 @@ function frame(ms){
  else person()
  if(clipActor)g.restore()
  }
- companion.draw(true,profile)
+ for(const actor of people)if(actor.z>y)actor.paint()
  if(special&&age>=Sen.stop&&age<Sen.impact)Sen.flare(g,x,y-76,92,3+26*ease((age-.97)/.20),'#48baff')
  if(scene==='gate'&&clock<2.1)unravel.draw(clock-.32)
  if(scene==="unseal")unravel.draw(clock)
