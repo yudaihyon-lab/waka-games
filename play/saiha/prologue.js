@@ -124,14 +124,15 @@ async function loadDestination(){
  setScene('loadingArea')
  $('curtain').style.opacity=1
  const assets=areaAssets(destination)
- if(arrival==='valley')assets.push(lapiesa.asset())
  if(arrival==='mirror'||arrival==='word'||arrival==='gate'){
   const portrait=$('subtitle').querySelector('img')
   if(portrait.getAttribute('src')!==unknownGirl.art)portrait.src=unknownGirl.art
   assets.push(portrait)
  }
  try{
-  await Promise.all([img,views,...assets].map(image=>image.decode()))
+  const loads=[img,views,...assets].map(image=>image.decode())
+  if(arrival==='valley')loads.push(lapiesa.prepare())
+  await Promise.all(loads)
   if(destination===1)foreground()
  }catch{
   const retry=$('loading')
@@ -258,7 +259,7 @@ function advanceStory(dt){
  time+=dt
  const a=clock
  if(scene==='valley'){
-  if(a>=10){valleySeen=true;fadeTo(9)}
+  if(lapiesa.ended){valleySeen=true;fadeTo(9)}
   return
  }
  if(scene==='gate'){stoneGate.update(a);return}
