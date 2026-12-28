@@ -12,27 +12,29 @@ const RojiV7=(()=>{
   return a.slice(1).map((v,n)=>v+(b[n+1]-v)*u)
  }
  function sprint(s){
-  const t=s.phase*2*PI,twist=cos(t-2.16),air=cos(t*2+1.58)
-  const hip=P(445-30*twist,1014+38*air),roll=.122*twist
-  const neck=at(hip,roll,0,-411),head=at(neck,.035*twist,0,-284)
+  const t=s.phase*2*PI,twist=cos(t-2.16),air=cos(t*2-1.26)
+  const hip=P(445-22*twist,1014+40*air),roll=.122*twist
+  const neck=at(hip,roll,0,-361),head=at(neck,.052*twist,0,-294)
   const chains=[[hip,neck,head]],arms=[],legs=[],tails=[]
   for(const i of [-1,1]){
    const q=(s.phase+(i<0?.5:0))%1,swing=i*twist
    const [offset,footY,kneeY]=stepPose(q)
    const root=at(hip,-roll,i*86,55)
-   const ankle=P(445+i*offset-17*twist,footY)
-   const knee=P(hip.x+i*(107-28*swing),Math.max(root.y+77,kneeY))
-   const shoulder=at(hip,roll,i*169,-295)
+   const ankle=P(445+i*offset*.7-12*twist,footY)
+   const knee=P(hip.x+i*(83-17*swing),Math.max(root.y+77,kneeY))
+   const shoulder=at(hip,roll,i*161,-275)
    const push=Math.max(0,swing),back=Math.max(0,-swing)
-   const elbow=at(shoulder,0,i*(80+101*back),195-126*back-32*push)
+   const elbow=at(shoulder,0,i*(91+55*back),172-191*back-7*push)
    // Forearm rotates through depth, keeping the fist on the wrist axis.
-   const dx=-i*(46+118*push-78*back),dy=54-209*push+105*back
+   const dx=-i*(93+65*push-129*back),dy=61-204*push+44*back
    const wrist=at(elbow,0,dx,dy),angle=Math.atan2(-dx,dy)
    const hand=at(wrist,angle,0,46)
-   arms.push({i,shoulder,elbow,wrist,hand,angle,swing,grip:.69+.31*swing})
+   arms.push({i,shoulder,elbow,wrist,hand,angle,swing,grip:.76+.22*swing})
    legs.push({i,root,knee,ankle,depth:-swing,lift:0})
    const base=at(hip,roll,i*147,-80)
-   const tip=at(base,.09*sin(t-1.4),i*(174+26*cos(2*t-.5)),506+30*sin(t*2))
+   // The lining fans out after impact and streams behind on the next drive.
+   const flare=.5+.5*cos(2*t-1.35)
+   const tip=at(base,.066*sin(t-1.4),i*(240+168*flare),500-213*flare+24*swing)
    tails.push({i,base,tip})
    chains.push([root,knee,ankle],[shoulder,elbow,wrist,hand],[base,tip])
   }
@@ -162,7 +164,7 @@ const RojiV7=(()=>{
     g.fillStyle=col;g.beginPath();g.ellipse(p.x,p.y,rx,ry,0,0,PI*2);g.fill()
    }
    g.save();g.translate(x,y);g.scale(k,k);g.translate(-443,-1772)
-   oval(P(443,1772),319,39,'#09091388')
+   oval(P(443,1772),s.run?260:319,39,'#09091388')
    oval(hip,216,199,'#241925')
    oval(at(hip,0,0,187),129,187,'#28152d')
    for(const {i,base,tip} of tails){
@@ -171,10 +173,12 @@ const RojiV7=(()=>{
      const fold=g.createLinearGradient(0,0,135,0);fold.addColorStop(0,"#261727");fold.addColorStop(.33,"#422c3e");fold.addColorStop(.68,"#301f30");fold.addColorStop(1,"#201624");g.fillStyle=fold;g.strokeStyle='#170f1b';g.lineWidth=8
      g.beginPath();g.moveTo(-83,-220);g.lineTo(88,-134)
      if(s.run){
-      g.quadraticCurveTo(125,73,132,212);g.lineTo(65,296);g.lineTo(-110,287)
+      g.quadraticCurveTo(111,68,136,238);g.lineTo(72,320)
+      g.quadraticCurveTo(34,250,15,208);g.lineTo(-5,234);g.lineTo(-24,175)
+      g.quadraticCurveTo(-81,110,-98,37)
      }else{g.quadraticCurveTo(118,96,167,317);g.lineTo(-67,364)}
      g.closePath();g.fill();g.stroke()
-     g.fillStyle='#261927';g.beginPath();g.moveTo(67,-36);g.lineTo(118,247);g.lineTo(18,309);g.fill()
+     g.fillStyle='#261927';g.beginPath();g.moveTo(67,-36);g.lineTo(118,247);g.lineTo(18,s.run?204:309);g.fill()
      g.fillStyle="#422d41";g.beginPath();g.moveTo(47,221);g.lineTo(87,74);g.lineTo(71,218);g.fill()
     })
     segment(coats[i<0?0:1],445+i*147,960,i*102,636,base,tip)
@@ -205,12 +209,13 @@ const RojiV7=(()=>{
     segment(legs[j],446+i*88,1104,i*32,255,root,knee,1+.13*depth)
     paint(boots[j],443+i*124,1615,ankle,Math.atan2(knee.x-ankle.x,ankle.y-knee.y),1+.1*depth,1+.16*depth)
    }
+   if(s.run)for(const arm of arms)if(arm.swing<-.35)drawArm(arm)
    mount(g,hip,roll,()=>{
     g.fillStyle='#241824';g.beginPath();g.moveTo(-211,-401);g.lineTo(209,-401);g.lineTo(167,-94);g.lineTo(-160,-94);g.fill()
    })
    const mid=at(hip,roll,0,-110)
    oval(neck,63,36,'#ae6851')
-   paint(body,446,930,mid,roll,(s.run?.87:1)+.012*sin(s.time*2.45))
+   paint(body,446,930,mid,roll,(s.run?.74:1)+.012*sin(s.time*2.45))
    paint(chain,540,950,at(hip,roll,94,-90),.12*sin(2*PI*s.phase-.6)*s.speed/145)
    function drawArm(arm){
     const {i,shoulder,elbow,wrist,inside,swing}=arm
@@ -227,11 +232,11 @@ const RojiV7=(()=>{
      })
     }else glove(g,arm)
    }
-   for(const arm of arms)if(!s.run||arm.swing<=0)drawArm(arm)
+   for(const arm of arms)if(!s.run)drawArm(arm)
    if(!s.run)paint(trim,318,737,at(hip,roll,-128,-303),roll)
    paint(collar,446,567,neck,roll)
-   if(s.run)for(const arm of arms)if(arm.swing>0)drawArm(arm)
-   paint(head,446,567,neck,Math.atan2(skull.x-neck.x,neck.y-skull.y),1,s.run?1.055:1)
+   if(s.run)for(const arm of arms)if(arm.swing>=-.35)drawArm(arm)
+   paint(head,446,567,neck,Math.atan2(skull.x-neck.x,neck.y-skull.y),1,s.run?1.09:1)
    if(debug){g.save();g.scale(3,3);PaperBones.debug(g,chains.map(c=>c.map(p=>P(p.x/3,p.y/3))));g.restore()}
    g.restore()
   }

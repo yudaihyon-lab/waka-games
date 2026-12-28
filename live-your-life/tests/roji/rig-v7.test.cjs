@@ -44,3 +44,17 @@ test('正面走行は前腕と逆側の膝を上げ、肩と骨盤を逆に傾�
   }
  }
 })
+test('ダッシュでは後ろ肘を肩まで上げ、逆の拳は胸元に、足は中心線近くに置く',()=>{
+ let narrow=Infinity,wide=0
+ for(let n=0;n<120;n++){
+  const pose=RojiV7.skeleton({phase:n/120,time:n/60,speed:405,run:true},false)
+  for(const a of pose.arms){
+   if(a.swing<-.95)assert.ok(a.elbow.y<=a.shoulder.y)
+   if(a.swing>.95)assert.ok(Math.abs(a.hand.x-pose.neck.x)<96)
+  }
+  for(const l of pose.legs)assert.ok(Math.abs(l.ankle.x-445)<110)
+  const spread=pose.tails[1].tip.x-pose.tails[0].tip.x
+  narrow=Math.min(narrow,spread);wide=Math.max(wide,spread)
+ }
+ assert.ok(wide-narrow>250)
+})
