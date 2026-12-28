@@ -176,6 +176,29 @@ function glove(raised){
  handTiles.set(raised,tile)
  return tile
 }
+// The far hand shows curled fingertips, with the thumb toward the guard (+x).
+function palmGrip(){
+ if(handTiles.has('palm'))return handTiles.get('palm')
+ const tile=document.createElement('canvas')
+ tile.width=28;tile.height=31
+ const ctx=tile.getContext('2d'),ink='#17121e'
+ function box(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(x,y,w,h)}
+ box(4,2,20,20,ink);box(3,8,22,12,ink)
+ box(5,3,18,4,'#34313b');box(7,4,12,1,'#625763')
+ box(5,9,18,8,'#493841')
+ for(let j=0;j<4;j++){
+  const x=4+j*5,y=12+[3,1,0,1][j]
+  box(x-1,y-1,6,11,ink)
+  box(x,y,4,8,'#b87259');box(x,y+1,3,5,'#edb38e')
+  box(x,y+3,3,2,'#ffdbb4')
+  box(x,y+8,4,2,'#38313a')
+ }
+ box(16,7,10,8,ink);box(13,10,9,7,ink)
+ box(18,8,6,5,'#c17a61');box(14,11,7,4,'#e6a47e')
+ box(16,10,6,2,'#ffdab0')
+ handTiles.set('palm',tile)
+ return tile
+}
 function fist(g,elbow,hand,sign,raised){
  // Aim the forearm independently; never invert the fist at foreshortening.
  const dx=hand.x-elbow.x,dy=hand.y-elbow.y
@@ -187,6 +210,40 @@ function fist(g,elbow,hand,sign,raised){
   g.imageSmoothingEnabled=false
   g.drawImage(glove(raised),-28,-28,56,62)
  })
+}
+// Rear view: the knee strap wraps behind the joint. Keep the plate out of sight.
+function rearLeg(g,hip,knee,foot,far,sign){
+ const ink='#13101b'
+ g.save()
+
+ function segment(a,b,length,rows){
+  mount(g,a,Math.atan2(a.x-b.x,b.y-a.y),()=>{
+   g.scale(sign*3,Math.hypot(b.x-a.x,b.y-a.y)/length)
+   for(const [y,h,w,color] of rows){
+    g.fillStyle=color;g.fillRect(-w,y,w*2,h)
+    if(color!==ink){
+     g.fillStyle='#09071655';g.fillRect(-w,y,3,h)
+     g.fillStyle='#fff4dc15';g.fillRect(w-3,y,2,h)
+    }
+    if(far){g.fillStyle='#08061a35';g.fillRect(-w,y,w*2,h)}
+   }
+   g.fillStyle='#18869a';g.fillRect(7,19,1,11)
+   g.fillStyle='#40d7e1';g.fillRect(7,20,1,5)
+  })
+ }
+ segment(hip,knee,42,[
+  [-3,24,13,ink],[14,19,12,ink],[29,14,10,ink],
+  [0,19,11,'#25242f'],[13,18,10,'#34333d'],[27,13,8,'#24232c'],
+  [13,5,13,ink],[14,3,11,'#584037'],[15,2,7,'#362621'],
+  [31,3,10,ink],[34,3,9,'#48352e'],[37,4,9,ink]
+ ])
+ segment(knee,foot,46,[
+  [-3,12,9,ink],[7,23,10,ink],[12,11,11,ink],[30,17,9,ink],
+  [-1,12,7,'#282630'],[6,4,8,'#191722'],[10,16,8,'#302f39'],[13,10,9,'#302f39'],
+  [26,16,7,'#292832'],[12,10,6,'#393842'],[22,9,5,'#35343e'],
+  [36,6,10,ink],[37,3,9,'#46434c']
+ ])
+ g.restore()
 }
 function actor(direction,p,id,u,m,plant=0,slide=0,iai=0,g=mainContext,trail=g===mainContext?g:null,pickup=0){
  const face=direction>4?-1:1,v=Math.min(direction,8-direction)
@@ -221,8 +278,11 @@ function actor(direction,p,id,u,m,plant=0,slide=0,iai=0,g=mainContext,trail=g===
    knee.y=mix(hip.y,foot.y,.49)+c*bend*.24
   }
   if(id===1||id===2)contact(i,foot,t,id,face);chains.push([hip,knee,foot])
-  bone(g,atlas,[699,550,140,198,100,36,166],hip,knee)
-  bone(g,atlas,[700,681,146,231,100,38,215],knee,foot)
+  if(v===4)rearLeg(g,hip,knee,foot,atlas===shade,sign)
+  else{
+   bone(g,atlas,[699,550,140,198,100,36,166],hip,knee)
+   bone(g,atlas,[700,681,146,231,100,38,215],knee,foot)
+  }
   mount(g,foot,seat?(i?.22:1.03)*(1-rise):mix(m*angle-jump*.44,sign>0?.51:-.25,slide)*s,()=>{
    if(!s){
     g.scale(sign*face,1)
@@ -375,12 +435,23 @@ function actor(direction,p,id,u,m,plant=0,slide=0,iai=0,g=mainContext,trail=g===
   function lower(){
    g.save();g.beginPath();g.arc(elbow.x,elbow.y,15,0,2*pi)
    g.fillStyle='#f4bc95';g.fill();g.lineWidth=4;g.strokeStyle='#35202a';g.stroke();g.restore()
-   if(toward)fist(g,elbow,hand,sign*face,r&&hand.y<elbow.y)
+   if(swordOut&&v%2===1&&!F.draw&&(main||hand===pommel)){
+    // Forearm foreshortens independently of the closed hand on the hilt.
+    const angle=Math.atan2(hand.y-elbow.y,hand.x-elbow.x)
+    const wrist=at(hand,angle,-14,0)
+    bone(g,img,[202,777,128,100,72,11,99],elbow,wrist)
+    mount(g,hand,blade.theta,()=>{
+     g.scale(1,S(angle-blade.theta)>=0?1:-1)
+     g.imageSmoothingEnabled=false
+     // Arm 0 is camera-far even when the dominant hand switches sides.
+     g.drawImage(i===0?palmGrip():glove(false),-29,-31,58,62)
+    })
+   }else if(toward)fist(g,elbow,hand,sign*face,r&&hand.y<elbow.y)
    else bone(g,img,[202,777,128,199,72,11,136],elbow,hand)
   }
   // Keep the near sleeve visible but occlude the forearm with the back.
-  const near=side?i===1:swordOut?c>0:s===0?c>0:i===1
-  const behind=free&&c<0&&r
+  const near=swordOut&&v===3?i===1:side?i===1:swordOut?c>0:s===0?c>0:i===1
+  const behind=(free&&c<0&&r)||(swordOut&&v===3)
   return {upper,lower,near,fore:near&&!behind}
  }
  const upright=r?0:m
@@ -681,7 +752,7 @@ function update(dt){const floor=interior.vault;const motion=movement(),ix=p.hp>0
  if(p.h>0&&n>.08){p.airX=ix;p.airZ=iz}
  const travel=p.dodge?{x:p.dx,z:p.dz}:p.h>0&&n<=.08?{x:p.airX,z:p.airZ}:{x:ix,z:iz};
  const grounded=n>0&&!p.melee&&!p.h&&!p.dash&&!p.slashPose&&!p.dodge;
- const ms=p.dodge?870:p.melee?speed*.20:grounded&&motion.run?465:speed;
+ const ms=p.dodge?870:p.melee?speed*.20:grounded&&motion.run?558:speed;
  const x0=p.x,z0=p.z,step=dt;
  if(floor){
   interior.vault.move(p,(travel.x*ms+p.kx)*step,(travel.z*ms+p.kz)*step);
