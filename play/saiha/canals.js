@@ -125,7 +125,22 @@ const canals=(()=>{
  room(37,'M26 630H1645V722H26Z',1510,685)
  room(38,'M26 631H1270L1645 675V803H26Z',1520,728)
  room(39,'M26 625H1290L1620 651V810H26Z',180,730)
- room(40,'M26 686H904V520H1021V686H1334V554H1575V686H1645V767H26Z',1510,714)
+ room(40,'M26 694H903V520H1025V694H1325V554H1570V694H1645V767H26Z',1510,714)
+ // Guide a nearly straight approach past a post instead of stopping on its corner.
+ const millField=caveRooms[40].field
+ const sweep=millField.move
+ millField.move=(o,dx,dz)=>{
+  if(dz<0&&o.z>=694&&o.z+dz<705&&Math.abs(dx)<-dz){
+   for(const [left,right] of [[929,999],[1351,1544]]){
+    const align=clamp(o.x,left,right)-o.x
+    if(align&&Math.abs(align)<=42){
+     dx=Math.sign(align)*Math.min(Math.abs(align),-dz)
+     break
+    }
+   }
+  }
+  sweep(o,dx,dz)
+ }
  function enter(mode){
   const spot={east:[162,area===36?635:area===37?682:719],desk:[1390,725]}[mode]
   if(spot)Object.assign(p,{x:spot[0],z:spot[1]})

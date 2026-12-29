@@ -109,7 +109,7 @@ const canalArt=(()=>{
   if(id===40){
    for(const x of [859,1037,1293,1584]){
     for(let i=0;i<5;i++){
-     const z=(x>1200?575:533)+(x>1200?29:39)*i
+     const z=(x>1200?575:533)+(x>1200?25:35)*i
      list.push({z,paint:()=>put(g,'post',x+i*(x<970||x===1293?-4:4),z-69,28,71)})
     }
    }

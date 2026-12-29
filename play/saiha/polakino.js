@@ -3,12 +3,24 @@
 const polakino=(()=>{
  const W=1672,H=941
  const {sin,cos,PI,min,max}=Math,cl=x=>max(0,min(1,x)),sm=x=>cl(x)**2*(3-2*cl(x))
- const room=caveRooms[35]={...caveSection(35,1,
-  'M217 434 Q835 368 1450 440 L1510 446 L1570 449 L1570 491 L1440 493 Q835 394 217 496Z'),spawn:[1300,451]}
- room.field.scale=.229
- const floor=x=>422+.000096*(x-835)**2
- const sweep=room.field.move
- room.field.move=(o,dx,dz)=>sweep(o,dx,dz+(target?0:floor(o.x+dx)-floor(o.x)))
+ // Foot centres on the deck, including boot clearance at the two gold finials.
+ // Keep movement, taps and bookmark validation on the same measured curves.
+ const deck=[[236,454,466],[332,452,461],[410,447,467],[525,437,455],
+  [585,434,445],[622,427,430],[653,429,436],[705,427,440],
+  [835,420,433],[990,428,440],[1032,430,436],[1062,427,430],
+  [1100,434,445],[1196,443,456],[1280,447,463],[1370,454,466],[1546,459,483]]
+ const far=deck.map(([x,z])=>[x,z]),near=deck.map(([x,,z])=>[x,z])
+ const outline='M'+far.concat([...near].reverse()).map(point=>point.join(' ')).join('L')+'Z'
+ const room=caveRooms[35]={...caveSection(35,1,outline),spawn:[1300,455]}
+ const floor=x=>(border(far,x)+border(near,x))/2
+ const constrain=(x,z)=>max(border(far,x),min(border(near,x),z))
+ room.field={scale:.229,valid:(x,z)=>x>=236&&x<=1546&&z===constrain(x,z),
+  move(o,dx,dz){
+   const x=max(236,min(1546,o.x+dx))
+   const rise=target?0:floor(x)-floor(o.x)
+   o.z=constrain(x,o.z+rise+dz)
+   o.x=x
+  }}
  const man={x:1390,z:461,dir:2,phase:0,speed:0,distance:0,time:0}
  let props,bread,city,title,portrait,elapsed=0,page=-1,seen=false
  const lines=['……いいなあ','腹減ったのか？','私もあれ、下ろしたい','そっちかよ']
@@ -97,19 +109,19 @@ const polakino=(()=>{
   const px=startX+(768-startX)*gather+850*during(7,1.28,3.5)+cart-1510-331*off
   cycle+=Math.abs(px-p.x)/(600*room.field.scale)
   poseId=Math.abs(px-p.x)>.1?1:0
-  p.x=px;p.z=floor(px)+8-18*sin(PI*during(7,1.28,3.5))
+  p.x=px;p.z=constrain(px,floor(px)+6-12*sin(PI*during(7,1.28,3.5)))
   faceDir=gather<1&&startX>768?2:beat<2?1:beat<7||beat===7&&age<4.55?6:2
   const rx=startR+(891-startR)*gather+cart-1510+511*fetchCart
   const distance=Math.abs(rx-r.x)
   r.phase=(r.phase+distance/(600*room.field.scale))%1
   r.speed=distance>.1?145:0;r.run=false
-  r.x=rx;r.z=floor(rx)+4
+  r.x=rx;r.z=constrain(rx,floor(rx)+4)
   r.dir=gather<1&&startR<891?6:turn<.5?1:beat<7?6:pass<1?2:fetchCart<1?6:beat===12?6:2
   r.railLean=lean
   r.catchBag=during(2,.28,.54)-pass
   r.tow=board*(1-off)*(beat===12?0:1)
   man.x=1390+120*board+cart-1510-319*off
-  man.z=floor(man.x)+10+10*sin(PI*off)-32*(board-off)-43*sin(PI*board)-30*sin(PI*min(1,off*3))
+  man.z=floor(man.x)+5+10*sin(PI*off)-32*(board-off)-43*sin(PI*board)-30*sin(PI*min(1,off*3))
   man.dir=board>0&&board<.75?6:off===1?6:2
   man.ride=board-min(1,off*3)
   man.roll=props
@@ -119,7 +131,7 @@ const polakino=(()=>{
   }
  }
  function paintCart(){
-  g.save();g.translate(cart,floor(cart)+12)
+  g.save();g.translate(cart,floor(cart)+5)
   oval(-17,-3,93,9,'#321b174f')
   g.drawImage(props,24,205,1195,263,-126,-73,198,45)
   g.translate(0,-25);g.rotate((cart-1510)/25)
@@ -179,7 +191,7 @@ const polakino=(()=>{
  function enter(saved){
   handoff=null
   beat=-1;lean=0;sail=0;depart=done?20:0;returning=0;cart=done?555:1510
-  Object.assign(man,{x:done?236:1390,z:done?floor(236)+10:461,dir:done?6:2,ride:0,eat:0})
+  Object.assign(man,{x:done?236:1390,z:done?floor(236):461,dir:done?6:2,ride:0,eat:0})
   stop();page=-1;elapsed=saved||seen?14:0
   if(saved)prepare()
  }
@@ -208,7 +220,7 @@ const polakino=(()=>{
   if(scene==='breadRide'){time+=dt;ride(dt);return}
   if(scene==='walk'){
    depart+=dt
-   if(!done&&(p.x<=723||p.x<948&&p.z>=floor(p.x)+8)){
+   if(!done&&(p.x<=723||p.x<948&&p.z>=border(near,p.x)-2)){
     startRide();ride(0);return
    }
    if(p.x>1440)fadeTo(34,'backToHill')
@@ -216,7 +228,7 @@ const polakino=(()=>{
   }
   time+=dt
   const u=sm((elapsed-6.6)/4.7)
-  p.x=1210-432*u;p.z=floor(p.x)+6
+  p.x=1210-432*u;p.z=constrain(p.x,floor(p.x)+5)
   faceDir=u<1?2:page>=2?6:1
   poseId=u>0&&u<1?1:0;cycle=432*u/(600*room.field.scale)
   if(elapsed>=13.95&&page<0)show(0)
