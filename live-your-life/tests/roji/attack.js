@@ -72,7 +72,7 @@ const RojiAttack=(()=>{
   function segment(g,o,a,b,span,width){
    place(g,o,a,atan2(a.x-b.x,b.y-a.y),width,Math.max(.16,hypot(b.x-a.x,b.y-a.y)/span))
   }
-  return function draw(g,t,x,y,k,debug=false,dir=6,battle=null){
+  return function draw(g,t,x,y,k,debug=false,dir=6,battle=null,paintBody=null){
    const d=Math.min(dir,8-dir),flip=dir>4?-1:1,rear=d>=3
    const lat=sin(d*PI/4),z=cos(d*PI/4),right=-flip
    // Negative u is forward. The transverse axis always follows his right hand.
@@ -174,26 +174,40 @@ const RojiAttack=(()=>{
    }
    const chain=back=>whip(g,base,active.angle,t,arc,back,active.behind,z,index,battle&&!target?null:contact)
    chain(true)
-   for(const arm of arms)if(arm.behind)arm.paint()
-   const cloth=(i)=>place(g,tails[0],project(spine(0,-20),i*51),-lat*drag-i*right*(.09+.27*drag),-i*right*.55,.61)
-   if(d===0){cloth(-1);cloth(1)}
-   if(d===1)cloth(-right)
-   place(g,thighs[2],root2,roll,.68,.29)
-   for(const limb of [leg(-1),leg(1)].sort((a,b)=>a.depth-b.depth))limb.paint()
-   if(rear)place(g,tails[2],project(spine(0,-16)),-lat*drag*.7+.17*yaw*z,.67,.63)
-   else if(d)place(g,tails[1],project(spine(6,-15)),-drag*lat,.73,.63)
-   const turn=d-(yaw>.52?1:yaw<-.52?-1:0)*right
-   const view=turn<0?-turn:turn>4?8-turn:turn
-   place(g,bodies[view],root2,roll,[.75,.79,.91,.83,.75][view]*(turn<0||turn>4?-1:1),.71)
-   if(view<3)place(g,collar,at(neck,roll,-12*lat,3),roll,.335,.31)
-   const drawHead=()=>{
-    const h=heads[d]
-    g.save();g.translate(neck.x,neck.y);g.rotate(roll*.31)
-    g.translate(-h.u,-195);g.clip(h.mask);g.drawImage(img,0,0);g.restore()
+   // Keep the whip on the world canvas on both sides of the lit body.
+   // Its reach and additive flashes extend outside the character buffer.
+   const world=g
+   function body(ctx){
+    g=ctx
+    if(ctx!==world){g.save();g.translate(x,y);g.scale(k*flip,k)}
+    for(const arm of arms)if(arm.behind)arm.paint()
+    const cloth=(i)=>place(g,tails[0],project(spine(0,-20),i*51),-lat*drag-i*right*(.09+.27*drag),-i*right*.55,.61)
+    if(d===0){cloth(-1);cloth(1)}
+    if(d===1)cloth(-right)
+    place(g,thighs[2],root2,roll,.68,.29)
+    for(const limb of [leg(-1),leg(1)].sort((a,b)=>a.depth-b.depth))limb.paint()
+    if(rear)place(g,tails[2],project(spine(0,-16)),-lat*drag*.7+.17*yaw*z,.67,.63)
+    else if(d)place(g,tails[1],project(spine(6,-15)),-drag*lat,.73,.63)
+    const turn=d-(yaw>.52?1:yaw<-.52?-1:0)*right
+    const view=turn<0?-turn:turn>4?8-turn:turn
+    place(g,bodies[view],root2,roll,[.75,.79,.91,.83,.75][view]*(turn<0||turn>4?-1:1),.71)
+    if(view<3)place(g,collar,at(neck,roll,-12*lat,3),roll,.335,.31)
+    const drawHead=()=>{
+     const h=heads[d]
+     g.save();g.translate(neck.x,neck.y);g.rotate(roll*.31)
+     g.translate(-h.u,-195);g.clip(h.mask);g.drawImage(img,0,0);g.restore()
+    }
+    if(!rear)drawHead()
+    for(const arm of arms)if(!arm.behind)arm.paint()
+    if(rear)drawHead()
+    if(ctx!==world)g.restore()
+    g=world
    }
-   if(!rear)drawHead()
-   for(const arm of arms)if(!arm.behind)arm.paint()
-   if(rear)drawHead()
+   if(paintBody){
+    world.restore()
+    paintBody(body)
+    world.save();world.translate(x,y);world.scale(k*flip,k)
+   }else body(world)
    chain(false)
    if(debug)PaperBones.debug(g,chains)
    g.restore()

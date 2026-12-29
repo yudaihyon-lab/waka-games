@@ -223,7 +223,7 @@ function fist(g,elbow,hand,sign,raised){
  const dx=hand.x-elbow.x,dy=hand.y-elbow.y
  const length=Math.max(1,Math.hypot(dx,dy))
  const wrist=P(hand.x-dx/length*17,hand.y-dy/length*17)
- bone(g,img,[202,777,128,77,72,11,74],elbow,wrist)
+ bone(g,img,[202,777,128,77,68,11,74],elbow,wrist)
  mount(g,hand,Math.atan2(-dx,dy)+(raised?pi:0),()=>{
   g.scale(sign,1)
   g.imageSmoothingEnabled=false
@@ -307,7 +307,7 @@ function straightLeg(g,hip,knee,foot,far,sign){
 
  function segment(a,b,length,rows){
   mount(g,a,Math.atan2(a.x-b.x,b.y-a.y),()=>{
-   g.scale(sign*3,Math.hypot(b.x-a.x,b.y-a.y)/length)
+   g.scale(sign*2.82,Math.hypot(b.x-a.x,b.y-a.y)/length)
    for(const [y,h,w,color] of rows){
     g.fillStyle=color;g.fillRect(-w,y,w*2,h)
     if(color!==ink){
@@ -431,8 +431,8 @@ function actor(direction,p,id,u,m,plant=0,slide=0,iai=0,g=mainContext,trail=g===
   }
   else if(v===4)straightLeg(g,hip,knee,foot,atlas===shade,sign)
   else{
-   bone(g,atlas,[699,550,140,198,100,36,166],hip,knee)
-   bone(g,atlas,[700,681,146,231,100,38,215],knee,foot)
+   bone(g,atlas,[699,550,140,198,94,36,166],hip,knee)
+   bone(g,atlas,[700,681,146,231,94,38,215],knee,foot)
   }
   mount(g,foot,seat?(i?.22:1.03)*(1-rise):mix(m*angle-jump*.44,sign>0?.51:-.25,slide)*s,()=>{
    if(!s){
@@ -545,7 +545,7 @@ function actor(direction,p,id,u,m,plant=0,slide=0,iai=0,g=mainContext,trail=g===
  function arm(i){
   const main=i===right,sign=main?1:-1,sideSign=i?-1:1
   const swing=sideSign*C(a+(r?.49:-.23))
-  const root=pos(((i?12:5)+(r?0:7*m*swing))*s-sign*c*face*61,-132+(r?0:3*m*sideSign*S(a-.32)))
+  const root=pos(((i?12:5)+(r?0:7*m*swing))*s-sign*c*face*56,-132+(r?0:3*m*sideSign*S(a-.32)))
   root.x+=sign*face*turn*s*47*(side?face*twistScale:1)
   let elbow,hand
   if(swordOut){
@@ -606,24 +606,24 @@ function actor(direction,p,id,u,m,plant=0,slide=0,iai=0,g=mainContext,trail=g===
   if(seat){hand=P(mix(i?120:-147,hand.x,rise),mix(i?-18:-142,hand.y,rise));elbow=joint(root,hand,93,94,i?-1:1)}chains.push([root,elbow,hand])
   function upper(sleeveOnly=false){
    if(sleeveOnly){g.save();g.beginPath();g.arc(root.x,root.y,55,0,pi*2);g.clip()}
-   bone(g,img,[229,583,120,186,70,53,180],root,elbow)
+   bone(g,img,[229,583,120,186,66,53,180],root,elbow)
    if(sleeveOnly)g.restore()
   }
   function lower(){
    g.save();g.beginPath();g.arc(elbow.x,elbow.y,15,0,2*pi)
    g.fillStyle='#f4bc95';g.fill();g.lineWidth=4;g.strokeStyle='#35202a';g.stroke();g.restore()
    if(frontRest&&i===right){
-    bone(g,img,[202,777,128,77,72,11,74],elbow,P(hand.x,hand.y-17))
+    bone(g,img,[202,777,128,77,68,11,74],elbow,P(hand.x,hand.y-17))
     looseHand(g,hand)
    }else if(free&&id===1&&!seat&&!airborne&&!pickup&&!tumbleKick){
     const angle=Math.atan2(elbow.x-hand.x,hand.y-elbow.y)
-    bone(g,img,[202,777,128,77,72,11,74],elbow,at(hand,angle,0,-17))
+    bone(g,img,[202,777,128,77,68,11,74],elbow,at(hand,angle,0,-17))
     looseHand(g,hand,angle*.83,s?1:sign*face*(c<0?-1:1),c<0)
    }else if(swordOut&&(v%2===1||sideGrip||firstCut||nextCut)&&!F.draw&&(main||hand===pommel)){
     // Forearm foreshortens independently of the closed hand on the hilt.
     const angle=Math.atan2(hand.y-elbow.y,hand.x-elbow.x)
     const wrist=at(hand,angle,-14,0)
-    bone(g,img,[202,777,128,100,72,11,99],elbow,wrist)
+    bone(g,img,[202,777,128,100,68,11,99],elbow,wrist)
     mount(g,hand,blade.theta,()=>{
      g.scale(1,S(angle-blade.theta)>=0?1:-1)
      g.imageSmoothingEnabled=false
@@ -631,7 +631,7 @@ function actor(direction,p,id,u,m,plant=0,slide=0,iai=0,g=mainContext,trail=g===
      g.drawImage(i===0?palmGrip():glove(false),-29,-31,58,62)
     })
    }else if(toward)fist(g,elbow,hand,sign*face,r&&hand.y<elbow.y)
-   else bone(g,img,[202,777,128,199,72,11,136],elbow,hand)
+   else bone(g,img,[202,777,128,199,68,11,136],elbow,hand)
   }
   // Keep the near sleeve visible but occlude the forearm with the back.
   const near=swordOut&&v===3?i===1:side?i===1:swordOut?c>0:s===0?c>0:i===1
@@ -641,11 +641,13 @@ function actor(direction,p,id,u,m,plant=0,slide=0,iai=0,g=mainContext,trail=g===
  const upright=r?0:m
  const neck=pos(-3*s,-166),head=P(neck.x+(-10+18*upright)*s,neck.y-1-15*upright+(r?2*S(2*a):1.6*S(2*a-.9))*m)
  const nod=seat?-.12*(1-rise)+bow*.45:-lean*.25+.052*upright*s
- const tie=at(head,-lean*.25,[0,23,26,33,0][v],side?-142:-165)
+ // Resize around the neck and keep the hair socket on the same scaled head.
+ const headScale=.86
+ const tie=at(head,nod,[0,23,26,33,0][v]*headScale,(side?-142:-165)*headScale)
  function hair(){
   const wind=(nextCut?.39*(turnAt(u-.11)-turn):0)-.16-m*(r?.86:.21)+m*(r?.17*S(2*a-1.9):.096*S(2*a-2.45)+.044*S(a-.55))+.045*S(time*3)
   mount(g,tie,s*wind+(1-s)*(.17*S(a)*m-.28)-s*F.bend*.7,()=>{
-   g.scale(1,1-.24*(1-s)*m)
+   g.scale(.9,.9*(1-.24*(1-s)*m))
    g.drawImage(img,652,10,290,493,-29,-53,167,305)
   })
  }
@@ -673,6 +675,7 @@ function actor(direction,p,id,u,m,plant=0,slide=0,iai=0,g=mainContext,trail=g===
   }
  }
  mount(g,h,-lean,()=>{
+  g.scale(.92,1)
   if(side&&(away||Math.abs(turn)>.48)){
    g.drawImage(views,...torsos[away?3:1],-79,-207,158,241)
   }else if(side)g.drawImage(img,1160,110,238,380,-78,-202,150,235)
@@ -690,6 +693,7 @@ function actor(direction,p,id,u,m,plant=0,slide=0,iai=0,g=mainContext,trail=g===
  const overHead=(firstCut||nextCut)&&c>=0
  if(!overHead)frontArms()
  mount(g,head,nod,()=>{
+  g.scale(headScale,headScale)
   if(side)g.drawImage(img,104,53,363,391,-115,-200,230,248)
   else g.drawImage(views,...headRects[v],-106,-214,212,side?248:v===4?231:251)
   if(expression)expression(g)

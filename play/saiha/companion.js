@@ -166,10 +166,10 @@ const companion=(()=>{
  }
  function draw(profile){
   const {x,z}=state
-  if(attack)return attackRig(g,t-attack.start,x,z,(field.scale??.32)*.99,false,state.dir,attack)
-  const paint=ctx=>rig(ctx,state,x,z,(field.scale??.32)*.99)
-  if(profile)lighting.paintActor(g,profile,x,z,paint)
-  else paint(g)
+  const scale=(field.scale??.32)*.99
+  const paintBody=paint=>profile?lighting.paintActor(g,profile,x,z,paint,!!attack):paint(g)
+  if(attack)return attackRig(g,t-attack.start,x,z,scale,false,state.dir,attack,profile?paintBody:null)
+  paintBody(ctx=>rig(ctx,state,x,z,scale))
  }
  function conversation(){
   if(!fighting&&commission.accepted&&rig&&room===area&&area>=10&&!trial)westTalk.draw(g,state)
