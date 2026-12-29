@@ -34,19 +34,25 @@ const office=(()=>{
  // The low resonance rises with the dimming, then thins as Saiha's thread extends.
  function hum(ctx){
   if(!ctx||ctx.state==='suspended')return
-  // One gapless cue for both appearances of the thread. Keep the old
-  // resonance as a fallback when the sound file is unavailable.
+  // Schedule the two original cues against the burst and the single strand.
   if(threadSound){
-   const source=ctx.createBufferSource(),gain=ctx.createGain()
-   source.buffer=threadSound
-   gain.gain.value=.72
-   source.connect(gain).connect(ctx.destination)
-   source.onended=()=>{source.disconnect();gain.disconnect()}
-   source.start()
+   const now=ctx.currentTime
+   for(const [delay,offset,level,length] of [[0,.17,.31,1.48],[1.1,3.76,.26,1.68]]){
+    const source=ctx.createBufferSource(),gain=ctx.createGain()
+    const start=now+delay
+    source.buffer=threadSound
+    gain.gain.setValueAtTime(0,start)
+    gain.gain.linearRampToValueAtTime(level,start+.018)
+    gain.gain.setValueAtTime(level,start+length-.55)
+    gain.gain.linearRampToValueAtTime(0,start+length)
+    source.connect(gain).connect(ctx.destination)
+    source.onended=()=>{source.disconnect();gain.disconnect()}
+    source.start(start,offset,length)
+   }
    return
   }
   const t=ctx.currentTime
-  for(const [start,end,volume] of [[107,69,.095],[159,139,.032],[218,210,.013]]){
+  for(const [start,end,volume] of [[107,69,.041],[159,139,.014],[218,210,.006]]){
    const osc=ctx.createOscillator(),gain=ctx.createGain()
    osc.frequency.setValueAtTime(start,t)
    osc.frequency.exponentialRampToValueAtTime(end,t+.75)
@@ -107,7 +113,7 @@ const office=(()=>{
   if(visitor){
    g.restore()
    // The visitor reveals her thread during the commission.
-   if(visitor.lake)return
+   if(visitor.field)return
    ReactionIcons.draw(g,'!?',seatX+(1252-seatX)*size,seatY+(220-seatY)*size,t-burstAt)
    return
   }
@@ -161,7 +167,6 @@ const office=(()=>{
   if(commission.visible)commission.draw(g,aura)
   if(scene==='office'){
    aura(g,clock)
-   if(visitor.lake)return
    ReactionIcons.draw(g,'!?',seatX+(1252-seatX)*size,seatY+(220-seatY)*size,clock-2.03)
    // Keep the strands behind the face and the raised arms.
    if(clock>.3&&clock<3.65){

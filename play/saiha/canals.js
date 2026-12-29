@@ -1,10 +1,17 @@
 // SCENE 13 · ポラキノ　　水継ぎの市場から地下導水路の入口まで
 const canals=(()=>{
  const lines={
+ "strand": [
+  ["ロジ（心の声）","……妙だな"],
+  ["サイハ","どうしたの？"],
+  ["ロジ","いや、なんでもねえ"]
+ ],
  "lake": [
-  ["ロジ","……あの向こうだ"],
-  ["サイハ","誰かいるの？"],
-  ["ロジ","そいつを調べに行くんだよ"]
+  ["ロジ","おい"],
+  ["サイハ","え？ 私？"],
+  ["ロジ","湖の向こう、あそこに行くぞ"],
+  ["サイハ","なんで急に！？"],
+  ["ロジ","お前のためだ"]
  ],
  "ferry": [
   ["サイハ","すみません。リュネに行く船って、ここから？"],
@@ -106,8 +113,9 @@ const canals=(()=>{
  let state,draw,common,locals,props,mechanism,portraits,held=false
  function restore(saved){
   const m=saved?.sluice
-  state={stage:m?.stage??0,clues:new Set(m?.clues||[]),child:!!m?.child}
-  if(has(saved?.area)){polakino.prepare();if(saved.area===36)office.prepareThread()}
+  state={strandSeen:m?.strandSeen??(saved?.area===33||saved?.area===34||saved?.area===35||has(saved?.area)),stage:m?.stage??0,clues:new Set(m?.clues||[]),child:!!m?.child}
+  if(has(saved?.area))polakino.prepare()
+  if(saved?.area===32||saved?.area===36)office.prepareThread()
  }
  function note(){
   if(state.stage<3)return ''
@@ -247,6 +255,7 @@ const canals=(()=>{
   base=p.x;p.speed=poseId=0
   setScene('sluiceTalk')
   const r=companion.roji
+  if(id==='strand'){faceDir=2;r.dir=2;office.hum(ac);delay=3.5;return}
   if(id==='lake'){
    faceDir=4;r.dir=4;office.hum(ac);delay=3.5;return
   }
@@ -258,7 +267,8 @@ const canals=(()=>{
  }
  function finish(){
   hide()
-  if(kind==='lake')state.stage=1
+  if(kind==='strand')state.strandSeen=true
+  if(kind==='lake'){state.strandSeen=true;state.stage=1}
   if(kind==='ferry'&&state.stage===1)state.stage=2
   if(kind==='guard')state.stage=3
   if(kind==='child')state.child=true
@@ -292,7 +302,13 @@ const canals=(()=>{
   show()
  }
  function update(dt){
-  if(!has(area)&&area!==35)return false
+  if(area===32&&!isTalk()){
+   if(scene==='walk'&&!state.strandSeen&&commission.accepted&&p.x<caveRooms[32].spawn[0]-320){
+    begin('strand');return true
+   }
+   return false
+  }
+  if(area!==32&&!has(area)&&area!==35)return false
   if(!isTalk()&&scene!=='walk')return false
   const down=Array.from(navigator.getGamepads?.()||[]).some(pad=>pad?.buttons[0]?.pressed)
   if(down&&!held&&canAdvance()){held=true;advance();return true}
@@ -364,20 +380,31 @@ const canals=(()=>{
    g.save();g.shadowBlur=12;g.shadowColor='#56edff'
    g.drawImage(mechanism,1010,130,650,655,p.x-68,p.z-127+Math.sin(time*4)*3,57,57);g.restore()
   }
-  if(isTalk()&&kind==='lake'&&age<3.65){
-   const x=p.x,y=p.z-74
-   office.aura(g,age,{x,y,lake:true})
+  if(isTalk()&&(kind==='lake'||kind==='strand')&&age<3.65){
+   const broken=kind==='strand'
+   const x=p.x-scrollX,y=p.z-scrollZ-74
+   g.save();g.resetTransform()
+   office.aura(g,age,{x,y,field:true})
    const u=ease((age-1.35)/1.2)
    g.save();g.globalCompositeOperation='lighter';g.globalAlpha=ease((3.5-age)/.7)
    for(const [w,c] of [[16,'#e7002333'],[7,'#ed002a77'],[2,'#fff1ce']]){
     g.beginPath();g.moveTo(x,y)
     for(let j=1;j<=70;j++){
      const v=j*u/70
-     g.lineTo(mix(x,675,v)+Math.sin(10*v+age)*31*Math.sin(v*pi),mix(y,365,v)-48*Math.sin(pi*v))
+     if(broken){g.lineTo(x-530*v,y-166*v-49*Math.sin(pi*v));continue}
+     g.lineTo(mix(x,517,v)+Math.sin(10*v+age)*31*Math.sin(v*pi),mix(y,263,v)-48*Math.sin(pi*v))
     }
     g.lineWidth=w;g.strokeStyle=c;g.stroke()
    }
-   g.restore()
+   if(broken&&u>.92){
+    const endX=x-530*u,endY=y-166*u-49*Math.sin(pi*u)
+    g.fillStyle='#ffe0b4';g.shadowBlur=14;g.shadowColor='#ff3546'
+    for(let i=0;i<6;i++){
+     const d=(age*1.8+i/6)%1
+     g.fillRect(endX-46*d,endY+(i-3)*9*d,4*(1-d),4*(1-d))
+    }
+   }
+   g.restore();g.restore()
   }
   if(scene!=='walk'||!near)return
   const line=labels[near.key]

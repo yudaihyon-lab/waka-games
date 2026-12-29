@@ -190,7 +190,7 @@ function frame(ms){
   ReactionIcons.draw(g,area===1?'?':'!',x,y-p.h*.63-670*k,clock-noticedAt,{scale:.85})
  }
  companion.conversation()
- if(area===35||canals.has(area))canals.overlay()
+ if(area===32||area===35||canals.has(area))canals.overlay()
  if(!trial&&fan.active)showAim()
  g.resetTransform()
  if(area===35)polakino.banner()

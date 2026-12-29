@@ -187,7 +187,7 @@ async function loadDestination(){
   if(arrival==='commission')loads.push(office.prepare(),companion.prepare(),rojiMusic.prepare('join'))
   if(arrival==='office'||arrival==='commission')loads.push(rojiMusic.prepare('office'))
   if(destination===35||canals.has(destination))loads.push(polakino.prepare())
-  if(destination===36)loads.push(office.prepareThread())
+  if(destination===32||destination===36)loads.push(office.prepareThread())
   await Promise.all(loads)
   if(destination===1)foreground()
  }catch{
