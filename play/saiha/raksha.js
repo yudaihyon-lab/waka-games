@@ -1,9 +1,14 @@
 // Raksha uses the main scene clock, input, black transition and bookmark.
 // The overworld is a fixed 1672 x 941 view, even on ultrawide phones.
 const rakshaMap=(()=>{
- const id=26
+ const id=26,wheat=27,has=n=>n===id||n===wheat
+ let country
  let images,background,foreground,party
- function assets(){
+ function assets(n=area){
+  if(n===wheat){
+   railway.load()
+   return country??=['wheat','cottage','steam','party-walk'].map(name=>galleryImage('raksha/'+name+'.webp'))
+  }
   return images??=['world-terrain-path','mete-town','mete-clocktower','crystal-cave','party-walk','clockworks']
    .map(name=>galleryImage('raksha/'+name+'.webp'))
  }
@@ -21,15 +26,20 @@ const rakshaMap=(()=>{
   music.play().catch(()=>{})
  }
  function volume(){
+  railway.sync()
   if(!music)return
-  const next=area===id&&!paused&&!document.hidden&&(scene==='fadeIn'||scene==='walk') ? .17 : 0
+  const next=has(area)&&!paused&&!document.hidden&&(scene==='fadeIn'||scene==='walk') ? .17 : 0
   if(level!==next){
    level=next
    gain.gain.setTargetAtTime(level,ac.currentTime,.09)
   }
  }
  document.addEventListener('visibilitychange',volume)
- function leave(){
+ function leave(next){
+  railway.stop()
+  background=foreground=party=null
+  if(has(next))return
+  country=null
   if(music)music.pause()
   background=foreground=party=images=null
  }
@@ -42,11 +52,16 @@ const rakshaMap=(()=>{
   [[690,353],[595,343],[485,357],[405,350],[357,333],[323,281],[282,262],[195,247],[160,221],[164,199],[194,169]],
   [[690,353],[714,317],[699,270],[703,231],[728,216],[791,176],[862,125],[887,101],[870,82]]
  ]
+ const lanes=[
+  [[806,943],[827,901],[788,849],[804,810],[852,768],[835,735],[779,699],[710,663],[687,635],[690,610]],
+  [[690,610],[647,605],[557,572],[502,552],[458,551],[387,558],[332,552],[295,540],[275,515],[275,487]],
+  [[690,610],[735,566],[815,536],[856,517],[875,494],[860,472],[782,437],[751,411],[750,390],[779,372],[837,366],[1000,351],[1198,336],[1346,316],[1424,298],[1445,276],[1425,248],[1394,231],[1440,215]]
+ ]
  const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
- function move(a,dx,dy){
+ function move(a,dx,dy,paths=area===wheat?lanes:roads){
   const x=a.x+dx,y=a.y+dy
   let best=a,error=Math.hypot(dx,dy)+.001
-  for(const path of roads)for(let i=1;i<path.length;i++){
+  for(const path of paths)for(let i=1;i<path.length;i++){
    const [ax,ay]=path[i-1],[bx,by]=path[i],u=bx-ax,v=by-ay
    const t=Math.max(0,Math.min(1,((x-ax)*u+(y-ay)*v)/(u*u+v*v)))
    const rx=x-ax-t*u,ry=y-ay-t*v,d=Math.hypot(rx,ry)
@@ -60,17 +75,21 @@ const rakshaMap=(()=>{
   return best===a?null:best
  }
 
- const field={valid:(x,z)=>!!move({x,y:z},0,0)}
- caveRooms[id]={field,spawn:[1061,492]}
+ const mapField=paths=>({valid:(x,z)=>!!move({x,y:z},0,0,paths)})
+ caveRooms[id]={field:mapField(roads),spawn:[1061,492]}
+ caveRooms[wheat]={field:mapField(lanes),spawn:[788,849]}
  const hero={},buddy={}
  let trail,gap,moved,followed
- function reset(saved){
+ function reset(saved,entry){
+  const field=caveRooms[area].field
+  if(area===wheat)railway.reset()
+  const approach=area===wheat?[{x:825,y:900}]:entry==='fromWheat'?[{x:865,y:122}]:[{x:1040,y:550},{x:1040,y:529}]
   Object.assign(hero,{at:{x:p.x,y:p.z},dir:faceDir,phase:0})
   const history=saved?.mapTrail
   trail=Array.isArray(history)&&history.length&&history.every(a=>a&&field.valid(a.x,a.y))?
-   history.slice():[{x:1040,y:550},{x:1040,y:529},hero.at]
+   history.slice():saved?[hero.at]:[...approach,hero.at]
   gap=trail.slice(1).reduce((sum,b,i)=>sum+dist(trail[i],b),0)
-  Object.assign(buddy,{at:trail[0],dir:saved?.mapDir??4,phase:0})
+  Object.assign(buddy,{at:trail[0],dir:saved?.mapDir??faceDir,phase:0})
   moved=followed=false
  }
  function step(person,b){
@@ -81,6 +100,12 @@ const rakshaMap=(()=>{
  }
 
  function bake(){
+  if(area===wheat){
+   const [land,house,train,sheet]=assets()
+   background=railway.terrain(land);party=sheet
+   railway.prepare(house,train)
+   return
+  }
   const [land,town,tower,cave,sheet,works]=assets()
   party=sheet
   background=document.createElement('canvas')
@@ -135,20 +160,27 @@ const rakshaMap=(()=>{
   }
 
   p.x=hero.at.x;p.z=hero.at.y;faceDir=hero.dir
-  if(p.x<=1014&&p.z>=601)fadeTo(14,'fromRaksha')
+  if(area===wheat){
+   railway.advance(dt)
+   if(p.z>923)fadeTo(id,'fromWheat')
+   return
+  }
+  if(p.z<95&&p.x>840)fadeTo(wheat)
+  else if(p.x<=1014&&p.z>=601)fadeTo(14,'fromRaksha')
  }
  function draw(ms){
   if(!background)bake()
   g.resetTransform()
   g.drawImage(background,0,0)
-  if(hero.at.y<230&&hero.at.x>660){
+  if(area===wheat)railway.paint(hero.at)
+  else if(hero.at.y<230&&hero.at.x>660){
    g.save();g.translate(802,7+4*Math.sin(ms/260));g.lineJoin='round';g.strokeStyle='#502e21';g.lineWidth=4;g.fillStyle='#fff4b6'
    const arrow=new Path2D('M5 28L30 5L55 28L30 19Z M12 43L30 28L48 43L30 37Z')
    g.fill(arrow);g.stroke(arrow);g.restore()
   }
   for(const a of (commission.accepted?[buddy,hero]:[hero]).sort((a,b)=>a.at.y-b.at.y))paint(a,a===buddy?followed:moved)
-  g.drawImage(foreground,730,65)
+  if(foreground)g.drawImage(foreground,730,65)
  }
 
- return {id,assets,prime,volume,reset,leave,update,draw,save:()=>commission.accepted?{mapTrail:trail,mapDir:buddy.dir}:{}}
+ return {id,has,assets,prime,volume,reset,leave,update,draw,save:()=>commission.accepted?{mapTrail:trail,mapDir:buddy.dir}:{}}
 })()
