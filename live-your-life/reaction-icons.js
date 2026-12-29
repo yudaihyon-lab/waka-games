@@ -43,7 +43,7 @@ const ReactionIcons=(()=>{
    case '?':c.rotate(-.1);query(blue);break
    case '!?':
     c.save();c.translate(-16,1);c.rotate(-.15);c.scale(.87,.91);bang(coral);c.restore()
-    c.translate(10,0);c.rotate(.15);c.scale(.9,.93);query(wash('#75e8c9','#1cb6af'));break
+    c.translate(10,0);c.rotate(.15);c.scale(.9,.93);query(coral);break
    case '…':for(const x of [-17,0,17])jewel(x,1,5,'#7973ac');break
    case '♥':
     shape('M0 22 C-9 14 -26 5 -24 -9 C-22 -23 -7 -25 0 -14 C9 -26 25 -21 24 -7 Q23 5 0 22Z',wash('#ff9eba','#eb4978'),3)
