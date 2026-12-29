@@ -47,7 +47,7 @@ function frame(ms){
  }
  const quality=paced?budget.quality:null
  const x=p.x,y=p.z
- if(area!==35)updateCamera(companion.actor.x,companion.actor.z,cameraSeconds)
+ if(area!==35&&!canals.has(area))updateCamera(companion.actor.x,companion.actor.z,cameraSeconds)
  if(!trial){
   sceneryTime+=cameraSeconds
   const map=sceneLights[area]
@@ -133,6 +133,7 @@ function frame(ms){
   }
  }
  if(area>=32&&area<=34)meadow.people(people,profile)
+ if(canals.has(area))canals.people(people,profile)
  if(area===35)polakino.people(people,profile)
  reunion.draw(people,profile)
  if(companion.depth!==null)people.push({z:companion.depth,paint:()=>companion.draw(profile)})
@@ -190,6 +191,7 @@ function frame(ms){
   ReactionIcons.draw(g,area===1?'?':'!',x,y-p.h*.63-670*k,clock-noticedAt,{scale:.85})
  }
  companion.conversation()
+ if(area===35||canals.has(area))canals.overlay()
  if(!trial&&fan.active)showAim()
  g.resetTransform()
  if(area===35)polakino.banner()
@@ -220,9 +222,9 @@ $('pad').addEventListener('pointerup',e=>{
  if(valid(x,z))target={x,z}
 },true)
 // Later maps download in parallel without blocking the opening.
-const initialAssets=new Set([img,views,...areaAssets(trial?2:0),...(rojiStart?areaAssets(13):[]),...(mark?areaAssets(mark.area,mark.commission):[])])
+const initialAssets=new Set([img,views,...areaAssets(trial?2:0),...(portStart?areaAssets(35):[]),...(rojiStart?areaAssets(13):[]),...(mark?areaAssets(mark.area,mark.commission):[])])
 const startup=[...initialAssets].map(i=>i.decode())
-if(mark?.commission)startup.push(companion.prepare())
+if(portStart||mark?.commission)startup.push(companion.prepare())
 Promise.all(startup).then(()=>{if(!trial)setScene('title');cacheShade();paintCrest(skillCard);$('loading').hidden=true;requestAnimationFrame(frame)}).catch(()=>{$('loading').textContent='読み込みに失敗しました。タップで再試行'})
 addEventListener('keydown',e=>{if(paused&&!document.querySelector('dialog[open]')&&e.code==='Escape'&&!e.repeat){e.stopImmediatePropagation();menu()}},true)
 let hintTimer
@@ -289,10 +291,10 @@ document.addEventListener('contextmenu',e=>e.preventDefault())
 const buttons=[...$('actions').querySelectorAll('button')]
 let view,panX=0,panY=0,scrollZ=0
 function measure(){
- const w=innerWidth,h=innerHeight,scale=area===35||rakshaMap.has(area)?Math.min(w/1672,h/941):Math.max(w/1672,h/941)
+ const w=innerWidth,h=innerHeight,scale=area===35||canals.has(area)||rakshaMap.has(area)?Math.min(w/1672,h/941):Math.max(w/1672,h/941)
  view={w,h,scale,buttons:buttons.map(b=>b.getBoundingClientRect())}
  screen1.style.width=1672*scale+'px'
- if(area===35||rakshaMap.has(area)){scrollX=scrollZ=0;screen1.style.transform='translate3d('+((w-1672*scale)/2)+'px,'+((h-941*scale)/2)+'px,0)'}
+ if(area===35||canals.has(area)||rakshaMap.has(area)){scrollX=scrollZ=0;screen1.style.transform='translate3d('+((w-1672*scale)/2)+'px,'+((h-941*scale)/2)+'px,0)'}
  panX=panY=NaN
 }
 function updateCamera(x,y,dt){

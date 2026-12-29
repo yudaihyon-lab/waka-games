@@ -70,6 +70,12 @@ const TravelBook=(()=>{
     (pages>1?'<div class="pager">'+button('◀',()=>turn(-1),'',!offset)+(offset+1)+' / '+pages+button('▶',()=>turn(1),'',offset===pages-1)+'</div>':'')
   }
   const primary=(label,fn,disabled)=>button(label,fn,'red mainAction',disabled);
+  function sluice(){
+   const [goal,...clues]=o.sluiceNote.split('<br>');
+   return [head('水門の記録')+'<div class="panel">'+goal+'</div>'+
+    (o.wellNote?'<div class="panel">未解決　《旧井戸地下の結晶扉》<br>解いても、すぐ戻る。</div>':''),
+    '<div class="title">聞き込み</div>'+clues.map(line=>'<div class="panel">'+line+'</div>').join('')]
+  }
   function home(){
    const s=sailStats(p),stats=p.stats||{},a=TravelGear.charm(p);
    const max=sail?s.maxHp:100+Math.min(60,(level-1)*4)+(p.moonBoard.bonus.hp||0);
@@ -86,8 +92,9 @@ const TravelBook=(()=>{
     <div class="panel">経験値　${exp} / 150 <progress max="150" value="${exp}"></progress>
     ${sail?'':'<div>力 '+(stats.power||0)+'　守り '+(stats.guard||0)+'　精神 '+((stats.spirit||0)+(p.moonBoard.bonus.spirit||0))+'　俊敏 '+(stats.agility||0)+'</div>'}</div>`+
     '<div style="display:flex;gap:.3em">'+(actor?button('回復 '+actor.heal+'　結晶 '+o.crystals,()=>go('items'),'sub'):'')+
+    (o.sluiceNote?button('水門の記録',()=>go('sluice'),'sub'):'')+
     (o.cloud&&!o.cloud.linked?button('雲に登録',()=>o.cloud.show(),'sub'):'')+'</div>';
-   return [left+(o.wellNote?'<div class="panel">未解決　《旧井戸地下の結晶扉》<br>解いても、すぐ戻る。</div>':''),'<div class="title">メニュー <span>◆ '+p.lint+' リント</span></div>'+
+   return [left+(!o.sluiceNote&&o.wellNote?'<div class="panel">未解決　《旧井戸地下の結晶扉》<br>解いても、すぐ戻る。</div>':''),'<div class="title">メニュー <span>◆ '+p.lint+' リント</span></div>'+
     choices.map((v,i)=>row(i===5?'<b class="coin">☽</b>':token(i),v,i===5?MoonBoard.points(p,sail)+' Pt':'›',()=>i===5?MoonBoard.open(o,sail,preview,render):i===3?FishBook.open(p,o.commit):go(['gear','items','skills','','pet'][i]))).join('')+
     primary(o.bookmark?(o.cloud?.linked?'端末と雲にしおりを挟む':'しおりを挟む'):'確認用シーン',mark,!o.bookmark)]
   }
@@ -288,7 +295,7 @@ const TravelBook=(()=>{
   function render(direction=0){
    const old=find('.leaves');
    cancelAnimationFrame(frame);actions=[];
-   const [left,right]=({home,gear,items,skills,pet})[page]();
+   const [left,right]=({home,gear,items,skills,pet,sluice})[page]();
    dialog.innerHTML='<div class="leaves"><div class="leaf">'+left+'</div><div class="leaf">'+right+'</div>'+
     button('×',()=>dialog.close(),'round exit')+'<div role="status" class="feedback"></div></div>';
    find('.exit').setAttribute('aria-label','閉じる');

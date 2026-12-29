@@ -58,7 +58,7 @@ $('journal').onclick=()=>{
  try{
   TravelBook.open({combat:crescent,profile,actor:p,battle:battleRoom(),attack:atk,
    boardMusic:journalBoardTitle,
-   wellNote:oldWell.sealed,
+   wellNote:oldWell.sealed,sluiceNote:canals.note(),
    crystals:[bladeTaken?'刃':'',stopTaken?'止':'',westBridge.opened?'固':'',oldWell.sealed?'守':''].join('')||'―',
    preview:ctx=>actor(1,0,0,0,0,0,0,0,ctx,null),
    commit:()=>{Sou.preload(profile.rank);p.maxHp=journalMax(profile)},

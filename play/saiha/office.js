@@ -16,6 +16,7 @@ const office=(()=>{
   glance+=dt
   return ease(glance/.28)
  }
+ async function prepareThread(){threadSound=await rojiMusic.prepare('thread')}
  async function prepare(){
   room.src='office.webp';portrait.src=speaker.art;seated.src='roji-seated.webp'
   const images=[room,portrait,seated].map(img=>img.decode())
@@ -106,6 +107,7 @@ const office=(()=>{
   if(visitor){
    g.restore()
    // The visitor reveals her thread during the commission.
+   if(visitor.lake)return
    ReactionIcons.draw(g,'!?',seatX+(1252-seatX)*size,seatY+(220-seatY)*size,t-burstAt)
    return
   }
@@ -159,6 +161,7 @@ const office=(()=>{
   if(commission.visible)commission.draw(g,aura)
   if(scene==='office'){
    aura(g,clock)
+   if(visitor.lake)return
    ReactionIcons.draw(g,'!?',seatX+(1252-seatX)*size,seatY+(220-seatY)*size,clock-2.03)
    // Keep the strands behind the face and the raised arms.
    if(clock>.3&&clock<3.65){
@@ -166,5 +169,5 @@ const office=(()=>{
    }
   }
  }
- return {prepare,draw,hum,speaker,pauseAt,replyAt,reset(){age=0}}
+ return {prepareThread,aura,prepare,draw,hum,speaker,pauseAt,replyAt,reset(){age=0}}
 })()

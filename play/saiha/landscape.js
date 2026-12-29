@@ -52,6 +52,7 @@ const landscape=(()=>{
   24:['chain',[114,-81,248,372]]
  }
  function foreground(c,id){
+  if(id>=36&&id<=40)return canals.foreground(c,id,reduce.matches?0:h)
   const layer=near[id]
   if(!layer)return
   const image=art.get(layer[0])
@@ -118,6 +119,7 @@ const landscape=(()=>{
   if(!view){
    c.drawImage(stage,0,0,width,height)
    if(id===32)meadow.wheel(c,t)
+   if(id>=36&&id<=40)canals.distanceLayer(c,id,reduce.matches?0:h)
    waterways.draw(c,id,width,height,t,waterEvery)
    smoke(c,id,t,waterEvery)
    return

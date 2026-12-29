@@ -42,20 +42,20 @@ const Townsfolk = (() => {
     return {part,x,y}
   }
 
-  function prepare(image) {
+  function prepare(image,styles=skins,feet=812,top=155) {
     const overlap = line => line.map(([x,y])=>[x,y-7])
     const parts = {}
-    for (const [name,s] of Object.entries(skins)) {
+    for (const [name,s] of Object.entries(styles)) {
       parts[name] = [
-        cut(image,s,overlap(s.belt),[[s.waist[0],830]]),
+        cut(image,s,overlap(s.belt),[[s.waist[0],feet+18]]),
         cut(image,s,overlap(s.collar),s.belt),
-        cut(image,s,[[s.neck[0],155]],s.collar)
+        cut(image,s,[[s.neck[0],top]],s.collar)
       ]
     }
 
     // Origin is the ground beneath the actor. Phase is in cycles.
     return function draw(g,name,seconds,scale=.344,phase=0,bones=false) {
-      const s = skins[name]
+      const s = styles[name]
       const [base,body,head] = parts[name]
       const waist = point(...s.waist), neck = point(...s.neck)
       const t = 2*Math.PI*(seconds/s.tempo+phase)
@@ -66,7 +66,7 @@ const Townsfolk = (() => {
       const pivot = at(spine,lean,neck.x-waist.x,neck.y-waist.y)
       g.save()
       g.scale(scale,scale)
-      g.translate(-waist.x,-812)
+      g.translate(-waist.x,-feet)
       g.drawImage(base.part,base.x,base.y)
       mount(g,spine,lean,()=>g.drawImage(body.part,body.x-waist.x,body.y-waist.y))
       mount(g,pivot,nod,()=>g.drawImage(head.part,head.x-neck.x,head.y-neck.y))

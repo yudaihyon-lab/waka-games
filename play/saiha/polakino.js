@@ -20,7 +20,7 @@ const polakino=(()=>{
   city??=galleryImage('layers/hill-view.webp')
   title??=galleryImage('polakino/title.png')
   portrait??=galleryImage(office.speaker.art)
-  return [props,bread,city,title,portrait,...absence.travelerAssets()]
+  return [props,bread,city,title,portrait,...canals.evidence(),...absence.travelerAssets()]
  }
  function stop(){
   if(playing){playing.stop();playing=null}
@@ -36,9 +36,9 @@ const polakino=(()=>{
   }))
  }
  function sync(){
-  const intro=elapsed<14
+  const intro=area===35&&elapsed<14
   const clip=clips[intro?'arrival':'water']
-  if(area!==35||paused||document.hidden||!['port','walk','breadRide'].includes(scene)||!clip){stop();return}
+  if(area!==35&&!canals.has(area)||paused||document.hidden||!['port','walk','breadRide','sluiceTalk'].includes(scene)||!clip){stop();return}
   if(playing?.buffer===clip&&(!intro||Math.abs(ac.currentTime-playing.origin-elapsed)<.3))return
   stop()
   playing=ac.createBufferSource()
@@ -47,7 +47,7 @@ const polakino=(()=>{
   volume.gain.value=intro?.7:.46
   playing.connect(volume).connect(ac.destination)
   playing.origin=ac.currentTime-elapsed
-  playing.start(0,(intro?elapsed:elapsed-14)%clip.duration)
+  playing.start(0,(intro?elapsed:Math.max(0,elapsed-14))%clip.duration)
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
  // The clock stops at every line. Only a fresh press after its animation
@@ -281,7 +281,7 @@ function draw(land,every){
  if(t<11.8){g.scale(W/w,W/w);g.translate(-left,-top)}
  g.drawImage(land,0,0)
  const back=returning>0
- const x=back?837-1080*sm(sail/6):350-610*sm(depart/.96)+920*max(0,1-t/7.55)**1.55, y=(back?610+150*returning+77*sm(sail/5):819)+3*sin(3*t)+1.2*sin(5*t)
+ const x=canals.bakerHere?388:back?837-1080*sm(sail/6):350-610*sm(depart/.96)+920*max(0,1-t/7.55)**1.55, y=(canals.bakerHere?817:back?610+150*returning+77*sm(sail/5):819)+3*sin(3*t)+1.2*sin(5*t)
  const speed=back?1-returning+sin(PI*cl(sail/6)):cl((7.55-t)/2.5)
  // Sky and skyline reflected towards the viewer. The passing hull breaks up the long waves.
  g.save()
