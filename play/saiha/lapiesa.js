@@ -3,8 +3,14 @@ const lapiesa=(()=>{
  const movie=document.createElement('video')
  movie.playsInline=true
  movie.preload='auto'
+ const vista=new Image()
+ let hillTime=0
  let showing=''
  function prepare(sceneName){
+  if(sceneName==='hillView'){
+   if(!vista.src)vista.src='layers/hill-view.webp'
+   return vista.decode()
+  }
   if(sceneName==='office')return office.prepare()
   return new Promise((resolve,reject)=>{
    movie.onloadeddata=resolve
@@ -14,10 +20,22 @@ const lapiesa=(()=>{
   })
  }
  function show(name){
-  showing=['valley','chain','office'].includes(name)?name:''
+  if(showing==='hillView'){
+   layer.width=1672;layer.height=941
+   layer.style.width=''
+  }
+  showing=['valley','chain','office','hillView'].includes(name)?name:''
   layer.hidden=!showing
   layer.onclick=null
   layer.setAttribute('aria-label',showing==='office'?'ロジ探偵事務所':showing==='chain'?'ロジの鎖':'LIVE YOUR LIFE Ⅰ ― 始まりの詩 ― 《LAPIESA》')
+  if(showing==='hillView'){
+   movie.pause();hillTime=0
+   layer.width=vista.naturalWidth;layer.height=vista.naturalHeight
+   layer.style.width='max(100vw,210.76dvh)'
+   layer.setAttribute('aria-label','水継ぎの丘からの眺め。タップで先へ')
+   layer.onclick=()=>{if(scene==='hillView')fadeTo(34)}
+   return
+  }
   if(showing==='office'){movie.pause();office.reset();return}
   if(showing){
    target=null;p.speed=0;poseId=0;faceDir=4
@@ -56,6 +74,19 @@ const lapiesa=(()=>{
   ink.lineTo(600+side*(d+10),266);ink.lineTo(600+side*d,281);ink.stroke()
  }
  function draw(dt){
+  if(showing==='hillView'){
+   hillTime+=dt
+   const w=layer.width,h=layer.height
+   c.drawImage(vista,0,0)
+   waterways.draw(c,'hillView',w,h,hillTime,1)
+   if(scene==='hillView'){
+    const scale=Math.max(innerWidth/w,innerHeight/h)
+    const x=(w+innerWidth/scale)/2-70,y=(h+innerHeight/scale)/2-58
+    c.save();c.shadowBlur=9;c.shadowColor='#301407';c.fillStyle='white'
+    c.beginPath();c.moveTo(x-18,y-11);c.lineTo(x+18,y-11);c.lineTo(x,y+12);c.fill();c.restore()
+   }
+   return
+  }
   if(showing==='office')return office.draw(c,dt)
   if(movie.readyState<2)return
   c.drawImage(movie,0,0,layer.width,layer.height)

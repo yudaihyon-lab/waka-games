@@ -250,3 +250,5 @@ sceneLights[31]={source:'layers/home-rose.webp',baked:'layers/home-rose.webp',de
 
 sceneLights[32]={source:'layers/spring-meadow.webp?v=baobab1',baked:'layers/spring-meadow.webp?v=baobab1',deferred:true,
  width:3258,height:1086,scale:1.5,water:new Path2D(),beam:[1650,220,-.34,1550],beamColor:[1,.98,.86],lights:[]}
+sceneLights[33]={...sceneLights[32],source:'layers/canal-road.webp',baked:'layers/canal-road.webp'}
+sceneLights[34]={...sceneLights[32],source:'layers/hill-road.webp',baked:'layers/hill-road.webp'}

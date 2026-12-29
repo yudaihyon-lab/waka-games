@@ -130,7 +130,7 @@ function frame(ms){
    people.push({z:rat.z,paint:()=>rats.draw(rat)})
   }
  }
- if(area===32)meadow.people(people,profile)
+ if(area>=32&&area<=34)meadow.people(people,profile)
  reunion.draw(people,profile)
  if(companion.depth!==null)people.push({z:companion.depth,paint:()=>companion.draw(profile)})
  people.sort((a,b)=>a.z-b.z)

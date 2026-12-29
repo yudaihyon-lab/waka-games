@@ -2,7 +2,7 @@ const say=createDialogue($('game'))
 const unknownGirl=dialoguePortrait('../../live-your-life/design/characters/saiha/saiha-turnaround-v02.png',600,121,59,9,{mirror:true})
 const rojiStart=!trial&&new URLSearchParams(location.search).get('start')==='roji'
 const bookmarkKey='live-your-life-I-bookmark-v1'+(rojiStart?'-roji':'')
-const areas=['目覚めの区画','反響しない洞窟','岩の継ぎ目','存在しない道','結晶洞窟・大空洞','結晶洞窟・結晶回廊','結晶洞窟・紫晶の深部','結晶洞窟・閉ざされた道','石扉の間','見晴らし台への山道','山のふもと','街道','世界の継ぎ目','メーテ・外縁街','メーテ・上通り','メーテ・商店街','西の街道・石橋','旧井戸','旧井戸・井戸の底','旧井戸・管理通路','旧井戸・貯水施設','旧井戸・結晶扉','旧井戸・水車広場','旧井戸・水門','旧井戸・排水路','街道の外れ','ラクシャ','ラクシャ・麦穂の丘','ラクシャ東・工業地帯','工業地帯・下層','工業地帯・時計塔前広場','下層・花の家','水源の草原']
+const areas=['目覚めの区画','反響しない洞窟','岩の継ぎ目','存在しない道','結晶洞窟・大空洞','結晶洞窟・結晶回廊','結晶洞窟・紫晶の深部','結晶洞窟・閉ざされた道','石扉の間','見晴らし台への山道','山のふもと','街道','世界の継ぎ目','メーテ・外縁街','メーテ・上通り','メーテ・商店街','西の街道・石橋','旧井戸','旧井戸・井戸の底','旧井戸・管理通路','旧井戸・貯水施設','旧井戸・結晶扉','旧井戸・水車広場','旧井戸・水門','旧井戸・排水路','街道の外れ','ラクシャ','ラクシャ・麦穂の丘','ラクシャ東・工業地帯','工業地帯・下層','工業地帯・時計塔前広場','下層・花の家','水源の草原','水路沿いの街道','水継ぎの丘']
 function areaField(id,saved){
  if(id===25)return boundary.fieldFor(saved)
  if(id===16&&saved)return westBridge.fieldFor(saved.crystals?.includes('固'))
@@ -98,7 +98,7 @@ function start(saved){
   p.dir=faceDir>4?1:faceDir>0&&faceDir<4?-1:1
   Object.assign(p,{x:saved.x,z:saved.z,hp:saved.hp,heal:saved.heal})
   if(monsters.length>1)rats.focus()
-  if(area===32)meadow.enter()
+  if(area>=32&&area<=34)meadow.enter()
   if(area===3)absence.restore(saved)
   if(saved.cleared&&area===2){
    enemy.hp=0;clearedBugs.add(2)
@@ -145,7 +145,7 @@ function areaAssets(id,joined=commission.accepted){
 }
 function baseAreaAssets(id,joined){
  if(sceneLights[id]?.deferred&&!bakedMaps[id].src)bakedMaps[id].src=sceneLights[id].baked
- if(id===32)return [bakedMaps[id],...absence.travelerAssets()]
+ if(id>=32&&id<=34)return [bakedMaps[id],...absence.travelerAssets()]
  if(id===31)return roseHome.assets()
  if(id===25)return [bakedMaps[id],boundary.asset(),...absence.travelerAssets()]
  if(id===17)return [bakedMaps[id],...absence.travelerAssets()]
@@ -175,7 +175,7 @@ async function loadDestination(){
  }
  try{
   const loads=[img,views,...assets].map(image=>image.decode())
-  if(['valley','chain','office'].includes(arrival))loads.push(lapiesa.prepare(arrival))
+  if(['valley','chain','office','hillView'].includes(arrival))loads.push(lapiesa.prepare(arrival))
   if(arrival==='commission')loads.push(office.prepare(),companion.prepare(),rojiMusic.prepare('join'))
   if(arrival==='office'||arrival==='commission')loads.push(rojiMusic.prepare('office'))
   await Promise.all(loads)
@@ -202,7 +202,7 @@ async function loadDestination(){
   faceDir=0;poseId=0
  }
  if(destination!==area){
-  if(area===32||destination===32)panX=panY=NaN
+  if(area>=32||destination>=32)panX=panY=NaN
   enterArea(destination)
  }
  else if(arrival==='gate')stoneGate.prepare()
@@ -236,9 +236,11 @@ function enterArea(next){
   if(area===11)highway.reset()
   if(area===13)outskirts.reset()
   if(area===14)outskirts.visit()
-  if(area===32)meadow.enter()
+  if(arrival==='fromHill')Object.assign(p,{x:420,z:779,dir:1,aimX:1,aimZ:0})
+  if(arrival==='fromCanal')Object.assign(p,{x:315,z:879,dir:1,aimX:1,aimZ:0})
+  if(area>=32&&area<=34)meadow.enter()
   if(arrival==='returnMist')Object.assign(p,{x:-1760,z:648,dir:1,aimX:1,aimZ:0})
-  if(area===32||(area>=16&&area<=25&&arrival!=='returnMist'))Object.assign(p,{dir:-1,aimX:-1,aimZ:0})
+  if(area===34||(area===33&&arrival!=='fromHill')||(area===32&&arrival!=='fromCanal')||(area>=16&&area<=25&&arrival!=='returnMist'))Object.assign(p,{dir:-1,aimX:-1,aimZ:0})
   if(arrival==='reunion'){reunion.land(0);reunion.actors(0)}
   if(arrival==='backtrack')Object.assign(p,{x:room.returnSpawn?.[0]??(area===18?408:182),z:room.returnSpawn?.[1]??(area===20?333:635),dir:1,aimX:1,aimZ:0})
   if(arrival==='fromEnd')Object.assign(p,{x:206,z:650,dir:1,aimX:1,aimZ:0})
@@ -344,7 +346,7 @@ function advanceStory(dt){
  if(scene==='bridge'){time+=dt;westBridge.update(clock);return}
  if(rakshaMap.has(area)&&scene==='walk'){rakshaMap.update(dt);return}
  if((area===28||area===29||area===30)&&scene==='walk'){industry.update();return}
- if(area===32&&scene==='walk'){meadow.walk(dt);return}
+ if((area>=32&&area<=34)&&scene==='walk'){meadow.walk(dt);return}
  if(area===31&&scene==='walk'){if(p.z>870)fadeTo(29,'fromRose');return}
  if(scene==='passing'||scene==='reunion'){reunion.update(dt);return}
  if(area===25&&scene==='walk'){roadEnd.update(dt);return}

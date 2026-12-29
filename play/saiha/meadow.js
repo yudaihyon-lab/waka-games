@@ -3,12 +3,40 @@ const meadow=(()=>{
  const {scale,width}=sceneLights[32]
  const road='M0 549L218 549L567 554L926 557L1290 552L1534 554L1886 552L2172 550V616L1956 623L1740 617L1390 626L1020 632L640 629L313 623L0 614Z'
  caveRooms[32]={...caveSection(32,scale,road),spawn:[width-315,879]}
+ // Road edges measured in art pixels. Follow changes in elevation while
+ // retaining free movement across the width of the path.
+ const banks=[[0,299,344],[55,308,415],[105,333,472],[175,394,534],[265,451,579],
+  [364,491,598],[524,519,622],[745,544,636],[1070,566,658],[1420,576,663],
+  [1680,577,650],[1980,576,634],[2172,571,620]]
+ function slope(id,edges,start){
+  const upper=edges.map(([x,y])=>[x*scale,y*scale])
+  const lower=edges.map(([x,,y])=>[x*scale,y*scale])
+  const level=x=>(border(upper,x)+border(lower,x))/2
+  const outline='M'+edges.map(([x,y])=>x+' '+y).concat(edges.slice().reverse().map(([x,,y])=>x+' '+y)).join('L')+'Z'
+  const room=caveRooms[id]={...caveSection(id,scale,outline),spawn:[width-315,start],level,lower}
+  const sweep=room.field.move
+  room.field.move=(actor,dx,dz)=>{
+   const end=clamp(actor.x+dx,125,width)
+   sweep(actor,end-actor.x,dz+(target?0:level(end)-level(actor.x)))
+  }
+ }
+ slope(33,banks,912)
+ slope(34,[[0,608,662],[260,581,655],[520,551,639],[800,522,605],
+  [1100,485,582],[1390,450,548],[1670,414,508],[1920,379,475],[2172,347,433]],631)
+ function ground(x){return area===32?855:caveRooms[area].level(clamp(x,0,width))-8}
  const man={phase:0,time:0,distance:0,speed:0,dir:2}
  function enter(){
-  Object.assign(man,{x:p.x-230,z:855,speed:0,dir:2,phase:0})
+  Object.assign(man,{x:p.x-230,z:ground(p.x-230),speed:0,dir:2,phase:0})
  }
  function walk(dt){
-  if(p.x>width-92){fadeTo(25,'returnMist');return}
+  if(area===32&&p.x<90){fadeTo(33);return}
+  if(area===33&&p.x<160){fadeTo(34,'hillView');return}
+  if(p.x>width-92){
+   if(area===34){fadeTo(33,'fromHill');return}
+   if(area===33)fadeTo(32,'fromCanal')
+   else fadeTo(25,'returnMist')
+   return
+  }
   const target=p.x-230
   const dx=target-man.x
   const moving=Math.abs(dx)>6
@@ -16,6 +44,7 @@ const meadow=(()=>{
    man.dir=dx<0?2:6
    man.x=clamp(man.x+clamp(dx,-dt*105,dt*105),target-65,target+55)
   }
+  man.z=ground(man.x)
   Zufuru.advance(man,dt,moving)
  }
  function people(list,profile){
@@ -111,7 +140,8 @@ const meadow=(()=>{
   const start=Math.max(0,Math.floor((scrollX/scale-60)/2))
   const end=Math.min(stems.length,Math.ceil((scrollX+1672)/scale/2)+20)
   for(let i=start;i<end;i++){
-   const {x,y,h,phase}=stems[i]
+   const {x,y:base,h,phase}=stems[i]
+   const y=base+(area===32?0:border(caveRooms[area].lower,Math.min(width,x*scale))/scale-610)
    const gust=Math.sin(2.2*t+x*.018)+.46*Math.sin(t*4+x*.043)
    const bend=h*(.32+.19*gust+.26*Math.sin(phase))
    const tip=y-h+Math.abs(bend)*.24
@@ -125,6 +155,6 @@ const meadow=(()=>{
   }
   g.restore()
  }
- caveRooms[32].foreground=foreground
+ caveRooms[32].foreground=caveRooms[33].foreground=caveRooms[34].foreground=foreground
  return {walk,enter,people,wheel}
 })()
