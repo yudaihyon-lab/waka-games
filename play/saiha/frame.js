@@ -47,7 +47,7 @@ function frame(ms){
  }
  const quality=paced?budget.quality:null
  const x=p.x,y=p.z
- if(area!==35&&area!==44&&area!==46&&!canals.has(area))updateCamera(companion.actor.x,companion.actor.z,cameraSeconds)
+ if(area!==35&&area!==44&&area!==46&&area!==47&&!canals.has(area))updateCamera(companion.actor.x,companion.actor.z,cameraSeconds)
  if(!trial){
   sceneryTime+=cameraSeconds
   const map=sceneLights[area]
@@ -191,7 +191,7 @@ function frame(ms){
   ReactionIcons.draw(g,area===1?'?':'!',x,y-p.h*.63-670*k,clock-noticedAt,{scale:.85})
  }
  companion.conversation()
- if(area===46||area===44||area===43||area===32||area===35||canals.has(area))canals.overlay()
+ if(area===47||area===46||area===44||area===43||area===32||area===35||canals.has(area))canals.overlay()
  if(!trial&&fan.active)showAim()
  g.resetTransform()
  if(area===35)polakino.banner()
@@ -291,10 +291,10 @@ document.addEventListener('contextmenu',e=>e.preventDefault())
 const buttons=[...$('actions').querySelectorAll('button')]
 let view,panX=0,panY=0,scrollZ=0
 function measure(){
- const w=innerWidth,h=innerHeight,scale=area===35||area===44||area===46||canals.has(area)||rakshaMap.has(area)?Math.min(w/1672,h/941):Math.max(w/1672,h/941)
+ const w=innerWidth,h=innerHeight,scale=area===35||area===44||area===47||area===46||canals.has(area)||rakshaMap.has(area)?Math.min(w/1672,h/941):Math.max(w/1672,h/941)
  view={w,h,scale,buttons:buttons.map(b=>b.getBoundingClientRect())}
  screen1.style.width=1672*scale+'px'
- if(area===35||area===44||area===46||canals.has(area)||rakshaMap.has(area)){scrollX=scrollZ=0;screen1.style.transform='translate3d('+((w-1672*scale)/2)+'px,'+((h-941*scale)/2)+'px,0)'}
+ if(area===35||area===44||area===47||area===46||canals.has(area)||rakshaMap.has(area)){scrollX=scrollZ=0;screen1.style.transform='translate3d('+((w-1672*scale)/2)+'px,'+((h-941*scale)/2)+'px,0)'}
  panX=panY=NaN
 }
 function updateCamera(x,y,dt){

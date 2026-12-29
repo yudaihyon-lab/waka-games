@@ -33,6 +33,9 @@ const cistern=(()=>{
   resetInput()
   change={from:drop,ride:handle===winch,elapsed:0}
   tone(168,78,.18,.045)
+  rush(drop)
+ }
+ function rush(drop=false){
   if(!ac)return
   // A short low rush, fading before the moving deck settles.
   const buffer=ac.createBuffer(1,Math.floor(ac.sampleRate*2.1),ac.sampleRate)
@@ -100,7 +103,7 @@ const cistern=(()=>{
    list.push({z,paint(){g.drawImage(sheet,1280,283,301,389,h.x-46,z-119,92,120)}})
   }
  }
- return {assets,fieldFor,restore,action,turn,update,draw,people,
+ return {rush,assets,fieldFor,restore,action,turn,update,draw,people,
   get drop(){return drop},get moving(){return !!change},get drained(){return drop===1},
   get prompt(){return drop?'水を入れる':'水を抜く'}}
 })()

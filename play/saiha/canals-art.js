@@ -22,7 +22,7 @@ const canalArt=(()=>{
   c.drawImage(sheets[sheet],u,v,a,b,x,y,w,h)
  }
  // The same closed lock is seen across the lake and through the office arch.
- function lock(c,x,y,w,h,opening=0){
+ function lock(c,x,y,w,h,opening=engineRoom.fixed?1:0){
   c.save();c.translate(x,y);c.scale(w/777,h/451)
   // Seat both wings behind the towers, leaving the moving gate clear.
   for(const side of [-1,1]){
@@ -78,7 +78,7 @@ const canalArt=(()=>{
     put(c,'tree',610,-277,1314,872)
     put(c,'mill',477,13,1152,573)
     put(c,'hut',-348,102,599,539)
-    wheel(c,0)
+
     put(c,'pier',849,467,226,304)
     put(c,'pier',1280,514,364,329)
     put(c,'pier',849,573,226,224)
@@ -101,15 +101,16 @@ const canalArt=(()=>{
    c.drawImage(lake,0,455,452,41,479,level,452,41)
    waterways.draw(c,'gaugeWater',1672,941,t,every)
   }
-  if(cached!==id){
+  if(cached!==id||layer.repaired!==engineRoom.fixed){
    layer??=document.createElement('canvas')
    layer.width=1672;layer.height=941
-   bank(layer.getContext('2d'),id);cached=id
+   bank(layer.getContext('2d'),id);cached=id;layer.repaired=engineRoom.fixed
   }
   c.drawImage(layer,0,0)
+  if(id===40)wheel(c,engineRoom.fixed?t*.6:0)
   // High water hides the lower treads until the lock is repaired.
   if(id===36){
-   const y=763+Math.sin(t*2.6)*2
+   const y=(engineRoom.fixed?821:763)+Math.sin(t*2.6)*2
    const end=941
    c.drawImage(lake,0,y,1672,end-y,0,y,1672,end-y)
    waterways.draw(c,'marketWater',1672,941,t,every)

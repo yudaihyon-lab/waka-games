@@ -286,3 +286,7 @@ sceneLights[45]={...sceneLights[35],source:'polakino/bend.webp',baked:'polakino/
 sceneLights[46]={...sceneLights[35],source:'polakino/store.webp',baked:'polakino/store.webp',
  water:new Path2D(),lights:[[185,201],[864,129],[1513,175]].map(([x,y])=>({
   position:[x,y,380],color:[1,.72,.4]}))}
+
+sceneLights[47]={...sceneLights[35],source:'polakino/engine.webp',baked:'polakino/engine.webp',
+ water:new Path2D(),lights:[[320,98],[635,98],[1630,212]].map(([x,y])=>({
+  position:[x,y,430],color:[1,.68,.35]}))}

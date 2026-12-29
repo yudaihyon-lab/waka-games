@@ -4,7 +4,7 @@ const rojiStart=!trial&&new URLSearchParams(location.search).get('start')==='roj
 const pienoStart=!trial&&new URLSearchParams(location.search).get('start')==='pieno'
 const portStart=pienoStart||!trial&&new URLSearchParams(location.search).get('start')==='polakino'
 const bookmarkKey='live-your-life-I-bookmark-v1'+(pienoStart?'-pieno':portStart?'-polakino':rojiStart?'-roji':'')
-const areas=['目覚めの区画','反響しない洞窟','岩の継ぎ目','存在しない道','結晶洞窟・大空洞','結晶洞窟・結晶回廊','結晶洞窟・紫晶の深部','結晶洞窟・閉ざされた道','石扉の間','見晴らし台への山道','山のふもと','街道','世界の継ぎ目','メーテ・外縁街','メーテ・上通り','メーテ・商店街','西の街道・石橋','旧井戸','旧井戸・井戸の底','旧井戸・管理通路','旧井戸・貯水施設','旧井戸・結晶扉','旧井戸・水車広場','旧井戸・水門','旧井戸・排水路','街道の外れ','ラクシャ','ラクシャ・麦穂の丘','ラクシャ東・工業地帯','工業地帯・下層','工業地帯・時計塔前広場','下層・花の家','水源の草原','水路沿いの街道','水継ぎの丘','水継ぎの街 ポラキノ','水継ぎの市場','定期船乗り場','水門前','水門管理所','水車小屋','下層・歯車の家','下層・青いひさしの家','地下導水路・水車下広場','地下導水路・調整池','地下導水路・日輪広場','地下導水路・資材倉庫']
+const areas=['目覚めの区画','反響しない洞窟','岩の継ぎ目','存在しない道','結晶洞窟・大空洞','結晶洞窟・結晶回廊','結晶洞窟・紫晶の深部','結晶洞窟・閉ざされた道','石扉の間','見晴らし台への山道','山のふもと','街道','世界の継ぎ目','メーテ・外縁街','メーテ・上通り','メーテ・商店街','西の街道・石橋','旧井戸','旧井戸・井戸の底','旧井戸・管理通路','旧井戸・貯水施設','旧井戸・結晶扉','旧井戸・水車広場','旧井戸・水門','旧井戸・排水路','街道の外れ','ラクシャ','ラクシャ・麦穂の丘','ラクシャ東・工業地帯','工業地帯・下層','工業地帯・時計塔前広場','下層・花の家','水源の草原','水路沿いの街道','水継ぎの丘','水継ぎの街 ポラキノ','水継ぎの市場','定期船乗り場','水門前','水門管理所','水車小屋','下層・歯車の家','下層・青いひさしの家','地下導水路・水車下広場','地下導水路・調整池','地下導水路・日輪広場','地下導水路・資材倉庫','水門動力室']
 function areaField(id,saved){
  if(id===44&&saved)return cistern.fieldFor(saved.sluice?.drained)
  if(id===25)return boundary.fieldFor(saved)
@@ -152,6 +152,7 @@ function areaAssets(id,joined=commission.accepted){
 }
 function baseAreaAssets(id,joined){
  if(sceneLights[id]?.deferred&&!bakedMaps[id].src)bakedMaps[id].src=sceneLights[id].baked
+ if(id===47)return [bakedMaps[id],...engineRoom.assets()]
  if(id===45||id===46)return [bakedMaps[id]]
  if(id===44)return [bakedMaps[id],...cistern.assets()]
  if(canals.has(id))return [bakedMaps[id],...canals.assets(id)]
@@ -263,6 +264,7 @@ function enterArea(next){
   }
   if(arrival==='fromBazaar')Object.assign(p,{x:410,z:450,dir:1,aimX:1,aimZ:0})
   if(canals.has(area))canals.enter(arrival)
+  if(arrival==='fromEngine')Object.assign(p,{x:1410*bendScale,z:301*bendScale,aimX:0,aimZ:1})
   if(arrival==='fromStore')Object.assign(p,{x:142*bendScale,z:382*bendScale,dir:1,aimX:1,aimZ:0})
   if(arrival==='fromBend')Object.assign(p,{x:261,z:302,aimX:0,aimZ:1})
   if(arrival==='fromCistern')Object.assign(p,{x:405*conduitScale,z:397*conduitScale,aimX:1,aimZ:1,dir:1})

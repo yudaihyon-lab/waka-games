@@ -51,7 +51,7 @@ function placeBug(id){
  Object.assign(enemy,{kind:'mushikui',x:spot[0],z:spot[1],hp:200,vx:0,vz:0,hit:0,wind:0,cd:.85,
   pose:0,age:0,distance:0,view:1,right:false,alerted:false,aimRoji:false,died:undefined})
  rats.place(id)
- if(clearedBugs.has(id)){enemy.hp=0;enemy.died=-10}
+ if(id===47||clearedBugs.has(id)){enemy.hp=0;enemy.died=-10}
 }
 function bugPose(e,id){
  if(e.pose!==id){e.pose=id;e.age=0}

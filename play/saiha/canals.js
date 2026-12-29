@@ -1,6 +1,8 @@
-// SCENE 13 · ポラキノ　　水継ぎの市場から地下導水路の日輪広場まで
+// SCENE 13 · ポラキノ　　水継ぎの市場から地下導水路の水門動力室まで
 const canals=(()=>{
  const lines={
+  grind:[['サイハ','……何かをかじる音って'],['ロジ','こいつか'],['ロジ','下がれ！']],
+  restart:[['ロジ','……便利だな、お前'],['サイハ','依頼料、高くする？'],['ロジ','俺の台詞だ']],
  "strand": [
   ["ロジ（心の声）","……妙だな"],
   ["サイハ","どうしたの？"],
@@ -114,6 +116,7 @@ const canals=(()=>{
  function restore(saved){
   talkTime=0
   const m=saved?.sluice
+  engineRoom.restore(m?.fixed)
   cistern.restore(m?.drained)
   state={conduitLine:m?.conduitLine??0,strandSeen:m?.strandSeen??(saved?.area===33||saved?.area===34||saved?.area===35||has(saved?.area)),stage:m?.stage??0,clues:new Set(m?.clues||[]),child:!!m?.child}
   if(has(saved?.area))polakino.prepare()
@@ -121,7 +124,7 @@ const canals=(()=>{
  }
  function note(){
   if(state.stage<3)return ''
-  const goal=area>=43&&area<=45?'地下導水路を抜けて水門動力室へ':state.stage===3?'聞き込み '+state.clues.size+'/4':state.stage===4?'管理人に地下の道を聞く':'水車小屋の裏手から地下導水路へ'
+  const goal=engineRoom.fixed?'水門が開いた':area===47?(clearedBugs.has(47)?'水門の結晶に《解》を使う':'水門の異音を調べる'):area>=43&&area<=46?'地下導水路を抜けて水門動力室へ':state.stage===3?'聞き込み '+state.clues.size+'/4':state.stage===4?'管理人に地下の道を聞く':'水車小屋の裏手から地下導水路へ'
   return ['《止まった水門》　'+goal,...Array.from(state.clues,key=>names[key])].join('<br>')
  }
  function assets(id){
@@ -175,7 +178,7 @@ const canals=(()=>{
   sweep(o,dx,dz)
  }
  function enter(mode){
-  const spot={fromConduit:[1440,663],east:[162,area===36?635:area===37?682:719],desk:[1390,725]}[mode]
+  const spot={restored:[920,707],fromConduit:[1440,663],east:[162,area===36?635:area===37?682:719],desk:[1390,725]}[mode]
   if(spot)Object.assign(p,{x:spot[0],z:spot[1]})
   const dir=mode==='east'||area===39?1:-1
   Object.assign(p,{dir,aimX:dir,aimZ:0})
@@ -212,7 +215,7 @@ const canals=(()=>{
  $('game').append(button)
  button.onclick=()=>{if(!paused)advance()}
  const desk={x:1465,z:660,height:42,key:'desk'},tunnel={x:1440,z:493,height:85,key:'tunnel'}
- const labels={cache:'調べる',desk:'水門管理所に入る',tunnel:'地下導水路',fish:'魚屋の話を聞く',child:'水切り、見る？',ferry:'船頭に聞く',wheel:'水車職人の話を聞く',keeper:'管理人に聞く',bread:'舟のパン屋に聞く'}
+ const labels={release:'《解》を使う',cache:'調べる',desk:'水門管理所に入る',tunnel:'地下導水路',fish:'魚屋の話を聞く',child:'水切り、見る？',ferry:'船頭に聞く',wheel:'水車職人の話を聞く',keeper:'管理人に聞く',bread:'舟のパン屋に聞く'}
  let near=null,kind='',pages,index,delay=0,step=0,leaving=0,base=0,age=0
  const isTalk=()=>scene==='sluiceTalk'
  const canAdvance=()=>isTalk()||scene==='walk'&&!!near
@@ -263,6 +266,12 @@ const canals=(()=>{
   base=p.x;p.speed=poseId=0
   setScene('sluiceTalk')
   const r=companion.roji
+  if(id==='grind'||id==='restart'){
+   faceDir=r.dir=4
+   delay=id==='grind'?1.32:4.55
+   if(id==='restart'){sample('glint',0,0,1.4,1,.34);hint('《解》')}
+   return
+  }
   if(id==='strand'){faceDir=2;r.dir=2;office.hum(ac);delay=3.5;return}
   if(id==='lake'){
    faceDir=4;r.dir=4;office.hum(ac);delay=3.5;return
@@ -286,7 +295,9 @@ const canals=(()=>{
   }
   if(kind==='solve'&&area===39){begin('entry');return}
   if(kind==='entry')state.stage=5
+  if(kind==='restart'){go(38,'restored');return}
   beginWalk()
+  if(kind==='grind')engineRoom.awaken()
   if(kind==='guard')hint('左は水車小屋、右の青い日よけは管理所。市場と橋にも戻って聞こう')
   else if(kind==='lake')hint('左の定期船乗り場へ')
   else if(kind==='solve')hint('水門前の右手にある管理所へ')
@@ -296,6 +307,7 @@ const canals=(()=>{
  function advance(){
   if(!isTalk()){
    if(!near)return
+   if(area===47){begin('restart');return}
    if(area===46){storeRoom.inspect();hide();return}
    if(area===44){cistern.turn(near);hide();return}
    if(near===desk){go(39);return}
@@ -305,6 +317,7 @@ const canals=(()=>{
   }
   if(delay>0)return
   if(++index===pages.length){finish();return}
+  if(kind==='grind'&&index===2){engineRoom.warning();delay=.86;say(null,'');return}
   if(kind==='guard'){
    if(index===3||index===5){step=index===3?1:-1;delay=.36;say(null,'');return}
    if(index===pages.length-1){leaving=.001;delay=1.28;say(null,'');return}
@@ -330,13 +343,11 @@ const canals=(()=>{
  // The S bend and both branches use the same floor as the fighters.
  const bendFloor='M0 343H189L250 284L418 230L600 210L850 220L1100 219L1297 251L1320 249L1360 193H1471V268L1580 320L1659 401L1650 429L1521 509L1340 560L1150 584L936 575Q918 609 869 622Q730 687 873 755Q1000 792 1020 941H639Q705 829 605 782Q494 697 631 627Q784 556 527 551L386 542L169 467L190 419H0Z'
  caveRooms[45]={...caveSection(45,bendScale,bendFloor),spawn:[837*bendScale,864*bendScale]}
- let lastBranch=''
+
  function bend(){
   const {x,z}=companion.actor
   if(x<86*bendScale&&p.hp&&!p.dodge&&!p.melee&&!special){go(46);return}
-  const branch=z<252*bendScale&&x>1332*bendScale?'水門動力室':''
-  if(branch&&branch!==lastBranch)hint('この先は'+branch)
-  lastBranch=branch
+  if(z<252*bendScale&&x>1332*bendScale&&p.hp&&!p.dodge&&!p.melee&&!special){go(47);return}
   if(z>903*bendScale&&p.hp&&!p.dodge&&!p.melee&&!special)go(44,'fromBend')
  }
  function update(dt){
@@ -348,7 +359,8 @@ const canals=(()=>{
    }
    return false
   }
-  if(area!==32&&area!==44&&area!==46&&!has(area)&&area!==35)return false
+  if(area===47&&(isTalk()||scene==='walk'))engineRoom.update(dt,isTalk()?kind:'',index)
+  if(area!==47&&area!==32&&area!==44&&area!==46&&!has(area)&&area!==35)return false
   if(!isTalk()&&scene!=='walk')return false
   const down=Array.from(navigator.getGamepads?.()||[]).some(pad=>pad?.buttons[0]?.pressed)
   if(down&&!held&&canAdvance()){held=true;advance();return true}
@@ -365,6 +377,14 @@ const canals=(()=>{
     }
     if(!delay)show()
    }else if(say.consume())advance()
+   return true
+  }
+  if(area===47){
+   if(!p.hp||p.melee||p.dodge||special||p.h||companion.active){hide();return true}
+   if(p.z>879||p.x<56){go(45,'fromEngine');return true}
+   if(!enemy.hp&&!clearedBugs.has(47)&&p.z<712){begin('grind');return true}
+   near=engineRoom.action()
+   if(!near)button.hidden=true
    return true
   }
   if(area===46){
@@ -478,5 +498,5 @@ const canals=(()=>{
    {left:box.left+(tip.x-w)*s+'px',top:box.top+(tip.y-70)*s+'px',width:(w+34)*s+'px',height:94*s+'px'})
  }
  return {has,assets,evidence:()=>[neighborAsset(),mechanism??=galleryImage('polakino/mechanism.webp')],foreground,people,restore,enter,update,canAdvance,advance,overlay,note,get bakerHere(){return bakerHere()},
-  save:()=>({...state,drained:cistern.drained,clues:[...state.clues]})}
+  save:()=>({...state,fixed:engineRoom.fixed,drained:cistern.drained,clues:[...state.clues]})}
 })()
