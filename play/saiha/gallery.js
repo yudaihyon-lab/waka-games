@@ -42,7 +42,7 @@ function placeBug(id){
  const spot=bugSpot(id)
  if(!spot){enemy.hp=0;return}
  Object.assign(enemy,{kind:'mushikui',x:spot[0],z:spot[1],hp:200,vx:0,vz:0,hit:0,wind:0,cd:.85,
-  pose:0,age:0,distance:0,view:1,right:false,alerted:false,died:undefined})
+  pose:0,age:0,distance:0,view:1,right:false,alerted:false,aimRoji:false,died:undefined})
  rats.place(id)
  if(clearedBugs.has(id)){enemy.hp=0;enemy.died=-10}
 }
@@ -50,7 +50,7 @@ function bugPose(e,id){
  if(e.pose!==id){e.pose=id;e.age=0}
 }
 function updateBug(e,dt){
- if(!e.hp||!p.hp)return
+ if(!e.hp||!companion.actor.hp)return
  if(!e.hit)dt*=1.55
  e.age+=dt
  if(e.hit>0){
@@ -61,7 +61,8 @@ function updateBug(e,dt){
   return
  }
  if(e.pose===5)bugPose(e,0)
- const dx=p.x-e.x,dz=(p.z-e.z)/.55,r=Math.hypot(dx,dz)
+ const prey=companion.focus(e)
+ const dx=prey.x-e.x,dz=(prey.z-e.z)/.55,r=Math.hypot(dx,dz)
  if(e.pose===3){
   e.wind=Math.max(0,Mushikui.lengths[3]-e.age)
   if(!e.wind)bugPose(e,4)
@@ -69,7 +70,8 @@ function updateBug(e,dt){
  }
  if(e.pose===4){
   if(e.age>=Mushikui.biteTime&&e.age-dt<Mushikui.biteTime){
-   if(p.h<50)duel.bite(point=>{
+   duel.bite(point=>{
+    if(point===p&&p.h>=50)return false
     const x=point.x-e.x,z=(point.z-e.z)/.55
     const along=x*e.ax+z*e.az
     return along>=-14&&along<=174&&Math.abs(x*e.az-z*e.ax)<72

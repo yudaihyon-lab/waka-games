@@ -72,7 +72,7 @@ $('journal').onclick=()=>{
     if(!item||!profile[key]||!p.hp)return false
     if(item.mp){
      if(!Ink.recover(p,1+Math.floor(profile.xp/150),profile))return false
-    }else if(p.hp<p.maxHp)recoverParty(item.hp)
+    }else if(companion.actor.hp>0&&companion.actor.hp<companion.actor.maxHp)recoverParty(item.hp)
     else return false
     profile[key]--;return true
    }

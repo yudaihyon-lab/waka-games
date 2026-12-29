@@ -142,7 +142,7 @@ const oldWell=(()=>{
    if(stage<2){start('coat');return}
    if(p.z<572){fadeTo(19);return}
   }else{
-   if(battleRoom()&&(!p.hp||p.melee||p.dodge||special||crescent.active||slidePose))return
+   if(battleRoom()&&(companion.active||!p.hp||p.melee||p.dodge||special||crescent.active||slidePose))return
    const index=route.indexOf(area),scale=sceneLights[area].scale??1
    if(p.x>1550*scale){fadeTo(route[index-1],'backtrack');return}
    if(area===20&&p.x<890&&!echoed){voice(.16);echoed=true}

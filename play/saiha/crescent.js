@@ -33,7 +33,7 @@ const crescent=(()=>{
   cancel()
  }
  function available(){
-  return !trial&&scene==='walk'&&!paused&&battleRoom()&&enemy.hp>0&&p.hp>0&&
+  return !trial&&!companion.active&&scene==='walk'&&!paused&&battleRoom()&&enemy.hp>0&&p.hp>0&&
    !move&&!special&&!p.h&&!p.dodge
  }
  function request(){

@@ -43,12 +43,12 @@ function saveGame(fromBook=false){
  const tell=msg=>{if(fromBook!==true)hint(msg);return msg}
  if(scene!=='walk'||(paused&&fromBook!==true)||!p.hp||crescent.active||p.melee||special||p.h||p.dodge||monsters.some(e=>e.hp&&(area===2||e.alerted)))return tell('今はしおりを挟めません')
  try{
-  localStorage.setItem(bookmarkKey,JSON.stringify({area,...(area===rakshaMap.id?rakshaMap.save():{}),raksha:outskirts.save(),commission:commission.accepted,westTalk:westTalk.save(),well:oldWell.save(),book:journalSnapshot(),ratPacks:rats.save(),bugs:[...clearedBugs],seen,x:p.x,z:p.z,hp:p.hp,heal:p.heal,face:faceDir,path:area===3?absence.save():undefined,valleySeen,gateOpen:stoneGate.opened,cleared:area>=2,crystals:oldWell.sealed?['刃','止','固','守']:westBridge.opened?['刃','止','固']:stopTaken?['刃','止']:bladeTaken?['刃']:[],drop:area===2?{x:enemy.x,z:enemy.z}:undefined}))
+  localStorage.setItem(bookmarkKey,JSON.stringify({area,...(area===rakshaMap.id?rakshaMap.save():{}),raksha:outskirts.save(),commission:commission.accepted,rojiHp:companion.roji.hp,westTalk:westTalk.save(),well:oldWell.save(),book:journalSnapshot(),ratPacks:rats.save(),bugs:[...clearedBugs],seen,x:p.x,z:p.z,hp:p.hp,heal:p.heal,face:faceDir,path:area===3?absence.save():undefined,valleySeen,gateOpen:stoneGate.opened,cleared:area>=2,crystals:oldWell.sealed?['刃','止','固','守']:westBridge.opened?['刃','止','固']:stopTaken?['刃','止']:bladeTaken?['刃']:[],drop:area===2?{x:enemy.x,z:enemy.z}:undefined}))
   return tell('しおりを挟んだ。'+areas[area]+'から再開')
  }catch{return tell('保存できませんでした')}
 }
 function setScene(next){
- if(next!=='walk')crescent.reset()
+ if(next!=='walk'){crescent.reset();companion.endBattle()}
  field=areaField(area)
  water=area===rakshaMap.id?caveWater:area>=2?sceneLights[area].water:area===1?mirrorWater:caveWater
  scene=next;clock=0;resetInput()
@@ -72,6 +72,7 @@ function start(saved){
  unlock()
  restoreJournal(saved?.book)
  commission.accepted=saved?.commission===true
+ companion.restore(saved?.rojiHp)
  westBridge.restore(saved?.crystals?.includes('固')===true)
  oldWell.restore(saved)
  if(westBridge.opened)westTalk.depart(saved.well?saved.westTalk:10)
@@ -326,7 +327,7 @@ function advanceStory(dt){
   carrySword.reset();armed=false
   fadeTo(16);return
  }
- if(area===10&&scene==='walk'&&p.x>1550){fadeTo(11);return}
+ if(area===10&&scene==='walk'&&p.hp&&!companion.active&&p.x>1550){fadeTo(11);return}
  if(area===3&&(scene==='walk'||scene==='encounter')){
   if(scene==='encounter')time+=dt
   absence.update(dt)

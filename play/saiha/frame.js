@@ -26,7 +26,8 @@ function frame(ms){
  const dt=(fan.active?SkillFan.rate:duel.rate())*Math.min(.05,(ms-lastT)/1000);lastT=ms
  if(scene==='walk'&&area!==rakshaMap.id){tick(dt);if(!trial&&!crescent.frozen)experience.update(dt)}
  if(!crescent.frozen){advanceStory(dt)
- if(area!==rakshaMap.id)companion.update(dt)}
+ if(area!==rakshaMap.id)companion.update(dt)
+ if(stick?.id===-2)stick=null}
  if(scene==='loadingArea')return
  const paced=!trial
  if(!crescent.frozen)cameraSeconds+=dt
@@ -45,7 +46,7 @@ function frame(ms){
  }
  const quality=paced?budget.quality:null
  const x=p.x,y=p.z
- updateCamera(x,y,cameraSeconds)
+ updateCamera(companion.actor.x,companion.actor.z,cameraSeconds)
  if(!trial){
   sceneryTime+=cameraSeconds
   const map=sceneLights[area]
@@ -188,10 +189,16 @@ function frame(ms){
  $('stats').hidden=seat||duel.hud()
  const value=p.hp?'HP  '+p.hp+' / '+p.maxHp+'　回復 '+p.heal:'倒れた　タップで再開'
  if($('stats').textContent!==value)$('stats').textContent=value
- if(!p.hp)$("stats").style.pointerEvents='auto'
+ $("stats").style.pointerEvents=companion.actor.hp?'none':'auto'
  updateButtons();window.ready=true
  if(scene==='fadeIn')firstFrame=true
 }
+for(const id of ['saihaBar','rojiBar']){
+ $(id).onclick=()=>{if(companion.active===(id==='saihaBar'))companion.swap()}
+}
+addEventListener('keydown',e=>{
+ if(e.code==='KeyQ'&&!e.repeat&&companion.present&&!paused){e.preventDefault();companion.swap()}
+})
 function restart(){location.reload()}
 $('stats').onclick=restart
 $('help').onclick=menu
@@ -244,9 +251,15 @@ if(!trial){
  $('jump').setAttribute('aria-label','技（L）')
 }
 function updateButtons(){
+ const manual=companion.active
+ $('game').classList.toggle('rojiControl',manual)
+ const label=$('attack').querySelector('small')
+ const name=manual?'光鎖三連':'袈裟斬り'
+ if(label&&!trial&&label.textContent!==name)label.textContent=name
+ const dodgeCd=manual?Math.max(0,companion.roji.rollUntil-t):p.dodgeCd
  if(!trial)crescent.hud()
- const d=$('dodge');d.classList.toggle('recovering',p.dodgeCd>0)
- d.style.setProperty('--ready',(100-100*(p.dodgeCd||0)/duel.dodgeDelay)+'%')
+ const d=$('dodge');d.classList.toggle('recovering',dodgeCd>0)
+ d.style.setProperty('--ready',(100-100*(dodgeCd||0)/duel.dodgeDelay)+'%')
  $('healText').textContent='回復 '+p.heal
  const remaining=Math.max(fan.cooldown,p.slashCd)
  $('slashText').textContent=remaining>0?remaining.toFixed(1):'一閃'

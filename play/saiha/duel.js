@@ -84,14 +84,17 @@ const duel=(()=>{
  // Test both positions against the same attack shape. Return true when
  // contact consumes this attack, including a dodge or invulnerable hit.
  function bite(contains,e,power=20){
-  const inside=contains(p)
+  const before=companion.roji.hp
+  const contact=companion.hit(contains,e,power)
+  if(before>companion.roji.hp)label(companion.roji,'−'+(before-companion.roji.hp),'#ff887e')
+  const inside=p.hp>0&&contains(p)
   if(origin&&t-p.rollAt<=.24&&(inside||contains(origin))){
    until=t+.87;slow=t+.155
    crescent.charge(3)
    origin=null;label(p,'JUST','#86faff');tone(440,1440,.21,.08)
    return true
   }
-  if(!inside)return false
+  if(!inside)return contact
   if(!p.inv&&!p.dodge&&ctrl.hurt(power,e.x,e.z))crescent.cancel()
   return true
  }
@@ -101,9 +104,23 @@ const duel=(()=>{
   if(!enemy.broken&&t-enemy.lastGuard>2.5)enemy.guard=Math.min(100,enemy.guard+dt*20)
  }
  function drawHud(){
-  const visible=!trial&&scene==='walk'&&battleRoom()&&p.hp>0&&enemy.hp>0
+  const visible=!trial&&scene==='walk'&&battleRoom()&&companion.actor.hp>0&&monsters.some(e=>e.hp)
   hud.hidden=!visible
   if(!visible)return false
+  const duo=companion.present
+  hud.classList.toggle('duo',duo)
+  const roji=companion.roji
+  $('rojiBar').hidden=!duo
+  if(duo){
+   for(const [bar,a] of [[$('saihaBar'),p],[$('rojiBar'),roji]]){
+    const active=a===companion.actor
+    bar.classList.toggle('lead',active)
+    bar.setAttribute('aria-pressed',active)
+    bar.querySelector('output').textContent=a.hp+' / '+a.maxHp
+    bar.querySelector('em.swap').textContent=!a.hp?'戦闘不能':active?'操作中':'交代'
+   }
+   $('rojiBar').querySelector('b').style.transform='scaleX('+roji.hp/roji.maxHp+')'
+  }
   hud.querySelector('span').textContent=until>t?'反撃！':p.dodgeCd>0?'回避準備中':p.melee?'攻撃中':''
   hud.querySelector('b').style.transform='scaleX('+p.hp/p.maxHp+')'
   return true
@@ -115,6 +132,11 @@ const duel=(()=>{
  }
  function paint(){
   g.save()
+  if(companion.present&&companion.actor.hp){
+   const a=companion.actor
+   g.strokeStyle=companion.active?'#ffc577':'#72f1ef'
+   g.lineWidth=3;g.beginPath();g.ellipse(a.x,a.z,55,14,0,0,2*Math.PI);g.stroke()
+  }
   for(const [a,color] of [[p,until>t?'#69faff':p.dodge?'#d3ffff':null],[monsters[0],warning(monsters[0])?'#ff4339':null]]){
    if(!color)continue
    g.strokeStyle=g.shadowColor=color;g.shadowBlur=17;g.lineWidth=5

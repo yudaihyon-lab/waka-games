@@ -93,6 +93,11 @@ const controls=common
  for(const n of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,()=>input.rise=false)
 }
 for(const id of trial?['dodge','jump']:['dodge'])`)
+ .replace('function movement(){', 'function movement(){return companion.active?companion.supportMotion():playerInput()}\nfunction playerInput(){')
+ .replace('hurt,movement}}','hurt,movement,playerInput}}')
+ .replace('function heldCut(){','function heldCut(){if(companion.active)return null;')
+ .replace("heldCut()||'A'){if(!duel.allow", "heldCut()||'A',support=false){if(companion.active&&!support)return companion.command(key);if(!duel.allow")
+ .replace('function actionRequest(name){', "function actionRequest(name){if(companion.active){if(name==='dodge')companion.evade();return}")
  +'\n'
 if(process.argv.includes('--lab-motion'))fs.writeFileSync(path.join(__dirname,'runtime-lab.js'),labMotion()+controls)
 else fs.writeFileSync(output,shipped.slice(0,boundary)+controls)

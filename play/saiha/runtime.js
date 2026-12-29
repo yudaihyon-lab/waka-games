@@ -870,7 +870,8 @@ function heal(){
  recoverParty(item.hp);hud()
 }
 
-function movement(){
+function movement(){return companion.active?companion.supportMotion():playerInput()}
+function playerInput(){
  return AshWalk.input(keys,stick?{a:input.x,b:input.z}:null,mode==='village'&&!woods.atFork()&&!leafPlaza&&!interior?.paths)
 }
 function readInput(){
@@ -894,8 +895,8 @@ function hurt(n,fromX,fromZ,shot){
   return true
  }
  p.hitAt=t;p.hp=Math.max(0,p.hp-Math.max(1,n-def()));p.inv=.78;p.melee=0;p.tapQueue=0;p.comboQueued=false;p.chain=0;p.charge=null;combo=0;comboTime=0;let dx=p.x-fromX,dz=p.z-fromZ,dist=Math.max(1,Math.hypot(dx,dz));p.kx=dx/dist*440;p.kz=dz/dist*280;shake=9;flash=.12;hurtSound();return true}
-function heldCut(){return !trial&&(input.rise||keys.has('KeyK'))?'B':input.attack||keys.has('KeyJ')?'A':null}
-function beginAttack(fresh=false,key=duel.buffered()||heldCut()||'A'){if(!duel.allow(fresh))return;if(p.dodge||input.dodge)duel.queue(key);if(interior?.vault?.area?.peaceful)return;if(woods.live())return woods.strike();
+function heldCut(){if(companion.active)return null;return !trial&&(input.rise||keys.has('KeyK'))?'B':input.attack||keys.has('KeyJ')?'A':null}
+function beginAttack(fresh=false,key=duel.buffered()||heldCut()||'A',support=false){if(companion.active&&!support)return companion.command(key);if(!duel.allow(fresh))return;if(p.dodge||input.dodge)duel.queue(key);if(interior?.vault?.area?.peaceful)return;if(woods.live())return woods.strike();
  if(paused||mode!=='battle'||run?.done||p.hp<=0||p.dodge||p.dash||p.charge||p.slashPose>0)return;
  let next=p.melee>0?Math.min(3,p.combo+1):p.chain>0?p.combo%3+1:1;
  if(p.melee>0){if((p.tapQueue||"").length<2)p.tapQueue=(p.tapQueue||"")+key;return}
@@ -944,7 +945,7 @@ function meleeHit(){
 function aimDirection(){
  const [x,z]=readInput(),n=Math.hypot(x,z);return n>.08?{x:x/n,z:z/n}:{x:p.dir,z:0};
 }
-function actionRequest(name){if(arriving()||interior?.vault?.area?.peaceful||paused||mode!=='battle'||run?.done||p.hp<=0)return;const [x,z]=readInput();const dir=(name==='jump'||!trial&&name==='dodge')&&Math.hypot(x,z)<=.12?{x:0,z:0}:aimDirection();if(!trial&&name==='slash')return;if(!trial&&name==='jump'){crescent.request();return}if(name==='slash'){cast(dir);return}input[name]=dir}
+function actionRequest(name){if(companion.active){if(name==='dodge')companion.evade();return}if(arriving()||interior?.vault?.area?.peaceful||paused||mode!=='battle'||run?.done||p.hp<=0)return;const [x,z]=readInput();const dir=(name==='jump'||!trial&&name==='dodge')&&Math.hypot(x,z)<=.12?{x:0,z:0}:aimDirection();if(!trial&&name==='slash')return;if(!trial&&name==='jump'){crescent.request();return}if(name==='slash'){cast(dir);return}input[name]=dir}
 
 function update(dt){const floor=interior.vault;const motion=movement(),ix=p.hp>0?motion.x:0,iz=p.hp>0?motion.z:0,n=Math.hypot(ix,iz),speed=motion.v;
  p.inv=Math.max(0,p.inv-dt);p.chain=Math.max(0,(p.chain||0)-dt);p.slashCd=Math.max(0,p.slashCd-dt);p.slashPose=Math.max(0,p.slashPose-dt);comboTime=Math.max(0,comboTime-dt);if(!comboTime)combo=0;
@@ -998,4 +999,4 @@ if(!trial){
 }
 for(const id of trial?['dodge','jump']:['dodge'])bindAction(id,()=>actionRequest(id));
 bindAction('heal',heal);
-return {update,beginAttack,actionRequest,heal,contact,drawContacts,hurt,movement}}
+return {update,beginAttack,actionRequest,heal,contact,drawContacts,hurt,movement,playerInput}}
