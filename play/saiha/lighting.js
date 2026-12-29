@@ -110,50 +110,50 @@ sceneLights.push({
 })
 
 sceneLights.push({
- source:'foothill.webp',baked:'foothill.webp',width:1672,height:941,
+ source:'foothill.webp',baked:'layers/foothill.webp',deferred:true,width:1672,height:941,
  water:new Path2D(),beam:[1000,425,.3,650],beamColor:[1,.96,.77],
  lights:[{position:[810,410,630],color:[1,.94,.78]}]
 })
 
 sceneLights.push({
- source:'road.png',baked:'road.png',width:1672,height:941,
+ source:'road.png',baked:'layers/road.webp',deferred:true,width:1672,height:941,
  water:new Path2D(),beam:[1000,425,.3,650],beamColor:[1,.96,.77],
  lights:[{position:[810,410,630],color:[1,.94,.78]}]
 })
 
 sceneLights.push({
- source:'seam.png',baked:'seam.png',width:1672,height:941,
+ source:'seam.png',baked:'layers/seam.webp',deferred:true,width:1672,height:941,
  water:new Path2D(),beam:[470,420,.3,535],beamColor:[1,.95,.76],
  lights:[{position:[480,440,560],color:[1,.94,.76]},
  {position:[1160,480,260],color:[1,.62,.28]}]
 })
 
 sceneLights.push({
- source:'outskirts.png',baked:'outskirts.png',width:1672,height:941,
+ source:'outskirts.png',baked:'layers/outskirts.webp',deferred:true,width:1672,height:941,
  water:new Path2D(),beam:[830,460,-.3,435],beamColor:[.68,.76,1],
  lights:[{position:[245,532,300],color:[1,.63,.32]},
  {position:[1390,490,340],color:[1,.64,.34]}]
 })
 
 sceneLights.push({
- source:'upper.png',baked:'upper.png',width:1672,height:941,
+ source:'upper.png',baked:'layers/upper.webp',deferred:true,width:1672,height:941,
  water:new Path2D(),beam:[900,375,-.24,480],beamColor:[.7,.8,1],
  lights:[{position:[1395,396,300],color:[1,.68,.32]}]
 },{
- source:'market.png',baked:'market.png',width:1672,height:941,
+ source:'market.png',baked:'layers/market.webp',deferred:true,width:1672,height:941,
  water:new Path2D(),beam:[730,460,-.3,435],beamColor:[.68,.76,1],
  lights:[{position:[290,543,285],color:[1,.65,.29]},
  {position:[1340,505,265],color:[1,.67,.35]}]
 })
 
 sceneLights.push({
- source:'west.png',baked:'west.png',width:1672,height:941,
+ source:'west.png',baked:'layers/bridge.webp',deferred:true,width:1672,height:941,
  water:new Path2D(),beam:[970,350,.3,570],beamColor:[1,.96,.77],
  lights:[{position:[810,410,630],color:[1,.94,.78]}]
 })
 
 sceneLights.push({
- source:'well.png',baked:'well.png',width:1672,height:941,
+ source:'well.png',baked:'layers/well.webp',deferred:true,width:1672,height:941,
  water:new Path2D(),beam:[970,350,.3,570],beamColor:[1,.96,.77],
  lights:[{position:[810,410,630],color:[1,.94,.78]}]
 },{
@@ -232,7 +232,7 @@ for(const [name,scale,lamps] of [
 }
 
 sceneLights.push({
- source:'road-end.png',baked:'road-end.png',deferred:true,scale:1.25,width:2090,height:1176.25,
+ source:'road-end.png',baked:'layers/cliff.webp',deferred:true,scale:1.25,width:2090,height:1176.25,
  water:new Path2D(),beam:[1020,430,.3,710],beamColor:[1,.96,.77],
  lights:[{position:[1010,510,790],color:[1,.94,.78]}]
 })

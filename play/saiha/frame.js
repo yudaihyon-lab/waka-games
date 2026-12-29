@@ -11,7 +11,7 @@ function foreground(){
  return softFront
 }
 const budget=createFrameBudget(30)
-let cameraSeconds=0
+let cameraSeconds=0,sceneryTime=0
 function resetPacing(){
  budget.reset()
  cameraSeconds=0
@@ -39,6 +39,11 @@ function frame(ms){
  const quality=paced?budget.quality:null
  const x=p.x,y=p.z
  updateCamera(x,y,cameraSeconds)
+ if(!trial){
+  sceneryTime+=cameraSeconds
+  const map=sceneLights[area]
+  landscape.update(area,map.width??1672,map.height??941,cameraSeconds)
+ }
  cameraSeconds=0
  const age=special?t-special.at:0
  const crossing=special&&age>SkillMotion.launch&&age<Sen.stop
@@ -69,10 +74,9 @@ function frame(ms){
  const background=area>=3?bakedMaps[area]:profile?bakedMaps[area]:onGallery()?galleryRaw:area===1?mirrorBack:bg
  if(area===3)absence.drawFloor(background)
  else if(area>=4){
-  if(area===16)westBridge.landscape(background)
-  else if(area===25)roadEnd.landscape(background)
-  else g.drawImage(background,0,0,sceneLights[area].width,sceneLights[area].height)
-  if(area>=18&&area<=24)wellLight(g,sceneLights[area],ms/1000)
+  const map=sceneLights[area]
+  landscape.draw(g,background,area,map,sceneryTime,quality)
+  if(area>=18&&area<=24)wellLight(g,map,sceneryTime)
  }else g.drawImage(background,0,0)
  if(area<2||trial){
  g.save();g.clip(water)
@@ -161,13 +165,15 @@ function frame(ms){
  if(onGallery())pillars()
  caveRooms[area]?.foreground?.()
  if(tumble.active)tumble.draw()
- if(frontMaps[area])g.drawImage(frontMaps[area],...(sceneLights[area].frontRect??[0,0,sceneLights[area].width,sceneLights[area].height]))
+ landscape.foreground(g,area)
+ if(area===4)g.drawImage(frontMaps[area],-36-32*landscape.x,0,sceneLights[area].width+72,941)
+ else if(frontMaps[area])g.drawImage(frontMaps[area],...(sceneLights[area].frontRect??[0,0,sceneLights[area].width,sceneLights[area].height]))
  if(!trial&&battleRoom())duel.paint()
  companion.conversation()
  if(!trial&&fan.active)showAim()
  g.resetTransform()
  if(scene==='gate')stoneGate.whiteout(clock)
- if(area===1)g.drawImage(foreground(),0,384,1672,557)
+ if(area===1)g.drawImage(foreground(),-22-20*landscape.x,384,1716,557)
  if(crescent.active)crescent.title()
  $('stats').hidden=seat||duel.hud()
  const value=p.hp?'HP  '+p.hp+' / '+p.maxHp+'　回復 '+p.heal:'倒れた　タップで再開'

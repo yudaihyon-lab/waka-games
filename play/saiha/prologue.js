@@ -131,10 +131,13 @@ function fadeTo(next,mode='walk'){
  $('curtain').style.opacity=0
 }
 function areaAssets(id,joined=commission.accepted){
+ return [...baseAreaAssets(id,joined),...landscape.assets(id)]
+}
+function baseAreaAssets(id,joined){
  if(sceneLights[id]?.deferred&&!bakedMaps[id].src)bakedMaps[id].src=sceneLights[id].baked
  if(id===17||id===18||id===20||id===25)return [bakedMaps[id]]
  if(id===21)return [bakedMaps[id],sealedPath.seal]
- if(id===16)return [bakedMaps[id],westBridge.background(),westBridge.guard,sealedPath.seal]
+ if(id===16)return [bakedMaps[id],westBridge.guard,sealedPath.seal]
  if(id===11||id===13||id===14)return [bakedMaps[id],highway.atlas]
  if(id!==2&&bugSpot(id,joined))return [bakedMaps[id],shell.image,shell.angles,...(frontMaps[id]?[frontMaps[id]]:[])]
  if(id===8)return [bakedMaps[id],stoneGate.layers]

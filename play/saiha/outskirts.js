@@ -153,29 +153,9 @@ const outskirts=(()=>{
  return {people,reset,useExit,updateExit,visit(){rumor=createOverhear([elder]);heard=0},update,save:()=>progress,fieldFor:value=>value===2?opened:closed}
 })()
 
-// Leave the central pavement walkable behind the foreground roofs.
+// Leave the central pavement walkable clear of the roofline.
 const market=caveSection(15,1,
- 'M70 698L110 710H306L425 669L464 650L580 637L1155 619L1265 654L1300 680L1470 696L1490 712H1550V779L930 889H790L420 811H70Z')
+ 'M70 698L110 710H306L425 669L464 650L580 637L1155 619L1265 654L1300 680L1470 696L1490 712H1550V741L1400 752L930 839H790L420 753L306 785H70Z')
 market.field.scale=.292
 
-// Cache only the near strip. Downsample once for soft focus on mobile.
-const marketRoof=(()=>{
- const outline=new Path2D('M0 806L243 802L243 789L257 787L257 769L263 765L270 747L277 765L286 770L283 787L295 787L295 804L385 780L401 760L448 762L884 857L1419 769L1419 748L1427 745L1421 737L1436 714L1452 737L1446 747L1459 747L1459 761L1548 749L1672 730V941H0Z')
- outline.addPath(new Path2D('M1490 941V824L1530 801L1545 798L1545 756L1561 745L1596 746L1609 756V801L1664 829V941Z'))
- let roof
- return function(){
-  if(!roof){
-   roof=document.createElement('canvas')
-   roof.width=209;roof.height=32
-   const ctx=roof.getContext('2d')
-   ctx.imageSmoothingQuality='high'
-   ctx.drawImage(bakedMaps[15],0,685,1672,256,0,0,209,32)
-  }
-  g.save()
-  g.clip(outline)
-  g.imageSmoothingEnabled=true
-  g.drawImage(roof,0,685,1672,256)
-  g.restore()
- }
-})()
-caveRooms[15]={...market,spawn:[176,753],foreground:marketRoof}
+caveRooms[15]={...market,spawn:[176,753]}

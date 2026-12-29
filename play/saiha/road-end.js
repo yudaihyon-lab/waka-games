@@ -9,7 +9,7 @@ const roadEnd=(()=>{
   ['サイハ','昔から？',1.8],
   ['ロジ','少なくとも、俺が知る限りはな',3.3]
  ]
- let index=-1,age=0,maskLayer
+ let index=-1,age=0
  function restore(value){
   index=Number.isInteger(value)&&value>=0&&value<=lines.length?value:-1
   age=0
@@ -27,20 +27,5 @@ const roadEnd=(()=>{
  function draw(ctx,roji){
   if(lines[index])westTalk.balloon(ctx,roji,lines[index],age)
  }
- // Cache the foreground edge. Pan the valley behind it, keeping the lip fixed.
- function landscape(image){
-  if(!maskLayer){
-   maskLayer=document.createElement('canvas')
-   maskLayer.width=1672;maskLayer.height=941
-   const c=maskLayer.getContext('2d')
-   c.drawImage(image,0,0)
-   c.globalCompositeOperation='destination-out'
-   c.filter='blur(6px)'
-   c.fill(new Path2D('M-50 -50H1200L1220 80L1380 155L1520 211L1560 317L1320 328L1190 350L1000 351L818 375L650 423L535 487L405 500L395 595L550 605L608 735L655 855L648 990H-50Z'))
-  }
-  const shift=panX/view.scale*.24
-  g.drawImage(image,shift,0,2090,1176.25)
-  g.drawImage(maskLayer,0,0,2090,1176.25)
- }
- return {landscape,update,draw,restore,save:()=>index}
+ return {update,draw,restore,save:()=>index}
 })()

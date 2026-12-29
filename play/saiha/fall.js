@@ -23,14 +23,8 @@ const tumble=(()=>{
   ctx.fillStyle='#85b535';ctx.fillRect(-29,-7,58,14);ctx.fillRect(-18,-13,36,26)
   ctx.fillStyle='#d3e879';ctx.fillRect(-32,-2,57,4);ctx.restore()
  }
- const brush=new Path2D('M211 550L247 457L301 414L326 420L353 396L376 411L400 397L422 414L453 405L495 433L541 460L590 550Z')
- const grass=new Path2D('M0 708L144 784L401 763L708 774L958 751L1210 780L1530 748L1672 688V941H0Z')
  const room=caveSection(10,1,'M76 591L604 578L1150 570L1600 580V725L990 726L436 733H76Z')
- caveRooms[10]={...room,spawn:[530,624],foreground(){
-  g.save();g.clip(grass);g.drawImage(bakedMaps[10],0,0,1672,941)
-  if(crescent.active)crescent.dim()
-  g.restore()
- }}
+ caveRooms[10]={...room,spawn:[530,624]}
  let shot='',age=0
  function prepare(name){
   shot=name;age=0
@@ -86,14 +80,10 @@ const tumble=(()=>{
    const roll=ease((a-1.34)/.88),stand=ease((a-2.36)/.75)
    const y=391-398*(1-ease(a/.4))+202*roll-68*stand
    pose(398+132*roll,y,Math.PI+.12*Math.sin(a*12)*(1-roll)-1.65*roll-1.49*stand,1-stand,a*2.2)
-   if(roll<1){
-    g.save();g.clip(brush);g.drawImage(bakedMaps[10],0,0,1672,941)
-  if(crescent.active)crescent.dim()
-  g.restore()
-   }
+   if(roll<1)landscape.bush(g)
    pieces(400,406,a-.35,true)
    pieces(462,459,a-1.52,true)
   }
  }
- return {prepare,update,draw,portrait,faces,get active(){return !!shot}}
+ return {prepare,update,draw,portrait,faces,get inBush(){return shot==='bush'&&age<2.22},get active(){return !!shot}}
 })()
