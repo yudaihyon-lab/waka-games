@@ -117,6 +117,7 @@ function frame(ms){
  crescent.aura()
  if(crescent.active)crescent.trail()
  const people=[]
+ if(area===31)people.push(caveRooms[area].table)
  if(area===16)people.push({z:westBridge.depth,paint:westBridge.sentry})
  if(area===11)people.push({z:highway.depth,paint:highway.person})
  if(area===13||area===14)outskirts.people(people)

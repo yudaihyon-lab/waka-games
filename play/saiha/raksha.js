@@ -251,6 +251,7 @@ const industry=(()=>{
    if(p.x<82*plaza)fadeTo(26,'fromIndustry')
    else if(p.z<589*plaza&&p.x>966*plaza&&p.x<1135*plaza)fadeTo(29)
   }else if(area===29){
+   outskirts.updateExit()
    if(p.z>865*s&&p.x<200*s)fadeTo(28,'fromLane')
    else if(p.x>1580*s&&p.z<290*s)fadeTo(30)
   }else{
@@ -260,4 +261,29 @@ const industry=(()=>{
   }
  }
  return {update}
+})()
+
+// A walkable strip separates the dining set from the hearth. Only the
+// furniture footprint is solid. Its silhouette sorts with each actor.
+const roseHome=(()=>{
+ const s=sceneLights[29].scale
+ caveRooms[29].access=[{x:370*s,z:606*s,to:31,label:'花の家に入る'}]
+ const floor='M465 439H670V410H1010L1404 475L1590 763L1480 845H1010V817H935V924H736V817H657V848H199L141 802L253 752V675H391Z'
+ const legs='M1038 626H1342V688H1038Z'
+ let sheet
+ const table={z:659,paint(){
+  g.save()
+  g.translate(1190,663)
+  g.scale(161,39)
+  const soft=g.createRadialGradient(0,0,0,0,0,1)
+  soft.addColorStop(0,'#210e07ab');soft.addColorStop(1,'#210e0700')
+  g.fillStyle=soft;g.fillRect(-1,-1,2,2)
+  g.restore()
+  g.drawImage(sheet,0,0,724,724,998,338,398,398)
+ }}
+ caveRooms[31]={...caveSection(31,1,floor+' '+legs),spawn:[836,745],table}
+ return {
+  assets:()=>[bakedMaps[31],sheet??=galleryImage('layers/home-tables.webp')],
+  doorstep:{x:370*s,z:704*s,aimX:0,aimZ:1}
+ }
 })()

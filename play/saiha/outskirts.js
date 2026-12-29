@@ -39,16 +39,21 @@ const outskirts=(()=>{
  const exit=$('mapExit')
  const caption=exit.querySelector('span')
  let held=false
+ function currentAccess(){
+  const access=caveRooms[area]?.access
+  if(Array.isArray(access))return access.find(a=>Math.abs(p.x-a.x)<132&&Math.abs(p.z-a.z)<135)
+  return access
+ }
  function nearExit(){
   if(scene!=='walk')return false
-  const access=caveRooms[area]?.access
+  const access=currentAccess()
   if(access)return Math.abs(p.x-access.x)<132
   if(area===14)return p.x>=worker.x-110
   return area===13&&progress===2&&!commission.accepted&&Math.abs(p.x-1450)<83&&p.z<775
  }
  function useExit(){
   if(paused||exit.hidden||!nearExit())return
-  const access=caveRooms[area]?.access
+  const access=currentAccess()
   if(access){
    exit.hidden=true
    fadeTo(access.to,access.to===17?'climb':'walk')
@@ -69,7 +74,7 @@ const outskirts=(()=>{
   if(pressed&&!held)useExit()
   held=pressed
   if(exit.hidden&&nearExit()){
-   const access=caveRooms[area]?.access
+   const access=currentAccess()
    caption.textContent=access?.label??(area===13?'ロジ探偵事務所に入る':'ワールドマップに出る')
    exit.classList.toggle('shaft',area===17)
    if(access)exit.style.top='29%'
