@@ -2,11 +2,131 @@
 // Coordinates are world pixels, with the same foreshortening as core.move.
 const companion=(()=>{
  const banner=$('joined'),gap=120
- const state={dir:0,phase:0,speed:0,time:0,run:false}
+ const state={hp:100,maxHp:100,safeUntil:0,rollUntil:0,dir:0,phase:0,speed:0,time:0,run:false}
  const distance=(a,b)=>Math.hypot(a.x-b.x,(a.z-b.z)/.55)
  let attackRig,attack,readyAt=0,fighting=false
  let rig,loading,room,remaining=0
  const route=[]
+ // Saiha stays in p for story events. Only route combat input, never exchange
+ // positions, HP, or timers when control changes hands.
+ const tempo=1.5
+ let manual=false,nextCut=0,roll=null,stagger=null
+ const joined=()=>commission.accepted&&rig&&room===area&&area>=10&&!trial
+ const live=()=>joined()&&scene==='walk'&&battleRoom()
+ const leader=()=>manual?state:p
+ function restore(hp){
+  state.hp=Number.isInteger(hp)&&hp>=0&&hp<=state.maxHp?hp:state.maxHp
+  manual=false
+ }
+ function switchTo(roji){
+  if(roji===manual)return
+  resetInput()
+  crescent.cancel()
+  manual=roji;nextCut=t+.18
+  p.chain=0
+  route.length=0;route.push({x:p.x,z:p.z})
+  if(attack)attack.automatic=!manual
+ }
+ function swap(){
+  if(!live()||paused||!p.hp||!state.hp||!monsters.some(e=>e.hp))return
+  if(crescent.active||special||fan.active)return
+  switchTo(!manual)
+ }
+ function endBattle(){
+  if(!joined()||(!state.hp&&!p.hp))return
+  if(!state.hp)state.hp=Math.ceil(state.maxHp/4)
+  if(!p.hp){
+   p.hp=Math.ceil(p.maxHp/4);p.inv=1;p.kx=p.kz=0
+   p.x=state.x;p.z=state.z
+  }
+  switchTo(false)
+ }
+ function focus(e){
+  if(!live()||!state.hp)return p
+  if(!p.hp)return state
+  // Prefer the closer fighter. Keep a small margin to prevent target jitter.
+  const diff=distance(state,e)-distance(p,e)
+  if(Math.abs(diff)>30)e.aimRoji=diff<0
+  return e.aimRoji?state:p
+ }
+ function hit(contains,e,power){
+  if(!live()||!state.hp||!contains(state))return false
+  if(t<state.safeUntil)return true
+  const dx=state.x-e.x,dz=(state.z-e.z)/.55,r=Math.hypot(dx,dz)||1
+  attack=null;roll=null
+  state.hp=Math.max(0,state.hp-power)
+  state.safeUntil=t+.78
+  state.speed=0;state.run=false
+  stagger={at:t,dx:dx/r,dz:dz/r}
+  readyAt=t+.3;shake=Math.max(shake,6)
+  hurtSound()
+  if(!state.hp)switchTo(false)
+  return true
+ }
+ function nearest(origin){
+  let best=null,d=Infinity
+  for(const e of monsters){
+   if(!e.hp)continue
+   const r=distance(origin,e)
+   if(r<d&&clear(origin,e)){best=e;d=r}
+  }
+  return best
+ }
+ function supportMotion(){
+  const foe=enemy.hp&&enemy.alerted&&distance(p,enemy)<550&&clear(p,enemy)?enemy:null
+  const goal=foe||state,r=distance(p,goal)
+  if(r<(foe?132:145)||!clear(p,goal))return {x:0,z:0,run:false,v:0}
+  return {x:(goal.x-p.x)/r,z:(goal.z-p.z)/(.55*r),run:r>300,v:255}
+ }
+ function support(){
+  if(!manual||!p.hp||p.melee||p.dodge||t<nextCut||t-p.hitAt<.28)return
+  if(enemy.hp&&enemy.alerted&&distance(p,enemy)<150&&clear(p,enemy)){
+   ctrl.beginAttack(true,'A',true)
+   nextCut=t+.53
+  }
+ }
+ function begin(foe,automatic){
+  state.speed=0;state.run=false
+  if(foe)state.dir=heading(foe)
+  attack={start:t,power:atk(),next:0,points:[],swung:[],automatic,foe,locked:!!foe}
+ }
+ function command(key){
+  if(!manual||!live()||paused||!state.hp||key!=='A'||attack||roll||t<readyAt)return
+  const m=ctrl.playerInput(),aimed=Math.hypot(m.x,m.z)>.12
+  if(aimed)state.dir=heading({x:state.x+m.x,z:state.z+m.z*.55})
+  begin(aimed?null:nearest(state),false)
+ }
+ function evade(){
+  if(!manual||!live()||paused||!state.hp||t<state.rollUntil||stagger&&t-stagger.at<.15)return
+  const m=ctrl.playerInput(),r=Math.hypot(m.x,m.z)
+  const a=state.dir*Math.PI/4
+  roll={at:t,x:r>.12?m.x/r:Math.sin(a),z:r>.12?m.z/r:-Math.cos(a)}
+  state.safeUntil=Math.max(state.safeUntil,t+.27)
+  state.rollUntil=t+duel.dodgeDelay
+  attack=null;readyAt=t+.22;play('swing')
+ }
+ function walk(dt,m){
+  const x=state.x,z=state.z,speed=m.run?558:m.v
+  interior.vault.move(state,m.x*speed*dt,m.z*speed*dt)
+  const moved=distance({x,z},state)
+  state.run=moved>.01&&m.run
+  state.speed=moved>.01?speed:0
+  if(moved>.01){
+   state.dir=heading({x:state.x+state.x-x,z:state.z+state.z-z})
+   const last=state.phase
+   state.phase=(last+moved/((state.run?928:600)*(field.scale??.32)))%1
+   if(Math.floor(last*2)!==Math.floor(state.phase*2))footstep(state.x,state.z)
+  }
+ }
+ function control(dt){
+  if(roll){
+   if(t-roll.at<.22){walk(dt,{...roll,v:660,run:false});return}
+   roll=null
+  }
+  if(attack){strike();return}
+  if(input.attack||keys.has('KeyJ'))command('A')
+  if(!attack)walk(dt,ctrl.playerInput())
+ }
  function prepare(){
   if(!loading)loading=Promise.all(['turnaround-v9','trousers','coat','accessories','front-v9'].map(async name=>{
    const image=new Image()
@@ -22,7 +142,7 @@ const companion=(()=>{
   rojiMusic.play('join')
  }
  function reset(){
-  attack=null;readyAt=0;fighting=false
+  attack=null;readyAt=0;fighting=false;stagger=roll=null;state.safeUntil=state.rollUntil=0
   room=area
   route.length=0
   const angle=faceDir*Math.PI/4
@@ -49,23 +169,25 @@ const companion=(()=>{
   for(let i=1;i<=n;i++)if(!valid(mix(a.x,b.x,i/n),mix(a.z,b.z,i/n)))return false
   return true
  }
- function aim(){
+ function aim(enemy){
   const a=state.dir*Math.PI/4,dx=enemy.x-state.x,dz=(enemy.z-state.z)/.55
   const forward=-dx*Math.sin(a)+dz*Math.cos(a)
-  if(!enemy.hp||forward<68||Math.hypot(dx,dz)>398||
+  if(!enemy.hp||forward<0||Math.hypot(dx,dz)>398||
      Math.abs(dx*Math.cos(a)+dz*Math.sin(a))>163||!clear(state,enemy))return null
   return {x:enemy.x,z:enemy.z-49-crescent.lift()}
  }
  function strike(){
-  const age=t-attack.start
+  const age=(t-attack.start)*tempo
   for(const [i,at] of RojiAttack.hits.entries()){
    if(i<attack.next||age<at-.17)continue
+   if(!attack.foe?.hp)attack.foe=nearest(state)
+   const enemy=attack.foe
    if(!attack.swung[i]){
     attack.swung[i]=true
-    if(enemy.hp)state.dir=heading(enemy)
+    if(enemy&&(attack.automatic||attack.locked))state.dir=heading(enemy)
     sample('swing',0,0,.24,i===2?.78:1.15,.27)
    }
-   const target=attack.points[i]=aim()
+   const target=attack.points[i]=enemy&&aim(enemy)
    if(age<at)continue
    attack.next=i+1
    if(!target)continue
@@ -77,7 +199,7 @@ const companion=(()=>{
     enemy.vx=enemy.vz=0
    }
   }
-  if(age>=3.64){attack=null;readyAt=t+.75}
+  if(age>=3.64){attack=null;readyAt=t+(manual?.08:.42)}
  }
  function fight(dt){
   if(attack){strike();return}
@@ -105,7 +227,7 @@ const companion=(()=>{
    return
   }
   state.dir=heading(enemy)
-  if(t>=readyAt&&aim()&&distance(state,enemy)>190)attack={start:t,power:atk(),next:0,points:[],swung:[]}
+  if(t>=readyAt&&aim(enemy))begin(enemy,true)
  }
  function update(dt){
   if(remaining>0){
@@ -125,7 +247,23 @@ const companion=(()=>{
   }
   if(scene==='bridge'||!trial&&scene!=='walk'&&area>=17&&area<=24){state.speed=0;state.run=false;state.dir=2}
   if(scene!=='walk'||dt<=0)return
-  if(!p.hp){attack=null;state.run=false;state.speed=0;return}
+  if(battleRoom()){
+   if(!monsters.some(e=>e.hp))endBattle()
+   else if(!p.hp&&state.hp)switchTo(true)
+   if(!state.hp)return
+   if(stagger){
+    const age=t-stagger.at
+    if(age<.28){
+     const push=dt*400*Math.exp(-10*age)
+     interior.vault.move(state,stagger.dx*push,stagger.dz*push)
+     return
+    }
+    stagger=null
+   }
+   if(manual){fighting=true;control(dt);return}
+   roll=null
+  }
+  if(!p.hp)return
   if(attack||battleRoom()&&enemy.alerted&&enemy.hp&&distance(p,enemy)<750){
    fighting=true
    fight(dt)
@@ -168,13 +306,29 @@ const companion=(()=>{
   const {x,z}=state
   const scale=(field.scale??.32)*.99
   const paintBody=paint=>profile?lighting.paintActor(g,profile,x,z,paint,!!attack):paint(g)
-  if(attack)return attackRig(g,t-attack.start,x,z,scale,false,state.dir,attack,profile?paintBody:null)
+  if(!state.hp||stagger||roll){
+   const fallen=!state.hp
+   const recoil=fallen?1:stagger?Math.sin(Math.PI*Math.min(1,(t-stagger.at)/.28)):0
+   g.save()
+   g.translate(x,z)
+   g.rotate(fallen?-1.32:stagger?stagger.dx*.22*recoil:roll.x*.32)
+   g.scale(1,fallen?.82:1-.14*recoil-(roll?.16:0))
+   g.translate(-x,-z)
+   if(fallen)g.globalAlpha=.65
+   paintBody(ctx=>rig(ctx,state,x,z,scale))
+   g.restore()
+   return
+  }
+  if(attack)return attackRig(g,(t-attack.start)*tempo,x,z,scale,false,state.dir,attack,profile?paintBody:null)
   paintBody(ctx=>rig(ctx,state,x,z,scale))
+  if(scene==='bridge')ReactionIcons.draw(g,'!?',x,z-700*scale,clock-4.32,{scale:.85})
  }
  function conversation(){
   if(!fighting&&commission.accepted&&rig&&room===area&&area>=10&&!trial)westTalk.draw(g,state)
  }
- return {prepare,join,update,draw,conversation,get depth(){
+ return {prepare,join,update,draw,conversation,restore,swap,focus,hit,command,evade,support,supportMotion,endBattle,
+  get active(){return manual},get actor(){return leader()},get roji(){return state},
+  get present(){return !!live()},get attacking(){return !!attack},get depth(){
   return commission.accepted&&rig&&room===area&&area>=10&&!trial?state.z:null
  }}
 })()

@@ -3,6 +3,8 @@
 const landscape=(()=>{
  const reduce=matchMedia('(prefers-reduced-motion: reduce)')
  const views={
+  30:['industry-valley',1.2,-65,-54],
+  28:['industry-distance',1.08,-88,136],
   10:['fields',1.09,-80,-20],11:['fields',1.08,-66,-20],
   12:['city',1.08,-66,-22],13:['city',1.68,-54,-75],
   14:['city',1.09,-80,-23],15:['city',1.64,-54,-67],
@@ -10,9 +12,14 @@ const landscape=(()=>{
   25:['heights',1.14,-110,-42]
  }
  const chimneys={
+  'industry-valley':[[1223,175,85,-145,26],[1310,205,92,-159,26]],
+  "industry-distance":[[1223,175,118,-163,32,1.22],[1310,205,140,-177,31,1.2]],
+  28:[[149,354,75,-138,22],[246,364,90,-122,21],[329,378,60,-99,15]],
   city:[[938,308],[997,329],[216,385],[267,404],[99,462],[1067,425],[1306,542],[1545,477]]
    .map(([x,y])=>[x,y,100,-166,24,1.22]),
   fields:[[1444,271,65,-88,12,.7]],
+  mete:[[916,426,52,-65,11],[955,433,58,-68,10]],
+  26:[[1570,370,46,-52,9],[1595,381,53,-54,8]],
   12:[[1192,286,85,-129,21]],
   13:[[1617,36,26,-69,17]],
   14:[[270,86,54,-105,17]],
@@ -29,6 +36,9 @@ const landscape=(()=>{
  }
  // Decorative objects are anchored to the edges of the world, away from the path.
  const near={
+  30:['industry-rail',[1550,939,825,309]],
+  28:['industry-pipes',[1120,642,685,386]],
+  29:['industry-roof',[0,0,2926,1646.75]],
   5:['druse',[-126,2850,652,326],[2200,2912,-520,260]],
   6:['druse',[-170,2270,698,349],[2620,2320,-594,297]],
   8:['druse',[-120,834,468,234],[1780,799,-494,247]],
@@ -46,7 +56,9 @@ const landscape=(()=>{
   if(!layer)return
   const image=art.get(layer[0])
   c.save()
-  if(!reduce.matches)c.translate(-41*h,-15*v)
+  if(id===28)c.scale(sceneLights[id].scale,sceneLights[id].scale)
+  if(id===28||id===30)c.filter='blur(3px)'
+  if(id!==29&&!reduce.matches)c.translate(-41*h,-15*v)
   for(let i=1;i<layer.length;i++){
    const [x,y,w,height]=layer[i]
    c.save();c.translate(x,y)
@@ -97,24 +109,25 @@ const landscape=(()=>{
   const k=last===id?1-Math.exp(-6*dt):1
   last=id;h+=k*(x-h);v+=k*(y-v)
  }
+ function smoke(c,key,t,waterEvery){
+  if(!reduce.matches)for(const stack of chimneys[key]||[])plume(c,t,stack,waterEvery>1)
+ }
  function draw(c,stage,id,{width,height},t,{waterEvery}){
   const view=views[id]
   if(!view){
    c.drawImage(stage,0,0,width,height)
    waterways.draw(c,id,width,height,t,waterEvery)
+   smoke(c,id,t,waterEvery)
    return
-  }
-  function smoke(key){
-   if(!reduce.matches)for(const stack of chimneys[key]||[])plume(c,t,stack,waterEvery>1)
   }
   const [name,scale,x,y]=view
   c.save()
   c.scale(width/1672,height/941)
   c.save()
-  c.translate(x+(reduce.matches?0:44*h),y+(reduce.matches?0:10*v))
+  c.translate(x+(reduce.matches?0:44*h),y+(reduce.matches||id===28?0:10*v))
   c.scale(scale,scale)
   c.drawImage(art.get(name),0,0,1672,941)
-  smoke(name)
+  smoke(c,name,t,waterEvery)
   if(id===16)waterways.draw(c,id,1672,941,t,waterEvery)
   c.restore()
   if(id===16){
@@ -126,8 +139,8 @@ const landscape=(()=>{
   }
   c.drawImage(stage,0,0,1672,941)
   if(id===10&&!tumble.inBush)bush(c)
-  smoke(id)
+  smoke(c,id,t,waterEvery)
   c.restore()
  }
- return {draw,foreground,assets,bush,update,puff,get x(){return reduce.matches?0:h}}
+ return {draw,smoke,foreground,assets,bush,update,puff,get x(){return reduce.matches?0:h}}
 })()

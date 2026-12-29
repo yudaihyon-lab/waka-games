@@ -105,7 +105,7 @@ const office=(()=>{
   }
   if(visitor){
    g.restore()
-   // Only Saiha's burst during the commission surprises the seated Roji.
+   // The visitor reveals her thread during the commission.
    ReactionIcons.draw(g,'!?',seatX+(1252-seatX)*size,seatY+(220-seatY)*size,t-burstAt)
    return
   }
@@ -159,6 +159,7 @@ const office=(()=>{
   if(commission.visible)commission.draw(g,aura)
   if(scene==='office'){
    aura(g,clock)
+   ReactionIcons.draw(g,'!?',seatX+(1252-seatX)*size,seatY+(220-seatY)*size,clock-2.03)
    // Keep the strands behind the face and the raised arms.
    if(clock>.3&&clock<3.65){
     g.save();seatedSpace(g);g.beginPath();g.rect(1144,197,200,121);g.clip();pose();g.restore()

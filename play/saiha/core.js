@@ -21,7 +21,9 @@ let enemy={kind:'bat',x:1230,z:615,r:33,hp:95,vx:0,vz:0,wind:0,hit:0,cd:.85}
 const monsters=[enemy]
 const ashCombos=[null,{duration:.52,hit:.185},{duration:.49,hit:.169},{duration:.55,hit:.206}]
 const atk=()=>trial?28:journalAttack(),def=()=>trial?0:journalDefense(),equipped=()=>({range:1.14,speed:trial?1:currentSwing?.counter?1.28:2.56*.85}),carrySword=PaperGirlsRig.swordCarry(),sx=x=>x,sy=y=>y,style=()=>({color:'#43e7ff',light:'#efffff'}),vulnerable=e=>e.hp>0,strikeCore=()=>false
-const canHeal=()=>p.hp>0&&p.heal>0&&p.hp<p.maxHp,recoverParty=n=>p.hp=Math.min(p.maxHp,p.hp+n),hud=()=>{},evadeLight=()=>play('swing'),hurtSound=()=>play('hit'),exploreVault=()=>{},changingScene=false
+function canHeal(){const a=companion.actor;return a.hp>0&&p.heal>0&&a.hp<a.maxHp}
+function recoverParty(n){const a=companion.actor;a.hp=Math.min(a.maxHp,a.hp+n)}
+const hud=()=>{},evadeLight=()=>play('swing'),hurtSound=()=>play('hit'),exploreVault=()=>{},changingScene=false
 function damage(e,n,heavy,moon=false,ally=false){
  if(!e.hp)return
  if(!trial)duel.hit(e,n,heavy,moon,ally)
@@ -65,7 +67,10 @@ const interior={vault:{move(o,dx,dz){
   const step=(entry(at).travel-entry(Math.max(slideStart,at-slideDt)).travel)*.21
   dx=step*p.cutX;dz=step*p.cutZ
  }
- if(field.move)return field.move(o,dx,dz*.55)
+ if(field.move){
+  const factor=field.speedScale??1
+  return field.move(o,dx*factor,dz*.55*factor)
+ }
  let x=clamp(o.x+dx,115,field.top.at(-1)[0]),z=clamp(o.z+dz*.55,border(field.top,x),border(field.bottom,x));if(Math.abs(z-o.z)>Math.abs(dx)*1.1+Math.abs(dz)+.1)return;o.x=x;o.z=z}}}
 // The first part of the lab's run-up is already covered by actual travel.
 const slideStart=.4,slideHit=.473*periods[15],slideEnd=.79
@@ -141,11 +146,13 @@ function tick(dt){
   return spark.life>0
  })
  let e=enemy
+ const controlled=companion.actor
  if(target&&!stick&&!keys.size){
- const dx=target.x-p.x,dz=(target.z-p.z)/.55,n=Math.hypot(dx,dz)
+ const dx=target.x-controlled.x,dz=(target.z-controlled.z)/.55,n=Math.hypot(dx,dz)
  if(n<8)target=null
  else{stick={id:-2};input.x=dx/n;input.z=dz/n}
  }
+ if(companion.active)companion.support()
  let ox=p.x,oz=p.z,m=ctrl.movement()
  slidePose=null;slideDt=dt
  if(crescent.active)crescent.update(dt)
@@ -159,7 +166,10 @@ function tick(dt){
  if(a>Sen.duration){special=null;p.slashPose=0;p.inv=0}
  }else if(!seat&&p.hp)ctrl.update(dt)
  updateBlade(dt)
- if(stick?.id===-2)stick=null
+ if(stick?.id===-2&&!companion.active){
+  if(field.speedScale&&Math.hypot(p.x-ox,p.z-oz)<.001)target=null
+  stick=null
+ }
  let dist=Math.hypot(p.x-ox,(p.z-oz)/.55)
  runTime=!seat&&!special&&!p.melee&&!p.h&&!p.dodge&&m.run&&dist>.05?runTime+dt:0
  if(!crescent.active&&!special&&!p.melee&&!p.dodge&&Math.hypot(m.x,m.z)>.12)faceDir=(8+Math.round(Math.atan2(-m.x,m.z)*4/pi))%8

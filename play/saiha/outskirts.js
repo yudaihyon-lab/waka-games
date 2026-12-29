@@ -14,8 +14,8 @@ const outskirts=(()=>{
  const upper=sceneLights[14]
  upper.floor=new Path2D('M70 642L380 592H1260L1420 635L1590 650V758H1102L1090 901H580L568 758H70Z')
  const clear=(x,z,n)=>Math.hypot((x-n.x)/40,(z-n.z)/20)>1
- const terrace=caveMovement((x,z)=>x<=worker.x-40&&mask.isPointInPath(upper.floor,x,z)&&clear(x,z,elder))
- terrace.scale=.292
+ const terraceFor=open=>({...caveMovement((x,z)=>(open||x<=worker.x-40)&&mask.isPointInPath(upper.floor,x,z)&&clear(x,z,elder)),scale:.292})
+ const terrace=terraceFor(false),freeTerrace=terraceFor(true)
  // Use the saved position for validation before the active map is restored.
  const parked={x:1320,z:691}
  function street(open){
@@ -38,17 +38,22 @@ const outskirts=(()=>{
  }
  const exit=$('mapExit')
  const caption=exit.querySelector('span')
- let held=false,notice=0
+ let held=false
+ function currentAccess(){
+  const access=caveRooms[area]?.access
+  if(Array.isArray(access))return access.find(a=>Math.abs(p.x-a.x)<132&&Math.abs(p.z-a.z)<135)
+  return access
+ }
  function nearExit(){
   if(scene!=='walk')return false
-  const access=caveRooms[area]?.access
+  const access=currentAccess()
   if(access)return Math.abs(p.x-access.x)<132
   if(area===14)return p.x>=worker.x-110
   return area===13&&progress===2&&!commission.accepted&&Math.abs(p.x-1450)<83&&p.z<775
  }
  function useExit(){
-  if(paused||exit.hidden||!nearExit()||notice)return
-  const access=caveRooms[area]?.access
+  if(paused||exit.hidden||!nearExit())return
+  const access=currentAccess()
   if(access){
    exit.hidden=true
    fadeTo(access.to,access.to===17?'climb':'walk')
@@ -59,9 +64,9 @@ const outskirts=(()=>{
    fadeTo(13,'commission')
    return
   }
-  notice=2
-  caption.textContent='この先は工事中だよ'
-  exit.querySelector('b').hidden=true
+  exit.hidden=true
+  rakshaMap.prime()
+  fadeTo(rakshaMap.id)
  }
  exit.onclick=useExit
  function updateExit(dt){
@@ -69,19 +74,12 @@ const outskirts=(()=>{
   if(pressed&&!held)useExit()
   held=pressed
   if(exit.hidden&&nearExit()){
-   const access=caveRooms[area]?.access
+   const access=currentAccess()
    caption.textContent=access?.label??(area===13?'ロジ探偵事務所に入る':'ワールドマップに出る')
    exit.classList.toggle('shaft',area===17)
    if(access)exit.style.top='29%'
   }
   exit.hidden=!nearExit()
-  if(notice){
-   notice=exit.hidden?0:Math.max(0,notice-dt)
-   if(!notice){
-    caption.textContent='ワールドマップに出る'
-    exit.querySelector('b').hidden=false
-   }
-  }
  }
  let rumor=createOverhear([elder])
  function update(dt){
@@ -123,6 +121,7 @@ const outskirts=(()=>{
  function people(queue){
   draw??=Townsfolk.prepare(highway.atlas)
   for(const [i,n] of (area===14?residents:locals).entries()){
+   if(n===worker&&oldWell.finished)continue
    queue.push({z:n.z,paint:()=>person(n,i)})
   }
  }
@@ -148,9 +147,9 @@ const outskirts=(()=>{
   }else (area===14?rumor:voice).paint(g,1672)
  }
  caveRooms[13]={field:closed,spawn:[170,782],foreground}
- caveRooms[14]={field:terrace,spawn:[836,710],foreground}
+ caveRooms[14]={get field(){return oldWell.finished?freeTerrace:terrace},spawn:[836,710],foreground}
  reset()
- return {people,reset,useExit,updateExit,visit(){rumor=createOverhear([elder]);heard=0},update,save:()=>progress,fieldFor:value=>value===2?opened:closed}
+ return {people,terraceFor,reset,useExit,updateExit,visit(){rumor=createOverhear([elder]);heard=0},update,save:()=>progress,fieldFor:value=>value===2?opened:closed}
 })()
 
 // Leave the central pavement walkable clear of the roofline.

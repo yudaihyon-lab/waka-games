@@ -37,7 +37,8 @@ const rats=(()=>{
   let closest=Infinity
   for(const e of monsters){
    if(!e.hp)continue
-   const d=Math.hypot(e.x-p.x,(e.z-p.z)/.55)
+   const ref=companion.actor
+   const d=Math.hypot(e.x-ref.x,(e.z-ref.z)/.55)
    if(d<closest){closest=d;enemy=e}
   }
  }
@@ -54,8 +55,9 @@ const rats=(()=>{
  }
  function rushStep(e,dt){
   const step=Math.min(e.rush,dt*1330)
-  if(!e.struck&&p.h<42){
+  if(!e.struck){
    e.struck=duel.bite(point=>{
+    if(point===p&&p.h>=42)return false
     const dx=point.x-e.x,dz=(point.z-e.z)/.55
     const near=Math.max(0,Math.min(step,dx*e.ax+dz*e.az))
     return Math.hypot(dx-e.ax*near,dz-e.az*near)<58
@@ -78,15 +80,16 @@ const rats=(()=>{
   advance(e,x*step,z*step)
  }
  function update(e,dt){
-  if(!p.hp||!e.hp)return
+  if(!companion.actor.hp||!e.hp)return
   if(e.hit>0){
    e.hit=Math.max(0,e.hit-dt);e.wind=e.leap=e.rush=e.lane=0
    advance(e,e.vx*dt,e.vz*dt/.55)
    e.vx*=Math.exp(-12*dt);e.vz*=Math.exp(-12*dt)
    return
   }
-  const dx=p.x-e.x,dz=(p.z-e.z)/.55,d=Math.hypot(dx,dz)||1
-  const acrossBridge=e.room===23&&p.x<1300
+  const prey=companion.focus(e)
+  const dx=prey.x-e.x,dz=(prey.z-e.z)/.55,d=Math.hypot(dx,dz)||1
+  const acrossBridge=e.room===23&&prey.x<1300
   if(!e.alerted){
    if(d>535||acrossBridge)return
    e.alerted=true
@@ -105,7 +108,7 @@ const rats=(()=>{
    advance(e,e.ax*step,e.az*step)
    e.leap=Math.max(0,e.leap-dt)
    if(!e.leap){
-    if(p.h<42)duel.bite(point=>Math.hypot(point.x-e.x,(point.z-e.z)/.55)<89,e,10)
+    duel.bite(point=>(point!==p||p.h<42)&&Math.hypot(point.x-e.x,(point.z-e.z)/.55)<89,e,10)
     e.cd=1.1
    }
    return

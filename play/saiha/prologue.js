@@ -2,9 +2,10 @@ const say=createDialogue($('game'))
 const unknownGirl=dialoguePortrait('../../live-your-life/design/characters/saiha/saiha-turnaround-v02.png',600,121,59,9,{mirror:true})
 const rojiStart=!trial&&new URLSearchParams(location.search).get('start')==='roji'
 const bookmarkKey='live-your-life-I-bookmark-v1'+(rojiStart?'-roji':'')
-const areas=['目覚めの区画','反響しない洞窟','岩の継ぎ目','存在しない道','結晶洞窟・大空洞','結晶洞窟・結晶回廊','結晶洞窟・紫晶の深部','結晶洞窟・閉ざされた道','石扉の間','見晴らし台への山道','山のふもと','街道','世界の継ぎ目','メーテ・外縁街','メーテ・上通り','メーテ・商店街','西の街道・石橋','旧井戸','旧井戸・井戸の底','旧井戸・管理通路','旧井戸・貯水施設','旧井戸・結晶扉','旧井戸・水車広場','旧井戸・水門','旧井戸・排水路','街道の外れ']
+const areas=['目覚めの区画','反響しない洞窟','岩の継ぎ目','存在しない道','結晶洞窟・大空洞','結晶洞窟・結晶回廊','結晶洞窟・紫晶の深部','結晶洞窟・閉ざされた道','石扉の間','見晴らし台への山道','山のふもと','街道','世界の継ぎ目','メーテ・外縁街','メーテ・上通り','メーテ・商店街','西の街道・石橋','旧井戸','旧井戸・井戸の底','旧井戸・管理通路','旧井戸・貯水施設','旧井戸・結晶扉','旧井戸・水車広場','旧井戸・水門','旧井戸・排水路','街道の外れ','ラクシャ','ラクシャ・麦穂の丘','ラクシャ東・工業地帯','工業地帯・下層','工業地帯・時計塔前広場','下層・花の家']
 function areaField(id,saved){
  if(id===16&&saved)return westBridge.fieldFor(saved.crystals?.includes('固'))
+ if(id===14&&saved)return outskirts.terraceFor(saved.well?.stage>=4)
  if(id===13&&saved)return outskirts.fieldFor(saved.raksha)
  if(id===8&&(saved?saved.gateOpen===true:stoneGate.opened))return stoneGate.openField
  if(id===7&&(saved?saved.crystals?.includes('止'):stopTaken))return sealedPath.openField
@@ -19,7 +20,7 @@ function recoverFooting(m){
  if(valid(m.x,m.z,map))return true
  if(m.area===3)return false
  // The previous corridor had a different route. Resume on nearby floor.
- const radius=m.area===5?800:160
+ const radius=m.area===5?800:m.area===30?260:160
  for(let r=4;r<=radius;r+=4){
   for(let i=0;i<32;i++){
    const angle=i*Math.PI/16
@@ -32,25 +33,29 @@ function recoverFooting(m){
 function readMark(){
  try{
   const m=JSON.parse(localStorage.getItem(bookmarkKey))
+  if(m?.area===28){
+   const ratio=sceneLights[28].scale/(m.plazaScale??1)
+   m.x*=ratio;m.z*=ratio
+  }
   // Earlier cleared saves used the short cave and its sloping exit.
   if(m?.area===2&&m.cleared&&valid(m.x,m.z,caveField))m.z=clamp(m.z,545,813)
   if(m&&Number.isInteger(m.area)&&areas[m.area]&&Number.isFinite(m.x)&&Number.isFinite(m.z)&&recoverFooting(m)&&m.hp>0&&m.hp<=journalMax(m.book)&&
     Number.isInteger(m.face)&&m.face>=0&&m.face<8&&Number.isInteger(m.heal)&&m.heal>=0&&m.heal<=3&&
-    (m.area<8||m.crystals?.includes('止'))&&(m.area<2||m.seen)&&(m.area<3||m.crystals?.includes('刃')))return m
+    (m.area<8||m.crystals?.includes('止'))&&(m.area<2||m.seen)&&(m.area<3||m.crystals?.includes('刃')))return rakshaMap.resume(m)
  }catch{}
 }
 function saveGame(fromBook=false){
  const tell=msg=>{if(fromBook!==true)hint(msg);return msg}
  if(scene!=='walk'||(paused&&fromBook!==true)||!p.hp||crescent.active||p.melee||special||p.h||p.dodge||monsters.some(e=>e.hp&&(area===2||e.alerted)))return tell('今はしおりを挟めません')
  try{
-  localStorage.setItem(bookmarkKey,JSON.stringify({area,raksha:outskirts.save(),commission:commission.accepted,westTalk:westTalk.save(),well:oldWell.save(),book:journalSnapshot(),ratPacks:rats.save(),bugs:[...clearedBugs],seen,x:p.x,z:p.z,hp:p.hp,heal:p.heal,face:faceDir,path:area===3?absence.save():undefined,valleySeen,gateOpen:stoneGate.opened,cleared:area>=2,crystals:oldWell.sealed?['刃','止','固','守']:westBridge.opened?['刃','止','固']:stopTaken?['刃','止']:bladeTaken?['刃']:[],drop:area===2?{x:enemy.x,z:enemy.z}:undefined}))
+  localStorage.setItem(bookmarkKey,JSON.stringify({area,plazaScale:area===28?sceneLights[28].scale:undefined,...(rakshaMap.has(area)?rakshaMap.save():{}),raksha:outskirts.save(),commission:commission.accepted,rojiHp:companion.roji.hp,westTalk:westTalk.save(),well:oldWell.save(),book:journalSnapshot(),ratPacks:rats.save(),bugs:[...clearedBugs],seen,x:p.x,z:p.z,hp:p.hp,heal:p.heal,face:faceDir,path:area===3?absence.save():undefined,valleySeen,gateOpen:stoneGate.opened,cleared:area>=2,crystals:oldWell.sealed?['刃','止','固','守']:westBridge.opened?['刃','止','固']:stopTaken?['刃','止']:bladeTaken?['刃']:[],drop:area===2?{x:enemy.x,z:enemy.z}:undefined}))
   return tell('しおりを挟んだ。'+areas[area]+'から再開')
  }catch{return tell('保存できませんでした')}
 }
 function setScene(next){
- if(next!=='walk')crescent.reset()
+ if(next!=='walk'){crescent.reset();companion.endBattle()}
  field=areaField(area)
- water=area>=2?sceneLights[area].water:area===1?mirrorWater:caveWater
+ water=rakshaMap.has(area)?caveWater:area>=2?sceneLights[area].water:area===1?mirrorWater:caveWater
  scene=next;clock=0;resetInput()
  if(next!=='fadeOut')say(null,'')
  const movie=next!=='walk'
@@ -72,6 +77,7 @@ function start(saved){
  unlock()
  restoreJournal(saved?.book)
  commission.accepted=saved?.commission===true
+ companion.restore(saved?.rojiHp)
  westBridge.restore(saved?.crystals?.includes('固')===true)
  oldWell.restore(saved)
  if(westBridge.opened)westTalk.depart(saved.well?saved.westTalk:10)
@@ -99,6 +105,7 @@ function start(saved){
    if(d&&Number.isFinite(d.x)&&Number.isFinite(d.z)&&valid(d.x,d.z,galleryField)){enemy.x=d.x;enemy.z=d.z}
   }
  }
+ if(rakshaMap.has(area)){rakshaMap.reset(saved);rakshaMap.prime()}
  setScene(saved?'walk':'wake')
 }
 function beginWalk(){
@@ -131,11 +138,13 @@ function fadeTo(next,mode='walk'){
  $('curtain').style.opacity=0
 }
 function areaAssets(id,joined=commission.accepted){
+ if(rakshaMap.has(id))return rakshaMap.assets(id)
  return [...baseAreaAssets(id,joined),...landscape.assets(id)]
 }
 function baseAreaAssets(id,joined){
  if(sceneLights[id]?.deferred&&!bakedMaps[id].src)bakedMaps[id].src=sceneLights[id].baked
- if(id===17||id===18||id===20||id===25)return [bakedMaps[id]]
+ if(id===31)return roseHome.assets()
+ if(id===17||id===18||id===20||id===25||id===28||id===29||id===30)return [bakedMaps[id]]
  if(id===21)return [bakedMaps[id],sealedPath.seal]
  if(id===16)return [bakedMaps[id],westBridge.guard,sealedPath.seal]
  if(id===11||id===13||id===14)return [bakedMaps[id],highway.atlas]
@@ -204,14 +213,17 @@ async function loadDestination(){
  setScene('fadeIn')
 
 }
+let noticedAt=null
 function enterArea(next){
+ noticedAt=null
+ if(rakshaMap.has(area))rakshaMap.leave(next)
  area=next
  placeBug(area)
  p.x=210;p.z=635;p.dir=1;p.aimX=1;p.aimZ=0;p.speed=0
  const room=caveRooms[area]
  if(room){
   const [x,z]=room.spawn
-  const east=area===4||area===9||area===11||area===12||area===13||area===15
+  const east=area===4||area===9||area===11||area===12||area===13||area===15||area===28||area===29||area===30
   Object.assign(p,{x,z,aimX:east?1:0,aimZ:east?0:-1})
   if(area===11)highway.reset()
   if(area===13)outskirts.reset()
@@ -222,6 +234,12 @@ function enterArea(next){
   if(arrival==='fromWell')Object.assign(p,{x:186,z:630,dir:1,aimX:1,aimZ:0})
   if(arrival==='climb')Object.assign(p,{x:836,z:652,dir:1,aimX:0,aimZ:1})
   if(arrival==='fromWest')Object.assign(p,{x:183,z:650,dir:1,aimX:1,aimZ:0})
+  if(arrival==='fromIndustry')Object.assign(p,{x:1450,z:563,dir:-1,aimX:-1,aimZ:1})
+  if(arrival==='fromLane')Object.assign(p,{x:1054*sceneLights[28].scale,z:653*sceneLights[28].scale,aimX:0,aimZ:1})
+  if(arrival==='fromTower')Object.assign(p,{x:1470*sceneLights[29].scale,z:249*sceneLights[29].scale,dir:-1,aimX:-1,aimZ:1})
+  if(arrival==='fromRose')Object.assign(p,roseHome.doorstep)
+  if(arrival==='fromWheat')Object.assign(p,{x:815,z:159,aimX:-1,aimZ:1})
+  if(arrival==='fromRaksha')Object.assign(p,rakshaMap.townArrival)
   if(arrival==='downstairs')Object.assign(p,{x:890,z:663,aimX:0,aimZ:1})
   if(arrival==='fromMarket')Object.assign(p,{x:1480,z:789,dir:-1,aimX:-1,aimZ:0})
   if(arrival==='returnFoothill'||arrival==='returnRoad'||arrival==='returnSeam')Object.assign(p,{x:1460,z:658,dir:-1,aimX:-1,aimZ:0})
@@ -232,6 +250,7 @@ function enterArea(next){
  if(area===3){p.z=715;armed=false;carrySword.reset();target=null}
  faceDir=p.aimX<0?2:p.aimX>0?6:p.aimZ>0?0:4
  poseId=0;waves=[];previous=[false,false]
+ if(rakshaMap.has(area))rakshaMap.reset(null,arrival)
 }
 // [show, resume, line, optional animation endpoint]. Hold only the
 // cinematic clock while the world and idle poses continue to animate.
@@ -311,6 +330,9 @@ function advanceStory(dt){
  }
  if(area===12&&scene==='walk'&&p.x<122){fadeTo(11,'returnRoad');return}
  if(scene==='bridge'){time+=dt;westBridge.update(clock);return}
+ if(rakshaMap.has(area)&&scene==='walk'){rakshaMap.update(dt);return}
+ if((area===28||area===29||area===30)&&scene==='walk'){industry.update();return}
+ if(area===31&&scene==='walk'){if(p.z>870)fadeTo(29,'fromRose');return}
  if(area===25&&scene==='walk'){roadEnd.update(dt);return}
  if(area>=17&&area<=24&&oldWell.update(dt))return
  if(area===16&&scene==='walk'){westBridge.walk();return}
@@ -318,7 +340,7 @@ function advanceStory(dt){
   carrySword.reset();armed=false
   fadeTo(16);return
  }
- if(area===10&&scene==='walk'&&p.x>1550){fadeTo(11);return}
+ if(area===10&&scene==='walk'&&p.hp&&!companion.active&&p.x>1550){fadeTo(11);return}
  if(area===3&&(scene==='walk'||scene==='encounter')){
   if(scene==='encounter')time+=dt
   absence.update(dt)
@@ -343,6 +365,7 @@ function advanceStory(dt){
    return
   }
   if(caveRooms[area]?.exit?.(p.x,p.z)){fadeTo(area+1);return}
+  if(area===2&&enemy.hp&&enemy.alerted)noticedAt??=clock
   const atExit=p.x>=1450
   if(area===2&&!enemy.hp&&!bladeTaken&&t-enemy.died>1.65&&
      Math.hypot(p.x-enemy.x,p.z-enemy.z)<105&&p.hp&&!p.melee&&!p.dodge&&!p.h&&!special&&!slidePose){
@@ -353,6 +376,7 @@ function advanceStory(dt){
    fadeTo(1)
   }else if(area===1){
    $('inspect').hidden=seen||Math.abs(p.x-865)>190||p.z>738
+   if(!$('inspect').hidden)noticedAt??=clock
    if(!seen&&p.x>1030){p.x=1030;p.z=Math.min(p.z,737);target=null;if($('hint').hidden)hint('水面を調べよう')}
    if(seen&&atExit){faceDir=6;poseId=0;setScene('seam')}
   }
