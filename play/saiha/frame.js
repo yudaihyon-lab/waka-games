@@ -79,6 +79,7 @@ function frame(ms){
   g.restore()
  }
  g.setTransform(1,0,0,1,-scrollX,-scrollZ)
+ if(area===47)crocodile.recoil(g,monsters[0])
  const profile=lit&&lighting&&sceneLights[area]
  const background=area>=3?bakedMaps[area]:profile?bakedMaps[area]:onGallery()?galleryRaw:area===1?mirrorBack:bg
  if(area===35)polakino.draw(background,quality?.waterEvery??1)
@@ -119,6 +120,7 @@ function frame(ms){
  if(crescent.active)crescent.dim()
  crescent.aura()
  if(crescent.active)crescent.trail()
+ if(area===47)crocodile.ground(g,monsters[0])
  const people=[]
  if(caveRooms[area]?.props)people.push(...caveRooms[area].props.objects)
  if(area===16)people.push({z:westBridge.depth,paint:westBridge.sentry})

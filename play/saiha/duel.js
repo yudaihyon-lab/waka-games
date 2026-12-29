@@ -38,7 +38,9 @@ const duel=(()=>{
   if(!e.hp)return
   const counter=!ally&&p.melee>0&&currentSwing?.counter===true
   if(!ally&&p.melee&&!moon)crescent.charge()
-  const dmg=counter?65:(moon||e.kind==='rat')&&!e.broken?n:e.broken?Math.round(n*1.9):Math.ceil(n*.18)
+  const armored=area===47&&!counter&&crocodile.guard(e,ally)
+  const exposed=area===47&&!e.broken&&e.phase==='rest'
+  const dmg=counter?65:armored?Math.ceil(n*.10):exposed?Math.ceil(n*.64):(moon||e.kind==='rat')&&!e.broken?n:e.broken?Math.round(n*1.9):Math.ceil(n*.18)
   e.hp=Math.max(0,e.hp-dmg)
   if(counter){until=0;shake=9;hitstop=.09;tone(830,1600,.2,.08)}
   if(e.kind==='rat'){

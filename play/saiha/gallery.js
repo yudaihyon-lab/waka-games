@@ -109,6 +109,7 @@ function updateBug(e,dt){
 const drawBladeWord=trial?null:createWordDrop('刃','#65dcff')
 function drawEncounter(){
  if(trial)return batDraw()
+ if(area===47)return crocodile.draw(g,monsters[0])
  const clip=caveRooms[area]?.clipActor
  g.save()
  if(clip)clip(g,monsters[0].z)

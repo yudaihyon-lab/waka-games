@@ -189,7 +189,8 @@ function tick(dt){
  else previous=[false,false]
  if(!trial){
   if(battleRoom()){
-   updateBug(monsters[0],dt)
+   if(area===47)crocodile.update(monsters[0],dt)
+   else updateBug(monsters[0],dt)
    if(monsters.length>1){
     for(let i=1;i<monsters.length;i++)rats.update(monsters[i],dt)
     rats.focus()

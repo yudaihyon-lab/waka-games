@@ -4,7 +4,7 @@ const engineRoom=(()=>{
  const room=caveRooms[47]={...caveSection(47,1,floor),spawn:[230,817],bug:[1130,456]}
  room.field.scale=.27
  let sheet,age=0,release=0,fixed=false,angle=0,slip=0,burst=0,shadow=0
- const assets=()=>[sheet??=galleryImage('polakino/cogs.webp'),shell.image,shell.angles]
+ const assets=()=>[sheet??=galleryImage('polakino/cogs.webp'),crocodile.asset()]
  const seal={key:'release',x:1170,z:440,height:96}
  function restore(open){
   fixed=!!open;release=fixed?5:0;angle=slip=age=burst=shadow=0
@@ -20,7 +20,7 @@ const engineRoom=(()=>{
  function awaken(){
   shadow=0
   placeBug(47)
-  Object.assign(enemy,{hp:400,alerted:true,pose:2})
+  crocodile.spawn(enemy)
   burst=.55;sample('pop',0,0,.55,.85,.42)
  }
  function update(dt,kind,index){
@@ -51,13 +51,13 @@ const engineRoom=(()=>{
   if(!fixed&&clearedBugs.has(47)&&t-enemy.died>1&&Math.hypot(p.x-seal.x,p.z-seal.z)<176)return seal
  }
  let silhouette
- function bugShadow(){
+ function crocShadow(){
   if(!silhouette){
    silhouette=document.createElement('canvas')
    silhouette.width=360;silhouette.height=190
    const ctx=silhouette.getContext('2d')
-   ctx.save();ctx.translate(180,150);ctx.scale(bugScale,bugScale)
-   Mushikui.draw(ctx,shell,0,0,0,false,1)
+   ctx.save();ctx.translate(160,175);ctx.scale(.7,.7)
+   crocodile.sprite(ctx,3)
    ctx.restore()
    ctx.globalCompositeOperation='source-in'
    ctx.fillStyle='#1f072b';ctx.fillRect(0,0,360,190)
@@ -91,7 +91,7 @@ const engineRoom=(()=>{
     c.save()
     c.translate(1230-105*ease(Math.min(1,shadow)),372+12*Math.sin(shadow*10))
     c.globalAlpha=.69
-    c.drawImage(bugShadow(),-90,-50,180,95)
+    c.drawImage(crocShadow(),-90,-50,180,95)
     c.restore()
    }
    if(release||burst){
