@@ -3,7 +3,7 @@
 const rakshaMap=(()=>{
  const id=26,wheat=27,has=n=>n===id||n===wheat
  let country
- let images,background,foreground,party
+ let images,background,foreground,party,meteStacks
  function assets(n=area){
   if(n===wheat){
    railway.load()
@@ -37,7 +37,7 @@ const rakshaMap=(()=>{
  document.addEventListener('visibilitychange',volume)
  function leave(next){
   railway.stop()
-  background=foreground=party=null
+  background=foreground=party=meteStacks=null
   if(has(next))return
   country=null
   if(music)music.pause()
@@ -129,6 +129,7 @@ const rakshaMap=(()=>{
   }
   const [land,,tower,cave,sheet,works]=assets()
   party=sheet
+  meteStacks=extractStacks(land)
   background=document.createElement('canvas')
   background.width=1672;background.height=941
   const ctx=background.getContext('2d')
@@ -154,7 +155,14 @@ const rakshaMap=(()=>{
  function paint(person,walking){
   const {x,y}=person.at,frame=walking?1+Math.floor(person.phase*12):0
   g.fillStyle='#22152b66';g.beginPath();g.ellipse(x,y,16,5,0,0,Math.PI*2);g.fill()
-  g.drawImage(party,frame*100,(person.dir+(person===buddy?8:0))*120,100,120,x-38,y-82,76,91.2)
+  // These two diagonal scabbards extend into the adjacent 100px cell.
+  // Shift the source and destination together to preserve the foot anchor.
+  const row=person.dir+(person===buddy?8:0)
+  const offset=row===1?6:row===5?-6:0
+  const start=frame*100+offset
+  const left=Math.max(0,start),right=Math.min(party.width,start+100)
+  g.drawImage(party,left,row*120,right-left,120,
+   x-38+(left-frame*100)*.76,y-82,(right-left)*.76,91.2)
  }
 
  function update(dt){
@@ -182,6 +190,27 @@ const rakshaMap=(()=>{
   if(p.z<95&&p.x>840)fadeTo(wheat)
   else if(atMete(p.x,p.z))fadeTo(14,'fromRaksha')
  }
+ // The west road runs behind the stacks. Restore only the masonry and
+ // painted steam from the terrain, keeping the road between them visible.
+ function extractStacks(land){
+  const layer=document.createElement('canvas')
+  layer.width=150;layer.height=140
+  const c=layer.getContext('2d')
+  c.drawImage(land,-890,-370)
+  // The pale steam is translucent. Feather its edges against the ochre road
+  // and green grass once when baking the map, never on the render loop.
+  const smoke=c.getImageData(0,0,150,70)
+  for(let i=0;i<smoke.data.length;i+=4){
+   const blue=smoke.data[i+2]
+   smoke.data[i+3]=Math.max(0,blue-140)*1.7
+  }
+  c.clearRect(0,0,150,140)
+  c.putImageData(smoke,0,0)
+  c.translate(-890,-370)
+  c.clip(new Path2D('M902 439V429Q904 422 928 425L930 431V438L926 441V482L931 500H940L943 447L939 444V437Q952 430 968 437V446L964 448V485L970 504L895 503L905 480V441Z'))
+  c.drawImage(land,0,0)
+  return layer
+ }
  function draw(ms,quality){
   if(!background)bake()
   g.resetTransform()
@@ -195,6 +224,8 @@ const rakshaMap=(()=>{
   for(const a of (commission.accepted?[buddy,hero]:[hero]).sort((a,b)=>a.at.y-b.at.y))paint(a,a===buddy?followed:moved)
   if(foreground)g.drawImage(foreground,730,65)
   if(area===id){
+   g.drawImage(meteStacks,890,370)
+   landscape.smoke(g,'mete',time,quality.waterEvery)
    const town=images[1],h=274*town.height/town.width
    g.save()
    g.shadowColor='#20132d99';g.shadowBlur=6;g.shadowOffsetY=4
