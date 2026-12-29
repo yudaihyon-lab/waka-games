@@ -247,3 +247,6 @@ for(const [id,name,scale] of [[28,'court',1.75],[29,'lane',1.75],[30,'tower',1.2
 sceneLights[31]={source:'layers/home-rose.webp',baked:'layers/home-rose.webp',deferred:true,
  width:1672,height:941,water:new Path2D(),beam:[839,214,.34,480],beamColor:[1,.81,.57],
  lights:[{position:[1260,365,430],color:[1,.62,.32]}]}
+
+sceneLights[32]={source:'layers/spring-meadow.webp?v=baobab1',baked:'layers/spring-meadow.webp?v=baobab1',deferred:true,
+ width:3258,height:1086,scale:1.5,water:new Path2D(),beam:[1650,220,-.34,1550],beamColor:[1,.98,.86],lights:[]}

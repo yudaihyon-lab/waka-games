@@ -20,7 +20,7 @@ const absence=(()=>{
  const man={name:'男',art:'../../live-your-life/design/characters/zufuru/portrait.webp',crop:'width:108%;left:-5%;top:2%;transform:scaleX(-1)'}
  const traveler={x:0,z:0,dir:6,time:0,phase:0,distance:0,speed:0}
  const floor=sceneLights[3].floor
- let stage='shore',steps=0,elapsed=0,index=0,script,flashAge=1
+ let stage='shore',steps=0,elapsed=0,index=0,script
  // Split the banks and the diagonal strip at their intersections. Only the
  // revealed length is offered to both the movement controller and tap targets.
  function bounds(n){
@@ -59,7 +59,7 @@ const absence=(()=>{
   return v?.stage==='follow'&&Number.isInteger(v.steps)?clamp(v.steps,3,count):0
  }
  function restore(m){
-  reveal(progress(m))
+  path.restore(progress(m));reveal(path.steps)
   stage=!steps?'shore':m.path.stage==='gone'?'gone':'follow'
   traveler.x=origin+steps*stride
   traveler.z=road(traveler.x);traveler.dir=5
@@ -79,7 +79,7 @@ const absence=(()=>{
   [0,'……名前は？'],[1,'…………'],['turn'],[1,'また会ったら'],
   ['exit'],['watch'],[0,'……変な人']
  ]
- let unveilAge=Infinity
+ const path=createFootpath({origin,stride,count,road,slope:-.45})
  const exitX=2005
  function showCue(){
   const [speaker,text]=script[index]
@@ -106,19 +106,10 @@ const absence=(()=>{
   return u===1
  }
  function cross(dt){
-  if(steps===count)return true
-  const x=origin+(steps+1)*stride
-  // Make the surface under the leading foot as it lands.
-  const arrived=move(dt,x,road(x))
-  if(arrived){
-   reveal(steps+1);flashAge=0
-   if(steps===1)unveilAge=0
-   tone(530+steps*18,920,.32,.033)
-  }
-  return arrived
+  return path.cross((x,z)=>move(dt,x,z),reveal)
  }
  function update(dt){
-  flashAge+=dt;unveilAge+=dt
+  path.tick(dt)
   if(stage==='gone')return
   if(stage==='shore'){
    if(p.x<550)return
@@ -165,7 +156,7 @@ const absence=(()=>{
    p.z=clamp(p.z-dx*.27,border(field.top,p.x),border(field.bottom,p.x))
    k=.32*(1+(p.z-680)*.00064)
    cycle=u*.5;poseId=u<1?1:0
-   done=u>=1&&unveilAge>=unveilTime
+   done=u>=1&&path.unveiled
   }else if(cue==='stop'){
    done=steps>=3||cross(dt)
   }else if(cue==='turn'){
@@ -205,85 +196,19 @@ const absence=(()=>{
   ctx.fillStyle=fade;ctx.fillRect(0,0,960,160)
   return c
  }
- // The missing space is invisible until the first footfall.
- const unveilTime=1.65
- let veil
- function unveil(){
-  if(!veil){
-   const layer=document.createElement('canvas')
-   layer.width=width;layer.height=941
-   veil=layer.getContext('2d')
-  }
-  const u=unveilAge/unveilTime,x=origin+stride,z=road(x)
-  const r=1700*(.42*u+.58*u*u)
-  veil.globalCompositeOperation='source-over'
-  veil.drawImage(wall,0,0,width,941)
-  const wave=veil.createRadialGradient(x,z,Math.max(0,r-145),x,z,r+50)
-  wave.addColorStop(0,'#000')
-  wave.addColorStop(.48,'#000c')
-  wave.addColorStop(1,'#0000')
-  veil.globalCompositeOperation='destination-out'
-  veil.fillStyle=wave;veil.fillRect(0,0,width,941)
-  g.drawImage(veil.canvas,0,0)
-  g.save()
-  g.globalCompositeOperation='lighter'
-  g.globalAlpha=.6*Math.sin(Math.PI*u)
-  g.fillStyle='#9ae5ff'
-  for(let i=0;i<200;i++){
-   const a=i*2.4,dist=r*(.84+.12*Math.cos(i*31))
-   const size=1+i%4
-   g.fillRect(x+Math.cos(a)*dist,z+Math.sin(a)*dist-35*u,size,size)
-  }
-  g.restore()
- }
  function drawFloor(bg){
   if(!steps){
    g.drawImage(wall,0,0,width,941)
    return
   }
   g.drawImage(bg,0,0,width,941)
-  if(unveilAge<unveilTime)unveil()
-  else veil=null
+  path.wave(g,wall,width)
   const front=origin+steps*stride
   const growing=stage==='follow'||stage==='talk'&&script===arrival
   const tip=steps===count?1560:growing?Math.max(front,traveler.x+25):front
   stone??=surface(bg)
-  g.save()
-  g.translate(600,road(600));g.transform(1,-.45,0,1,0,0)
-  const edge=x=>70+4*Math.sin(x*.057)+3*Math.cos(x*.14)+2*Math.sin(x*.72)
-  g.beginPath()
-  for(let x=0;x<tip-600;x+=7)g.lineTo(x,-edge(x))
-  for(let y=-69;y<=70;y+=7)g.lineTo(tip-600+4*Math.sin(y*.35),y)
-  for(let x=Math.floor((tip-600)/7)*7;x>=0;x-=7)g.lineTo(x,edge(x+65))
-  g.closePath()
-  g.clip()
-  g.drawImage(stone,0,-80)
-  if(steps<count){
-   const rim=g.createLinearGradient(tip-725,0,tip-600,0)
-   rim.addColorStop(0,'#43bcff00');rim.addColorStop(.84,'#6ae0ff80');rim.addColorStop(1,'#defaffef')
-   g.fillStyle=rim;g.fillRect(tip-725,-80,134,160)
-  }
-  g.restore()
-  g.save()
-  g.fillStyle='#95ecff'
-  for(let i=0;i<190;i++){
-   const x=696+i*4.3
-   if(x>=tip)break
-   const a=time*1.5+i*31
-   const r=1.2+Math.sin(a)
-   g.globalAlpha=.45+.32*Math.sin(a)
-   g.fillRect(x,road(x)+(i%2?1:-1)*(72+7*Math.sin(i*17)+5*Math.cos(a)),r,r)
-  }
-  g.restore()
-  if(flashAge<.72){
-   const a=flashAge/.72
-   g.save();g.globalAlpha=1-a;g.fillStyle='#bdfaff'
-   for(let i=0;i<33;i++){
-    const x=front-22+Math.sin(i*37)*(25+42*a)
-    g.fillRect(x,road(x)+58*Math.cos(i*8)-a*(36+i),2+i%4,2+i%3)
-   }
-   g.restore()
-  }
+  path.draw(g,stone,tip)
+  path.impact(g)
  }
  function drawMan(y,behind,profile){
   if(stage==='gone'||stage==='shore'||(traveler.z<y)!==behind)return

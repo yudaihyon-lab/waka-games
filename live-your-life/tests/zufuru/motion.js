@@ -66,6 +66,10 @@ const Zufuru=(()=>{
    const strap=[1273,415,92,267,18,12,250];
    const reach=side?18:sign*(diagonal?12:9);
    const wrist=at(hold,lean,reach,8);
+   // Release only the near strap when gesturing along the road.
+   const point=side&&!far?s.point||0:0;
+   wrist.x+=(shoulder.x-100-wrist.x)*point;
+   wrist.y+=(shoulder.y+6-wrist.y)*point;
    const elbow=joint(shoulder,wrist,53,50,far&&!side?1:-1);
    if(!side){
     elbow.x=shoulder.x+sign*(diagonal?16:19);
@@ -76,7 +80,7 @@ const Zufuru=(()=>{
     bone(g,img,strap,spine(side?(far?-25:0):sign*38,-118),hold);
     bone(g,img,strap,hold,spine(side?(far?-43:-12):sign*36,-15));
     bone(g,img,lower,elbow,wrist);
-    mount(g,hold,lean,()=>{
+    mount(g,point?at(wrist,lean,-reach,-8):hold,lean,()=>{
      if(far&&!side)g.scale(-1,1);
      part('fist',P(0,0),0,side?42:38,.36,.49)
     })

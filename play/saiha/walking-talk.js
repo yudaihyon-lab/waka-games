@@ -44,12 +44,13 @@ const westTalk=(()=>{
  }
  function draw(ctx,roji){
   if(scene!=='walk')return
-  if(visible)balloon(ctx,roji,lines[index],age)
+  if(area===25&&boundary.opened)boundary.bubble(ctx,roji,reunion.traveler)
+  else if(visible)balloon(ctx,roji,lines[index],age)
   else if(area===25)roadEnd.draw(ctx,roji)
  }
- function balloon(ctx,roji,[who,line,duration],age){
+ function balloon(ctx,roji,[who,line,duration],age,man){
   const isRoji=who==='ロジ'
-  const speaker=isRoji?roji:p,other=isRoji?p:roji
+  const speaker=who==='男'?man:isRoji?roji:p,other=isRoji?p:roji
   const alpha=Math.min(1,age/.16,(duration-age)/.18)
   // Clamp in the visible camera rectangle, not the entire map.
   const zoom=Math.max(1,13/(27*view.scale))

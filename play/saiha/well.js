@@ -18,6 +18,7 @@ const oldWell=(()=>{
  let edge=false
  let stage=0,word,echoed=false
  function restore(mark){
+  boundary.restore(mark?.well)
   reunion.restore(mark)
   roadEnd.restore(mark?.well?.roadEnd)
   stage=mark?.well?.stage??(mark?.area===18?1:0)
@@ -166,5 +167,5 @@ const oldWell=(()=>{
   if(!Object.hasOwn(cues,scene))return false
   time+=dt;event();return true
  }
- return {update,arrive,door,hideBehind,cues,restore,save:()=>({stage,reunion:reunion.done,roadEnd:roadEnd.save()}),get sealed(){return stage>=3},get finished(){return stage>=4}}
+ return {update,arrive,door,hideBehind,cues,restore,save:()=>({stage,reunion:reunion.done,boundary:boundary.opened,steps:boundary.steps,routeTalk:boundary.save(),roadEnd:roadEnd.save()}),get sealed(){return stage>=3},get finished(){return stage>=4}}
 })()

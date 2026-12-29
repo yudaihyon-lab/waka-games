@@ -117,6 +117,7 @@ const landscape=(()=>{
   const view=views[id]
   if(!view){
    c.drawImage(stage,0,0,width,height)
+   if(id===32)meadow.wheel(c,t)
    waterways.draw(c,id,width,height,t,waterEvery)
    smoke(c,id,t,waterEvery)
    return
@@ -138,7 +139,12 @@ const landscape=(()=>{
    c.drawImage(forest,-40,681,260,260)
    c.drawImage(forest,1464,651,290,290)
   }
+  if(id===25){
+   c.save();c.scale(1672/width,941/height);crossingMist.background(c);c.restore()
+   boundary.ground(c)
+  }
   c.drawImage(stage,0,0,1672,941)
+  if(id===25)boundary.light(c)
   if(id===30){
    // Keep the low rails and treads, omitting both posts above the landing.
    c.save()

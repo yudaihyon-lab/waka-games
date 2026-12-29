@@ -108,6 +108,7 @@ function frame(ms){
   g.fillRect(0,0,g.canvas.width,g.canvas.height)
   showSkill(age)
  }else $('crest').hidden=true
+ if(area===25)boundary.membrane()
  if(area===16)westBridge.barrier()
  if(area===21)oldWell.door()
  if(area===7)sealedPath.drawSeal()
@@ -129,6 +130,7 @@ function frame(ms){
    people.push({z:rat.z,paint:()=>rats.draw(rat)})
   }
  }
+ if(area===32)meadow.people(people,profile)
  reunion.draw(people,profile)
  if(companion.depth!==null)people.push({z:companion.depth,paint:()=>companion.draw(profile)})
  people.sort((a,b)=>a.z-b.z)
@@ -177,6 +179,7 @@ function frame(ms){
  caveRooms[area]?.foreground?.()
  if(tumble.active)tumble.draw()
  landscape.foreground(g,area)
+ if(area===25)crossingMist.front(g)
  if(area===4)g.drawImage(frontMaps[area],-36-32*landscape.x,0,sceneLights[area].width+72,941)
  else if(frontMaps[area])g.drawImage(frontMaps[area],...(sceneLights[area].frontRect??[0,0,sceneLights[area].width,sceneLights[area].height]))
  if(!trial&&battleRoom())duel.paint()
@@ -293,16 +296,17 @@ function updateCamera(x,y,dt){
  const {w,h,scale,buttons:rects}=view
  const width=onGallery()?3600:area===3?absence.width:(sceneLights[area]?.width??1672)
  const mapHeight=sceneLights[area]?.height??941
- const left=clamp(x*scale-w*.5,0,width*scale-w)
+ const minX=area===25&&boundary.opened?boundary.cameraMin:0
+ const left=clamp(x*scale-w*.5,minX*scale,width*scale-w)
  // Give the skyline and tower face room above the party without zooming.
  const lift=area===28||area===30?Math.max(110,h/scale*.32):110
  const top=clamp((y-lift)*scale-h*.5,0,mapHeight*scale-h)
  const rate=1-Math.exp(-10*dt)
  panX=Number.isFinite(panX)?mix(panX,left,rate):left
  panY=Number.isFinite(panY)?mix(panY,top,rate):top
- panX=clamp(panX,Math.max(0,(x+80)*scale-w),Math.min(width*scale-w,(x-80)*scale))
+ panX=clamp(panX,Math.max(minX*scale,(x+80)*scale-w),Math.min(width*scale-w,(x-80)*scale))
  panY=clamp(panY,Math.max(0,(y+44)*scale-h),Math.max(0,Math.min(mapHeight*scale-h,(y-(area>=5?175:330))*scale)))
- scrollX=clamp(Math.floor(panX/scale),0,width-1672)
+ scrollX=clamp(Math.floor(panX/scale),minX,width-1672)
  scrollZ=clamp(Math.floor(panY/scale),0,mapHeight-941)
  screen1.style.transform='translate3d('+(scrollX*scale-panX)+'px,'+(scrollZ*scale-panY)+'px,0)'
  const overlaps=(r,u,v,height)=>u*scale-panX>r.left-58&&u*scale-panX<r.right+58&&

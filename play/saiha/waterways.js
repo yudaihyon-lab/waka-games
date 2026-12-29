@@ -6,6 +6,8 @@ const waterways=(()=>{
  function zone(id,reaches,falls=[],drops=[],flow=1){
   zones[id]={reaches,falls,drops,flow}
  }
+ zone(32,[[117,261,185,266],[202,257,295,266],[306,240,345,251],[329,255,356,260],[490,260,578,266],[543,249,586,256]],
+  [[616,197,611,208,10],[601,216,595,227,16],[584,231,580,247,17],[534,226,536,254,4]],[],-1)
  const channel=[[42,285,565,298],[204,298,554,313],[58,298,123,311]]
  zone(18,channel,[],[[377,167,299],[623,158,286],[287,135,303]])
  zone(19,channel,[],[[50,197,302],[232,169,310],[581,165,292]],-1)
@@ -27,7 +29,7 @@ const waterways=(()=>{
   [[210,251,197,325,15],[220,248,209,321,6],
    [392,39,384,69,10],[380,74,366,97,6],[364,101,349,122,5],[439,18,429,31,9]])
  function surface(c,id,t,lite){
-  const {reaches,flow}=zones[id],daylight=id===16||id===26
+  const {reaches,flow}=zones[id],daylight=id===16||id===26||id===32
   c.save()
   c.lineCap='round'
   for(const [x,y,right,end] of reaches){

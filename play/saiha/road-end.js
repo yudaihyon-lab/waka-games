@@ -1,4 +1,4 @@
-// The lost route is still sealed. Only the east end leads back to the well.
+// The east end returns to the well. The western approach opens during SCENE 12.
 const roadEnd=(()=>{
  const scale=sceneLights[25].scale
  const outline='M615 510Q702 480 975 467L835 504Q900 543 1598 563V661Q1060 625 824 570L615 527Z'
@@ -16,6 +16,12 @@ const roadEnd=(()=>{
  }
  function update(dt){
   if(p.x>1550*scale){fadeTo(17,'fromEnd');return}
+  if(boundary.opened&&p.x< -1980){fadeTo(32,"throughMist");return}
+  if(boundary.opened){boundary.walk(dt,reunion.traveler);return}
+  if(reunion.done&&!boundary.opened&&p.x<1110){
+   reunion.resume()
+   return
+  }
   if(!westTalk.finished||document.hidden||index===lines.length)return
   if(index<0){
    if(p.x>880*scale)return
