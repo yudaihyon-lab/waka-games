@@ -115,11 +115,11 @@ const landscape=(()=>{
   if(!reduce.matches)for(const stack of chimneys[key]||[])plume(c,t,stack,waterEvery>1)
  }
  function draw(c,stage,id,{width,height},t,{waterEvery}){
+  if(id>=36&&id<=40)return canalArt.draw(c,stage,id,reduce.matches?0:h,t,waterEvery)
   const view=views[id]
   if(!view){
    c.drawImage(stage,0,0,width,height)
    if(id===32)meadow.wheel(c,t)
-   if(id>=36&&id<=40)canals.distanceLayer(c,id,reduce.matches?0:h)
    waterways.draw(c,id,width,height,t,waterEvery)
    smoke(c,id,t,waterEvery)
    return

@@ -96,7 +96,7 @@ const canals=(()=>{
   props??=galleryImage('polakino/banks.webp')
   locals??=galleryImage(peopleSheet)
   portraits??=galleryImage(faces)
-  return [locals,props,mechanism,portraits,highway.atlas]
+  return [locals,props,mechanism,portraits,highway.atlas,...canalArt.assets()]
  }
  // Use the town rig with the seams of the local costumes.
  function outfit(slot,x,y,neck,tilt){
@@ -117,6 +117,7 @@ const canals=(()=>{
  function room(id,path,x,z){
   const section=caveSection(id,1,path)
   const field=caveMovement((x,z)=>mask.isPointInPath(sceneLights[id].floor,x,z)&&
+    (id!==39||x<1372||x>1599||Math.abs(z-735)>13)&&
     cast[id].every(n=>n===guard||Math.hypot((x-n.x)/21,(z-n.z)/9)>1))
   caveRooms[id]={...section,field:{...field,scale:.229},spawn:[x,z]}
  }
@@ -124,7 +125,7 @@ const canals=(()=>{
  room(37,'M26 630H1645V722H26Z',1510,685)
  room(38,'M26 631H1270L1645 675V803H26Z',1520,728)
  room(39,'M26 625H1290L1620 651V810H26Z',180,730)
- room(40,'M26 686H925V520H1011V685H1110Q1350 646 1386 498H1505L1610 602L1645 685V767H26Z',1510,714)
+ room(40,'M26 686H904V520H1021V686H1334V554H1575V686H1645V767H26Z',1510,714)
  function enter(mode){
   const spot={east:[162,area===36?635:area===37?682:719],desk:[1390,725]}[mode]
   if(spot)Object.assign(p,{x:spot[0],z:spot[1]})
@@ -132,6 +133,7 @@ const canals=(()=>{
   Object.assign(p,{dir,aimX:dir,aimZ:0})
  }
  function people(list){
+  canalArt.props(list,area)
   draw??=Townsfolk.prepare(locals,styles,891,106)
   common??=Townsfolk.prepare(highway.atlas)
   for(const n of crew()){
@@ -149,7 +151,7 @@ const canals=(()=>{
    }})
   }
   if(area===39){
-   for(const [x,z,size,angle] of [[1258,223,211,time*.63],[1195,369,167,-time*.63+.13]]){
+   for(const [x,z,size,angle] of [[1398,207,185,time*.63],[1344,355,156,-time*.747+.13]]){
     g.save();g.translate(x,z);g.rotate(angle)
     g.drawImage(mechanism,28,17,838,838,-size/2,-size/2,size,size);g.restore()
    }
@@ -294,12 +296,6 @@ const canals=(()=>{
   39:[[3,1390,765,361],[0,-154,756,350]],
   40:[[1,-72,796,251],[2,810,866,183]]
  }
- function distanceLayer(c,id,offset){
-  const pos={36:[532,49],37:[117,18],38:[188,64],40:[31,39]}[id]
-  if(!pos)return
-  c.save();c.globalAlpha=.78
-  c.drawImage(props,432,422,589,197,pos[0]+offset*24,pos[1],210,73);c.restore()
- }
  const bankCache=new Map()
  function foreground(c,id,offset){
   for(const [slot,x,y,w] of edges[id]){
@@ -351,6 +347,6 @@ const canals=(()=>{
   Object.assign(button.style,isTalk()?{left:'0',top:'0',width:'100%',height:'100%'}:
    {left:box.left+(tip.x-w)*s+'px',top:box.top+(tip.y-70)*s+'px',width:(w+34)*s+'px',height:94*s+'px'})
  }
- return {has,assets,evidence:()=>[mechanism??=galleryImage('polakino/mechanism.webp')],foreground,distanceLayer,people,restore,enter,update,canAdvance,advance,overlay,note,get bakerHere(){return bakerHere()},
+ return {has,assets,evidence:()=>[mechanism??=galleryImage('polakino/mechanism.webp')],foreground,people,restore,enter,update,canAdvance,advance,overlay,note,get bakerHere(){return bakerHere()},
   save:()=>({...state,clues:[...state.clues]})}
 })()

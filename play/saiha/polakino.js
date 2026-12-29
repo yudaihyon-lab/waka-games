@@ -229,7 +229,7 @@ const polakino=(()=>{
   r.run=false;r.speed=u>0&&u<1?145:0
  }
  function people(list,profile){
-  list.push({z:floor(cart)+14,paint:paintCart})
+  if(scene==='breadRide'&&!done)list.push({z:floor(cart)+14,paint:paintCart})
   list.push({z:man.z,paint:()=>absence.paintTraveler(man,profile,room.field.scale*1.66)})
  }
  function banner(){
@@ -300,11 +300,13 @@ function draw(land,every){
   if(k>.05)glint(233+(i*345.4)%1120+sin(t+i)*4,703+(i*53.13)%223,k*(2+i%5))
  }
  // The basket descends, settles, then returns to the sill.
+ if(scene==='port'&&t<11.8){
  const lift=sm((t-4.4)/2.9)-sm((t-8.1)/2.8),bx=227+25*lift+sin(t*3)*lift*6,by=269+307*lift
  g.save()
  line(228,263,bx,by+5,'#662d0c',3.7);line(227,263,bx-1,by+5,'#ffd575',1.5)
  g.translate(bx,by);g.rotate(.07*sin(t*3)*lift)
  g.drawImage(bread,451,54,76,103,-26,0,52,73);g.restore()
+ }
  g.save()
  if(back){
   if(!sail){g.beginPath();g.moveTo(0,690);g.lineTo(686,690);g.bezierCurveTo(686,480,988,480,988,690)

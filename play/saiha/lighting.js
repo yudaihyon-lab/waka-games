@@ -256,7 +256,7 @@ sceneLights[34]={...sceneLights[32],source:'layers/hill-road.webp',baked:'layers
 sceneLights[35]={source:'polakino/bridge.webp',baked:'polakino/bridge.webp',deferred:true,
  width:1672,height:941,water:new Path2D(),beam:[810,410,.32,990],beamColor:[1,.89,.69],lights:[]}
 
-for(const [i,name] of ['market','ferry','gate','office','mill'].entries()){
- const source='polakino/'+name+'.webp'
+for(let i=0;i<5;i++){
+ const source='polakino/lake.webp'
  sceneLights[36+i]={...sceneLights[35],source,baked:source,water:new Path2D()}
 }
