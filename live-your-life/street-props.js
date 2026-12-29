@@ -2,7 +2,7 @@
 // independent of the solid footprint. The renderer sorts feet against z.
 function streetProps(scale,placements){
  const images=new Map()
- const objects=placements.map(({art,x,y,width,height,line,base,shadow=base})=>{
+ const objects=placements.map(({art,x,y,width,height,line,base,source,shadow=base})=>{
   if(!images.has(art))images.set(art,new Image())
   const image=images.get(art)
   const z=line*scale
@@ -18,7 +18,8 @@ function streetProps(scale,placements){
     g.fillStyle=gradient;g.fillRect(-1,-1,2,2)
     g.restore()
    }
-   g.drawImage(image,left,top,width*scale,height*scale)
+   if(source)g.drawImage(image,...source,left,top,width*scale,height*scale)
+   else g.drawImage(image,left,top,width*scale,height*scale)
   }}
  })
  function assets(){

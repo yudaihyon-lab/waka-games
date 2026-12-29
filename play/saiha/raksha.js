@@ -272,27 +272,26 @@ const industry=(()=>{
  return {update}
 })()
 
-// A walkable strip separates the dining set from the hearth. Only the
-// furniture footprint is solid. Its silhouette sorts with each actor.
-const roseHome=(()=>{
+// Exterior door positions are in lane artwork pixels. The three dining
+// sets share one atlas. Their floor footprints leave both aisles open.
+const laneHomes=(()=>{
  const s=sceneLights[29].scale
- caveRooms[29].access=[{x:410*s,z:619*s,to:31,label:'花の家に入る'}]
- const floor='M465 439H670V410H1010L1404 475L1590 763L1480 845H1010V817H935V924H736V817H657V848H199L141 802L253 752V675H391Z'
- const legs='M1038 626H1342V688H1038Z'
- let sheet
- const table={z:659,paint(){
-  g.save()
-  g.translate(1190,663)
-  g.scale(161,39)
-  const soft=g.createRadialGradient(0,0,0,0,0,1)
-  soft.addColorStop(0,'#210e07ab');soft.addColorStop(1,'#210e0700')
-  g.fillStyle=soft;g.fillRect(-1,-1,2,2)
-  g.restore()
-  g.drawImage(sheet,0,0,724,724,998,338,398,398)
- }}
- caveRooms[31]={...caveSection(31,1,floor+' '+legs),spawn:[836,745],table}
- return {
-  assets:()=>[bakedMaps[31],sheet??=galleryImage('layers/home-tables.webp')],
-  doorstep:{x:410*s,z:698*s,aimX:0,aimZ:1}
+ const doors=caveRooms[29].access=[]
+ function home(id,name,x,z,column,tx,line,floor,legs){
+  doors.push({x:x*s,z:z*s,to:id,label:name+'に入る'})
+  const props=streetProps(1,[{art:'home-tables',source:[724*column,0,724,724],
+   x:tx,y:line-321,width:398,height:398,line,shadow:[175,46]}])
+  caveRooms[id]={...caveSection(id,1,floor+' '+legs,null,props),spawn:[836,745],
+   doorstep:{x:x*s,z:(z+79)*s,aimX:0,aimZ:1}}
  }
+ home(31,'花の家',410,619,0,1197,659,
+  'M465 439H670V410H1010L1404 475L1590 763L1480 845H1010V817H935V924H736V817H657V848H199L141 802L253 752V675H391Z',
+  'M1038 626H1342V688H1038Z')
+ home(41,'歯車の家',899,481,1,462,661,
+  'M84 756L235 476H617V449H794V489H1027V425H1248L1354 654H1380V729H1576V769L1502 847H1014V820H932V920H739V820H654V847H166Z',
+  'M303 617H612L627 700H311Z')
+ home(42,'青いひさしの家',1302,370,2,1138,667,
+  'M118 773L327 751V685L285 650V510L346 428H730V407H854V370H1050L1318 456L1510 548H1584V794L1498 860H1010V839H988V925H682V840H601V860H187Z',
+  'M962 619H1310V699H969Z')
+ return {has:id=>!!caveRooms[id]?.doorstep}
 })()

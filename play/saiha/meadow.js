@@ -30,7 +30,7 @@ const meadow=(()=>{
  let section=0
  function restore(saved){
   const mark=saved?.pienoMan
-  section=saved?.portSeen||saved?.area>=35?35:0
+  section=saved?.portSeen||saved?.area===35||canals.has(saved?.area)?35:0
   if(!section&&[32,33,34].includes(mark?.area)&&Number.isFinite(mark.x)){
    section=mark.area
    Object.assign(man,{x:clamp(mark.x,exitX,startX),speed:0,phase:0,distance:0})

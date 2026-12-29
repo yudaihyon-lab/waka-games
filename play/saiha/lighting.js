@@ -260,3 +260,9 @@ for(let i=0;i<5;i++){
  const source='polakino/lake.webp'
  sceneLights[36+i]={...sceneLights[35],source,baked:source,water:new Path2D()}
 }
+
+for(const [id,name,x] of [[41,'brass',495],[42,'blue',1210]]){
+ const source='../../live-your-life/design/raksha/home-'+name+'.webp'
+ sceneLights[id]={...sceneLights[31],source,baked:source,water:new Path2D(),
+  lights:[{position:[x,358,385],color:[1,.71,.43]}]}
+}
