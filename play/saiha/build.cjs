@@ -54,7 +54,7 @@ const controls=common
  .replace(".7-profile.stats.agility","duel.dodgeDelay-profile.stats.agility")
  .replace("if(name==='slash'){cast(dir)", "if(!trial&&name==='slash')return;if(!trial&&name==='jump'){crescent.request();return}if(name==='slash'){cast(dir)")
 
- .replace('p.melee?speed*.20:speed;', 'p.melee?speed*.20:grounded&&motion.run?558:speed;')
+ .replace('p.melee?speed*.20:speed;', 'p.melee?speed*.20:grounded&&motion.run?groundRunSpeed():speed;')
  .replace("beat.stop);","trial||currentSwing.counter?beat.stop:beat.stop*.46);")
  .replace('const st=style();for(let j=0;j<7;j++)', 'const st=style(),impact=contacts.at(-1);if(hits&&impact)for(let j=0;j<7;j++)')
  .replace('x:p.x+p.meleeDir*rand(38,102),z:p.z+rand(-20,20),h:rand(28,85)+p.h','x:impact.x,z:impact.z,h:impact.h')

@@ -106,7 +106,7 @@ const companion=(()=>{
   attack=null;readyAt=t+.22;play('swing')
  }
  function walk(dt,m){
-  const x=state.x,z=state.z,speed=m.run?558:m.v
+  const x=state.x,z=state.z,speed=m.run?groundRunSpeed():m.v
   interior.vault.move(state,m.x*speed*dt,m.z*speed*dt)
   const moved=distance({x,z},state)
   state.run=moved>.01&&m.run

@@ -135,6 +135,8 @@ function contact(i,foot,phase,id,face){
  if(down&&!previous[i])footstep(p.x+face*k*foot.x,p.z+k*(foot.y+58))
  previous[i]=down
 }
+// Match travel to the fixed sprite stride. Perspective and world maps retain their own pacing.
+function groundRunSpeed(){return 558*((field.scale??.32)/.32)}
 function worldActorScale(z){return field.scale??.32*(1+(z-680)*.00064)}
 let k=.32,poseId=0,poseT=0
 function tick(dt){
