@@ -238,6 +238,11 @@ const companion=(()=>{
   if(!commission.accepted||!rig||area<10||trial)return
   if(room!==area)reset()
   state.time+=dt
+  if(area===35&&scene==='breadRide'){route.length=0;route.push({x:p.x,z:p.z});return}
+  if(area===35&&(scene==='port'||scene==='fadeIn'&&!polakino.seen)){
+   polakino.follow(state);route.length=0;route.push({x:p.x,z:p.z})
+   return
+  }
   if(scene==='passing'||scene==='reunion'||(scene==='fadeIn'||scene==='fadeOut')&&arrival==='reunion'){
    if(scene==='fadeIn')reunion.actors(0)
    route.length=0;route.push({x:p.x,z:p.z})

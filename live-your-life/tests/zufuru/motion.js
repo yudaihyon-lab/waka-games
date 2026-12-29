@@ -41,6 +41,7 @@ const Zufuru=(()=>{
    const sign=far?-1:1,spread=side?-6:away?-24:diagonal?29:31;
    const z=(away?sign*9-2:far&&diagonal?-11:0)-offset*depth*(side?0:diagonal?.25:.39)*walk;
    const ankle=P(sign*spread+walk*offset*lateral,-32-13*lift*walk+z);
+   if(s.ride){ankle.x-=55*s.ride;ankle.y-=42*s.ride}
    const root=at(hip,0,sign*spread*.82,0);
    // Project a bent knee toward the camera without stretching the shin sideways.
    const k=joint(root,ankle,70,69,1);
@@ -70,6 +71,10 @@ const Zufuru=(()=>{
    const point=side&&!far?s.point||0:0;
    wrist.x+=(shoulder.x-100-wrist.x)*point;
    wrist.y+=(shoulder.y+6-wrist.y)*point;
+   if(s.eat){
+    wrist.x+=(-106+sign*14-wrist.x)*s.eat
+    wrist.y+=(-276-wrist.y)*s.eat
+   }
    const elbow=joint(shoulder,wrist,53,50,far&&!side?1:-1);
    if(!side){
     elbow.x=shoulder.x+sign*(diagonal?16:19);
@@ -80,7 +85,8 @@ const Zufuru=(()=>{
     bone(g,img,strap,spine(side?(far?-25:0):sign*38,-118),hold);
     bone(g,img,strap,hold,spine(side?(far?-43:-12):sign*36,-15));
     bone(g,img,lower,elbow,wrist);
-    mount(g,point?at(wrist,lean,-reach,-8):hold,lean,()=>{
+    if(s.eat&&!far)g.drawImage(s.roll,968,795,203,175,wrist.x-47,wrist.y-33,57,47)
+    mount(g,point||s.eat?at(wrist,lean,-reach,-8):hold,lean,()=>{
      if(far&&!side)g.scale(-1,1);
      part('fist',P(0,0),0,side?42:38,.36,.49)
     })
@@ -104,7 +110,7 @@ const Zufuru=(()=>{
    part('lamp',lamp,swing,34,.5,.06);chains.push([pivot,lamp,light])
   }
   g.save();g.translate(x,y);g.scale(scale*mirror,scale);g.imageSmoothingEnabled=false;
-  g.fillStyle='#100e1780';g.beginPath();g.ellipse(0,0,91,10,0,0,tau);g.fill();
+  if(!s.ride){g.fillStyle='#100e1780';g.beginPath();g.ellipse(0,0,91,10,0,0,tau);g.fill()}
   function shaded(paint){
    g.save();g.filter='brightness(.68)';paint();g.restore()
   }

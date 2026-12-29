@@ -138,7 +138,9 @@ const RojiDirectionsV9=(()=>{
    const wave=move?cos(t-(run?2.16:1.85)):0
    const hip=P(-z*wave*(run?9:5),run?-350+16*cos(2*t-1.26):move?-368+7*cos(2*t-.55):-370+2*b)
    if(idle)hip.x=flip*z*51+lat*24
-   const lean=idle?-.06*lat-.067*flip*z:-lat*(run?.37:move?.084:.02)+z*wave*(run?.072:.028)
+   const rail=s.railLean||0
+   hip.y+=rail*37
+   const lean=-rail*.4+(idle?-.06*lat-.067*flip*z:-lat*(run?.37:move?.084:.02)+z*wave*(run?.072:.028))
    const stretch=run?1-.17*z*z:1+.01*b
    const spine=(u,v)=>at(hip,lean,u,v*stretch)
    const neck=spine(0,-180)
@@ -231,6 +233,13 @@ const RojiDirectionsV9=(()=>{
      // Let the trailing hand clear the coat and the forward one pass behind it.
      elbow.x+=i*z*(15-5*swing)
      wrist.x+=i*z*(31-19*swing)
+    }
+    if(near&&(s.catchBag||s.tow)){
+     const a=s.catchBag||s.tow
+     const goal=s.catchBag?P(-126,-436):P(103,-223)
+     wrist.x+=(goal.x-wrist.x)*a;wrist.y+=(goal.y-wrist.y)*a
+     const bend=joint(shoulder,wrist,108,103,-1)
+     elbow.x+=(bend.x-elbow.x)*a;elbow.y+=(bend.y-elbow.y)*a
     }
     const angle=atan2(elbow.x-wrist.x,wrist.y-elbow.y)
     chains.push([shoulder,elbow,wrist,at(wrist,angle,0,42)])

@@ -21,6 +21,7 @@ function frame(ms){
  requestAnimationFrame(frame)
  seam.update()
  rakshaMap.volume()
+ polakino.sync()
  if(!trial&&fan.active&&!crescent.available())fan.cancel()
  if(paused||scene==='title'){lastT=ms;resetPacing();return}
  const dt=(fan.active?SkillFan.rate:duel.rate())*Math.min(.05,(ms-lastT)/1000);lastT=ms
@@ -46,7 +47,7 @@ function frame(ms){
  }
  const quality=paced?budget.quality:null
  const x=p.x,y=p.z
- updateCamera(companion.actor.x,companion.actor.z,cameraSeconds)
+ if(area!==35)updateCamera(companion.actor.x,companion.actor.z,cameraSeconds)
  if(!trial){
   sceneryTime+=cameraSeconds
   const map=sceneLights[area]
@@ -72,7 +73,7 @@ function frame(ms){
     trail.translate(x,y-p.h*.63)
     trail.scale(faceDir>4?-k:k,k)
    }
-   actor(faceDir,cycle%1,poseId,poseT,poseId===1||poseId===2?1:0,0,0,0,g,trail,wordReach,0,null,p.melee?currentSwing.chain:null)
+   actor(faceDir,cycle%1,poseId,poseT,poseId===1||poseId===2?1:0,0,0,0,g,trail,wordReach,0,null,p.melee?currentSwing.chain:null,area===35?polakino.pose:null)
    if(trail&&trail!==g)trail.restore()
   }
   g.restore()
@@ -80,7 +81,8 @@ function frame(ms){
  g.setTransform(1,0,0,1,-scrollX,-scrollZ)
  const profile=lit&&lighting&&sceneLights[area]
  const background=area>=3?bakedMaps[area]:profile?bakedMaps[area]:onGallery()?galleryRaw:area===1?mirrorBack:bg
- if(area===3)absence.drawFloor(background)
+ if(area===35)polakino.draw(background,quality?.waterEvery??1)
+ else if(area===3)absence.drawFloor(background)
  else if(area>=4){
   const map=sceneLights[area]
   landscape.draw(g,background,area,map,sceneryTime,quality)
@@ -131,6 +133,7 @@ function frame(ms){
   }
  }
  if(area>=32&&area<=34)meadow.people(people,profile)
+ if(area===35)polakino.people(people,profile)
  reunion.draw(people,profile)
  if(companion.depth!==null)people.push({z:companion.depth,paint:()=>companion.draw(profile)})
  people.sort((a,b)=>a.z-b.z)
@@ -189,6 +192,7 @@ function frame(ms){
  companion.conversation()
  if(!trial&&fan.active)showAim()
  g.resetTransform()
+ if(area===35)polakino.banner()
  if(scene==='gate')stoneGate.whiteout(clock)
  if(area===1)g.drawImage(foreground(),-22-20*landscape.x,384,1716,557)
  if(crescent.active)crescent.title()
@@ -285,10 +289,10 @@ document.addEventListener('contextmenu',e=>e.preventDefault())
 const buttons=[...$('actions').querySelectorAll('button')]
 let view,panX=0,panY=0,scrollZ=0
 function measure(){
- const w=innerWidth,h=innerHeight,scale=rakshaMap.has(area)?Math.min(w/1672,h/941):Math.max(w/1672,h/941)
+ const w=innerWidth,h=innerHeight,scale=area===35||rakshaMap.has(area)?Math.min(w/1672,h/941):Math.max(w/1672,h/941)
  view={w,h,scale,buttons:buttons.map(b=>b.getBoundingClientRect())}
  screen1.style.width=1672*scale+'px'
- if(rakshaMap.has(area)){scrollX=scrollZ=0;screen1.style.transform='translate3d('+((w-1672*scale)/2)+'px,'+((h-941*scale)/2)+'px,0)'}
+ if(area===35||rakshaMap.has(area)){scrollX=scrollZ=0;screen1.style.transform='translate3d('+((w-1672*scale)/2)+'px,'+((h-941*scale)/2)+'px,0)'}
  panX=panY=NaN
 }
 function updateCamera(x,y,dt){

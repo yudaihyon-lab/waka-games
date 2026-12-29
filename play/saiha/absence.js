@@ -228,9 +228,9 @@ const absence=(()=>{
   else draw(g)
   g.restore()
  }
- function paintTraveler(actor,profile){
+ function paintTraveler(actor,profile,scale){
   const {x,z}=actor
-  const draw=ctx=>Zufuru.draw(ctx,body,actor,x,z,.56*(1+(z-680)*.00064),false,angles)
+  const draw=ctx=>Zufuru.draw(ctx,body,actor,x,z,scale??(.56*(1+(z-680)*.00064)),false,angles)
   if(profile)lighting.paintActor(g,profile,x,z,draw)
   else draw(g)
  }

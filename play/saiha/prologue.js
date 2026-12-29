@@ -2,7 +2,7 @@ const say=createDialogue($('game'))
 const unknownGirl=dialoguePortrait('../../live-your-life/design/characters/saiha/saiha-turnaround-v02.png',600,121,59,9,{mirror:true})
 const rojiStart=!trial&&new URLSearchParams(location.search).get('start')==='roji'
 const bookmarkKey='live-your-life-I-bookmark-v1'+(rojiStart?'-roji':'')
-const areas=['目覚めの区画','反響しない洞窟','岩の継ぎ目','存在しない道','結晶洞窟・大空洞','結晶洞窟・結晶回廊','結晶洞窟・紫晶の深部','結晶洞窟・閉ざされた道','石扉の間','見晴らし台への山道','山のふもと','街道','世界の継ぎ目','メーテ・外縁街','メーテ・上通り','メーテ・商店街','西の街道・石橋','旧井戸','旧井戸・井戸の底','旧井戸・管理通路','旧井戸・貯水施設','旧井戸・結晶扉','旧井戸・水車広場','旧井戸・水門','旧井戸・排水路','街道の外れ','ラクシャ','ラクシャ・麦穂の丘','ラクシャ東・工業地帯','工業地帯・下層','工業地帯・時計塔前広場','下層・花の家','水源の草原','水路沿いの街道','水継ぎの丘']
+const areas=['目覚めの区画','反響しない洞窟','岩の継ぎ目','存在しない道','結晶洞窟・大空洞','結晶洞窟・結晶回廊','結晶洞窟・紫晶の深部','結晶洞窟・閉ざされた道','石扉の間','見晴らし台への山道','山のふもと','街道','世界の継ぎ目','メーテ・外縁街','メーテ・上通り','メーテ・商店街','西の街道・石橋','旧井戸','旧井戸・井戸の底','旧井戸・管理通路','旧井戸・貯水施設','旧井戸・結晶扉','旧井戸・水車広場','旧井戸・水門','旧井戸・排水路','街道の外れ','ラクシャ','ラクシャ・麦穂の丘','ラクシャ東・工業地帯','工業地帯・下層','工業地帯・時計塔前広場','下層・花の家','水源の草原','水路沿いの街道','水継ぎの丘','水継ぎの街 ポラキノ']
 function areaField(id,saved){
  if(id===25)return boundary.fieldFor(saved)
  if(id===16&&saved)return westBridge.fieldFor(saved.crystals?.includes('固'))
@@ -49,7 +49,7 @@ function saveGame(fromBook=false){
  const tell=msg=>{if(fromBook!==true)hint(msg);return msg}
  if(scene!=='walk'||(paused&&fromBook!==true)||!p.hp||crescent.active||p.melee||special||p.h||p.dodge||monsters.some(e=>e.hp&&(area===2||e.alerted)))return tell('今はしおりを挟めません')
  try{
-  localStorage.setItem(bookmarkKey,JSON.stringify({area,plazaScale:area===28?sceneLights[28].scale:undefined,...(rakshaMap.has(area)?rakshaMap.save():{}),raksha:outskirts.save(),commission:commission.accepted,rojiHp:companion.roji.hp,westTalk:westTalk.save(),well:oldWell.save(),book:journalSnapshot(),ratPacks:rats.save(),bugs:[...clearedBugs],seen,x:p.x,z:p.z,hp:p.hp,heal:p.heal,face:faceDir,path:area===3?absence.save():undefined,valleySeen,gateOpen:stoneGate.opened,cleared:area>=2,crystals:oldWell.sealed?['刃','止','固','守']:westBridge.opened?['刃','止','固']:stopTaken?['刃','止']:bladeTaken?['刃']:[],drop:area===2?{x:enemy.x,z:enemy.z}:undefined}))
+  localStorage.setItem(bookmarkKey,JSON.stringify({area,portSeen:polakino.seen,breadDone:polakino.done,plazaScale:area===28?sceneLights[28].scale:undefined,...(rakshaMap.has(area)?rakshaMap.save():{}),raksha:outskirts.save(),commission:commission.accepted,rojiHp:companion.roji.hp,westTalk:westTalk.save(),well:oldWell.save(),book:journalSnapshot(),ratPacks:rats.save(),bugs:[...clearedBugs],seen,x:p.x,z:p.z,hp:p.hp,heal:p.heal,face:faceDir,path:area===3?absence.save():undefined,valleySeen,gateOpen:stoneGate.opened,cleared:area>=2,crystals:oldWell.sealed?['刃','止','固','守']:westBridge.opened?['刃','止','固']:stopTaken?['刃','止']:bladeTaken?['刃']:[],drop:area===2?{x:enemy.x,z:enemy.z}:undefined}))
   return tell('しおりを挟んだ。'+areas[area]+'から再開')
  }catch{return tell('保存できませんでした')}
 }
@@ -76,6 +76,7 @@ function setScene(next){
 }
 function start(saved){
  unlock()
+ polakino.restore(saved)
  restoreJournal(saved?.book)
  commission.accepted=saved?.commission===true
  companion.restore(saved?.rojiHp)
@@ -99,6 +100,7 @@ function start(saved){
   Object.assign(p,{x:saved.x,z:saved.z,hp:saved.hp,heal:saved.heal})
   if(monsters.length>1)rats.focus()
   if(area>=32&&area<=34)meadow.enter()
+  if(area===35)polakino.enter(saved)
   if(area===3)absence.restore(saved)
   if(saved.cleared&&area===2){
    enemy.hp=0;clearedBugs.add(2)
@@ -145,6 +147,7 @@ function areaAssets(id,joined=commission.accepted){
 }
 function baseAreaAssets(id,joined){
  if(sceneLights[id]?.deferred&&!bakedMaps[id].src)bakedMaps[id].src=sceneLights[id].baked
+ if(id===35)return [bakedMaps[id],...polakino.assets()]
  if(id>=32&&id<=34)return [bakedMaps[id],...absence.travelerAssets()]
  if(id===31)return roseHome.assets()
  if(id===25)return [bakedMaps[id],boundary.asset(),...absence.travelerAssets()]
@@ -178,6 +181,7 @@ async function loadDestination(){
   if(['valley','chain','office','hillView'].includes(arrival))loads.push(lapiesa.prepare(arrival))
   if(arrival==='commission')loads.push(office.prepare(),companion.prepare(),rojiMusic.prepare('join'))
   if(arrival==='office'||arrival==='commission')loads.push(rojiMusic.prepare('office'))
+  if(destination===35)loads.push(polakino.prepare())
   await Promise.all(loads)
   if(destination===1)foreground()
  }catch{
@@ -241,6 +245,11 @@ function enterArea(next){
   if(area>=32&&area<=34)meadow.enter()
   if(arrival==='returnMist')Object.assign(p,{x:-1760,z:648,dir:1,aimX:1,aimZ:0})
   if(area===34||(area===33&&arrival!=='fromHill')||(area===32&&arrival!=='fromCanal')||(area>=16&&area<=25&&arrival!=='returnMist'))Object.assign(p,{dir:-1,aimX:-1,aimZ:0})
+  if(arrival==='backToHill')Object.assign(p,{x:320,z:937,dir:1,aimX:1,aimZ:0})
+  if(area===35){
+   polakino.enter()
+   Object.assign(p,{x:polakino.seen?1280:1210,z:447,dir:-1,aimX:-1,aimZ:0})
+  }
   if(arrival==='reunion'){reunion.land(0);reunion.actors(0)}
   if(arrival==='backtrack')Object.assign(p,{x:room.returnSpawn?.[0]??(area===18?408:182),z:room.returnSpawn?.[1]??(area===20?333:635),dir:1,aimX:1,aimZ:0})
   if(arrival==='fromEnd')Object.assign(p,{x:206,z:650,dir:1,aimX:1,aimZ:0})
@@ -322,6 +331,8 @@ function storyClock(dt){
 function advanceStory(dt){
  if(trial)return
  clock=storyClock(dt)
+ if(area===35&&(scene==='port'||scene==='breadRide'||scene==='walk')){polakino.update(dt);return}
+ if(area===34&&scene==='walk'&&p.x<165){fadeTo(35);return}
  if(area===11){
   highway.update(dt)
   if(scene==='walk'&&p.x<122){fadeTo(10,'returnFoothill');return}
@@ -426,6 +437,7 @@ function advanceStory(dt){
    if(arrival==='mirror'){
     setScene('mirror')
    }else if(arrival==='word')setScene('word')
+   else if(area===35&&!polakino.seen)setScene('port')
    else if(lapiesa.active)setScene(arrival)
    else if(tumble.active)setScene(arrival)
    else if(arrival==='gate')setScene('gate')
@@ -472,6 +484,11 @@ if(!trial){
  $('skip').onclick=beginWalk
  $('inspect').onclick=inspectPool
  addEventListener('keydown',e=>{
+  if((scene==='port'||scene==='breadRide')&&!paused&&['Enter','KeyE','Space','KeyJ','KeyA'].includes(e.code)){
+   e.preventDefault();e.stopImmediatePropagation()
+   if(!e.repeat)polakino.next()
+   return
+  }
   if(scene==='commission'&&!paused&&['KeyE','Enter','Space','KeyA'].includes(e.code)){
    e.preventDefault()
    e.stopImmediatePropagation()

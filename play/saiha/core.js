@@ -123,7 +123,7 @@ const ctrl=arenaControls()
 function footstep(u,v){
  const wet=mask.isPointInPath(water,u,v)
  if(wet){waves.push({u,v,born:time});sound(true)}
- else if((area>=13&&area<=16||area>=18&&area<=24||area===12&&seam.offset(u,v)>=0)&&loadedAudio.leather)seam.contact()
+ else if((area===35||area>=13&&area<=16||area>=18&&area<=24||area===12&&seam.offset(u,v)>=0)&&loadedAudio.leather)seam.contact()
  else{stepIndex=(stepIndex+5)%28;sample('step',stepIndex,stepIndex*.29,.23,1,.41)}
 }
 const mask=document.createElement('canvas').getContext('2d')
