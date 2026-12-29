@@ -169,6 +169,9 @@ function frame(ms){
  if(area===4)g.drawImage(frontMaps[area],-36-32*landscape.x,0,sceneLights[area].width+72,941)
  else if(frontMaps[area])g.drawImage(frontMaps[area],...(sceneLights[area].frontRect??[0,0,sceneLights[area].width,sceneLights[area].height]))
  if(!trial&&battleRoom())duel.paint()
+ if(!trial&&scene==='walk'&&noticedAt!==null&&(area===1||area===2)){
+  ReactionIcons.draw(g,area===1?'?':'!',x,y-p.h*.63-670*k,clock-noticedAt,{scale:.85})
+ }
  companion.conversation()
  if(!trial&&fan.active)showAim()
  g.resetTransform()

@@ -76,6 +76,7 @@ const tumble=(()=>{
     pieces(3052,654,a-2.24,false)
    }
    pose(x+30*slip+95*d,y-99+18*slip+1720*d*d,.13*step+.42*slip+2.9*d,slip,step*.53+Math.max(0,a-2.24)*2.6,Math.sin(pi*step))
+   ReactionIcons.draw(g,'…',x,y-246,a-.23,{duration:1.28,scale:.85})
   }else{
    const roll=ease((a-1.34)/.88),stand=ease((a-2.36)/.75)
    const y=391-398*(1-ease(a/.4))+202*roll-68*stand
@@ -83,6 +84,7 @@ const tumble=(()=>{
    if(roll<1)landscape.bush(g)
    pieces(400,406,a-.35,true)
    pieces(462,459,a-1.52,true)
+   ReactionIcons.draw(g,"sweat",530,y-28,a-3.05,{duration:.75,scale:.85})
   }
  }
  return {prepare,update,draw,portrait,faces,get inBush(){return shot==='bush'&&age<2.22},get active(){return !!shot}}

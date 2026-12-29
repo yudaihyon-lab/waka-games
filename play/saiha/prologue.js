@@ -204,7 +204,9 @@ async function loadDestination(){
  setScene('fadeIn')
 
 }
+let noticedAt=null
 function enterArea(next){
+ noticedAt=null
  area=next
  placeBug(area)
  p.x=210;p.z=635;p.dir=1;p.aimX=1;p.aimZ=0;p.speed=0
@@ -343,6 +345,7 @@ function advanceStory(dt){
    return
   }
   if(caveRooms[area]?.exit?.(p.x,p.z)){fadeTo(area+1);return}
+  if(area===2&&enemy.hp&&enemy.alerted)noticedAt??=clock
   const atExit=p.x>=1450
   if(area===2&&!enemy.hp&&!bladeTaken&&t-enemy.died>1.65&&
      Math.hypot(p.x-enemy.x,p.z-enemy.z)<105&&p.hp&&!p.melee&&!p.dodge&&!p.h&&!special&&!slidePose){
@@ -353,6 +356,7 @@ function advanceStory(dt){
    fadeTo(1)
   }else if(area===1){
    $('inspect').hidden=seen||Math.abs(p.x-865)>190||p.z>738
+   if(!$('inspect').hidden)noticedAt??=clock
    if(!seen&&p.x>1030){p.x=1030;p.z=Math.min(p.z,737);target=null;if($('hint').hidden)hint('水面を調べよう')}
    if(seen&&atExit){faceDir=6;poseId=0;setScene('seam')}
   }

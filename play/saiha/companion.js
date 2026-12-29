@@ -170,6 +170,7 @@ const companion=(()=>{
   const paintBody=paint=>profile?lighting.paintActor(g,profile,x,z,paint,!!attack):paint(g)
   if(attack)return attackRig(g,t-attack.start,x,z,scale,false,state.dir,attack,profile?paintBody:null)
   paintBody(ctx=>rig(ctx,state,x,z,scale))
+  if(scene==='bridge')ReactionIcons.draw(g,'!?',x,z-700*scale,clock-4.32,{scale:.85})
  }
  function conversation(){
   if(!fighting&&commission.accepted&&rig&&room===area&&area>=10&&!trial)westTalk.draw(g,state)
