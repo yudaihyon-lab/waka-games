@@ -34,13 +34,20 @@ function bugSpot(id,joined=commission.accepted){
  if(id===10&&joined)return [764,655]
  return caveRooms[id]?.bug??(id===2?[1930,674]:null)
 }
-const battleRoom=()=>!!bugSpot(area)
+const battleRoom=()=>!!bugSpot(area)||rats.has(area)
 const clearedBugs=new Set()
 function placeBug(id){
  monsters.length=1;enemy=monsters[0]
  duel.reset()
  const spot=bugSpot(id)
- if(!spot){enemy.hp=0;return}
+ if(!spot){
+  enemy.hp=0
+  if(rats.has(id)){
+   Object.assign(enemy,{died:-10,alerted:false,wind:0,pose:0})
+   rats.place(id);rats.focus()
+  }
+  return
+ }
  Object.assign(enemy,{kind:'mushikui',x:spot[0],z:spot[1],hp:200,vx:0,vz:0,hit:0,wind:0,cd:.85,
   pose:0,age:0,distance:0,view:1,right:false,alerted:false,aimRoji:false,died:undefined})
  rats.place(id)

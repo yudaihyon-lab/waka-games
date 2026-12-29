@@ -3,7 +3,7 @@
 const cistern=(()=>{
  const id=44,travel=236,top=321
  const shore={x:1460,z:671,height:118},winch={x:158,z:0,height:110}
- let sheet,spill,drop=0,change=null,byExit=false
+ let sheet,spill,drop=0,change=null
  const assets=()=>[sheet??=galleryImage('polakino/lift.webp'),spill??=galleryImage('polakino/spill.webp')]
  const deck=()=>top+travel*drop
  const landing=(x,z)=>z>=599&&z<=941&&x>=1118+(z-599)*.24&&x<1668
@@ -19,7 +19,7 @@ const cistern=(()=>{
  const fieldFor=drained=>drained?low:high
  const room=caveRooms[id]={field:high,spawn:[1380,812]}
  function restore(drained){
-  change=null;byExit=false;drop=drained?1:0;room.field=fieldFor(drained)
+  change=null;drop=drained?1:0;room.field=fieldFor(drained)
  }
  function action(){
   if(change)return null
@@ -61,11 +61,7 @@ const cistern=(()=>{
    if(u===1){
     change=null;field=room.field=fieldFor(drop===1);sound(true)
    }
-   return
   }
-  const exit=p.z<283&&Math.abs(p.x-257)<65
-  if(exit&&!byExit)hint('この先は次の導水路')
-  byExit=exit
  }
  function draw(c,stage,t,every){
   c.drawImage(stage,0,0,1672,941)

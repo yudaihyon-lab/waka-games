@@ -1,4 +1,4 @@
-// SCENE 13 · ポラキノ　　水継ぎの市場から地下導水路の調整池まで
+// SCENE 13 · ポラキノ　　水継ぎの市場から地下導水路の日輪広場まで
 const canals=(()=>{
  const lines={
  "strand": [
@@ -121,7 +121,7 @@ const canals=(()=>{
  }
  function note(){
   if(state.stage<3)return ''
-  const goal=area===43||area===44?'地下導水路を抜けて水門動力室へ':state.stage===3?'聞き込み '+state.clues.size+'/4':state.stage===4?'管理人に地下の道を聞く':'水車小屋の裏手から地下導水路へ'
+  const goal=area>=43&&area<=45?'地下導水路を抜けて水門動力室へ':state.stage===3?'聞き込み '+state.clues.size+'/4':state.stage===4?'管理人に地下の道を聞く':'水車小屋の裏手から地下導水路へ'
   return ['《止まった水門》　'+goal,...Array.from(state.clues,key=>names[key])].join('<br>')
  }
  function assets(id){
@@ -326,7 +326,19 @@ const canals=(()=>{
   talkTime+=dt
   if(talkTime>=line[2]){state.conduitLine++;talkTime=0}
  }
+ // The S bend and both branches use the same floor as the fighters.
+ const bendFloor='M0 343H189L250 284L418 230L600 210L850 220L1100 219L1297 251L1320 249L1360 193H1471V268L1580 320L1659 401L1650 429L1521 509L1340 560L1150 584L936 575Q918 609 869 622Q730 687 873 755Q1000 792 1020 941H639Q705 829 605 782Q494 697 631 627Q784 556 527 551L386 542L169 467L190 419H0Z'
+ caveRooms[45]={...caveSection(45,bendScale,bendFloor),spawn:[837*bendScale,864*bendScale]}
+ let lastBranch=''
+ function bend(){
+  const {x,z}=companion.actor
+  const branch=x<86*bendScale?'寄り道':z<252*bendScale&&x>1332*bendScale?'水門動力室':''
+  if(branch&&branch!==lastBranch)hint('この先は'+branch)
+  lastBranch=branch
+  if(z>903*bendScale&&p.hp&&!p.dodge&&!p.melee&&!special)go(44,'fromBend')
+ }
  function update(dt){
+  if(area===45&&scene==='walk'){bend();return true}
   if(area===43&&scene==='walk'){conduit(dt);return true}
   if(area===32&&!isTalk()){
    if(scene==='walk'&&!state.strandSeen&&commission.accepted&&p.x<caveRooms[32].spawn[0]-320){
@@ -355,6 +367,7 @@ const canals=(()=>{
   }
   if(area===44){
    cistern.update(dt)
+   if(p.z<283&&Math.abs(p.x-257)<65&&!cistern.moving){go(45);return true}
    if(p.z>889&&!cistern.moving){go(43,'fromCistern');return true}
    near=cistern.action()
    if(!near)button.hidden=true

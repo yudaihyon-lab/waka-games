@@ -6,7 +6,9 @@ const rats=(()=>{
   22:[[1440,770],[1310,946],[1190,420],[713,492],[566,769]],
   23:[[1830,1040],[1610,821],[2060,743],[1800,682],
       [1470,974],[1960,1130],[1500,675],[1730,1140]],
-  24:[[1040,958],[838,795],[443,617],[751,323]]
+  24:[[1040,958],[838,795],[443,617],[751,323]],
+  45:[[728,470],[914,483],[589,376],[1005,353],[390,410],[774,295],[1198,453],[1336,326]]
+   .map(([x,z])=>[x*bendScale,z*bendScale])
  }
  const cleared={}
  let nextAttack=0,nextRush=0
@@ -91,7 +93,7 @@ const rats=(()=>{
   const dx=prey.x-e.x,dz=(prey.z-e.z)/.55,d=Math.hypot(dx,dz)||1
   const acrossBridge=e.room===23&&prey.x<1300
   if(!e.alerted){
-   if(d>535||acrossBridge)return
+   if(d>535||acrossBridge||e.room===45&&prey.z>565*bendScale)return
    e.alerted=true
   }
   if(e.wind>0){
@@ -206,5 +208,5 @@ const rats=(()=>{
   g.drawImage(body,-14,-16+lift)
   g.restore()
  }
- return {restore,place,focus,draw,update,save:()=>({...cleared}),defeat(e){cleared[e.room]|=e.bit}}
+ return {has:id=>!!packs[id],restore,place,focus,draw,update,save:()=>({...cleared}),defeat(e){cleared[e.room]|=e.bit}}
 })()

@@ -276,3 +276,9 @@ sceneLights[43]={...sceneLights[35],source:'polakino/conduit.webp',baked:'polaki
 sceneLights[44]={...sceneLights[35],source:'polakino/cistern.webp',baked:'polakino/cistern.webp',
  water:new Path2D(),lights:[[91,132],[368,112],[558,106],[1116,105],[1578,128]].map(([x,y])=>({
   position:[x,y,340],color:[1,.64,.29]}))}
+
+const bendScale=1.5
+sceneLights[45]={...sceneLights[35],source:'polakino/bend.webp',baked:'polakino/bend.webp',
+ width:1672*bendScale,height:941*bendScale,scale:bendScale,water:new Path2D(),
+ lights:[[110,213],[328,151],[832,94],[1245,143],[1537,178]].map(([x,y])=>({
+  position:[x*bendScale,y*bendScale,435],color:[1,.61,.23]}))}
