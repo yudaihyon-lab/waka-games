@@ -20,7 +20,7 @@ function recoverFooting(m){
  if(valid(m.x,m.z,map))return true
  if(m.area===3)return false
  // The previous corridor had a different route. Resume on nearby floor.
- const radius=m.area===5?800:160
+ const radius=m.area===5?800:m.area===30?260:160
  for(let r=4;r<=radius;r+=4){
   for(let i=0;i<32;i++){
    const angle=i*Math.PI/16
@@ -33,6 +33,10 @@ function recoverFooting(m){
 function readMark(){
  try{
   const m=JSON.parse(localStorage.getItem(bookmarkKey))
+  if(m?.area===28){
+   const ratio=sceneLights[28].scale/(m.plazaScale??1)
+   m.x*=ratio;m.z*=ratio
+  }
   // Earlier cleared saves used the short cave and its sloping exit.
   if(m?.area===2&&m.cleared&&valid(m.x,m.z,caveField))m.z=clamp(m.z,545,813)
   if(m&&Number.isInteger(m.area)&&areas[m.area]&&Number.isFinite(m.x)&&Number.isFinite(m.z)&&recoverFooting(m)&&m.hp>0&&m.hp<=journalMax(m.book)&&
@@ -44,7 +48,7 @@ function saveGame(fromBook=false){
  const tell=msg=>{if(fromBook!==true)hint(msg);return msg}
  if(scene!=='walk'||(paused&&fromBook!==true)||!p.hp||crescent.active||p.melee||special||p.h||p.dodge||monsters.some(e=>e.hp&&(area===2||e.alerted)))return tell('今はしおりを挟めません')
  try{
-  localStorage.setItem(bookmarkKey,JSON.stringify({area,...(rakshaMap.has(area)?rakshaMap.save():{}),raksha:outskirts.save(),commission:commission.accepted,rojiHp:companion.roji.hp,westTalk:westTalk.save(),well:oldWell.save(),book:journalSnapshot(),ratPacks:rats.save(),bugs:[...clearedBugs],seen,x:p.x,z:p.z,hp:p.hp,heal:p.heal,face:faceDir,path:area===3?absence.save():undefined,valleySeen,gateOpen:stoneGate.opened,cleared:area>=2,crystals:oldWell.sealed?['刃','止','固','守']:westBridge.opened?['刃','止','固']:stopTaken?['刃','止']:bladeTaken?['刃']:[],drop:area===2?{x:enemy.x,z:enemy.z}:undefined}))
+  localStorage.setItem(bookmarkKey,JSON.stringify({area,plazaScale:area===28?sceneLights[28].scale:undefined,...(rakshaMap.has(area)?rakshaMap.save():{}),raksha:outskirts.save(),commission:commission.accepted,rojiHp:companion.roji.hp,westTalk:westTalk.save(),well:oldWell.save(),book:journalSnapshot(),ratPacks:rats.save(),bugs:[...clearedBugs],seen,x:p.x,z:p.z,hp:p.hp,heal:p.heal,face:faceDir,path:area===3?absence.save():undefined,valleySeen,gateOpen:stoneGate.opened,cleared:area>=2,crystals:oldWell.sealed?['刃','止','固','守']:westBridge.opened?['刃','止','固']:stopTaken?['刃','止']:bladeTaken?['刃']:[],drop:area===2?{x:enemy.x,z:enemy.z}:undefined}))
   return tell('しおりを挟んだ。'+areas[area]+'から再開')
  }catch{return tell('保存できませんでした')}
 }
@@ -230,7 +234,7 @@ function enterArea(next){
   if(arrival==='climb')Object.assign(p,{x:836,z:652,dir:1,aimX:0,aimZ:1})
   if(arrival==='fromWest')Object.assign(p,{x:183,z:650,dir:1,aimX:1,aimZ:0})
   if(arrival==='fromIndustry')Object.assign(p,{x:1450,z:563,dir:-1,aimX:-1,aimZ:1})
-  if(arrival==='fromLane')Object.assign(p,{x:1054,z:653,aimX:0,aimZ:1})
+  if(arrival==='fromLane')Object.assign(p,{x:1054*sceneLights[28].scale,z:653*sceneLights[28].scale,aimX:0,aimZ:1})
   if(arrival==='fromTower')Object.assign(p,{x:1470*sceneLights[29].scale,z:249*sceneLights[29].scale,dir:-1,aimX:-1,aimZ:1})
   if(arrival==='fromWheat')Object.assign(p,{x:815,z:159,aimX:-1,aimZ:1})
   if(arrival==='fromRaksha')Object.assign(p,rakshaMap.townArrival)

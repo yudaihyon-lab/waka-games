@@ -242,18 +242,22 @@ const rakshaMap=(()=>{
 // below are in the original illustration's space.
 const industry=(()=>{
  const s=sceneLights[29].scale
- const towerScale=sceneLights[30].scale
- caveRooms[30]={...caveSection(30,towerScale,'M0 821L96 774V628L653 586L720 558H954L1021 586L1450 610L1542 665V768L1200 870L373 902L281 862L194 931H0Z'),spawn:[248*towerScale,757*towerScale]}
- caveRooms[28]={...caveSection(28,1,'M0 691L149 710V641L366 612L960 588V552H1140V588H1360L1400 651L1610 704V806L1150 876H101V789L0 749Z'),spawn:[202,740]}
+ const plaza=sceneLights[28].scale,towerScale=sceneLights[30].scale
+ caveRooms[30]={...caveSection(30,towerScale,'M82 625H307L653 586L720 558H954L1021 586L1450 610L1542 665V768L1200 870L386 877L365 785L267 765V838L82 770Z'),spawn:[248*towerScale,757*towerScale]}
+ caveRooms[28]={...caveSection(28,plaza,'M0 691L149 710V641L366 612L960 588V552H1140V588H1360L1400 651L1610 704V806L1150 876H101V789L0 749Z'),spawn:[202*plaza,740*plaza]}
  caveRooms[29]={...caveSection(29,s,'M36 941L105 810V733L338 611L760 457L1170 317L1370 208L1550 118H1672V280L1340 516L895 694L436 877L300 838L290 749L217 745L207 833L173 941Z'),spawn:[307*s,701*s]}
  function update(){
   if(area===28){
-   if(p.x<82)fadeTo(26,'fromIndustry')
-   else if(p.z<589&&p.x>966&&p.x<1135)fadeTo(29)
+   if(p.x<82*plaza)fadeTo(26,'fromIndustry')
+   else if(p.z<589*plaza&&p.x>966*plaza&&p.x<1135*plaza)fadeTo(29)
   }else if(area===29){
    if(p.z>865*s&&p.x<200*s)fadeTo(28,'fromLane')
    else if(p.x>1580*s&&p.z<290*s)fadeTo(30)
-  }else if(p.x<120*towerScale&&p.z>808*towerScale)fadeTo(29,'fromTower')
+  }else{
+   // Leave between the posts before either actor steps onto the raised edge.
+   const x=p.x/towerScale,z=p.z/towerScale
+   if(x<267&&z>716+.36*x)fadeTo(29,'fromTower')
+  }
  }
  return {update}
 })()

@@ -4,7 +4,7 @@ const landscape=(()=>{
  const reduce=matchMedia('(prefers-reduced-motion: reduce)')
  const views={
   30:['industry-valley',1.2,-65,-54],
-  28:['industry-distance',1.08,-88,0],
+  28:['industry-distance',1.08,-88,136],
   10:['fields',1.09,-80,-20],11:['fields',1.08,-66,-20],
   12:['city',1.08,-66,-22],13:['city',1.68,-54,-75],
   14:['city',1.09,-80,-23],15:['city',1.64,-54,-67],
@@ -56,6 +56,7 @@ const landscape=(()=>{
   if(!layer)return
   const image=art.get(layer[0])
   c.save()
+  if(id===28)c.scale(sceneLights[id].scale,sceneLights[id].scale)
   if(id===28||id===30)c.filter='blur(3px)'
   if(id!==29&&!reduce.matches)c.translate(-41*h,-15*v)
   for(let i=1;i<layer.length;i++){
