@@ -3,12 +3,11 @@
 const polakino=(()=>{
  const W=1672,H=941
  const {sin,cos,PI,min,max}=Math,cl=x=>max(0,min(1,x)),sm=x=>cl(x)**2*(3-2*cl(x))
- // Foot centres on the deck, including boot clearance at the two gold finials.
- // Keep movement, taps and bookmark validation on the same measured curves.
- const deck=[[236,454,466],[332,452,461],[410,447,467],[525,437,455],
-  [585,434,445],[622,427,430],[653,429,436],[705,427,440],
-  [835,420,433],[990,428,440],[1032,430,436],[1062,427,430],
-  [1100,434,445],[1196,443,456],[1280,447,463],[1370,454,466],[1546,459,483]]
+ // The near posts sit outside the walking surface and occlude both actors.
+ // Boot clearance follows the stone edges continuously, even behind a post.
+ const deck=[[236,455,472],[332,452,468],[410,448,478],[525,440,473],
+  [635,433,465],[705,429,461],[835,422,457],[990,429,461],
+  [1050,433,465],[1196,443,473],[1280,447,478],[1370,455,471],[1546,459,490]]
  const far=deck.map(([x,z])=>[x,z]),near=deck.map(([x,,z])=>[x,z])
  const outline='M'+far.concat([...near].reverse()).map(point=>point.join(' ')).join('L')+'Z'
  const room=caveRooms[35]={...caveSection(35,1,outline),spawn:[1300,455]}
@@ -22,17 +21,18 @@ const polakino=(()=>{
    o.x=x
   }}
  const man={x:1390,z:461,dir:2,phase:0,speed:0,distance:0,time:0}
- let props,bread,city,title,portrait,elapsed=0,page=-1,seen=false
+ let parapet,props,bread,city,title,portrait,elapsed=0,page=-1,seen=false
  const lines=['……いいなあ','腹減ったのか？','私もあれ、下ろしたい','そっちかよ']
  const clips={}
  let playing
  function assets(){
+  parapet??=galleryImage('polakino/parapet.webp')
   props??=galleryImage('polakino/props.webp')
   bread??=galleryImage('polakino/baker.webp?v=3')
   city??=galleryImage('layers/hill-view.webp')
   title??=galleryImage('polakino/title.png')
   portrait??=galleryImage(office.speaker.art)
-  return [props,bread,city,title,portrait,...canals.evidence(),...absence.travelerAssets()]
+  return [parapet,props,bread,city,title,portrait,...canals.evidence(),...absence.travelerAssets()]
  }
  function stop(){
   if(playing){playing.stop();playing=null}
@@ -243,6 +243,9 @@ const polakino=(()=>{
  function people(list,profile){
   if(scene==='breadRide'&&!done)list.push({z:floor(cart)+14,paint:paintCart})
   list.push({z:man.z,paint:()=>absence.paintTraveler(man,profile,room.field.scale*1.66)})
+ }
+ room.foreground=()=>{
+  for(const x of [635,1050])g.drawImage(parapet,x-61,428,122,99)
  }
  function banner(){
   if(handoff){

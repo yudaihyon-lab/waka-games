@@ -253,7 +253,7 @@ sceneLights[32]={source:'layers/spring-meadow.webp?v=baobab1',baked:'layers/spri
 sceneLights[33]={...sceneLights[32],source:'layers/canal-road.webp',baked:'layers/canal-road.webp'}
 sceneLights[34]={...sceneLights[32],source:'layers/hill-road.webp',baked:'layers/hill-road.webp'}
 
-sceneLights[35]={source:'polakino/bridge.webp',baked:'polakino/bridge.webp',deferred:true,
+sceneLights[35]={source:'polakino/bridge.webp?v=deck2',baked:'polakino/bridge.webp?v=deck2',deferred:true,
  width:1672,height:941,water:new Path2D(),beam:[810,410,.32,990],beamColor:[1,.89,.69],lights:[]}
 
 for(let i=0;i<5;i++){
