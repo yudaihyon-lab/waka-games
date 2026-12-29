@@ -1,0 +1,43 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ラクシャ東・工業地帯｜背景確認</title>
+<style>body{margin:0;background:#131823;display:grid;place-items:center;height:100dvh}canvas{width:min(100vw,177.68dvh);touch-action:none}</style>
+<canvas width="1672" height="941"></canvas>
+<script src="landscape.js"></script>
+<script>
+const canvas=document.querySelector('canvas'), c=canvas.getContext('2d')
+const p={x:836,z:470}
+canvas.onpointermove=e=>{
+ const b=canvas.getBoundingClientRect()
+ p.x=(e.clientX-b.left)*1672/b.width
+}
+canvas.onpointerleave=()=>p.x=836
+Promise.all(['distance','square','pipes'].map(async key=>{
+ const image=new Image()
+ image.src='layers/industry-'+key+'.webp'
+ await image.decode()
+ return image
+})).then(([distance,square,pipes])=>{
+ let last=0
+ function draw(ms){
+  requestAnimationFrame(draw)
+  if(ms-last<32)return
+  landscape.update('industry',1672,941,(ms-last)/1000)
+  last=ms
+  c.save()
+  c.translate(-88+40*landscape.x,0)
+  c.scale(1.08,1.08)
+  c.drawImage(distance,0,0)
+  landscape.smoke(c,'industry-distance',ms/1000,1)
+  c.restore()
+  c.drawImage(square,0,0)
+  landscape.smoke(c,'industry-square',ms/1000,1)
+  c.save()
+  c.filter='blur(3px)'
+  c.drawImage(pipes,1120-19*landscape.x,642,685,386)
+  c.restore()
+ }
+ requestAnimationFrame(draw)
+})
+</script>

@@ -2,7 +2,7 @@ const say=createDialogue($('game'))
 const unknownGirl=dialoguePortrait('../../live-your-life/design/characters/saiha/saiha-turnaround-v02.png',600,121,59,9,{mirror:true})
 const rojiStart=!trial&&new URLSearchParams(location.search).get('start')==='roji'
 const bookmarkKey='live-your-life-I-bookmark-v1'+(rojiStart?'-roji':'')
-const areas=['目覚めの区画','反響しない洞窟','岩の継ぎ目','存在しない道','結晶洞窟・大空洞','結晶洞窟・結晶回廊','結晶洞窟・紫晶の深部','結晶洞窟・閉ざされた道','石扉の間','見晴らし台への山道','山のふもと','街道','世界の継ぎ目','メーテ・外縁街','メーテ・上通り','メーテ・商店街','西の街道・石橋','旧井戸','旧井戸・井戸の底','旧井戸・管理通路','旧井戸・貯水施設','旧井戸・結晶扉','旧井戸・水車広場','旧井戸・水門','旧井戸・排水路','街道の外れ','ラクシャ','ラクシャ・麦穂の丘']
+const areas=['目覚めの区画','反響しない洞窟','岩の継ぎ目','存在しない道','結晶洞窟・大空洞','結晶洞窟・結晶回廊','結晶洞窟・紫晶の深部','結晶洞窟・閉ざされた道','石扉の間','見晴らし台への山道','山のふもと','街道','世界の継ぎ目','メーテ・外縁街','メーテ・上通り','メーテ・商店街','西の街道・石橋','旧井戸','旧井戸・井戸の底','旧井戸・管理通路','旧井戸・貯水施設','旧井戸・結晶扉','旧井戸・水車広場','旧井戸・水門','旧井戸・排水路','街道の外れ','ラクシャ','ラクシャ・麦穂の丘','ラクシャ東・工業地帯','工業地帯・下層']
 function areaField(id,saved){
  if(id===16&&saved)return westBridge.fieldFor(saved.crystals?.includes('固'))
  if(id===14&&saved)return outskirts.terraceFor(saved.well?.stage>=4)
@@ -139,7 +139,7 @@ function areaAssets(id,joined=commission.accepted){
 }
 function baseAreaAssets(id,joined){
  if(sceneLights[id]?.deferred&&!bakedMaps[id].src)bakedMaps[id].src=sceneLights[id].baked
- if(id===17||id===18||id===20||id===25)return [bakedMaps[id]]
+ if(id===17||id===18||id===20||id===25||id===28||id===29)return [bakedMaps[id]]
  if(id===21)return [bakedMaps[id],sealedPath.seal]
  if(id===16)return [bakedMaps[id],westBridge.guard,sealedPath.seal]
  if(id===11||id===13||id===14)return [bakedMaps[id],highway.atlas]
@@ -218,7 +218,7 @@ function enterArea(next){
  const room=caveRooms[area]
  if(room){
   const [x,z]=room.spawn
-  const east=area===4||area===9||area===11||area===12||area===13||area===15
+  const east=area===4||area===9||area===11||area===12||area===13||area===15||area===28||area===29
   Object.assign(p,{x,z,aimX:east?1:0,aimZ:east?0:-1})
   if(area===11)highway.reset()
   if(area===13)outskirts.reset()
@@ -229,6 +229,8 @@ function enterArea(next){
   if(arrival==='fromWell')Object.assign(p,{x:186,z:630,dir:1,aimX:1,aimZ:0})
   if(arrival==='climb')Object.assign(p,{x:836,z:652,dir:1,aimX:0,aimZ:1})
   if(arrival==='fromWest')Object.assign(p,{x:183,z:650,dir:1,aimX:1,aimZ:0})
+  if(arrival==='fromIndustry')Object.assign(p,{x:1450,z:563,dir:-1,aimX:-1,aimZ:1})
+  if(arrival==='fromLane')Object.assign(p,{x:1054,z:653,aimX:0,aimZ:1})
   if(arrival==='fromWheat')Object.assign(p,{x:815,z:159,aimX:-1,aimZ:1})
   if(arrival==='fromRaksha')Object.assign(p,rakshaMap.townArrival)
   if(arrival==='downstairs')Object.assign(p,{x:890,z:663,aimX:0,aimZ:1})
@@ -322,6 +324,7 @@ function advanceStory(dt){
  if(area===12&&scene==='walk'&&p.x<122){fadeTo(11,'returnRoad');return}
  if(scene==='bridge'){time+=dt;westBridge.update(clock);return}
  if(rakshaMap.has(area)&&scene==='walk'){rakshaMap.update(dt);return}
+ if((area===28||area===29)&&scene==='walk'){industry.update();return}
  if(area===25&&scene==='walk'){roadEnd.update(dt);return}
  if(area>=17&&area<=24&&oldWell.update(dt))return
  if(area===16&&scene==='walk'){westBridge.walk();return}

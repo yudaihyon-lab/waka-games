@@ -104,7 +104,7 @@ const rakshaMap=(()=>{
  function reset(saved,entry){
   const field=caveRooms[area].field
   if(area===wheat)railway.reset()
-  const approach=area===wheat?[{x:825,y:900}]:entry==='fromWheat'?[{x:865,y:122}]:[{x:1120,y:505}]
+  const approach=entry==='fromIndustry'?[{x:1490,y:531}]:area===wheat?[{x:825,y:900}]:entry==='fromWheat'?[{x:865,y:122}]:[{x:1120,y:505}]
   Object.assign(hero,{at:{x:p.x,y:p.z},dir:faceDir,phase:0})
   const history=saved?.mapTrail
   trail=Array.isArray(history)&&history.length&&history.every(a=>a&&field.valid(a.x,a.y)&&(area!==id||!atMete(a.x,a.y)))?
@@ -188,6 +188,7 @@ const rakshaMap=(()=>{
    return
   }
   if(p.z<95&&p.x>840)fadeTo(wheat)
+  else if(p.x>1465&&p.z<515)fadeTo(28)
   else if(atMete(p.x,p.z))fadeTo(14,'fromRaksha')
  }
  // The west road runs behind the stacks. Restore only the masonry and
@@ -235,4 +236,19 @@ const rakshaMap=(()=>{
  }
 
  return {id,has,resume,townArrival,assets,prime,volume,reset,leave,update,draw,save:()=>commission.accepted?{mapTrail:trail,mapDir:buddy.dir}:{}}
+})()
+
+// The lamp posts mark the two ends of the stairs. All lane coordinates
+// below are in the original illustration's space.
+const industry=(()=>{
+ const s=sceneLights[29].scale
+ caveRooms[28]={...caveSection(28,1,'M0 691L149 710V641L366 612L960 588V552H1140V588H1360L1400 651L1610 704V806L1150 876H101V789L0 749Z'),spawn:[202,740]}
+ caveRooms[29]={...caveSection(29,s,'M36 941L105 810V733L338 611L760 457L1170 317L1370 208L1550 118H1672V280L1340 516L895 694L436 877L300 838L290 749L217 745L207 833L173 941Z'),spawn:[307*s,701*s]}
+ function update(){
+  if(area===28){
+   if(p.x<82)fadeTo(26,'fromIndustry')
+   else if(p.z<589&&p.x>966&&p.x<1135)fadeTo(29)
+  }else if(p.z>865*s&&p.x<200*s)fadeTo(28,'fromLane')
+ }
+ return {update}
 })()
