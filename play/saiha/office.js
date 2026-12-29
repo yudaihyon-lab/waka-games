@@ -47,6 +47,7 @@ const office=(()=>{
   }
  }
  // Fixed strands avoid noise between frames. Coordinates are in the office plate.
+ const burstAt=.68
  const strands=Array.from({length:74},(_,i)=>{
   const angle=i*2.39996,dx=Math.cos(angle),dy=Math.sin(angle)
   return {dx,dy,length:220+(i*179%610),
@@ -75,7 +76,7 @@ const office=(()=>{
   if(fade){
    const silk=new Path2D()
    for(const s of strands){
-    const u=1-(1-sat((t-.68-s.delay)/.54))**3
+    const u=1-(1-sat((t-burstAt-s.delay)/.54))**3
     if(!u)continue
     const {dx,dy,phase}=s
     const len=s.length*u*(visitor?2.5:1),drift=Math.sin(phase+t*1.7)*len*.145
@@ -90,7 +91,12 @@ const office=(()=>{
    stroke(silk,1.05,.71*fade,'#ff1531')
    glow(x,y,95+110*charge,.35*ease((t-.59)/.16)*fade)
   }
-  if(visitor){g.restore();return}
+  if(visitor){
+   g.restore()
+   // Only Saiha's burst during the commission surprises the seated Roji.
+   ReactionIcons.draw(g,'!?',seatX+(1252-seatX)*size,seatY+(220-seatY)*size,t-burstAt)
+   return
+  }
   // A moving wave travels out of frame, leaving one slender incandescent core.
   const power=ease((t-1.63)/.25)*ease((3.59-t)/.58)
   if(power){

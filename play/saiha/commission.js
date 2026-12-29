@@ -76,7 +76,10 @@ const commission=(()=>{
   g.scale(scale,scale)
   actor(face,walking?elapsed*1.45%1:0,walking?1:0,0,walking?1:0,0,0,0,g)
   g.restore()
-  if(leaving)aura(g,elapsed-.8,{x,y:y-122})
+  if(leaving){
+   aura(g,elapsed-.8,{x,y:y-122})
+   ReactionIcons.draw(g,'down',x,y-690*scale,elapsed,{duration:1.32,scale:.85})
+  }
  }
  return {begin,update,next,draw,accepted:false,get visible(){return visible},close(){visible=false}}
 })()
