@@ -282,3 +282,7 @@ sceneLights[45]={...sceneLights[35],source:'polakino/bend.webp',baked:'polakino/
  width:1672*bendScale,height:941*bendScale,scale:bendScale,water:new Path2D(),
  lights:[[110,213],[328,151],[832,94],[1245,143],[1537,178]].map(([x,y])=>({
   position:[x*bendScale,y*bendScale,435],color:[1,.61,.23]}))}
+
+sceneLights[46]={...sceneLights[35],source:'polakino/store.webp',baked:'polakino/store.webp',
+ water:new Path2D(),lights:[[185,201],[864,129],[1513,175]].map(([x,y])=>({
+  position:[x,y,380],color:[1,.72,.4]}))}

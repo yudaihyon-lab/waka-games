@@ -212,7 +212,7 @@ const canals=(()=>{
  $('game').append(button)
  button.onclick=()=>{if(!paused)advance()}
  const desk={x:1465,z:660,height:42,key:'desk'},tunnel={x:1440,z:493,height:85,key:'tunnel'}
- const labels={desk:'水門管理所に入る',tunnel:'地下導水路',fish:'魚屋の話を聞く',child:'水切り、見る？',ferry:'船頭に聞く',wheel:'水車職人の話を聞く',keeper:'管理人に聞く',bread:'舟のパン屋に聞く'}
+ const labels={cache:'調べる',desk:'水門管理所に入る',tunnel:'地下導水路',fish:'魚屋の話を聞く',child:'水切り、見る？',ferry:'船頭に聞く',wheel:'水車職人の話を聞く',keeper:'管理人に聞く',bread:'舟のパン屋に聞く'}
  let near=null,kind='',pages,index,delay=0,step=0,leaving=0,base=0,age=0
  const isTalk=()=>scene==='sluiceTalk'
  const canAdvance=()=>isTalk()||scene==='walk'&&!!near
@@ -296,6 +296,7 @@ const canals=(()=>{
  function advance(){
   if(!isTalk()){
    if(!near)return
+   if(area===46){storeRoom.inspect();hide();return}
    if(area===44){cistern.turn(near);hide();return}
    if(near===desk){go(39);return}
    if(near===tunnel){if(state.stage>=5)go(43);else hint('先に街の人に話を聞こう');return}
@@ -332,7 +333,8 @@ const canals=(()=>{
  let lastBranch=''
  function bend(){
   const {x,z}=companion.actor
-  const branch=x<86*bendScale?'寄り道':z<252*bendScale&&x>1332*bendScale?'水門動力室':''
+  if(x<86*bendScale&&p.hp&&!p.dodge&&!p.melee&&!special){go(46);return}
+  const branch=z<252*bendScale&&x>1332*bendScale?'水門動力室':''
   if(branch&&branch!==lastBranch)hint('この先は'+branch)
   lastBranch=branch
   if(z>903*bendScale&&p.hp&&!p.dodge&&!p.melee&&!special)go(44,'fromBend')
@@ -346,7 +348,7 @@ const canals=(()=>{
    }
    return false
   }
-  if(area!==32&&area!==44&&!has(area)&&area!==35)return false
+  if(area!==32&&area!==44&&area!==46&&!has(area)&&area!==35)return false
   if(!isTalk()&&scene!=='walk')return false
   const down=Array.from(navigator.getGamepads?.()||[]).some(pad=>pad?.buttons[0]?.pressed)
   if(down&&!held&&canAdvance()){held=true;advance();return true}
@@ -363,6 +365,12 @@ const canals=(()=>{
     }
     if(!delay)show()
    }else if(say.consume())advance()
+   return true
+  }
+  if(area===46){
+   if(p.z>897){go(45,'fromStore');return true}
+   near=storeRoom.action(dt)
+   if(!near)button.hidden=true
    return true
   }
   if(area===44){
@@ -422,6 +430,7 @@ const canals=(()=>{
   }
  }
  function overlay(){
+  if(area===46&&scene==='walk')storeRoom.drawChest()
   if(area===43){
    if(scene==='walk'&&talkTime&&p.hp&&!(enemy.hp&&enemy.alerted))
     westTalk.balloon(g,companion.roji,exchange[state.conduitLine],talkTime)
