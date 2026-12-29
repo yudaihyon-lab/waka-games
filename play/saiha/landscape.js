@@ -139,7 +139,15 @@ const landscape=(()=>{
    c.drawImage(forest,1464,651,290,290)
   }
   c.drawImage(stage,0,0,1672,941)
-  if(id===30)c.drawImage(art.get('clock-stairs'),-48,742,480,240)
+  if(id===30){
+   // Keep the low rails and treads, omitting both posts above the landing.
+   c.save()
+   c.translate(-48,720)
+   c.scale(.75,.75)
+   c.clip(new Path2D('M60 189L160 125H181V133H457V125H480L580 189V290H60Z'))
+   c.drawImage(art.get('clock-stairs'),0,0,640,320)
+   c.restore()
+  }
   if(id===10&&!tumble.inBush)bush(c)
   smoke(c,id,t,waterEvery)
   c.restore()

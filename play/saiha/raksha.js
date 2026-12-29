@@ -238,8 +238,6 @@ const rakshaMap=(()=>{
  return {id,has,resume,townArrival,assets,prime,volume,reset,leave,update,draw,save:()=>commission.accepted?{mapTrail:trail,mapDir:buddy.dir}:{}}
 })()
 
-// The lamp posts mark the two ends of the stairs. All lane coordinates
-// below are in the original illustration's space.
 const industry=(()=>{
  const s=sceneLights[29].scale
  const plaza=sceneLights[28].scale,towerScale=sceneLights[30].scale
@@ -249,27 +247,24 @@ const industry=(()=>{
   width:height/3,height,base:[16,9],shadow:[34,11]})
  const bench=(x,line,width=177)=>({art:'clock-bench',x,line,y:line-width/2+9,
   width,height:width/2,base:[width*.46,16],shadow:[width*.6,22]})
- function street(id,path,x,y,items){
+ function street(id,path,x,y,items=[]){
   const scale=sceneLights[id].scale
   const props=streetProps(scale,items)
   caveRooms[id]={...caveSection(id,scale,path,null,props),spawn:[x*scale,y*scale]}
  }
- street(28,'M0 684H166L258 669L520 677L963 668V645H1087V668L1380 677L1621 741V834L1255 858L945 905H106V797H0Z',202,740,
-  [lamp(517,769),bench(636,770),lamp(1315,777)])
- street(29,'M20 941L27 805L128 732L335 664L371 621L459 598L500 599L857 461L1360 295L1552 169L1672 111V277L1350 489L940 655L452 857L219 848L165 830L143 941Z',307,724,
-  [lamp(245,789),lamp(763,618),bench(1175,457),lamp(1288,412)])
+ street(28,'M0 681H540L950 672V645H1073V672H1300L1621 729V834L1255 858L945 905H106V797H0Z',202,740)
+ street(29,'M12 941V776L130 699L300 669L371 638V610L475 589L514 607L635 562L746 496L1090 420L1390 335L1490 294L1552 190L1672 117V347L1350 510L940 682L452 874L219 932L196 893L175 941Z',307,724)
  street(30,'M69 609H600L674 570L748 533H936L1000 571L1090 610H1599V784L1200 877H395L354 805H301L289 897H95L85 805H69Z',220,746,
   [lamp(353,740,272),bench(493,741,211),bench(1216,737,211),lamp(1355,735,272)])
  function update(){
   if(area===28){
    if(p.x<82*plaza)fadeTo(26,'fromIndustry')
-   else if(p.z<664*plaza&&p.x>963*plaza&&p.x<1087*plaza)fadeTo(29)
+   else if(p.z<664*plaza&&p.x>950*plaza&&p.x<1073*plaza)fadeTo(29)
   }else if(area===29){
    outskirts.updateExit()
    if(p.z>865*s&&p.x<200*s)fadeTo(28,'fromLane')
    else if(p.x>1580*s&&p.z<290*s)fadeTo(30)
   }else{
-   // Leave between the posts before either actor steps onto the raised edge.
    const x=p.x/towerScale,z=p.z/towerScale
    if(x>95&&x<289&&z>843)fadeTo(29,'fromTower')
   }

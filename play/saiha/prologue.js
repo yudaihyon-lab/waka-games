@@ -236,7 +236,7 @@ function enterArea(next){
   if(arrival==='fromWest')Object.assign(p,{x:183,z:650,dir:1,aimX:1,aimZ:0})
   if(arrival==='fromIndustry')Object.assign(p,{x:1450,z:563,dir:-1,aimX:-1,aimZ:1})
   if(arrival==='fromLane')Object.assign(p,{x:1026*sceneLights[28].scale,z:726*sceneLights[28].scale,aimX:0,aimZ:1})
-  if(arrival==='fromTower')Object.assign(p,{x:1470*sceneLights[29].scale,z:298*sceneLights[29].scale,dir:-1,aimX:-1,aimZ:1})
+  if(arrival==='fromTower')Object.assign(p,{x:1470*sceneLights[29].scale,z:350*sceneLights[29].scale,dir:-1,aimX:-1,aimZ:1})
   if(arrival==='fromRose')Object.assign(p,roseHome.doorstep)
   if(arrival==='fromWheat')Object.assign(p,{x:815,z:159,aimX:-1,aimZ:1})
   if(arrival==='fromRaksha')Object.assign(p,rakshaMap.townArrival)
