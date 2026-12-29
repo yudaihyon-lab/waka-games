@@ -3,7 +3,7 @@
 const office=(()=>{
  const room=new Image(),portrait=new Image(),seated=new Image()
  const speaker=dialoguePortrait('../../live-your-life/design/characters/roji/roji-turnaround-v01.png',600,106,48,5,{name:'ロジ'})
- let age=0
+ let age=0,threadSound
  const pauseAt=3.78,replyAt=4.98
  // The subtitle clock waits for a tap. Animate the glance on the live clock.
  let glance=0
@@ -18,7 +18,8 @@ const office=(()=>{
  }
  async function prepare(){
   room.src='office.webp';portrait.src=speaker.art;seated.src='roji-seated.webp'
-  await Promise.all([room,portrait,seated].map(img=>img.decode()))
+  const images=[room,portrait,seated].map(img=>img.decode())
+  await Promise.all([...images,rojiMusic.prepare('thread').then(buffer=>{threadSound=buffer})])
  }
  const desk=new Path2D('M958 273L1332 466L1329 539L1212 656L814 471L816 358Z')
  // Keep the seat fixed. Transform the boot mask, contact shadows and chest with the actor.
@@ -32,6 +33,17 @@ const office=(()=>{
  // The low resonance rises with the dimming, then thins as Saiha's thread extends.
  function hum(ctx){
   if(!ctx||ctx.state==='suspended')return
+  // One gapless cue for both appearances of the thread. Keep the old
+  // resonance as a fallback when the sound file is unavailable.
+  if(threadSound){
+   const source=ctx.createBufferSource(),gain=ctx.createGain()
+   source.buffer=threadSound
+   gain.gain.value=.72
+   source.connect(gain).connect(ctx.destination)
+   source.onended=()=>{source.disconnect();gain.disconnect()}
+   source.start()
+   return
+  }
   const t=ctx.currentTime
   for(const [start,end,volume] of [[107,69,.095],[159,139,.032],[218,210,.013]]){
    const osc=ctx.createOscillator(),gain=ctx.createGain()
