@@ -154,7 +154,7 @@ const absence=(()=>{
    const dx=90*(u-ease((elapsed-dt)/.46))
    p.x+=dx
    p.z=clamp(p.z-dx*.27,border(field.top,p.x),border(field.bottom,p.x))
-   k=.32*(1+(p.z-680)*.00064)
+   k=worldActorScale(p.z)
    cycle=u*.5;poseId=u<1?1:0
    done=u>=1&&path.unveiled
   }else if(cue==='stop'){
@@ -211,7 +211,7 @@ const absence=(()=>{
   path.impact(g)
  }
  // Shared world sprite size, calibrated on the Polakino bridge.
- const travelerScale=.229*1.66
+ const travelerRatio=1.66
  function drawMan(y,behind,profile){
   if(stage==='gone'||stage==='shore'||(traveler.z<y)!==behind)return
   const {x,z}=traveler
@@ -230,7 +230,7 @@ const absence=(()=>{
  }
  function paintTraveler(actor,profile){
   const {x,z}=actor
-  const draw=ctx=>Zufuru.draw(ctx,body,actor,x,z,travelerScale,false,angles)
+  const draw=ctx=>Zufuru.draw(ctx,body,actor,x,z,worldActorScale(z)*travelerRatio,false,angles)
   if(profile)lighting.paintActor(g,profile,x,z,draw)
   else draw(g)
  }

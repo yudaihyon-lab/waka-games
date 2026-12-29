@@ -135,6 +135,7 @@ function contact(i,foot,phase,id,face){
  if(down&&!previous[i])footstep(p.x+face*k*foot.x,p.z+k*(foot.y+58))
  previous[i]=down
 }
+function worldActorScale(z){return field.scale??.32*(1+(z-680)*.00064)}
 let k=.32,poseId=0,poseT=0
 function tick(dt){
  if(crescent.freeze(dt))return
@@ -175,7 +176,7 @@ function tick(dt){
  runTime=!seat&&!special&&!p.melee&&!p.h&&!p.dodge&&m.run&&dist>.05?runTime+dt:0
  if(!crescent.active&&!special&&!p.melee&&!p.dodge&&Math.hypot(m.x,m.z)>.12)faceDir=(8+Math.round(Math.atan2(-m.x,m.z)*4/pi))%8
  if(p.melee)faceDir=(8+Math.round(Math.atan2(-p.cutX,p.cutZ)*4/pi))%8
- k=field.scale??.32*(1+(p.z-680)*.00064)
+ k=worldActorScale(p.z)
  poseId=!p.hp?13:special?3:p.dodge?10:p.melee?(currentSwing.dash?15:currentSwing.id):p.h?0:t-p.hitAt<.29?12:dist>.05?(m.run?2:1):0
  poseT=p.hp?poseId===10?1-p.dodge/.22:p.melee?1-p.melee/currentSwing.duration:poseId===12?(t-p.hitAt)/.29:0:.53
  if(p.melee&&currentSwing.dash){
