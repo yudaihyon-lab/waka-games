@@ -59,6 +59,7 @@ const landscape=(()=>{
  function assets(id){
   const result=views[id]?[load(views[id][0])]:[]
   if(near[id])result.push(load(near[id][0]))
+  if(id===16)result.push(load('bridge-forest'))
   if(id===10)result.push(load('bush'))
   return result
  }
@@ -116,6 +117,13 @@ const landscape=(()=>{
   smoke(name)
   if(id===16)waterways.draw(c,id,1672,941,t,waterEvery)
   c.restore()
+  if(id===16){
+   // The trees below each approach sit on the near bank. The stonework
+   // covers the inner edges, leaving the moving river visible through the arch.
+   const forest=art.get('bridge-forest')
+   c.drawImage(forest,-40,681,260,260)
+   c.drawImage(forest,1464,651,290,290)
+  }
   c.drawImage(stage,0,0,1672,941)
   if(id===10&&!tumble.inBush)bush(c)
   smoke(id)
