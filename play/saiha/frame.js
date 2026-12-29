@@ -24,7 +24,7 @@ function frame(ms){
  if(!trial&&fan.active&&!crescent.available())fan.cancel()
  if(paused||scene==='title'){lastT=ms;resetPacing();return}
  const dt=(fan.active?SkillFan.rate:duel.rate())*Math.min(.05,(ms-lastT)/1000);lastT=ms
- if(scene==='walk'&&!rakshaMap.has(area)){tick(dt);if(!trial&&!crescent.frozen)experience.update(dt)}
+ if(scene==='walk'){tick(dt);if(!trial&&!crescent.frozen)experience.update(dt)}
  if(!crescent.frozen){advanceStory(dt)
  if(!rakshaMap.has(area))companion.update(dt)
  if(stick?.id===-2)stick=null}
@@ -34,7 +34,7 @@ function frame(ms){
  if(paced&&!budget.due(ms))return
  if(rakshaMap.has(area)){
   cameraSeconds=0
-  rakshaMap.draw(ms)
+  rakshaMap.draw(ms,budget.quality)
   if(scene==='fadeIn')firstFrame=true
   return
  }
@@ -205,7 +205,7 @@ $('help').onclick=menu
 addEventListener('keydown',e=>{target=null;if(e.code==='KeyR')restart();if(e.code==='KeyE'&&mask.isPointInPath(water,p.x,p.z))waves.push({born:t,u:p.x,v:p.z})},true)
 $('pad').addEventListener('pointerdown',()=>target=null)
 $('pad').addEventListener('pointerup',e=>{
- if(rakshaMap.has(area)||!stick||Math.hypot(e.clientX-stick.x,e.clientY-stick.y)>5)return
+ if(!stick||Math.hypot(e.clientX-stick.x,e.clientY-stick.y)>5)return
  const r=screen1.getBoundingClientRect(),x=scrollX+(e.clientX-r.left)*1672/r.width,z=scrollZ+(e.clientY-r.top)*941/r.height
  if(valid(x,z))target={x,z}
 },true)
@@ -282,7 +282,7 @@ function measure(){
  const w=innerWidth,h=innerHeight,scale=rakshaMap.has(area)?Math.min(w/1672,h/941):Math.max(w/1672,h/941)
  view={w,h,scale,buttons:buttons.map(b=>b.getBoundingClientRect())}
  screen1.style.width=1672*scale+'px'
- if(rakshaMap.has(area))screen1.style.transform='translate3d('+((w-1672*scale)/2)+'px,'+((h-941*scale)/2)+'px,0)'
+ if(rakshaMap.has(area)){scrollX=scrollZ=0;screen1.style.transform='translate3d('+((w-1672*scale)/2)+'px,'+((h-941*scale)/2)+'px,0)'}
  panX=panY=NaN
 }
 function updateCamera(x,y,dt){

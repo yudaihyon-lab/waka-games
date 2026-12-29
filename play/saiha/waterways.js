@@ -20,8 +20,14 @@ const waterways=(()=>{
   [[568,30,550,83,17],[618,52,600,114,17]],[[412,122,143],[489,181,202]])
  zone(16,[[127,191,203,198],[196,197,228,206],[261,230,317,241],[299,241,339,255],[292,271,340,292],[271,308,321,325],[277,328,336,358]],
   [[125,129,148,195,19],[163,155,174,192,8]])
+ // Raksha: the northern cascades and the river below the forest terrace.
+ zone(26,[[85,296,104,302],[110,310,132,318],[141,323,160,329],
+  [177,328,215,335],[198,345,217,352],[218,353,234,359],
+  [345,122,355,126],[370,87,379,92],[400,33,418,37],[435,14,447,18]],
+  [[210,251,197,325,15],[220,248,209,321,6],
+   [392,39,384,69,10],[380,74,366,97,6],[364,101,349,122,5],[439,18,429,31,9]])
  function surface(c,id,t,lite){
-  const {reaches,flow}=zones[id]
+  const {reaches,flow}=zones[id],daylight=id===16||id===26
   c.save()
   c.lineCap='round'
   for(const [x,y,right,end] of reaches){
@@ -32,9 +38,9 @@ const waterways=(()=>{
     const v=y+h*((i*.7549+y*.126)%1)
     const a=x+(w-10)*(flow>0?u:1-u)
     const peak=Math.sin(t*2.4+i*37+x)*.5+.5
-    c.globalAlpha=Math.sin(Math.PI*u)*peak**2*(id===16?.88:.36)
+    c.globalAlpha=Math.sin(Math.PI*u)*peak**2*(daylight?.88:.36)
     c.lineWidth=.42+.56*peak
-    c.strokeStyle=id===16?'#ddffff':i%4?'#a9c8bc':'#ffdca0'
+    c.strokeStyle=daylight?'#ddffff':i%4?'#a9c8bc':'#ffdca0'
     c.beginPath();c.moveTo(a,v);c.lineTo(a+2+peak*7,v+.4*Math.sin(i+t));c.stroke()
    }
   }

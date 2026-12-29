@@ -164,5 +164,5 @@ const oldWell=(()=>{
   if(!Object.hasOwn(cues,scene))return false
   time+=dt;event();return true
  }
- return {update,arrive,door,hideBehind,cues,restore,save:()=>({stage,roadEnd:roadEnd.save()}),get sealed(){return stage>=3}}
+ return {update,arrive,door,hideBehind,cues,restore,save:()=>({stage,roadEnd:roadEnd.save()}),get sealed(){return stage>=3},get finished(){return stage>=4}}
 })()

@@ -5,6 +5,7 @@ const bookmarkKey='live-your-life-I-bookmark-v1'+(rojiStart?'-roji':'')
 const areas=['目覚めの区画','反響しない洞窟','岩の継ぎ目','存在しない道','結晶洞窟・大空洞','結晶洞窟・結晶回廊','結晶洞窟・紫晶の深部','結晶洞窟・閉ざされた道','石扉の間','見晴らし台への山道','山のふもと','街道','世界の継ぎ目','メーテ・外縁街','メーテ・上通り','メーテ・商店街','西の街道・石橋','旧井戸','旧井戸・井戸の底','旧井戸・管理通路','旧井戸・貯水施設','旧井戸・結晶扉','旧井戸・水車広場','旧井戸・水門','旧井戸・排水路','街道の外れ','ラクシャ','ラクシャ・麦穂の丘']
 function areaField(id,saved){
  if(id===16&&saved)return westBridge.fieldFor(saved.crystals?.includes('固'))
+ if(id===14&&saved)return outskirts.terraceFor(saved.well?.stage>=4)
  if(id===13&&saved)return outskirts.fieldFor(saved.raksha)
  if(id===8&&(saved?saved.gateOpen===true:stoneGate.opened))return stoneGate.openField
  if(id===7&&(saved?saved.crystals?.includes('止'):stopTaken))return sealedPath.openField
@@ -36,7 +37,7 @@ function readMark(){
   if(m?.area===2&&m.cleared&&valid(m.x,m.z,caveField))m.z=clamp(m.z,545,813)
   if(m&&Number.isInteger(m.area)&&areas[m.area]&&Number.isFinite(m.x)&&Number.isFinite(m.z)&&recoverFooting(m)&&m.hp>0&&m.hp<=journalMax(m.book)&&
     Number.isInteger(m.face)&&m.face>=0&&m.face<8&&Number.isInteger(m.heal)&&m.heal>=0&&m.heal<=3&&
-    (m.area<8||m.crystals?.includes('止'))&&(m.area<2||m.seen)&&(m.area<3||m.crystals?.includes('刃')))return m
+    (m.area<8||m.crystals?.includes('止'))&&(m.area<2||m.seen)&&(m.area<3||m.crystals?.includes('刃')))return rakshaMap.resume(m)
  }catch{}
 }
 function saveGame(fromBook=false){
@@ -229,7 +230,7 @@ function enterArea(next){
   if(arrival==='climb')Object.assign(p,{x:836,z:652,dir:1,aimX:0,aimZ:1})
   if(arrival==='fromWest')Object.assign(p,{x:183,z:650,dir:1,aimX:1,aimZ:0})
   if(arrival==='fromWheat')Object.assign(p,{x:815,z:159,aimX:-1,aimZ:1})
-  if(arrival==='fromRaksha')Object.assign(p,{x:1390,z:703,dir:-1,aimX:-1,aimZ:0})
+  if(arrival==='fromRaksha')Object.assign(p,rakshaMap.townArrival)
   if(arrival==='downstairs')Object.assign(p,{x:890,z:663,aimX:0,aimZ:1})
   if(arrival==='fromMarket')Object.assign(p,{x:1480,z:789,dir:-1,aimX:-1,aimZ:0})
   if(arrival==='returnFoothill'||arrival==='returnRoad'||arrival==='returnSeam')Object.assign(p,{x:1460,z:658,dir:-1,aimX:-1,aimZ:0})

@@ -14,8 +14,8 @@ const outskirts=(()=>{
  const upper=sceneLights[14]
  upper.floor=new Path2D('M70 642L380 592H1260L1420 635L1590 650V758H1102L1090 901H580L568 758H70Z')
  const clear=(x,z,n)=>Math.hypot((x-n.x)/40,(z-n.z)/20)>1
- const terrace=caveMovement((x,z)=>x<=worker.x-40&&mask.isPointInPath(upper.floor,x,z)&&clear(x,z,elder))
- terrace.scale=.292
+ const terraceFor=open=>({...caveMovement((x,z)=>(open||x<=worker.x-40)&&mask.isPointInPath(upper.floor,x,z)&&clear(x,z,elder)),scale:.292})
+ const terrace=terraceFor(false),freeTerrace=terraceFor(true)
  // Use the saved position for validation before the active map is restored.
  const parked={x:1320,z:691}
  function street(open){
@@ -116,6 +116,7 @@ const outskirts=(()=>{
  function people(queue){
   draw??=Townsfolk.prepare(highway.atlas)
   for(const [i,n] of (area===14?residents:locals).entries()){
+   if(n===worker&&oldWell.finished)continue
    queue.push({z:n.z,paint:()=>person(n,i)})
   }
  }
@@ -141,9 +142,9 @@ const outskirts=(()=>{
   }else (area===14?rumor:voice).paint(g,1672)
  }
  caveRooms[13]={field:closed,spawn:[170,782],foreground}
- caveRooms[14]={field:terrace,spawn:[836,710],foreground}
+ caveRooms[14]={get field(){return oldWell.finished?freeTerrace:terrace},spawn:[836,710],foreground}
  reset()
- return {people,reset,useExit,updateExit,visit(){rumor=createOverhear([elder]);heard=0},update,save:()=>progress,fieldFor:value=>value===2?opened:closed}
+ return {people,terraceFor,reset,useExit,updateExit,visit(){rumor=createOverhear([elder]);heard=0},update,save:()=>progress,fieldFor:value=>value===2?opened:closed}
 })()
 
 // Leave the central pavement walkable clear of the roofline.

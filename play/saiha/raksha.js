@@ -58,7 +58,7 @@ const rakshaMap=(()=>{
   [[690,610],[735,566],[815,536],[856,517],[875,494],[860,472],[782,437],[751,411],[750,390],[779,372],[837,366],[1000,351],[1198,336],[1346,316],[1424,298],[1445,276],[1425,248],[1394,231],[1440,215]]
  ]
  const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
- function move(a,dx,dy,paths=area===wheat?lanes:roads){
+ function constrain(a,dx,dy,paths){
   const x=a.x+dx,y=a.y+dy
   let best=a,error=Math.hypot(dx,dy)+.001
   for(const path of paths)for(let i=1;i<path.length;i++){
@@ -75,7 +75,28 @@ const rakshaMap=(()=>{
   return best===a?null:best
  }
 
- const mapField=paths=>({valid:(x,z)=>!!move({x,y:z},0,0,paths)})
+ // The usual controller drives p. Only road collision belongs to the map.
+ // The first stone at the end of the dirt path is just north of the town steps.
+ const atMete=(x,z)=>x>940&&x<1090&&z>=516+.25*(x-1040)
+ const townArrival={x:1390,z:703,dir:-1,aimX:-1,aimZ:0}
+ function resume(mark){
+  // Earlier bookmarks could be inside the town graphic. Enter without rendering a step over it.
+  if(mark.area===id&&atMete(mark.x,mark.z))Object.assign(mark,townArrival,{area:14,face:2})
+  return mark
+ }
+ const mapField=paths=>({
+  speedScale:.5,
+  valid:(x,z)=>!!constrain({x,y:z},0,0,paths),
+  move(o,dx,dz){
+   const n=Math.ceil(Math.hypot(dx,dz)/3)
+   for(let i=0;i<n;i++){
+    const b=constrain({x:o.x,y:o.z},dx/n,dz/n,paths)
+    if(!b)break
+    o.x=b.x;o.z=b.y
+    if(paths===roads&&atMete(o.x,o.z))break
+   }
+  }
+ })
  caveRooms[id]={field:mapField(roads),spawn:[1061,492]}
  caveRooms[wheat]={field:mapField(lanes),spawn:[788,849]}
  const hero={},buddy={}
@@ -83,10 +104,10 @@ const rakshaMap=(()=>{
  function reset(saved,entry){
   const field=caveRooms[area].field
   if(area===wheat)railway.reset()
-  const approach=area===wheat?[{x:825,y:900}]:entry==='fromWheat'?[{x:865,y:122}]:[{x:1040,y:550},{x:1040,y:529}]
+  const approach=area===wheat?[{x:825,y:900}]:entry==='fromWheat'?[{x:865,y:122}]:[{x:1120,y:505}]
   Object.assign(hero,{at:{x:p.x,y:p.z},dir:faceDir,phase:0})
   const history=saved?.mapTrail
-  trail=Array.isArray(history)&&history.length&&history.every(a=>a&&field.valid(a.x,a.y))?
+  trail=Array.isArray(history)&&history.length&&history.every(a=>a&&field.valid(a.x,a.y)&&(area!==id||!atMete(a.x,a.y)))?
    history.slice():saved?[hero.at]:[...approach,hero.at]
   gap=trail.slice(1).reduce((sum,b,i)=>sum+dist(trail[i],b),0)
   Object.assign(buddy,{at:trail[0],dir:saved?.mapDir??faceDir,phase:0})
@@ -106,13 +127,13 @@ const rakshaMap=(()=>{
    railway.prepare(house,train)
    return
   }
-  const [land,town,tower,cave,sheet,works]=assets()
+  const [land,,tower,cave,sheet,works]=assets()
   party=sheet
   background=document.createElement('canvas')
   background.width=1672;background.height=941
   const ctx=background.getContext('2d')
   ctx.drawImage(land,0,0)
-  for(const [art,x,y,w] of [[works,1476,477,364],[tower,1496,499,148],[town,941,621,274],[cave,199,179,211]]){
+  for(const [art,x,y,w] of [[works,1476,477,364],[tower,1496,499,148],[cave,199,179,211]]){
    const h=w*art.height/art.width
    ctx.shadowColor='#20132d99';ctx.shadowBlur=6;ctx.shadowOffsetY=4
    ctx.drawImage(art,x-w/2,y-h,w,h)
@@ -137,41 +158,34 @@ const rakshaMap=(()=>{
  }
 
  function update(dt){
-  const {x:dx,z:dy}=ctrl.movement()
-  let credit=dt*190
-  moved=followed=false
-  while(credit>0&&(dx||dy)){
-   const stride=Math.min(credit,3)
-   credit-=stride
-   const b=move(hero.at,dx*stride,dy*stride),d=b?dist(hero.at,b):0
-   if(d<.01)break
-   step(hero,b);moved=true
-   if(!commission.accepted)continue
+  const b={x:p.x,y:p.z},d=dist(hero.at,b)
+  moved=d>.01;followed=false
+  if(moved)step(hero,b)
+  hero.dir=faceDir
+  if(moved&&commission.accepted){
    gap+=d;trail.push(b)
    while(gap>64&&trail.length>1){
-    const segment=dist(trail[0],trail[1])
+    const a=trail[0],end=trail[1],segment=dist(a,end)
+    if(segment<.001){trail.shift();continue}
     const f=Math.min(1,(gap-64)/segment)
-    const a=trail[0],end=trail[1]
     const to=f===1?end:{x:a.x+(end.x-a.x)*f,y:a.y+(end.y-a.y)*f}
     if(f===1)trail.shift();else trail[0]=to
     step(buddy,to);gap-=segment*f;followed=true
     if(f<1)break
    }
   }
-
-  p.x=hero.at.x;p.z=hero.at.y;faceDir=hero.dir
   if(area===wheat){
    railway.advance(dt)
    if(p.z>923)fadeTo(id,'fromWheat')
    return
   }
   if(p.z<95&&p.x>840)fadeTo(wheat)
-  else if(p.x<=1014&&p.z>=601)fadeTo(14,'fromRaksha')
+  else if(atMete(p.x,p.z))fadeTo(14,'fromRaksha')
  }
- function draw(ms){
+ function draw(ms,quality){
   if(!background)bake()
   g.resetTransform()
-  g.drawImage(background,0,0)
+  landscape.draw(g,background,area,background,time,quality)
   if(area===wheat)railway.paint(hero.at)
   else if(hero.at.y<230&&hero.at.x>660){
    g.save();g.translate(802,7+4*Math.sin(ms/260));g.lineJoin='round';g.strokeStyle='#502e21';g.lineWidth=4;g.fillStyle='#fff4b6'
@@ -180,7 +194,14 @@ const rakshaMap=(()=>{
   }
   for(const a of (commission.accepted?[buddy,hero]:[hero]).sort((a,b)=>a.at.y-b.at.y))paint(a,a===buddy?followed:moved)
   if(foreground)g.drawImage(foreground,730,65)
+  if(area===id){
+   const town=images[1],h=274*town.height/town.width
+   g.save()
+   g.shadowColor='#20132d99';g.shadowBlur=6;g.shadowOffsetY=4
+   g.drawImage(town,804,621-h,274,h)
+   g.restore()
+  }
  }
 
- return {id,has,assets,prime,volume,reset,leave,update,draw,save:()=>commission.accepted?{mapTrail:trail,mapDir:buddy.dir}:{}}
+ return {id,has,resume,townArrival,assets,prime,volume,reset,leave,update,draw,save:()=>commission.accepted?{mapTrail:trail,mapDir:buddy.dir}:{}}
 })()

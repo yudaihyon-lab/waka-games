@@ -67,7 +67,10 @@ const interior={vault:{move(o,dx,dz){
   const step=(entry(at).travel-entry(Math.max(slideStart,at-slideDt)).travel)*.21
   dx=step*p.cutX;dz=step*p.cutZ
  }
- if(field.move)return field.move(o,dx,dz*.55)
+ if(field.move){
+  const factor=field.speedScale??1
+  return field.move(o,dx*factor,dz*.55*factor)
+ }
  let x=clamp(o.x+dx,115,field.top.at(-1)[0]),z=clamp(o.z+dz*.55,border(field.top,x),border(field.bottom,x));if(Math.abs(z-o.z)>Math.abs(dx)*1.1+Math.abs(dz)+.1)return;o.x=x;o.z=z}}}
 // The first part of the lab's run-up is already covered by actual travel.
 const slideStart=.4,slideHit=.473*periods[15],slideEnd=.79
@@ -163,7 +166,10 @@ function tick(dt){
  if(a>Sen.duration){special=null;p.slashPose=0;p.inv=0}
  }else if(!seat&&p.hp)ctrl.update(dt)
  updateBlade(dt)
- if(stick?.id===-2&&!companion.active)stick=null
+ if(stick?.id===-2&&!companion.active){
+  if(field.speedScale&&Math.hypot(p.x-ox,p.z-oz)<.001)target=null
+  stick=null
+ }
  let dist=Math.hypot(p.x-ox,(p.z-oz)/.55)
  runTime=!seat&&!special&&!p.melee&&!p.h&&!p.dodge&&m.run&&dist>.05?runTime+dt:0
  if(!crescent.active&&!special&&!p.melee&&!p.dodge&&Math.hypot(m.x,m.z)>.12)faceDir=(8+Math.round(Math.atan2(-m.x,m.z)*4/pi))%8
