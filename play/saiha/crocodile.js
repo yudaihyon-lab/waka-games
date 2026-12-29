@@ -99,7 +99,8 @@ const crocodile=(()=>{
     e.wind=Math.max(0,e.wait-e.age)
     if(e.wind)return
     phase(e,e.move);e.touched=new Set()
-    sample('swing',0,0,.28,e.move==='rush'?.66:.88,.49)
+    if(e.move==='tail')whoosh()
+    else sample('swing',0,0,.28,e.move==='rush'?.66:.88,.49)
     if(e.move==='rush')impact(e,.085)
     return
    case 'bite':
@@ -145,19 +146,93 @@ const crocodile=(()=>{
    default:return e.age<.52?6:0
   }
  }
+ // Keep the warning on the floor, then draw the airborne sweep over the tail.
  function ground(c,e){
   if(!e.hp||e.phase!=='wind'||e.broken)return
+  const rush=e.move==='rush',tail=e.move==='tail'
   c.save();c.clip(sceneLights[47].floor);c.translate(e.x,e.z);c.scale(1,.55)
-  c.fillStyle='#ff451b42';c.strokeStyle=e.wind<.21?'#fff4bc':'#ff955d'
-  c.lineWidth=5;c.beginPath()
-  if(e.move==='rush'){
-   c.rotate(Math.atan2(e.az,e.ax));c.rect(0,-99,776,198)
-  }else{
-   c.scale(sign(e),1)
-   if(e.move==='tail')c.arc(0,0,292,Math.PI/2,1.5*Math.PI)
-   else c.rect(-24,-124,301,248)
+  if(rush)c.rotate(Math.atan2(e.az,e.ax))
+  else c.scale(tail?-sign(e):sign(e),1)
+  const end=rush?776:277,h=rush?99:124
+  c.beginPath()
+  if(tail){c.moveTo(0,-292);c.arc(0,0,292,-Math.PI/2,Math.PI/2);c.lineTo(-30,290);c.lineTo(-30,-290);c.closePath()}
+  else c.rect(0,-h,end,2*h)
+  c.fillStyle=e.wind<.16?'#ff5527b0':'#be001394';c.fill()
+  c.shadowColor='#ff2000';c.shadowBlur=12;c.strokeStyle='#fa291b';c.lineWidth=14;c.stroke()
+  c.strokeStyle=e.wind<.16?'#fff':'#fff2b2';c.lineWidth=4;c.stroke()
+  c.clip()
+  c.shadowBlur=0;c.lineWidth=4;c.strokeStyle='#ffb26555'
+  for(let x=-200;x<1000;x+=34){c.beginPath();c.moveTo(x,-320);c.lineTo(x+260,320);c.stroke()}
+  c.strokeStyle='#ffbc69';c.lineWidth=3
+  if(tail){
+   c.beginPath();c.arc(0,0,265,-1.6,1.6);c.stroke()
+  }else c.strokeRect(10,12-h,end-22,h*2-24)
+  c.lineJoin='round';c.shadowBlur=8;c.shadowColor='#ff4a00'
+  function arrow(x,y,a,l){
+   c.save();c.translate(x,y);c.rotate(a)
+   c.beginPath();c.moveTo(-24,-l);c.lineTo(14,0);c.lineTo(-24,l);c.strokeStyle='#ff681c';c.lineWidth=23;c.stroke();c.lineWidth=12;c.strokeStyle='#fff5c3';c.stroke();c.restore()
   }
-  c.closePath();c.fill();c.stroke();c.restore()
+  if(rush)for(let x=160+(reduced.matches?0:e.age*290%94);x<760;x+=94)arrow(x,0,0,47)
+  if(tail)for(let a of [-1.1,-.68,.68,1.1])arrow(Math.cos(a)*206,Math.sin(a)*206,a+Math.PI/2,34)
+  if(!rush&&!tail)for(let i=0;i<5;i++){
+   const y=i*42-84;c.fillStyle='#fff5c3';c.beginPath();c.moveTo(264,y-16);c.lineTo(i%2?221:232,y);c.lineTo(264,y+16);c.fill()
+  }
+  c.restore()
+ }
+ function trail(c,e){
+  if(!e.hp||e.phase!=='tail'||e.age<=.044||e.age>=.32)return
+  const u=Math.max(0,Math.min(1,(e.age-.044)/.126))
+  const fade=Math.max(0,Math.min(1,(.32-e.age)/.107))
+  const tip=-1.27+3.19*u
+  const root=Math.max(-1.27,tip-3.19*fade)
+  c.save();c.translate(e.x,e.z);c.scale(-sign(e),1)
+  c.globalAlpha=fade*(reduced.matches?.65:1)
+  function arc(off,width,col,a,b,blur){
+   if(a>=b)return
+   c.beginPath()
+   for(let side of [1,-1])for(let i=0;i<=48;i++){
+    const f=side===1?i/48:1-i/48
+    const ang=a+(b-a)*f,r=off+width*side*Math.sin(Math.PI*f)**.77*(.35+f)
+    c.lineTo(22+(282+r)*Math.cos(ang),-123+(129+r*.66)*Math.sin(ang))
+   }
+   c.closePath();c.fillStyle=col;c.shadowColor='#b457ff';c.shadowBlur=blur>5?blur:0;c.fill()
+  }
+  arc(-24,58,'#7136ff58',root,tip,17)
+  arc(-9,31,'#ba62ffc9',root,tip,18)
+  arc(3,17,'#f1c9ff',root+.15,tip,9)
+  arc(8,9,'#fffaff',root+.32,tip,9)
+  arc(29,3,'#efdaff',root+.23,tip-.18,5)
+  arc(-39,5,'#ffcfff',root+.84,tip-.07,7)
+  for(let i=0;i<(reduced.matches?0:20);i++){
+   let a=root+i*.171
+   arc((i%2?-1:1)*(32+i*19%58),1+i%3*.65,i%2?'#deb4ff':'#fff5ff',a,Math.min(tip,a+.15+(i%5)*.084),4)
+  }
+  for(let i=0;i<(reduced.matches?0:33);i++){
+   let a=root+(tip-root)*(i*.618%1),r=25+(i*23%94)
+   c.save();c.translate(22+(282+r)*Math.cos(a),-123+(129+r*.65)*Math.sin(a));c.rotate(a+1.5)
+   c.fillStyle=i%3?'#c383ff':'#fff8fd';c.beginPath();c.moveTo(-7-i%7,0);c.lineTo(1,-2-i%3);c.lineTo(6,0);c.lineTo(0,3);c.fill();c.restore()
+  }
+  c.restore()
+ }
+ // Filtered air rush. Peak just before the tail makes contact at 120 ms.
+ let noise
+ function whoosh(){
+  if(!ac||ac.state!=='running')return
+  if(!noise){
+   noise=ac.createBuffer(1,Math.ceil(ac.sampleRate*.34),ac.sampleRate)
+   const data=noise.getChannelData(0)
+   for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
+  }
+  const now=ac.currentTime,src=ac.createBufferSource(),band=ac.createBiquadFilter(),gain=ac.createGain()
+  src.buffer=noise;band.type='bandpass';band.Q.value=.8
+  band.frequency.setValueAtTime(240,now)
+  band.frequency.exponentialRampToValueAtTime(1460,now+.094)
+  band.frequency.exponentialRampToValueAtTime(120,now+.32)
+  gain.gain.setValueAtTime(0,now)
+  gain.gain.linearRampToValueAtTime(.32,now+.095)
+  gain.gain.exponentialRampToValueAtTime(.001,now+.33)
+  src.connect(band).connect(gain).connect(ac.destination);src.start(now)
+  tone(158,42,.255,.078)
  }
  function draw(c,e){
   const dead=e.hp?0:t-e.died
@@ -190,6 +265,7 @@ const crocodile=(()=>{
    }
   }
   c.restore()
+  trail(c,e)
  }
  return {recoil,asset,sprite,spawn,guard,update,ground,draw}
 })()
