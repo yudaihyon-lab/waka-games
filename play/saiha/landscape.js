@@ -3,6 +3,7 @@
 const landscape=(()=>{
  const reduce=matchMedia('(prefers-reduced-motion: reduce)')
  const views={
+  30:['industry-valley',1.2,-65,-54],
   28:['industry-distance',1.08,-88,0],
   10:['fields',1.09,-80,-20],11:['fields',1.08,-66,-20],
   12:['city',1.08,-66,-22],13:['city',1.68,-54,-75],
@@ -11,6 +12,7 @@ const landscape=(()=>{
   25:['heights',1.14,-110,-42]
  }
  const chimneys={
+  'industry-valley':[[1223,175,85,-145,26],[1310,205,92,-159,26]],
   "industry-distance":[[1223,175,118,-163,32,1.22],[1310,205,140,-177,31,1.2]],
   28:[[149,354,75,-138,22],[246,364,90,-122,21],[329,378,60,-99,15]],
   city:[[938,308],[997,329],[216,385],[267,404],[99,462],[1067,425],[1306,542],[1545,477]]
@@ -34,6 +36,7 @@ const landscape=(()=>{
  }
  // Decorative objects are anchored to the edges of the world, away from the path.
  const near={
+  30:['industry-rail',[1550,939,825,309]],
   28:['industry-pipes',[1120,642,685,386]],
   29:['industry-roof',[0,0,2926,1646.75]],
   5:['druse',[-126,2850,652,326],[2200,2912,-520,260]],
@@ -53,7 +56,7 @@ const landscape=(()=>{
   if(!layer)return
   const image=art.get(layer[0])
   c.save()
-  if(id===28)c.filter='blur(3px)'
+  if(id===28||id===30)c.filter='blur(3px)'
   if(id!==29&&!reduce.matches)c.translate(-41*h,-15*v)
   for(let i=1;i<layer.length;i++){
    const [x,y,w,height]=layer[i]
