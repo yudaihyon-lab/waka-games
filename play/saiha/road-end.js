@@ -27,5 +27,5 @@ const roadEnd=(()=>{
  function draw(ctx,roji){
   if(lines[index])westTalk.balloon(ctx,roji,lines[index],age)
  }
- return {update,draw,restore,save:()=>index}
+ return {finish(){index=lines.length},update,draw,restore,save:()=>index}
 })()

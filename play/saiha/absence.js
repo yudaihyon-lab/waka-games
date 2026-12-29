@@ -4,15 +4,18 @@ const absence=(()=>{
  const road=x=>700-(x-origin)*.45
  const kit='../../live-your-life/tests/zufuru/'
  let body,angles,portrait,girl,wall
- function assets(){
+ function travelerAssets(){
   if(!body){
-   wall=galleryImage("dead-end.webp")
    portrait=galleryImage(man.art);girl=galleryImage(unknownGirl.art)
    body=galleryImage(kit+'kit.png')
    angles=galleryImage(kit+'views.png')
    angles.away=galleryImage(kit+'away.png')
   }
-  return [body,angles,angles.away,portrait,girl,wall]
+  return [body,angles,angles.away,portrait,girl]
+ }
+ function assets(){
+  wall??=galleryImage("dead-end.webp")
+  return [...travelerAssets(),wall]
  }
  const man={name:'男',art:'../../live-your-life/design/characters/zufuru/portrait.webp',crop:'width:108%;left:-5%;top:2%;transform:scaleX(-1)'}
  const traveler={x:0,z:0,dir:6,time:0,phase:0,distance:0,speed:0}
@@ -300,6 +303,12 @@ const absence=(()=>{
   else draw(g)
   g.restore()
  }
- return {width,field,get assets(){return assets()},savedField:m=>bounds(progress(m)),
+ function paintTraveler(actor,profile){
+  const {x,z}=actor
+  const draw=ctx=>Zufuru.draw(ctx,body,actor,x,z,.56*(1+(z-680)*.00064),false,angles)
+  if(profile)lighting.paintActor(g,profile,x,z,draw)
+  else draw(g)
+ }
+ return {man,travelerAssets,paintTraveler,width,field,get assets(){return assets()},savedField:m=>bounds(progress(m)),
   save:()=>({stage,steps}),restore,update,drawFloor,drawMan}
 })()

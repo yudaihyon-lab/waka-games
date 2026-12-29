@@ -144,7 +144,8 @@ function areaAssets(id,joined=commission.accepted){
 function baseAreaAssets(id,joined){
  if(sceneLights[id]?.deferred&&!bakedMaps[id].src)bakedMaps[id].src=sceneLights[id].baked
  if(id===31)return roseHome.assets()
- if(id===17||id===18||id===20||id===25||id===28||id===29||id===30)return [bakedMaps[id]]
+ if(id===17||id===25)return [bakedMaps[id],...absence.travelerAssets()]
+ if(id===18||id===20||id===28||id===29||id===30)return [bakedMaps[id]]
  if(id===21)return [bakedMaps[id],sealedPath.seal]
  if(id===16)return [bakedMaps[id],westBridge.guard,sealedPath.seal]
  if(id===11||id===13||id===14)return [bakedMaps[id],highway.atlas]
@@ -229,6 +230,7 @@ function enterArea(next){
   if(area===13)outskirts.reset()
   if(area===14)outskirts.visit()
   if(area>=16&&area<=25)Object.assign(p,{dir:-1,aimX:-1,aimZ:0})
+  if(arrival==='reunion'){reunion.land(0);reunion.actors(0)}
   if(arrival==='backtrack')Object.assign(p,{x:room.returnSpawn?.[0]??(area===18?408:182),z:room.returnSpawn?.[1]??(area===20?333:635),dir:1,aimX:1,aimZ:0})
   if(arrival==='fromEnd')Object.assign(p,{x:206,z:650,dir:1,aimX:1,aimZ:0})
   if(arrival==='fromWell')Object.assign(p,{x:186,z:630,dir:1,aimX:1,aimZ:0})
@@ -267,6 +269,7 @@ function wordBanner(a,start,end,letter,classification=''){
 }
 const dialogueCues={
  ...oldWell.cues,
+ ...reunion.cues,
  bridge:[
   [.1,.26,'困ったなあ……',null,westBridge.soldier],
   [.26,.42,'どうした？',null,office.speaker],
@@ -333,6 +336,7 @@ function advanceStory(dt){
  if(rakshaMap.has(area)&&scene==='walk'){rakshaMap.update(dt);return}
  if((area===28||area===29||area===30)&&scene==='walk'){industry.update();return}
  if(area===31&&scene==='walk'){if(p.z>870)fadeTo(29,'fromRose');return}
+ if(scene==='passing'||scene==='reunion'){reunion.update(dt);return}
  if(area===25&&scene==='walk'){roadEnd.update(dt);return}
  if(area>=17&&area<=24&&oldWell.update(dt))return
  if(area===16&&scene==='walk'){westBridge.walk();return}
@@ -413,6 +417,7 @@ function advanceStory(dt){
    else if(lapiesa.active)setScene(arrival)
    else if(tumble.active)setScene(arrival)
    else if(arrival==='gate')setScene('gate')
+   else if(arrival==='reunion')setScene('reunion')
    else if(oldWell.arrive())return
    else if(arrival==='fromOffice'){beginWalk();companion.join()}
    else beginWalk()

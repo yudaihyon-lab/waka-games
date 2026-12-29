@@ -18,6 +18,7 @@ const oldWell=(()=>{
  let edge=false
  let stage=0,word,echoed=false
  function restore(mark){
+  reunion.restore(mark)
   roadEnd.restore(mark?.well?.roadEnd)
   stage=mark?.well?.stage??(mark?.area===18?1:0)
   if(mark?.crystals?.includes('守'))stage=Math.max(3,stage)
@@ -132,6 +133,7 @@ const oldWell=(()=>{
  }
  function walk(dt){
   if(area===17){
+   if(reunion.trigger())return
    if(p.x>1550){fadeTo(16,'fromWell');return}
    if(p.x<122){fadeTo(25);return}
    if(!stage){
@@ -164,5 +166,5 @@ const oldWell=(()=>{
   if(!Object.hasOwn(cues,scene))return false
   time+=dt;event();return true
  }
- return {update,arrive,door,hideBehind,cues,restore,save:()=>({stage,roadEnd:roadEnd.save()}),get sealed(){return stage>=3},get finished(){return stage>=4}}
+ return {update,arrive,door,hideBehind,cues,restore,save:()=>({stage,reunion:reunion.done,roadEnd:roadEnd.save()}),get sealed(){return stage>=3},get finished(){return stage>=4}}
 })()

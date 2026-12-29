@@ -129,6 +129,7 @@ function frame(ms){
    people.push({z:rat.z,paint:()=>rats.draw(rat)})
   }
  }
+ reunion.draw(people,profile)
  if(companion.depth!==null)people.push({z:companion.depth,paint:()=>companion.draw(profile)})
  people.sort((a,b)=>a.z-b.z)
  for(const actor of people)if(actor.z<y||actor.z===y&&actor.paint!==drawEncounter)actor.paint()
