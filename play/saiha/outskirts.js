@@ -38,7 +38,7 @@ const outskirts=(()=>{
  }
  const exit=$('mapExit')
  const caption=exit.querySelector('span')
- let held=false,notice=0
+ let held=false
  function nearExit(){
   if(scene!=='walk')return false
   const access=caveRooms[area]?.access
@@ -47,7 +47,7 @@ const outskirts=(()=>{
   return area===13&&progress===2&&!commission.accepted&&Math.abs(p.x-1450)<83&&p.z<775
  }
  function useExit(){
-  if(paused||exit.hidden||!nearExit()||notice)return
+  if(paused||exit.hidden||!nearExit())return
   const access=caveRooms[area]?.access
   if(access){
    exit.hidden=true
@@ -59,9 +59,9 @@ const outskirts=(()=>{
    fadeTo(13,'commission')
    return
   }
-  notice=2
-  caption.textContent='この先は工事中だよ'
-  exit.querySelector('b').hidden=true
+  exit.hidden=true
+  rakshaMap.prime()
+  fadeTo(rakshaMap.id)
  }
  exit.onclick=useExit
  function updateExit(dt){
@@ -75,13 +75,6 @@ const outskirts=(()=>{
    if(access)exit.style.top='29%'
   }
   exit.hidden=!nearExit()
-  if(notice){
-   notice=exit.hidden?0:Math.max(0,notice-dt)
-   if(!notice){
-    caption.textContent='ワールドマップに出る'
-    exit.querySelector('b').hidden=false
-   }
-  }
  }
  let rumor=createOverhear([elder])
  function update(dt){

@@ -20,16 +20,23 @@ document.addEventListener('visibilitychange',resetPacing)
 function frame(ms){
  requestAnimationFrame(frame)
  seam.update()
+ rakshaMap.volume()
  if(!trial&&fan.active&&!crescent.available())fan.cancel()
  if(paused||scene==='title'){lastT=ms;resetPacing();return}
  const dt=(fan.active?SkillFan.rate:duel.rate())*Math.min(.05,(ms-lastT)/1000);lastT=ms
- if(scene==='walk'){tick(dt);if(!trial&&!crescent.frozen)experience.update(dt)}
+ if(scene==='walk'&&area!==rakshaMap.id){tick(dt);if(!trial&&!crescent.frozen)experience.update(dt)}
  if(!crescent.frozen){advanceStory(dt)
- companion.update(dt)}
+ if(area!==rakshaMap.id)companion.update(dt)}
  if(scene==='loadingArea')return
  const paced=!trial
  if(!crescent.frozen)cameraSeconds+=dt
  if(paced&&!budget.due(ms))return
+ if(area===rakshaMap.id){
+  cameraSeconds=0
+  rakshaMap.draw(ms)
+  if(scene==='fadeIn')firstFrame=true
+  return
+ }
  if(lapiesa.active){
   lapiesa.draw(cameraSeconds)
   cameraSeconds=0
@@ -191,7 +198,7 @@ $('help').onclick=menu
 addEventListener('keydown',e=>{target=null;if(e.code==='KeyR')restart();if(e.code==='KeyE'&&mask.isPointInPath(water,p.x,p.z))waves.push({born:t,u:p.x,v:p.z})},true)
 $('pad').addEventListener('pointerdown',()=>target=null)
 $('pad').addEventListener('pointerup',e=>{
- if(!stick||Math.hypot(e.clientX-stick.x,e.clientY-stick.y)>5)return
+ if(area===rakshaMap.id||!stick||Math.hypot(e.clientX-stick.x,e.clientY-stick.y)>5)return
  const r=screen1.getBoundingClientRect(),x=scrollX+(e.clientX-r.left)*1672/r.width,z=scrollZ+(e.clientY-r.top)*941/r.height
  if(valid(x,z))target={x,z}
 },true)
@@ -259,9 +266,10 @@ document.addEventListener('contextmenu',e=>e.preventDefault())
 const buttons=[...$('actions').querySelectorAll('button')]
 let view,panX=0,panY=0,scrollZ=0
 function measure(){
- const w=innerWidth,h=innerHeight,scale=Math.max(w/1672,h/941)
+ const w=innerWidth,h=innerHeight,scale=area===rakshaMap.id?Math.min(w/1672,h/941):Math.max(w/1672,h/941)
  view={w,h,scale,buttons:buttons.map(b=>b.getBoundingClientRect())}
  screen1.style.width=1672*scale+'px'
+ if(area===rakshaMap.id)screen1.style.transform='translate3d('+((w-1672*scale)/2)+'px,'+((h-941*scale)/2)+'px,0)'
  panX=panY=NaN
 }
 function updateCamera(x,y,dt){
