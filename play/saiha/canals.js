@@ -1,4 +1,4 @@
-// SCENE 13 · ポラキノ　　水継ぎの市場から地下導水路の入口まで
+// SCENE 13 · ポラキノ　　水継ぎの市場から地下導水路の水車下広場まで
 const canals=(()=>{
  const lines={
  "strand": [
@@ -112,14 +112,15 @@ const canals=(()=>{
  const names={keeper:'管理人　歯車は回るのに水位が上昇',fish:'魚屋　小屋の下から魚が消えた',wheel:'水車職人　床下から何かをかじる音',bread:'舟のパン屋　小屋の下から結晶の破片'}
  let state,draw,common,locals,props,mechanism,portraits,held=false
  function restore(saved){
+  talkTime=0;atArch=false
   const m=saved?.sluice
-  state={strandSeen:m?.strandSeen??(saved?.area===33||saved?.area===34||saved?.area===35||has(saved?.area)),stage:m?.stage??0,clues:new Set(m?.clues||[]),child:!!m?.child}
+  state={conduitLine:m?.conduitLine??0,strandSeen:m?.strandSeen??(saved?.area===33||saved?.area===34||saved?.area===35||has(saved?.area)),stage:m?.stage??0,clues:new Set(m?.clues||[]),child:!!m?.child}
   if(has(saved?.area))polakino.prepare()
   if(saved?.area===32||saved?.area===36)office.prepareThread()
  }
  function note(){
   if(state.stage<3)return ''
-  const goal=state.stage===3?'聞き込み '+state.clues.size+'/4':state.stage===4?'管理人に地下の道を聞く':'水車小屋の裏手から地下導水路へ'
+  const goal=area===43?'地下導水路を抜けて水門動力室へ':state.stage===3?'聞き込み '+state.clues.size+'/4':state.stage===4?'管理人に地下の道を聞く':'水車小屋の裏手から地下導水路へ'
   return ['《止まった水門》　'+goal,...Array.from(state.clues,key=>names[key])].join('<br>')
  }
  function assets(id){
@@ -173,7 +174,7 @@ const canals=(()=>{
   sweep(o,dx,dz)
  }
  function enter(mode){
-  const spot={east:[162,area===36?635:area===37?682:719],desk:[1390,725]}[mode]
+  const spot={fromConduit:[1440,663],east:[162,area===36?635:area===37?682:719],desk:[1390,725]}[mode]
   if(spot)Object.assign(p,{x:spot[0],z:spot[1]})
   const dir=mode==='east'||area===39?1:-1
   Object.assign(p,{dir,aimX:dir,aimZ:0})
@@ -216,6 +217,12 @@ const canals=(()=>{
  const canAdvance=()=>isTalk()||scene==='walk'&&!!near
  const bakerHere=()=>area===35&&state.stage>=3
  function candidate(){
+  const target=nearby()
+  // Once the clues are complete, keep only the directions and the two entrances.
+  if(state.stage<4||target===desk||target===tunnel)return target
+  return state.stage===4&&target===keeper?keeper:null
+ }
+ function nearby(){
   switch(area){
    case 35:return bakerHere()&&p.x<562?bread:null
    case 36:return state.stage>=3?[fish,kid].filter(n=>Math.abs(n.x-p.x)<148).sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0]:null
@@ -289,7 +296,7 @@ const canals=(()=>{
   if(!isTalk()){
    if(!near)return
    if(near===desk){go(39);return}
-   if(near===tunnel){hint(state.stage>=5?'地下導水路　この先は次の区画':'先に街の人に話を聞こう');return}
+   if(near===tunnel){if(state.stage>=5)go(43);else hint('先に街の人に話を聞こう');return}
    if(near===keeper&&state.stage===4){begin('entry');return}
    begin(near.key,near);return
   }
@@ -301,7 +308,26 @@ const canals=(()=>{
   }
   show()
  }
+ // Both walkways share the arena floor. Only the mill end has a destination so far.
+ const scale=sceneLights[43].scale
+ const floor='M263 288H352L416 325L513 302H1127L1429 386L1566 631L1382 764L1525 941H1270L1215 805H344L94 633L207 386L322 353Z'
+ caveRooms[43]={...caveSection(43,scale,floor),spawn:[1300*scale,780*scale],bug:[644*scale,495*scale]}
+ const exchange=[['サイハ','また地下だね',2],['ロジ','ああ',1.4],['ロジ','（なにか関係が……？）',2.6]]
+ let talkTime=0,atArch=false
+ function conduit(dt){
+  const x=p.x/scale,z=p.z/scale
+  if(z>892&&p.hp&&!p.dodge&&!p.melee&&!special&&!companion.active){go(40,'fromConduit');return}
+  const arch=x<375&&z<323
+  if(arch&&!atArch)hint('地下導水路　この先は次の区画')
+  atArch=arch
+  const line=exchange[state.conduitLine]
+  if(!line||!p.hp||enemy.hp&&enemy.alerted)return
+  if(!talkTime&&!state.conduitLine&&poseId!==1&&poseId!==2)return
+  talkTime+=dt
+  if(talkTime>=line[2]){state.conduitLine++;talkTime=0}
+ }
  function update(dt){
+  if(area===43&&scene==='walk'){conduit(dt);return true}
   if(area===32&&!isTalk()){
    if(scene==='walk'&&!state.strandSeen&&commission.accepted&&p.x<caveRooms[32].spawn[0]-320){
     begin('strand');return true
@@ -376,6 +402,11 @@ const canals=(()=>{
   }
  }
  function overlay(){
+  if(area===43){
+   if(scene==='walk'&&talkTime&&p.hp&&!(enemy.hp&&enemy.alerted))
+    westTalk.balloon(g,companion.roji,exchange[state.conduitLine],talkTime)
+   return
+  }
   if(isTalk()&&kind==='bread'&&index===pages.length-1){
    g.save();g.shadowBlur=12;g.shadowColor='#56edff'
    g.drawImage(mechanism,1010,130,650,655,p.x-68,p.z-127+Math.sin(time*4)*3,57,57);g.restore()

@@ -266,3 +266,9 @@ for(const [id,name,x] of [[41,'brass',495],[42,'blue',1210]]){
  sceneLights[id]={...sceneLights[31],source,baked:source,water:new Path2D(),
   lights:[{position:[x,358,385],color:[1,.71,.43]}]}
 }
+
+const conduitScale=1.25
+sceneLights[43]={...sceneLights[35],source:'polakino/conduit.webp',baked:'polakino/conduit.webp',
+ width:1672*conduitScale,height:941*conduitScale,scale:conduitScale,water:new Path2D(),
+ lights:[[90,202],[477,155],[889,159],[1586,205]].map(([x,y])=>({
+  position:[x*conduitScale,y*conduitScale,360],color:[1,.62,.26]}))}
