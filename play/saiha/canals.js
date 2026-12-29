@@ -7,7 +7,9 @@ const canals=(()=>{
   ["ロジ","そいつを調べに行くんだよ"]
  ],
  "ferry": [
-  ["船頭","リュネ行きかい？　今日は運休だよ。"],
+  ["サイハ","すみません。リュネに行く船って、ここから？"],
+  ["船頭","ああ、こいつだよ。……悪いな、今日は運休だ。"],
+  ["ロジ","妙だな。こんなに凪いでるのにか？"],
   ["船頭","水門が開かなくてね。左の広場で門兵に聞いてみな。"]
  ],
  "guard": [
@@ -36,20 +38,41 @@ const canals=(()=>{
   ["ロジ（心の声）","ピエノ……"]
  ],
  "keeper": [
+  ["ロジ","水門のことを聞きに来たんだが……。"],
+  ["サイハ","あれ？　動いてる音がする。"],
   ["管理人","ここの歯車は回ってるんだ。なのに門が上がらない"],
-  ["管理人","ほら、あの階段。今朝はまだ三段見えてたんだ"]
+  ["サイハ","……ねえ、そこ。水が入ってきてない？"],
+  ["管理人","ほら、あの階段。今朝はまだ三段見えてたんだ"],
+  ["ロジ","……もう一段しか見えねえぞ。"]
  ],
  "fish": [
-  ["魚屋","昨日から魚が一匹も上がらねえ。水車小屋の下なんて、いつもは入れ食いなのによ"]
+  ["魚屋","悪いねえ。今日はもう店じまいだ。"],
+  ["サイハ","えっ、もう売り切れ？"],
+  ["魚屋","売る魚がありゃ、まだ店を開けてるよ。"],
+  ["ロジ","……獲れないのか？"],
+  ["魚屋","昨日から魚が一匹も上がらねえ。"],
+  ["魚屋","水車小屋の下なんて、いつもは入れ食いなのによ"],
+  ["サイハ","水車小屋の下……。"]
  ],
  "wheel": [
-  ["水車職人","昨夜、床の下からガリガリ、ガリガリってな。何かをかじるような音だよ"]
+  ["ロジ","水車が止まる前に、何か変わったことはなかったか？"],
+  ["水車職人","……あの音かな。"],
+  ["サイハ","どんな音？"],
+  ["水車職人","昨夜、床の下からガリガリ、ガリガリってな。何かをかじるような音だよ"],
+  ["ロジ","水車の軸がきしんだ音じゃないのか？"],
+  ["水車職人","そいつなら毎日聞いてる。あれは違うよ。"]
  ],
  "bread": [
+  ["サイハ","あっ、さっきのパン屋さん！"],
+  ["ロジ","なあ、舟で回ってて、何か変なもん見なかったか？"],
+  ["舟のパン屋","それなら、ちょっとこれを見てくれるかい？"],
   ["舟のパン屋","今朝、水車小屋の下の暗い穴から、キラキラしたものが流れてきてね"],
-  ["舟のパン屋","ほら、舟に引っかかってたの"]
+  ["舟のパン屋","ほら、舟に引っかかってたの"],
+  ["サイハ","……これ、結晶だ。"]
  ],
  "child": [
+  ["子ども","ねえねえ、お姉ちゃん！　すごいことがあったんだ！"],
+  ["サイハ","ほんと？　聞かせて！"],
   ["子ども","川に石を投げたらさ！いつも10回しか跳ねないのに、昨日は20回跳ねたんだ！奇跡！？"],
   ["サイハ","これもショーゲン？"],
   ["ロジ","はぁ……"]
@@ -96,7 +119,7 @@ const canals=(()=>{
   props??=galleryImage('polakino/banks.webp')
   locals??=galleryImage(peopleSheet)
   portraits??=galleryImage(faces)
-  return [locals,props,mechanism,portraits,highway.atlas,...canalArt.assets()]
+  return [locals,props,mechanism,portraits,neighborAsset(),highway.atlas,...canalArt.assets()]
  }
  // Use the town rig with the seams of the local costumes.
  function outfit(slot,x,y,neck,tilt){
@@ -179,8 +202,8 @@ const canals=(()=>{
  $('game').append(button)
  button.onclick=()=>{if(!paused)advance()}
  const desk={x:1465,z:660,height:42,key:'desk'},tunnel={x:1440,z:493,height:85,key:'tunnel'}
- const labels={desk:'水門管理所に入る',tunnel:'地下導水路',fish:'魚屋の話を聞く',child:'水切り、見る？',ferry:'リュネ行きは運休だよ',wheel:'水車職人の話を聞く',keeper:'管理人に聞く',bread:'舟のパン屋に聞く'}
- let near=null,kind='',pages,index,source,delay=0,step=0,leaving=0,base=0,age=0
+ const labels={desk:'水門管理所に入る',tunnel:'地下導水路',fish:'魚屋の話を聞く',child:'水切り、見る？',ferry:'船頭に聞く',wheel:'水車職人の話を聞く',keeper:'管理人に聞く',bread:'舟のパン屋に聞く'}
+ let near=null,kind='',pages,index,delay=0,step=0,leaving=0,base=0,age=0
  const isTalk=()=>scene==='sluiceTalk'
  const canAdvance=()=>isTalk()||scene==='walk'&&!!near
  const bakerHere=()=>area===35&&state.stage>=3
@@ -199,19 +222,27 @@ const canals=(()=>{
   $('subtitle').querySelector('.speech').style.fontSize=''
  }
  function go(id,mode){hide();fadeTo(id,mode)}
+ // The five busts share one transparent sheet, with 480px wide portrait frames.
+ const neighbors='polakino/neighbors.webp'
+ const centers={'魚屋':[257,0],'船頭':[761,0],'水車職人':[1265,0],'舟のパン屋':[474,512],'子ども':[1082,512]}
+ let neighborImage
+ function neighborAsset(){return neighborImage??=galleryImage(neighbors)}
  function show(){
   delay=0
-  if(source)return
   const [name,text]=pages[index]
   let actor
   if(name==='サイハ')actor={...unknownGirl,name}
   else if(name.startsWith('ロジ'))actor={...office.speaker,name}
+  else if(centers[name]){
+   const [x,y]=centers[name]
+   actor={name,art:neighbors,crop:'width:320%;left:'+(50-x/4.8)+'%;top:'+(-y/4.8*29/30)+'%'}
+  }
   else actor={name:name==='管理人'?name:'門兵',art:faces,crop:'width:200%;top:0;left:'+(name==='管理人'?'-100%':'0')}
   say(actor,text)
   $('subtitle').querySelector('.speech').style.fontSize=name.includes('特大')?'clamp(26px,8vh,58px)':''
  }
  function begin(id,n=null){
-  hide();kind=id;source=n;pages=lines[id];index=0;age=step=leaving=0
+  hide();kind=id;pages=lines[id];index=0;age=step=leaving=0
   if(id==='solve'&&state.child)pages=pages.concat(lines.extra)
   base=p.x;p.speed=poseId=0
   setScene('sluiceTalk')
@@ -277,7 +308,7 @@ const canals=(()=>{
      if(!delay){footstep(p.x,p.z);step=0}
     }
     if(!delay)show()
-   }else if(!source&&say.consume())advance()
+   }else if(say.consume())advance()
    return true
   }
   near=candidate()
@@ -329,7 +360,7 @@ const canals=(()=>{
   }
  }
  function overlay(){
-  if(isTalk()&&kind==='bread'&&index===1){
+  if(isTalk()&&kind==='bread'&&index===pages.length-1){
    g.save();g.shadowBlur=12;g.shadowColor='#56edff'
    g.drawImage(mechanism,1010,130,650,655,p.x-68,p.z-127+Math.sin(time*4)*3,57,57);g.restore()
   }
@@ -348,20 +379,17 @@ const canals=(()=>{
    }
    g.restore()
   }
-  if(isTalk()&&!source)return
-  const n=isTalk()?source:scene==='walk'?near:null
-  if(!n)return
-  const [who,line]=isTalk()?pages[index]:['',labels[n.key]]
-  const speaker=who==='サイハ'?{...p,height:165}:who==='ロジ'?{...companion.roji,height:161}:n
-  const tip=bubble(g,1672,speaker,line,1)
+  if(scene!=='walk'||!near)return
+  const line=labels[near.key]
+  const tip=bubble(g,1672,near,line,1)
   g.save();g.beginPath();g.arc(tip.x,tip.y,18,0,pi*2);g.fillStyle='#142331';g.fill()
   g.strokeStyle='#edd7a5';g.stroke();g.font='bold 22px serif';g.fillStyle='#fff6d8';g.textAlign='center';g.fillText('A',tip.x,tip.y+7);g.restore()
   const box=screen1.getBoundingClientRect(),w=Math.min(1632,Math.max(125,27*line.length+50))
-  button.hidden=false;button.setAttribute('aria-label',isTalk()?'次へ':line)
+  button.hidden=false;button.setAttribute('aria-label',line)
   const s=box.width/1672
-  Object.assign(button.style,isTalk()?{left:'0',top:'0',width:'100%',height:'100%'}:
+  Object.assign(button.style,
    {left:box.left+(tip.x-w)*s+'px',top:box.top+(tip.y-70)*s+'px',width:(w+34)*s+'px',height:94*s+'px'})
  }
- return {has,assets,evidence:()=>[mechanism??=galleryImage('polakino/mechanism.webp')],foreground,people,restore,enter,update,canAdvance,advance,overlay,note,get bakerHere(){return bakerHere()},
+ return {has,assets,evidence:()=>[neighborAsset(),mechanism??=galleryImage('polakino/mechanism.webp')],foreground,people,restore,enter,update,canAdvance,advance,overlay,note,get bakerHere(){return bakerHere()},
   save:()=>({...state,clues:[...state.clues]})}
 })()
