@@ -7,6 +7,7 @@ const canalArt=(()=>{
  }
  const cells={
   stone:['floors',0,66,1672,273],pier:['floors',0,438,1672,222],tile:['floors',0,742,1672,199],
+  parapet:['floors',162,69,328,112],footing:['floors',141,266,432,70],
   towers:['buildings',12,8,777,451],mill:['buildings',800,38,730,423],
   office:['buildings',39,524,797,442],hut:['buildings',920,511,560,454],
   fish:['decor',72,5,633,395],fruit:['decor',799,3,664,397],tree:['decor',60,412,614,363],
@@ -23,6 +24,16 @@ const canalArt=(()=>{
  // The same closed lock is seen across the lake and through the office arch.
  function lock(c,x,y,w,h,opening=0){
   c.save();c.translate(x,y);c.scale(w/777,h/451)
+  // Seat both wings behind the towers, leaving the moving gate clear.
+  for(const side of [-1,1]){
+   c.save();c.translate(side<0?125:652,0);c.scale(side,1)
+   const span=(side<0?x:1672-x-w)*777/w+125
+   for(let u=0;u<span;u+=327){
+    put(c,'footing',u,365,328,76)
+    put(c,'parapet',u,243,328,125)
+   }
+   c.restore()
+  }
   put(c,'door',253,135-opening*308,275,318)
   put(c,'towers',0,0,777,451)
   for(const u of [277,484])put(c,'chain',u,135,22,151)
