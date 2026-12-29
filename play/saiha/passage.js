@@ -47,11 +47,11 @@ function artPathAtScale(d,scale){
  path.addPath(new Path2D(d),new DOMMatrix().scale(scale))
  return path
 }
-function caveSection(id,scale,outline,regions){
+function caveSection(id,scale,outline,regions,props){
  const map=sceneLights[id]
  const floor=map.floor=artPathAtScale(outline,scale)
- const field=caveMovement((x,z)=>mask.isPointInPath(floor,x,z,'evenodd'))
- return {field,clipActor:regions&&createDepthMap(map,scale,regions)}
+ const field=caveMovement((x,z)=>mask.isPointInPath(floor,x,z,'evenodd')&&(!props||props.clear(x,z)))
+ return {field,props,clipActor:regions&&createDepthMap(map,scale,regions)}
 }
 const depths=caveSection(6,5,
  'M240 36H261L270 54L346 72L402 104L405 149L391 173L420 204L457 255L465 301L446 348L390 376L318 410L267 449L264 488H230L224 449L177 418L111 389L55 325L35 302L40 250L69 212L113 177L93 136L113 99L158 70L228 52Z M80 305L104 346L154 386L250 421L346 385L428 310L420 242L373 211L332 202L304 217L283 232L251 244L211 255L163 204L108 230L83 255Z',[

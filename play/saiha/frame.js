@@ -117,6 +117,7 @@ function frame(ms){
  crescent.aura()
  if(crescent.active)crescent.trail()
  const people=[]
+ if(caveRooms[area]?.props)people.push(...caveRooms[area].props.objects)
  if(area===31)people.push(caveRooms[area].table)
  if(area===16)people.push({z:westBridge.depth,paint:westBridge.sentry})
  if(area===11)people.push({z:highway.depth,paint:highway.person})
@@ -292,7 +293,9 @@ function updateCamera(x,y,dt){
  const width=onGallery()?3600:area===3?absence.width:(sceneLights[area]?.width??1672)
  const mapHeight=sceneLights[area]?.height??941
  const left=clamp(x*scale-w*.5,0,width*scale-w)
- const top=clamp((y-110)*scale-h*.5,0,mapHeight*scale-h)
+ // Give the skyline and tower face room above the party without zooming.
+ const lift=area===28||area===30?Math.max(110,h/scale*.32):110
+ const top=clamp((y-lift)*scale-h*.5,0,mapHeight*scale-h)
  const rate=1-Math.exp(-10*dt)
  panX=Number.isFinite(panX)?mix(panX,left,rate):left
  panY=Number.isFinite(panY)?mix(panY,top,rate):top

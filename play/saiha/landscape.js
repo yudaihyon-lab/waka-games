@@ -4,7 +4,7 @@ const landscape=(()=>{
  const reduce=matchMedia('(prefers-reduced-motion: reduce)')
  const views={
   30:['industry-valley',1.2,-65,-54],
-  28:['industry-distance',1.08,-88,136],
+  28:['industry-distance',1.08,-88,0],
   10:['fields',1.09,-80,-20],11:['fields',1.08,-66,-20],
   12:['city',1.08,-66,-22],13:['city',1.68,-54,-75],
   14:['city',1.09,-80,-23],15:['city',1.64,-54,-67],
@@ -14,7 +14,7 @@ const landscape=(()=>{
  const chimneys={
   'industry-valley':[[1223,175,85,-145,26],[1310,205,92,-159,26]],
   "industry-distance":[[1223,175,118,-163,32,1.22],[1310,205,140,-177,31,1.2]],
-  28:[[149,354,75,-138,22],[246,364,90,-122,21],[329,378,60,-99,15]],
+  28:[[93,190,83,-135,23],[1575,174,64,-146,22],[1623,149,69,-153,24]],
   city:[[938,308],[997,329],[216,385],[267,404],[99,462],[1067,425],[1306,542],[1545,477]]
    .map(([x,y])=>[x,y,100,-166,24,1.22]),
   fields:[[1444,271,65,-88,12,.7]],
@@ -36,9 +36,9 @@ const landscape=(()=>{
  }
  // Decorative objects are anchored to the edges of the world, away from the path.
  const near={
-  30:['industry-rail',[1550,939,825,309]],
-  28:['industry-pipes',[1120,642,685,386]],
-  29:['industry-roof',[0,0,2926,1646.75]],
+  30:['industry-rail',[1475,953,825,309]],
+  28:['industry-pipes',[1180,782,560,315]],
+  29:['industry-roof',[0,88,2926,1646.75]],
   5:['druse',[-126,2850,652,326],[2200,2912,-520,260]],
   6:['druse',[-170,2270,698,349],[2620,2320,-594,297]],
   8:['druse',[-120,834,468,234],[1780,799,-494,247]],
@@ -71,6 +71,7 @@ const landscape=(()=>{
  function assets(id){
   const result=views[id]?[load(views[id][0])]:[]
   if(near[id])result.push(load(near[id][0]))
+  if(id===30)result.push(load('clock-stairs'))
   if(id===16)result.push(load('bridge-forest'))
   if(id===10)result.push(load('bush'))
   return result
@@ -124,7 +125,7 @@ const landscape=(()=>{
   c.save()
   c.scale(width/1672,height/941)
   c.save()
-  c.translate(x+(reduce.matches?0:44*h),y+(reduce.matches||id===28?0:10*v))
+  c.translate(x+(reduce.matches?0:44*h),id===28?scrollZ*941/height*.42:y+(reduce.matches?0:10*v))
   c.scale(scale,scale)
   c.drawImage(art.get(name),0,0,1672,941)
   smoke(c,name,t,waterEvery)
@@ -138,6 +139,7 @@ const landscape=(()=>{
    c.drawImage(forest,1464,651,290,290)
   }
   c.drawImage(stage,0,0,1672,941)
+  if(id===30)c.drawImage(art.get('clock-stairs'),-48,742,480,240)
   if(id===10&&!tumble.inBush)bush(c)
   smoke(c,id,t,waterEvery)
   c.restore()

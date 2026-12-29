@@ -238,8 +238,8 @@ sceneLights.push({
 })
 
 // 26 and 27 use the overworld renderer.
-for(const [id,name,scale] of [[28,'square',1.75],[29,'lane',1.75],[30,'tower',1.25]]){
- const path='layers/industry-'+name+'.webp'
+for(const [id,name,scale] of [[28,'court',1.75],[29,'lane',1.75],[30,'tower',1.25]]){
+ const path='layers/clock-'+name+'.webp'
  sceneLights[id]={source:path,baked:path,deferred:true,scale,width:1672*scale,height:941*scale,
   water:new Path2D(),beam:[820*scale,40,.1,610*scale],beamColor:[1,.96,.77],lights:[]}
 }

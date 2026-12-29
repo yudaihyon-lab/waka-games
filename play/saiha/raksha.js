@@ -243,13 +243,27 @@ const rakshaMap=(()=>{
 const industry=(()=>{
  const s=sceneLights[29].scale
  const plaza=sceneLights[28].scale,towerScale=sceneLights[30].scale
- caveRooms[30]={...caveSection(30,towerScale,'M82 625H307L653 586L720 558H954L1021 586L1450 610L1542 665V768L1200 870L386 877L365 785L267 765V838L82 770Z'),spawn:[248*towerScale,757*towerScale]}
- caveRooms[28]={...caveSection(28,plaza,'M0 691L149 710V641L366 612L960 588V552H1140V588H1360L1400 651L1610 704V806L1150 876H101V789L0 749Z'),spawn:[202*plaza,740*plaza]}
- caveRooms[29]={...caveSection(29,s,'M36 941L105 810V733L338 611L760 457L1170 317L1370 208L1550 118H1672V280L1340 516L895 694L436 877L300 838L290 749L217 745L207 833L173 941Z'),spawn:[307*s,701*s]}
+ // Anchor props in 1672 × 941 art space. line is the editable horizontal
+ // depth threshold; base contains solid radii at the foot of the object.
+ const lamp=(x,line,height=212)=>({art:'clock-lantern',x,line,y:line-height+5,
+  width:height/3,height,base:[16,9],shadow:[34,11]})
+ const bench=(x,line,width=177)=>({art:'clock-bench',x,line,y:line-width/2+9,
+  width,height:width/2,base:[width*.46,16],shadow:[width*.6,22]})
+ function street(id,path,x,y,items){
+  const scale=sceneLights[id].scale
+  const props=streetProps(scale,items)
+  caveRooms[id]={...caveSection(id,scale,path,null,props),spawn:[x*scale,y*scale]}
+ }
+ street(28,'M0 684H166L258 669L520 677L963 668V645H1087V668L1380 677L1621 741V834L1255 858L945 905H106V797H0Z',202,740,
+  [lamp(517,769),bench(636,770),lamp(1315,777)])
+ street(29,'M20 941L27 805L128 732L335 664L371 621L459 598L500 599L857 461L1360 295L1552 169L1672 111V277L1350 489L940 655L452 857L219 848L165 830L143 941Z',307,724,
+  [lamp(245,789),lamp(763,618),bench(1175,457),lamp(1288,412)])
+ street(30,'M69 609H600L674 570L748 533H936L1000 571L1090 610H1599V784L1200 877H395L354 805H301L289 897H95L85 805H69Z',220,746,
+  [lamp(353,740,272),bench(493,741,211),bench(1216,737,211),lamp(1355,735,272)])
  function update(){
   if(area===28){
    if(p.x<82*plaza)fadeTo(26,'fromIndustry')
-   else if(p.z<589*plaza&&p.x>966*plaza&&p.x<1135*plaza)fadeTo(29)
+   else if(p.z<664*plaza&&p.x>963*plaza&&p.x<1087*plaza)fadeTo(29)
   }else if(area===29){
    outskirts.updateExit()
    if(p.z>865*s&&p.x<200*s)fadeTo(28,'fromLane')
@@ -257,7 +271,7 @@ const industry=(()=>{
   }else{
    // Leave between the posts before either actor steps onto the raised edge.
    const x=p.x/towerScale,z=p.z/towerScale
-   if(x<267&&z>716+.36*x)fadeTo(29,'fromTower')
+   if(x>95&&x<289&&z>843)fadeTo(29,'fromTower')
   }
  }
  return {update}
@@ -267,7 +281,7 @@ const industry=(()=>{
 // furniture footprint is solid. Its silhouette sorts with each actor.
 const roseHome=(()=>{
  const s=sceneLights[29].scale
- caveRooms[29].access=[{x:370*s,z:606*s,to:31,label:'花の家に入る'}]
+ caveRooms[29].access=[{x:410*s,z:619*s,to:31,label:'花の家に入る'}]
  const floor='M465 439H670V410H1010L1404 475L1590 763L1480 845H1010V817H935V924H736V817H657V848H199L141 802L253 752V675H391Z'
  const legs='M1038 626H1342V688H1038Z'
  let sheet
@@ -284,6 +298,6 @@ const roseHome=(()=>{
  caveRooms[31]={...caveSection(31,1,floor+' '+legs),spawn:[836,745],table}
  return {
   assets:()=>[bakedMaps[31],sheet??=galleryImage('layers/home-tables.webp')],
-  doorstep:{x:370*s,z:704*s,aimX:0,aimZ:1}
+  doorstep:{x:410*s,z:698*s,aimX:0,aimZ:1}
  }
 })()

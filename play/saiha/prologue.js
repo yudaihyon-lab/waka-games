@@ -20,7 +20,7 @@ function recoverFooting(m){
  if(valid(m.x,m.z,map))return true
  if(m.area===3)return false
  // The previous corridor had a different route. Resume on nearby floor.
- const radius=m.area===5?800:m.area===30?260:160
+ const radius=m.area===5?800:[28,29,30].includes(m.area)?340:160
  for(let r=4;r<=radius;r+=4){
   for(let i=0;i<32;i++){
    const angle=i*Math.PI/16
@@ -139,7 +139,7 @@ function fadeTo(next,mode='walk'){
 }
 function areaAssets(id,joined=commission.accepted){
  if(rakshaMap.has(id))return rakshaMap.assets(id)
- return [...baseAreaAssets(id,joined),...landscape.assets(id)]
+ return [...baseAreaAssets(id,joined),...landscape.assets(id),...(caveRooms[id]?.props?.assets()??[])]
 }
 function baseAreaAssets(id,joined){
  if(sceneLights[id]?.deferred&&!bakedMaps[id].src)bakedMaps[id].src=sceneLights[id].baked
@@ -235,8 +235,8 @@ function enterArea(next){
   if(arrival==='climb')Object.assign(p,{x:836,z:652,dir:1,aimX:0,aimZ:1})
   if(arrival==='fromWest')Object.assign(p,{x:183,z:650,dir:1,aimX:1,aimZ:0})
   if(arrival==='fromIndustry')Object.assign(p,{x:1450,z:563,dir:-1,aimX:-1,aimZ:1})
-  if(arrival==='fromLane')Object.assign(p,{x:1054*sceneLights[28].scale,z:653*sceneLights[28].scale,aimX:0,aimZ:1})
-  if(arrival==='fromTower')Object.assign(p,{x:1470*sceneLights[29].scale,z:249*sceneLights[29].scale,dir:-1,aimX:-1,aimZ:1})
+  if(arrival==='fromLane')Object.assign(p,{x:1026*sceneLights[28].scale,z:726*sceneLights[28].scale,aimX:0,aimZ:1})
+  if(arrival==='fromTower')Object.assign(p,{x:1470*sceneLights[29].scale,z:298*sceneLights[29].scale,dir:-1,aimX:-1,aimZ:1})
   if(arrival==='fromRose')Object.assign(p,roseHome.doorstep)
   if(arrival==='fromWheat')Object.assign(p,{x:815,z:159,aimX:-1,aimZ:1})
   if(arrival==='fromRaksha')Object.assign(p,rakshaMap.townArrival)
