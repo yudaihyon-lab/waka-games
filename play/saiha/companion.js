@@ -290,7 +290,8 @@ const companion=(()=>{
   // Keep the final gap on the polyline. Consume only excess path length.
   let length=distance(state,route[0])
   for(let i=1;i<route.length;i++)length+=distance(route[i-1],route[i])
-  let travel=Math.min(Math.max(0,length-gap),dt*630)
+  const spacing=area===44&&cistern.moving?76:gap
+  let travel=Math.min(Math.max(0,length-spacing),dt*630)
   const moved=travel
   while(travel>.001&&route.length){
    const goal=route[0],d=distance(state,goal)
@@ -337,7 +338,9 @@ const companion=(()=>{
  function conversation(){
   if(!fighting&&commission.accepted&&rig&&room===area&&area>=10&&!trial)westTalk.draw(g,state)
  }
- return {prepare,join,update,draw,conversation,restore,swap,focus,hit,command,evade,support,supportMotion,endBattle,
+ // Translate the whole follower trail with a moving floor.
+ function lift(dz){state.z+=dz;for(const point of route)point.z+=dz}
+ return {lift,prepare,join,update,draw,conversation,restore,swap,focus,hit,command,evade,support,supportMotion,endBattle,
   get active(){return manual},get actor(){return leader()},get roji(){return state},
   get present(){return !!live()},get attacking(){return !!attack},get depth(){
   return commission.accepted&&rig&&room===area&&area>=10&&!trial?state.z:null

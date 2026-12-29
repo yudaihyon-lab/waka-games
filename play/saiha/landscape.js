@@ -115,6 +115,7 @@ const landscape=(()=>{
   if(!reduce.matches)for(const stack of chimneys[key]||[])plume(c,t,stack,waterEvery>1)
  }
  function draw(c,stage,id,{width,height},t,{waterEvery}){
+  if(id===44)return cistern.draw(c,stage,t,waterEvery)
   if(id>=36&&id<=40)return canalArt.draw(c,stage,id,reduce.matches?0:h,t,waterEvery)
   const view=views[id]
   if(!view){

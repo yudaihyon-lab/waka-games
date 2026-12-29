@@ -1,4 +1,4 @@
-// SCENE 13 · ポラキノ　　水継ぎの市場から地下導水路の水車下広場まで
+// SCENE 13 · ポラキノ　　水継ぎの市場から地下導水路の調整池まで
 const canals=(()=>{
  const lines={
  "strand": [
@@ -112,15 +112,16 @@ const canals=(()=>{
  const names={keeper:'管理人　歯車は回るのに水位が上昇',fish:'魚屋　小屋の下から魚が消えた',wheel:'水車職人　床下から何かをかじる音',bread:'舟のパン屋　小屋の下から結晶の破片'}
  let state,draw,common,locals,props,mechanism,portraits,held=false
  function restore(saved){
-  talkTime=0;atArch=false
+  talkTime=0
   const m=saved?.sluice
+  cistern.restore(m?.drained)
   state={conduitLine:m?.conduitLine??0,strandSeen:m?.strandSeen??(saved?.area===33||saved?.area===34||saved?.area===35||has(saved?.area)),stage:m?.stage??0,clues:new Set(m?.clues||[]),child:!!m?.child}
   if(has(saved?.area))polakino.prepare()
   if(saved?.area===32||saved?.area===36)office.prepareThread()
  }
  function note(){
   if(state.stage<3)return ''
-  const goal=area===43?'地下導水路を抜けて水門動力室へ':state.stage===3?'聞き込み '+state.clues.size+'/4':state.stage===4?'管理人に地下の道を聞く':'水車小屋の裏手から地下導水路へ'
+  const goal=area===43||area===44?'地下導水路を抜けて水門動力室へ':state.stage===3?'聞き込み '+state.clues.size+'/4':state.stage===4?'管理人に地下の道を聞く':'水車小屋の裏手から地下導水路へ'
   return ['《止まった水門》　'+goal,...Array.from(state.clues,key=>names[key])].join('<br>')
  }
  function assets(id){
@@ -295,6 +296,7 @@ const canals=(()=>{
  function advance(){
   if(!isTalk()){
    if(!near)return
+   if(area===44){cistern.turn(near);hide();return}
    if(near===desk){go(39);return}
    if(near===tunnel){if(state.stage>=5)go(43);else hint('先に街の人に話を聞こう');return}
    if(near===keeper&&state.stage===4){begin('entry');return}
@@ -313,13 +315,11 @@ const canals=(()=>{
  const floor='M263 288H352L416 325L513 302H1127L1429 386L1566 631L1382 764L1525 941H1270L1215 805H344L94 633L207 386L322 353Z'
  caveRooms[43]={...caveSection(43,scale,floor),spawn:[1300*scale,780*scale],bug:[644*scale,495*scale]}
  const exchange=[['サイハ','また地下だね',2],['ロジ','ああ',1.4],['ロジ','（なにか関係が……？）',2.6]]
- let talkTime=0,atArch=false
+ let talkTime=0
  function conduit(dt){
   const x=p.x/scale,z=p.z/scale
   if(z>892&&p.hp&&!p.dodge&&!p.melee&&!special&&!companion.active){go(40,'fromConduit');return}
-  const arch=x<375&&z<323
-  if(arch&&!atArch)hint('地下導水路　この先は次の区画')
-  atArch=arch
+  if(x<375&&z<323&&p.hp&&!p.dodge&&!p.melee&&!special&&!companion.active){go(44);return}
   const line=exchange[state.conduitLine]
   if(!line||!p.hp||enemy.hp&&enemy.alerted)return
   if(!talkTime&&!state.conduitLine&&poseId!==1&&poseId!==2)return
@@ -334,7 +334,7 @@ const canals=(()=>{
    }
    return false
   }
-  if(area!==32&&!has(area)&&area!==35)return false
+  if(area!==32&&area!==44&&!has(area)&&area!==35)return false
   if(!isTalk()&&scene!=='walk')return false
   const down=Array.from(navigator.getGamepads?.()||[]).some(pad=>pad?.buttons[0]?.pressed)
   if(down&&!held&&canAdvance()){held=true;advance();return true}
@@ -351,6 +351,13 @@ const canals=(()=>{
     }
     if(!delay)show()
    }else if(say.consume())advance()
+   return true
+  }
+  if(area===44){
+   cistern.update(dt)
+   if(p.z>889&&!cistern.moving){go(43,'fromCistern');return true}
+   near=cistern.action()
+   if(!near)button.hidden=true
    return true
   }
   near=candidate()
@@ -438,7 +445,7 @@ const canals=(()=>{
    g.restore();g.restore()
   }
   if(scene!=='walk'||!near)return
-  const line=labels[near.key]
+  const line=area===44?cistern.prompt:labels[near.key]
   const tip=bubble(g,1672,near,line,1)
   g.save();g.beginPath();g.arc(tip.x,tip.y,18,0,pi*2);g.fillStyle='#142331';g.fill()
   g.strokeStyle='#edd7a5';g.stroke();g.font='bold 22px serif';g.fillStyle='#fff6d8';g.textAlign='center';g.fillText('A',tip.x,tip.y+7);g.restore()
@@ -449,5 +456,5 @@ const canals=(()=>{
    {left:box.left+(tip.x-w)*s+'px',top:box.top+(tip.y-70)*s+'px',width:(w+34)*s+'px',height:94*s+'px'})
  }
  return {has,assets,evidence:()=>[neighborAsset(),mechanism??=galleryImage('polakino/mechanism.webp')],foreground,people,restore,enter,update,canAdvance,advance,overlay,note,get bakerHere(){return bakerHere()},
-  save:()=>({...state,clues:[...state.clues]})}
+  save:()=>({...state,drained:cistern.drained,clues:[...state.clues]})}
 })()

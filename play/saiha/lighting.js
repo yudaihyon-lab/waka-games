@@ -272,3 +272,7 @@ sceneLights[43]={...sceneLights[35],source:'polakino/conduit.webp',baked:'polaki
  width:1672*conduitScale,height:941*conduitScale,scale:conduitScale,water:new Path2D(),
  lights:[[90,202],[477,155],[889,159],[1586,205]].map(([x,y])=>({
   position:[x*conduitScale,y*conduitScale,360],color:[1,.62,.26]}))}
+
+sceneLights[44]={...sceneLights[35],source:'polakino/cistern.webp',baked:'polakino/cistern.webp',
+ water:new Path2D(),lights:[[91,132],[368,112],[558,106],[1116,105],[1578,128]].map(([x,y])=>({
+  position:[x,y,340],color:[1,.64,.29]}))}

@@ -4,8 +4,9 @@ const rojiStart=!trial&&new URLSearchParams(location.search).get('start')==='roj
 const pienoStart=!trial&&new URLSearchParams(location.search).get('start')==='pieno'
 const portStart=pienoStart||!trial&&new URLSearchParams(location.search).get('start')==='polakino'
 const bookmarkKey='live-your-life-I-bookmark-v1'+(pienoStart?'-pieno':portStart?'-polakino':rojiStart?'-roji':'')
-const areas=['目覚めの区画','反響しない洞窟','岩の継ぎ目','存在しない道','結晶洞窟・大空洞','結晶洞窟・結晶回廊','結晶洞窟・紫晶の深部','結晶洞窟・閉ざされた道','石扉の間','見晴らし台への山道','山のふもと','街道','世界の継ぎ目','メーテ・外縁街','メーテ・上通り','メーテ・商店街','西の街道・石橋','旧井戸','旧井戸・井戸の底','旧井戸・管理通路','旧井戸・貯水施設','旧井戸・結晶扉','旧井戸・水車広場','旧井戸・水門','旧井戸・排水路','街道の外れ','ラクシャ','ラクシャ・麦穂の丘','ラクシャ東・工業地帯','工業地帯・下層','工業地帯・時計塔前広場','下層・花の家','水源の草原','水路沿いの街道','水継ぎの丘','水継ぎの街 ポラキノ','水継ぎの市場','定期船乗り場','水門前','水門管理所','水車小屋','下層・歯車の家','下層・青いひさしの家','地下導水路・水車下広場']
+const areas=['目覚めの区画','反響しない洞窟','岩の継ぎ目','存在しない道','結晶洞窟・大空洞','結晶洞窟・結晶回廊','結晶洞窟・紫晶の深部','結晶洞窟・閉ざされた道','石扉の間','見晴らし台への山道','山のふもと','街道','世界の継ぎ目','メーテ・外縁街','メーテ・上通り','メーテ・商店街','西の街道・石橋','旧井戸','旧井戸・井戸の底','旧井戸・管理通路','旧井戸・貯水施設','旧井戸・結晶扉','旧井戸・水車広場','旧井戸・水門','旧井戸・排水路','街道の外れ','ラクシャ','ラクシャ・麦穂の丘','ラクシャ東・工業地帯','工業地帯・下層','工業地帯・時計塔前広場','下層・花の家','水源の草原','水路沿いの街道','水継ぎの丘','水継ぎの街 ポラキノ','水継ぎの市場','定期船乗り場','水門前','水門管理所','水車小屋','下層・歯車の家','下層・青いひさしの家','地下導水路・水車下広場','地下導水路・調整池']
 function areaField(id,saved){
+ if(id===44&&saved)return cistern.fieldFor(saved.sluice?.drained)
  if(id===25)return boundary.fieldFor(saved)
  if(id===16&&saved)return westBridge.fieldFor(saved.crystals?.includes('固'))
  if(id===14&&saved)return outskirts.terraceFor(saved.well?.stage>=4)
@@ -49,7 +50,7 @@ function readMark(){
 }
 function saveGame(fromBook=false){
  const tell=msg=>{if(fromBook!==true)hint(msg);return msg}
- if(scene!=='walk'||(paused&&fromBook!==true)||!p.hp||crescent.active||p.melee||special||p.h||p.dodge||monsters.some(e=>e.hp&&(area===2||e.alerted)))return tell('今はしおりを挟めません')
+ if(cistern.moving||scene!=='walk'||(paused&&fromBook!==true)||!p.hp||crescent.active||p.melee||special||p.h||p.dodge||monsters.some(e=>e.hp&&(area===2||e.alerted)))return tell('今はしおりを挟めません')
  try{
   localStorage.setItem(bookmarkKey,JSON.stringify({area,pienoMan:meadow.save(),sluice:canals.save(),portSeen:polakino.seen,breadDone:polakino.done,plazaScale:area===28?sceneLights[28].scale:undefined,...(rakshaMap.has(area)?rakshaMap.save():{}),raksha:outskirts.save(),commission:commission.accepted,rojiHp:companion.roji.hp,westTalk:westTalk.save(),well:oldWell.save(),book:journalSnapshot(),ratPacks:rats.save(),bugs:[...clearedBugs],seen,x:p.x,z:p.z,hp:p.hp,heal:p.heal,face:faceDir,path:area===3?absence.save():undefined,valleySeen,gateOpen:stoneGate.opened,cleared:area>=2,crystals:oldWell.sealed?['刃','止','固','守']:westBridge.opened?['刃','止','固']:stopTaken?['刃','止']:bladeTaken?['刃']:[],drop:area===2?{x:enemy.x,z:enemy.z}:undefined}))
   return tell('しおりを挟んだ。'+areas[area]+'から再開')
@@ -151,6 +152,7 @@ function areaAssets(id,joined=commission.accepted){
 }
 function baseAreaAssets(id,joined){
  if(sceneLights[id]?.deferred&&!bakedMaps[id].src)bakedMaps[id].src=sceneLights[id].baked
+ if(id===44)return [bakedMaps[id],...cistern.assets()]
  if(canals.has(id))return [bakedMaps[id],...canals.assets(id)]
  if(id===35)return [bakedMaps[id],...polakino.assets()]
  if(id>=32&&id<=34)return [bakedMaps[id],...absence.travelerAssets()]
@@ -260,6 +262,7 @@ function enterArea(next){
   }
   if(arrival==='fromBazaar')Object.assign(p,{x:410,z:450,dir:1,aimX:1,aimZ:0})
   if(canals.has(area))canals.enter(arrival)
+  if(arrival==='fromCistern')Object.assign(p,{x:405*conduitScale,z:397*conduitScale,aimX:1,aimZ:1,dir:1})
   if(arrival==='reunion'){reunion.land(0);reunion.actors(0)}
   if(arrival==='backtrack')Object.assign(p,{x:room.returnSpawn?.[0]??(area===18?408:182),z:room.returnSpawn?.[1]??(area===20?333:635),dir:1,aimX:1,aimZ:0})
   if(arrival==='fromEnd')Object.assign(p,{x:206,z:650,dir:1,aimX:1,aimZ:0})
