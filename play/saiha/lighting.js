@@ -230,3 +230,9 @@ for(const [name,scale,lamps] of [
   beam:[820*scale,40,.1,610*scale],beamColor:[.48,.56,.58],
   lights:lamps.map(([x,y,r,t,z])=>wellLamp(x*scale,y*scale,r*scale,t,z*scale,scale))})
 }
+
+sceneLights.push({
+ source:'road-end.png',baked:'road-end.png',deferred:true,scale:1.25,width:2090,height:1176.25,
+ water:new Path2D(),beam:[1020,430,.3,710],beamColor:[1,.96,.77],
+ lights:[{position:[1010,510,790],color:[1,.94,.78]}]
+})

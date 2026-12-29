@@ -69,7 +69,9 @@ function frame(ms){
  const background=area>=3?bakedMaps[area]:profile?bakedMaps[area]:onGallery()?galleryRaw:area===1?mirrorBack:bg
  if(area===3)absence.drawFloor(background)
  else if(area>=4){
-  g.drawImage(background,0,0,sceneLights[area].width,sceneLights[area].height)
+  if(area===16)westBridge.landscape(background)
+  else if(area===25)roadEnd.landscape(background)
+  else g.drawImage(background,0,0,sceneLights[area].width,sceneLights[area].height)
   if(area>=18&&area<=24)wellLight(g,sceneLights[area],ms/1000)
  }else g.drawImage(background,0,0)
  if(area<2||trial){
@@ -94,7 +96,7 @@ function frame(ms){
   g.fillRect(0,0,g.canvas.width,g.canvas.height)
   showSkill(age)
  }else $('crest').hidden=true
- if(area===16){westBridge.landscape(background);westBridge.barrier()}
+ if(area===16)westBridge.barrier()
  if(area===21)oldWell.door()
  if(area===7)sealedPath.drawSeal()
  if(area===8)stoneGate.draw(background)

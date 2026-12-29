@@ -43,8 +43,11 @@ const westTalk=(()=>{
   visible=index<lines.length
  }
  function draw(ctx,roji){
-  if(!visible||scene!=='walk')return
-  const [who,line,duration]=lines[index]
+  if(scene!=='walk')return
+  if(visible)balloon(ctx,roji,lines[index],age)
+  else if(area===25)roadEnd.draw(ctx,roji)
+ }
+ function balloon(ctx,roji,[who,line,duration],age){
   const isRoji=who==='ロジ'
   const speaker=isRoji?roji:p,other=isRoji?p:roji
   const alpha=Math.min(1,age/.16,(duration-age)/.18)
@@ -64,5 +67,5 @@ const westTalk=(()=>{
   },line,alpha)
   ctx.restore()
  }
- return {update,draw,restore,depart,save:()=>index,get finished(){return index===lines.length}}
+ return {update,draw,balloon,restore,depart,save:()=>index,get finished(){return index===lines.length}}
 })()

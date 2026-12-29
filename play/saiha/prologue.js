@@ -2,7 +2,7 @@ const say=createDialogue($('game'))
 const unknownGirl=dialoguePortrait('../../live-your-life/design/characters/saiha/saiha-turnaround-v02.png',600,121,59,9,{mirror:true})
 const rojiStart=!trial&&new URLSearchParams(location.search).get('start')==='roji'
 const bookmarkKey='live-your-life-I-bookmark-v1'+(rojiStart?'-roji':'')
-const areas=['目覚めの区画','反響しない洞窟','岩の継ぎ目','存在しない道','結晶洞窟・大空洞','結晶洞窟・結晶回廊','結晶洞窟・紫晶の深部','結晶洞窟・閉ざされた道','石扉の間','見晴らし台への山道','山のふもと','街道','世界の継ぎ目','メーテ・外縁街','メーテ・上通り','メーテ・商店街','西の街道・石橋','旧井戸','旧井戸・井戸の底','旧井戸・管理通路','旧井戸・貯水施設','旧井戸・結晶扉','旧井戸・水車広場','旧井戸・水門','旧井戸・排水路']
+const areas=['目覚めの区画','反響しない洞窟','岩の継ぎ目','存在しない道','結晶洞窟・大空洞','結晶洞窟・結晶回廊','結晶洞窟・紫晶の深部','結晶洞窟・閉ざされた道','石扉の間','見晴らし台への山道','山のふもと','街道','世界の継ぎ目','メーテ・外縁街','メーテ・上通り','メーテ・商店街','西の街道・石橋','旧井戸','旧井戸・井戸の底','旧井戸・管理通路','旧井戸・貯水施設','旧井戸・結晶扉','旧井戸・水車広場','旧井戸・水門','旧井戸・排水路','街道の外れ']
 function areaField(id,saved){
  if(id===16&&saved)return westBridge.fieldFor(saved.crystals?.includes('固'))
  if(id===13&&saved)return outskirts.fieldFor(saved.raksha)
@@ -132,9 +132,9 @@ function fadeTo(next,mode='walk'){
 }
 function areaAssets(id,joined=commission.accepted){
  if(sceneLights[id]?.deferred&&!bakedMaps[id].src)bakedMaps[id].src=sceneLights[id].baked
- if(id===17||id===18||id===20)return [bakedMaps[id]]
+ if(id===17||id===18||id===20||id===25)return [bakedMaps[id]]
  if(id===21)return [bakedMaps[id],sealedPath.seal]
- if(id===16)return [bakedMaps[id],westBridge.guard,sealedPath.seal]
+ if(id===16)return [bakedMaps[id],westBridge.background(),westBridge.guard,sealedPath.seal]
  if(id===11||id===13||id===14)return [bakedMaps[id],highway.atlas]
  if(id!==2&&bugSpot(id,joined))return [bakedMaps[id],shell.image,shell.angles,...(frontMaps[id]?[frontMaps[id]]:[])]
  if(id===8)return [bakedMaps[id],stoneGate.layers]
@@ -213,8 +213,9 @@ function enterArea(next){
   if(area===11)highway.reset()
   if(area===13)outskirts.reset()
   if(area===14)outskirts.visit()
-  if(area>=16&&area<=24)Object.assign(p,{dir:-1,aimX:-1,aimZ:0})
+  if(area>=16&&area<=25)Object.assign(p,{dir:-1,aimX:-1,aimZ:0})
   if(arrival==='backtrack')Object.assign(p,{x:room.returnSpawn?.[0]??(area===18?408:182),z:room.returnSpawn?.[1]??(area===20?333:635),dir:1,aimX:1,aimZ:0})
+  if(arrival==='fromEnd')Object.assign(p,{x:206,z:650,dir:1,aimX:1,aimZ:0})
   if(arrival==='fromWell')Object.assign(p,{x:186,z:630,dir:1,aimX:1,aimZ:0})
   if(arrival==='climb')Object.assign(p,{x:836,z:652,dir:1,aimX:0,aimZ:1})
   if(arrival==='fromWest')Object.assign(p,{x:183,z:650,dir:1,aimX:1,aimZ:0})
@@ -307,6 +308,7 @@ function advanceStory(dt){
  }
  if(area===12&&scene==='walk'&&p.x<122){fadeTo(11,'returnRoad');return}
  if(scene==='bridge'){time+=dt;westBridge.update(clock);return}
+ if(area===25&&scene==='walk'){roadEnd.update(dt);return}
  if(area>=17&&area<=24&&oldWell.update(dt))return
  if(area===16&&scene==='walk'){westBridge.walk();return}
  if(area===10&&scene==='walk'&&commission.accepted&&clearedBugs.has(10)&&p.x<122&&!p.melee&&!special&&!p.dodge&&!slidePose&&!p.h){

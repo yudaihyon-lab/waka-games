@@ -15,8 +15,10 @@ const oldWell=(()=>{
   unease:[[.25,.6,'なんだったんだろうね'],[.6,1,'何か別のものが声に聞こえたのかもな',null,roji],
    [1,1.4,'モンスターもいたからな',null,roji],[1.4,1.8,'……そうだよね！'],[1.8,2.2,'ああ……',null,roji]]
  }
- let stage=0,edge=false,word,echoed=false
+ let edge=false
+ let stage=0,word,echoed=false
  function restore(mark){
+  roadEnd.restore(mark?.well?.roadEnd)
   stage=mark?.well?.stage??(mark?.area===18?1:0)
   if(mark?.crystals?.includes('守'))stage=Math.max(3,stage)
  }
@@ -131,8 +133,7 @@ const oldWell=(()=>{
  function walk(dt){
   if(area===17){
    if(p.x>1550){fadeTo(16,'fromWell');return}
-   if(p.x<155&&!edge)hint('← 街道の外れ')
-   edge=p.x<155
+   if(p.x<122){fadeTo(25);return}
    if(!stage){
     if(westTalk.finished&&Math.abs(p.x-836)<250)start('peer',4)
     return
@@ -163,5 +164,5 @@ const oldWell=(()=>{
   if(!Object.hasOwn(cues,scene))return false
   time+=dt;event();return true
  }
- return {update,arrive,door,hideBehind,cues,restore,save:()=>({stage}),get sealed(){return stage>=3}}
+ return {update,arrive,door,hideBehind,cues,restore,save:()=>({stage,roadEnd:roadEnd.save()}),get sealed(){return stage>=3}}
 })()

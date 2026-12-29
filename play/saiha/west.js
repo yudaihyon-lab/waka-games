@@ -34,25 +34,34 @@ const westBridge=(()=>{
    beginWalk()
   }
  }
- // Keep the banks and parapet in world coordinates. Only the distant
- // landscape slides behind them, with a soft seam in the dense foliage.
- let distanceLayer
+ // The same valley moves behind both the parapet and the arch.
+ const valley=new Image()
+ function background(){
+  if(!valley.src)valley.src='west-valley.png'
+  return valley
+ }
+ let bridgeLayer
  function landscape(image){
-  if(!distanceLayer){
-   const layer=distanceLayer=document.createElement('canvas')
-   layer.width=1254;layer.height=402
-   const c=layer.getContext('2d')
-   c.drawImage(image,0,0,1672,536,0,0,1254,402)
-   c.globalCompositeOperation='destination-in'
-   for(const [dx,dy,start,end] of [[1254,0,.072,.145],[0,402,0,.04]]){
-    const mask=c.createLinearGradient(0,0,dx,dy)
-    if(dx){mask.addColorStop(start,'transparent');mask.addColorStop(end,'black')}
-    mask.addColorStop(1-end,'black');mask.addColorStop(1-start,'transparent')
-    c.fillStyle=mask;c.fillRect(0,0,1254,402)
+  if(!bridgeLayer){
+   bridgeLayer=document.createElement('canvas')
+   bridgeLayer.width=1672;bridgeLayer.height=941
+   const c=bridgeLayer.getContext('2d')
+   c.drawImage(image,0,0)
+   c.globalCompositeOperation='destination-out'
+   c.fill(new Path2D('M402 942C548 695 1100 695 1228 942Z'))
+   c.fill(new Path2D('M74 250H1642L1636 308L1620 361L1505 435L1465 490L1320 542H1282L1250 534L1220 542H1135L1080 534L1050 542H840L808 535L776 542H618L584 533L550 542H430L374 534L308 542L191 485L101 436L51 393L49 308Z'))
+   // Retain the two overhanging crowns where they overlap the sky.
+   const canopy=c.getImageData(0,0,1672,250)
+   const pixels=canopy.data
+   for(let y=0;y<250;y++)for(let x=0;x<1672;x++){
+    const k=4*(y*1672+x)
+    const tree=x<Math.max(270,530-y*1.08)||x>Math.min(1420,1260+y*.78)
+    if(!tree||pixels[k+2]>=pixels[k+1]-5)pixels[k+3]=0
    }
+   c.putImageData(canopy,0,0)
   }
-  const shift=(836-p.x)*.058
-  g.drawImage(distanceLayer,shift-44,-24,1760,560)
+  g.drawImage(valley,Math.round((836-p.x)*.058)-46,0,1764,941)
+  g.drawImage(bridgeLayer,0,0)
  }
  function barrier(){
   const age=scene==='bridge'?clock-2.7:0
@@ -98,5 +107,5 @@ const westBridge=(()=>{
   }
  }
  caveRooms[16]={field:blocked,spawn:[1460,628],foreground}
- return {guard,soldier,walk,update,restore,fieldFor,landscape,barrier,depth:gz,sentry,get opened(){return opened}}
+ return {background,guard,soldier,walk,update,restore,fieldFor,landscape,barrier,depth:gz,sentry,get opened(){return opened}}
 })()
