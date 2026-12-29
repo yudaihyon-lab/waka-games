@@ -222,7 +222,7 @@ $('pad').addEventListener('pointerup',e=>{
  if(valid(x,z))target={x,z}
 },true)
 // Later maps download in parallel without blocking the opening.
-const initialAssets=new Set([img,views,...areaAssets(trial?2:0),...(portStart?areaAssets(35):[]),...(rojiStart?areaAssets(13):[]),...(mark?areaAssets(mark.area,mark.commission):[])])
+const initialAssets=new Set([img,views,...areaAssets(trial?2:0),...(portStart?areaAssets(pienoStart?32:35):[]),...(rojiStart?areaAssets(13):[]),...(mark?areaAssets(mark.area,mark.commission):[])])
 const startup=[...initialAssets].map(i=>i.decode())
 if(portStart||mark?.commission)startup.push(companion.prepare())
 Promise.all(startup).then(()=>{if(!trial)setScene('title');cacheShade();paintCrest(skillCard);$('loading').hidden=true;requestAnimationFrame(frame)}).catch(()=>{$('loading').textContent='読み込みに失敗しました。タップで再試行'})

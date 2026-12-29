@@ -210,10 +210,11 @@ const absence=(()=>{
   path.draw(g,stone,tip)
   path.impact(g)
  }
+ // Shared world sprite size, calibrated on the Polakino bridge.
+ const travelerScale=.229*1.66
  function drawMan(y,behind,profile){
   if(stage==='gone'||stage==='shore'||(traveler.z<y)!==behind)return
   const {x,z}=traveler
-  const draw=ctx=>Zufuru.draw(ctx,body,traveler,x,z,.56*(1+(z-680)*.00064),false,angles)
   g.save()
   if(script===arrival&&!index)g.globalAlpha=0
   if(script===arrival&&index===1)g.globalAlpha=ease(elapsed/.65)
@@ -223,14 +224,13 @@ const absence=(()=>{
    const edge=x+22
    liveFloor.moveTo(650,road(650)-68);liveFloor.lineTo(edge,road(edge)-68)
    liveFloor.lineTo(edge,road(edge)+68);liveFloor.lineTo(650,road(650)+68);liveFloor.closePath()
-   lighting.paintActor(g,{...profile,floor:liveFloor},x,z,draw)
-  }else if(profile)lighting.paintActor(g,profile,x,z,draw)
-  else draw(g)
+   paintTraveler(traveler,{...profile,floor:liveFloor})
+  }else paintTraveler(traveler,profile)
   g.restore()
  }
- function paintTraveler(actor,profile,scale){
+ function paintTraveler(actor,profile){
   const {x,z}=actor
-  const draw=ctx=>Zufuru.draw(ctx,body,actor,x,z,scale??(.56*(1+(z-680)*.00064)),false,angles)
+  const draw=ctx=>Zufuru.draw(ctx,body,actor,x,z,travelerScale,false,angles)
   if(profile)lighting.paintActor(g,profile,x,z,draw)
   else draw(g)
  }

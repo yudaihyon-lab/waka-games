@@ -242,7 +242,7 @@ const polakino=(()=>{
  }
  function people(list,profile){
   if(scene==='breadRide'&&!done)list.push({z:floor(cart)+14,paint:paintCart})
-  list.push({z:man.z,paint:()=>absence.paintTraveler(man,profile,room.field.scale*1.66)})
+  list.push({z:man.z,paint:()=>absence.paintTraveler(man,profile)})
  }
  room.foreground=()=>{
   for(const x of [635,1050])g.drawImage(parapet,x-61,428,122,99)

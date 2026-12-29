@@ -25,8 +25,24 @@ const meadow=(()=>{
   [1100,485,582],[1390,450,548],[1670,414,508],[1920,379,475],[2172,347,433]],631)
  function ground(x){return area===32?855:caveRooms[area].level(clamp(x,0,width))-8}
  const man={phase:0,time:0,distance:0,speed:0,dir:2}
+ // Walk ahead at the rig's own pace. Backtracking never calls him back.
+ const startX=width-545,exitX=134
+ let section=0
+ function restore(saved){
+  const mark=saved?.pienoMan
+  section=saved?.portSeen||saved?.area>=35?35:0
+  if(!section&&[32,33,34].includes(mark?.area)&&Number.isFinite(mark.x)){
+   section=mark.area
+   Object.assign(man,{x:clamp(mark.x,exitX,startX),speed:0,phase:0,distance:0})
+  }
+ }
+ function save(){return section>=32&&section<=34?{area:section,x:man.x}:undefined}
  function enter(){
-  Object.assign(man,{x:p.x-230,z:ground(p.x-230),speed:0,dir:2,phase:0})
+  if(area>section){
+   section=area
+   Object.assign(man,{x:startX,speed:0,phase:0,distance:0,dir:2})
+  }
+  if(area===section)man.z=ground(man.x)
  }
  function walk(dt){
   if(area===32&&p.x<90){fadeTo(33);return}
@@ -37,17 +53,14 @@ const meadow=(()=>{
    else fadeTo(25,'returnMist')
    return
   }
-  const target=p.x-230
-  const dx=target-man.x
-  const moving=Math.abs(dx)>6
-  if(moving){
-   man.dir=dx<0?2:6
-   man.x=clamp(man.x+clamp(dx,-dt*105,dt*105),target-65,target+55)
-  }
+  if(section!==area)return
+  const before=man.distance
+  Zufuru.advance(man,dt,man.x>exitX)
+  man.x=Math.max(exitX,man.x-(man.distance-before))
   man.z=ground(man.x)
-  Zufuru.advance(man,dt,moving)
  }
  function people(list,profile){
+  if(section!==area)return
   list.push({z:man.z,paint:()=>absence.paintTraveler(man,profile)})
  }
  const reduce=matchMedia('(prefers-reduced-motion: reduce)')
@@ -156,5 +169,5 @@ const meadow=(()=>{
   g.restore()
  }
  caveRooms[32].foreground=caveRooms[33].foreground=caveRooms[34].foreground=foreground
- return {walk,enter,people,wheel}
+ return {walk,enter,people,wheel,save,restore,arrive(){section=35}}
 })()

@@ -1,8 +1,9 @@
 const say=createDialogue($('game'))
 const unknownGirl=dialoguePortrait('../../live-your-life/design/characters/saiha/saiha-turnaround-v02.png',600,121,59,9,{mirror:true})
 const rojiStart=!trial&&new URLSearchParams(location.search).get('start')==='roji'
-const portStart=!trial&&new URLSearchParams(location.search).get('start')==='polakino'
-const bookmarkKey='live-your-life-I-bookmark-v1'+(portStart?'-polakino':rojiStart?'-roji':'')
+const pienoStart=!trial&&new URLSearchParams(location.search).get('start')==='pieno'
+const portStart=pienoStart||!trial&&new URLSearchParams(location.search).get('start')==='polakino'
+const bookmarkKey='live-your-life-I-bookmark-v1'+(pienoStart?'-pieno':portStart?'-polakino':rojiStart?'-roji':'')
 const areas=['目覚めの区画','反響しない洞窟','岩の継ぎ目','存在しない道','結晶洞窟・大空洞','結晶洞窟・結晶回廊','結晶洞窟・紫晶の深部','結晶洞窟・閉ざされた道','石扉の間','見晴らし台への山道','山のふもと','街道','世界の継ぎ目','メーテ・外縁街','メーテ・上通り','メーテ・商店街','西の街道・石橋','旧井戸','旧井戸・井戸の底','旧井戸・管理通路','旧井戸・貯水施設','旧井戸・結晶扉','旧井戸・水車広場','旧井戸・水門','旧井戸・排水路','街道の外れ','ラクシャ','ラクシャ・麦穂の丘','ラクシャ東・工業地帯','工業地帯・下層','工業地帯・時計塔前広場','下層・花の家','水源の草原','水路沿いの街道','水継ぎの丘','水継ぎの街 ポラキノ','水継ぎの市場','定期船乗り場','水門前','水門管理所','水車小屋']
 function areaField(id,saved){
  if(id===25)return boundary.fieldFor(saved)
@@ -50,7 +51,7 @@ function saveGame(fromBook=false){
  const tell=msg=>{if(fromBook!==true)hint(msg);return msg}
  if(scene!=='walk'||(paused&&fromBook!==true)||!p.hp||crescent.active||p.melee||special||p.h||p.dodge||monsters.some(e=>e.hp&&(area===2||e.alerted)))return tell('今はしおりを挟めません')
  try{
-  localStorage.setItem(bookmarkKey,JSON.stringify({area,sluice:canals.save(),portSeen:polakino.seen,breadDone:polakino.done,plazaScale:area===28?sceneLights[28].scale:undefined,...(rakshaMap.has(area)?rakshaMap.save():{}),raksha:outskirts.save(),commission:commission.accepted,rojiHp:companion.roji.hp,westTalk:westTalk.save(),well:oldWell.save(),book:journalSnapshot(),ratPacks:rats.save(),bugs:[...clearedBugs],seen,x:p.x,z:p.z,hp:p.hp,heal:p.heal,face:faceDir,path:area===3?absence.save():undefined,valleySeen,gateOpen:stoneGate.opened,cleared:area>=2,crystals:oldWell.sealed?['刃','止','固','守']:westBridge.opened?['刃','止','固']:stopTaken?['刃','止']:bladeTaken?['刃']:[],drop:area===2?{x:enemy.x,z:enemy.z}:undefined}))
+  localStorage.setItem(bookmarkKey,JSON.stringify({area,pienoMan:meadow.save(),sluice:canals.save(),portSeen:polakino.seen,breadDone:polakino.done,plazaScale:area===28?sceneLights[28].scale:undefined,...(rakshaMap.has(area)?rakshaMap.save():{}),raksha:outskirts.save(),commission:commission.accepted,rojiHp:companion.roji.hp,westTalk:westTalk.save(),well:oldWell.save(),book:journalSnapshot(),ratPacks:rats.save(),bugs:[...clearedBugs],seen,x:p.x,z:p.z,hp:p.hp,heal:p.heal,face:faceDir,path:area===3?absence.save():undefined,valleySeen,gateOpen:stoneGate.opened,cleared:area>=2,crystals:oldWell.sealed?['刃','止','固','守']:westBridge.opened?['刃','止','固']:stopTaken?['刃','止']:bladeTaken?['刃']:[],drop:area===2?{x:enemy.x,z:enemy.z}:undefined}))
   return tell('しおりを挟んだ。'+areas[area]+'から再開')
  }catch{return tell('保存できませんでした')}
 }
@@ -78,6 +79,7 @@ function setScene(next){
 function start(saved){
  unlock()
  polakino.restore(saved)
+ meadow.restore(saved)
  canals.restore(saved)
  restoreJournal(saved?.book)
  commission.accepted=saved?.commission===true
@@ -251,6 +253,7 @@ function enterArea(next){
   if(area===34||(area===33&&arrival!=='fromHill')||(area===32&&arrival!=='fromCanal')||(area>=16&&area<=25&&arrival!=='returnMist'))Object.assign(p,{dir:-1,aimX:-1,aimZ:0})
   if(arrival==='backToHill')Object.assign(p,{x:320,z:937,dir:1,aimX:1,aimZ:0})
   if(area===35){
+   meadow.arrive()
    polakino.enter()
    Object.assign(p,{x:polakino.seen?1280:1210,z:447,dir:-1,aimX:-1,aimZ:0})
   }
@@ -479,11 +482,11 @@ if(!trial){
  $('resume').disabled=!mark
  $('bookmarkInfo').textContent=mark?(mark.area>=9?'':'ツギハギの洞窟　／　')+areas[mark.area]:'しおりはありません'
  if(portStart){
-  $('newGame').textContent='ポラキノ左岸から'
+  $('newGame').textContent=pienoStart?'水源の草原から':'ポラキノ左岸から'
   $('newGame').onclick=()=>{
-   start({area:35,portSeen:true,breadDone:true,commission:true,well:{stage:4,reunion:true,boundary:true,steps:54},westTalk:10,
-    seen:true,valleySeen:true,gateOpen:true,raksha:2,crystals:['刃','止','固','守'],bugs:[2,4,6,10],x:332,z:452,face:2,hp:100,heal:3})
-   hint('左へ進むと水継ぎの市場')
+   start({area:pienoStart?32:35,portSeen:!pienoStart,breadDone:!pienoStart,commission:true,well:{stage:4,reunion:true,boundary:true,steps:54},westTalk:10,
+    seen:true,valleySeen:true,gateOpen:true,raksha:2,crystals:['刃','止','固','守'],bugs:[2,4,6,10],x:pienoStart?caveRooms[32].spawn[0]:332,z:pienoStart?caveRooms[32].spawn[1]:452,face:2,hp:100,heal:3})
+   if(!pienoStart)hint('左へ進むと水継ぎの市場')
   }
  }else if(rojiStart){
   $('newGame').textContent='ロジ加入から'
