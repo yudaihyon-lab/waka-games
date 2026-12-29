@@ -41,11 +41,19 @@ const outskirts=(()=>{
  let held=false,notice=0
  function nearExit(){
   if(scene!=='walk')return false
+  const access=caveRooms[area]?.access
+  if(access)return Math.abs(p.x-access.x)<132
   if(area===14)return p.x>=worker.x-110
   return area===13&&progress===2&&!commission.accepted&&Math.abs(p.x-1450)<83&&p.z<775
  }
  function useExit(){
   if(paused||exit.hidden||!nearExit()||notice)return
+  const access=caveRooms[area]?.access
+  if(access){
+   exit.hidden=true
+   fadeTo(access.to,access.to===17?'climb':'walk')
+   return
+  }
   if(area===13){
    exit.hidden=true
    fadeTo(13,'commission')
@@ -60,7 +68,12 @@ const outskirts=(()=>{
   const pressed=Array.from(navigator.getGamepads?.()||[]).some(pad=>pad?.buttons[0]?.pressed)
   if(pressed&&!held)useExit()
   held=pressed
-  if(exit.hidden&&nearExit())caption.textContent=area===13?'ロジ探偵事務所に入る':'ワールドマップに出る'
+  if(exit.hidden&&nearExit()){
+   const access=caveRooms[area]?.access
+   caption.textContent=access?.label??(area===13?'ロジ探偵事務所に入る':'ワールドマップに出る')
+   exit.classList.toggle('shaft',area===17)
+   if(access)exit.style.top='29%'
+  }
   exit.hidden=!nearExit()
   if(notice){
    notice=exit.hidden?0:Math.max(0,notice-dt)
@@ -137,7 +150,7 @@ const outskirts=(()=>{
  caveRooms[13]={field:closed,spawn:[170,782],foreground}
  caveRooms[14]={field:terrace,spawn:[836,710],foreground}
  reset()
- return {people,reset,useExit,visit(){rumor=createOverhear([elder]);heard=0},update,save:()=>progress,fieldFor:value=>value===2?opened:closed}
+ return {people,reset,useExit,updateExit,visit(){rumor=createOverhear([elder]);heard=0},update,save:()=>progress,fieldFor:value=>value===2?opened:closed}
 })()
 
 // Leave the central pavement walkable behind the foreground roofs.

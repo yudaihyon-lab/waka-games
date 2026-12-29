@@ -145,3 +145,88 @@ sceneLights.push({
  lights:[{position:[290,543,285],color:[1,.65,.29]},
  {position:[1340,505,265],color:[1,.67,.35]}]
 })
+
+sceneLights.push({
+ source:'west.png',baked:'west.png',width:1672,height:941,
+ water:new Path2D(),beam:[970,350,.3,570],beamColor:[1,.96,.77],
+ lights:[{position:[810,410,630],color:[1,.94,.78]}]
+})
+
+sceneLights.push({
+ source:'well.png',baked:'well.png',width:1672,height:941,
+ water:new Path2D(),beam:[970,350,.3,570],beamColor:[1,.96,.77],
+ lights:[{position:[810,410,630],color:[1,.94,.78]}]
+},{
+ source:'maintenance.png',baked:'maintenance.png?v=rust1',width:1672,height:941,
+ water:new Path2D(),beam:[1435,36,.06,380],beamColor:[.75,.79,.69],
+ lights:[{position:[1435,280,390],color:[.78,.82,.75]},wellLamp(916,270,415,0,633),wellLamp(590,393,135,1.7,0,.35)]
+})
+
+for(const [name,lights] of [
+ ['conduit',[wellLamp(881,276,455,.43,640)]],
+ ['cistern',[wellLamp(330,126,365,1.2,499),wellLamp(1164,129,380,3.42,419)]],
+ ['vault',[{position:[420,375,310],color:[.57,.34,.79]},wellLamp(931,260,390,.83,632),wellLamp(224,379,300,2.76,635,.79)]]
+]){
+ sceneLights.push({source:name+'.png',baked:name+'.png?v=rust1',width:1672,height:941,
+  water:new Path2D(),beam:[820,40,.1,610],beamColor:[.48,.56,.58],lights})
+}
+
+function wellLamp(x,y,r,phase,reflection,size=1){
+ return {position:[x,y,r],color:[1,.64,.28],phase,reflection,size}
+}
+
+// Small cached falloffs keep the flame, masonry and reflection in sync.
+const wellLight=(()=>{
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+ function spot(rgb,core){
+  const canvas=document.createElement('canvas')
+  canvas.width=canvas.height=192
+  const c=canvas.getContext('2d'),fill=c.createRadialGradient(96,96,0,96,96,96)
+  for(const [stop,a] of [[0,1],[.21,core],[.54,core*.29],[1,0]])
+   fill.addColorStop(stop,'rgba('+rgb+','+a+')')
+  c.fillStyle=fill;c.fillRect(0,0,192,192)
+  return canvas
+ }
+ let light,dark
+ return (ctx,map,seconds)=>{
+  light??=spot('255,153,48',.56)
+  dark??=spot('12,9,6',1)
+  ctx.save()
+  for(const lamp of map.lights){
+   const {phase,position:[x,y],size,reflection,color}=lamp
+   if(phase===undefined)continue
+   const t=seconds+phase,cycle=t%(4.6+phase*.71)
+   const dip=(start,width)=>Math.max(0,1-Math.abs(cycle-start)/width)**2
+   const flicker=reduced.matches?0:.11*Math.sin(7*t)+.075*Math.sin(16*t)+.05*Math.sin(21*t)
+   const low=reduced.matches?0:Math.max(dip(1.7,.23),.71*dip(2.07,.17))
+   const power=Math.max(.03,.68+flicker-.65*low)
+   color[0]=power;color[1]=power*.64;color[2]=power*.28
+   ctx.globalCompositeOperation='source-over'
+   ctx.globalAlpha=low*.94
+   ctx.drawImage(dark,x-89*size,y-92*size,178*size,184*size)
+   ctx.globalCompositeOperation='lighter'
+   ctx.globalAlpha=power*.39
+   const radius=(130+power*57)*size
+   ctx.drawImage(light,x-radius,y-radius,2*radius,2*radius)
+   ctx.globalAlpha=power*.68
+   ctx.drawImage(light,x-26*size,y-34*size,52*size,68*size)
+   if(reflection){
+    ctx.globalAlpha=power*.21
+    ctx.drawImage(light,x-118,reflection-36,236,72)
+   }
+  }
+  ctx.restore()
+ }
+})()
+
+// Lamp anchors and floor outlines use native artwork coordinates.
+for(const [name,scale,lamps] of [
+ ['pump',1.25,[[320,120,455,.8,247],[1197,120,440,2.2,253]]],
+ ['sluice',1.5,[[327,71,345,.3,149],[643,71,345,2,158],[552,876,280,3,0],[1000,876,320,1.6,751],[1398,876,310,4,756]]],
+ ['quay',1.35,[[125,151,280,.5,0],[125,490,300,3.1,0],[379,73,330,1,176],[867,66,310,2,152],[1383,90,300,4,216],[389,831,320,2.7,865],[1023,831,290,.2,794]]]
+]){
+ sceneLights.push({source:name+'.png',baked:name+'.png',deferred:true,scale,
+  width:1672*scale,height:941*scale,water:new Path2D(),
+  beam:[820*scale,40,.1,610*scale],beamColor:[.48,.56,.58],
+  lights:lamps.map(([x,y,r,t,z])=>wellLamp(x*scale,y*scale,r*scale,t,z*scale,scale))})
+}

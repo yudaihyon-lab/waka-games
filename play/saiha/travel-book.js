@@ -87,7 +87,7 @@ const TravelBook=(()=>{
     ${sail?'':'<div>力 '+(stats.power||0)+'　守り '+(stats.guard||0)+'　精神 '+((stats.spirit||0)+(p.moonBoard.bonus.spirit||0))+'　俊敏 '+(stats.agility||0)+'</div>'}</div>`+
     '<div style="display:flex;gap:.3em">'+(actor?button('回復 '+actor.heal+'　結晶 '+o.crystals,()=>go('items'),'sub'):'')+
     (o.cloud&&!o.cloud.linked?button('雲に登録',()=>o.cloud.show(),'sub'):'')+'</div>';
-   return [left,'<div class="title">メニュー <span>◆ '+p.lint+' リント</span></div>'+
+   return [left+(o.wellNote?'<div class="panel">未解決　《旧井戸地下の結晶扉》<br>解いても、すぐ戻る。</div>':''),'<div class="title">メニュー <span>◆ '+p.lint+' リント</span></div>'+
     choices.map((v,i)=>row(i===5?'<b class="coin">☽</b>':token(i),v,i===5?MoonBoard.points(p,sail)+' Pt':'›',()=>i===5?MoonBoard.open(o,sail,preview,render):i===3?FishBook.open(p,o.commit):go(['gear','items','skills','','pet'][i]))).join('')+
     primary(o.bookmark?(o.cloud?.linked?'端末と雲にしおりを挟む':'しおりを挟む'):'確認用シーン',mark,!o.bookmark)]
   }

@@ -17,11 +17,29 @@ mode='battle'
 const $=id=>document.getElementById(id),c=g,keys=new Set(),input={x:0,z:0,attack:false,jump:false,dodge:false,slash:false},profile={stats:{agility:0}},angleViews=true,journey=null,woods={live:()=>false},fieldActions={hidden:true},arriving=()=>false,clamp=(v,l,r)=>Math.max(l,Math.min(r,v)),rand=(a,b)=>a+Math.random()*(b-a)
 let stick=null,run={done:false},comboTime=0,combo=0,t=0,hitstop=0,shake=0,flash=0,lastHitSound=0,particles=[],contacts=[],special=null,target=null,loadedAudio={},stepIndex=0
 const p={x:466,z:636,dir:1,aimX:1,aimZ:0,h:0,kx:0,kz:0,maxHp:100,hp:100,heal:3,inv:0,phase:0,speed:0,chain:0,combo:0,dodge:0,jumpCd:0,land:0,slashPose:0,slashCd:0,hitAt:-8,melee:0}
-const enemy={kind:'bat',x:1230,z:615,r:33,hp:95,vx:0,vz:0,wind:0,hit:0,cd:.85},monsters=[enemy]
+let enemy={kind:'bat',x:1230,z:615,r:33,hp:95,vx:0,vz:0,wind:0,hit:0,cd:.85}
+const monsters=[enemy]
 const ashCombos=[null,{duration:.52,hit:.185},{duration:.49,hit:.169},{duration:.55,hit:.206}]
 const atk=()=>trial?28:journalAttack(),def=()=>trial?0:journalDefense(),equipped=()=>({range:1.14,speed:trial?1:currentSwing?.counter?1.28:2.56*.85}),carrySword=PaperGirlsRig.swordCarry(),sx=x=>x,sy=y=>y,style=()=>({color:'#43e7ff',light:'#efffff'}),vulnerable=e=>e.hp>0,strikeCore=()=>false
 const canHeal=()=>p.hp>0&&p.heal>0&&p.hp<p.maxHp,recoverParty=n=>p.hp=Math.min(p.maxHp,p.hp+n),hud=()=>{},evadeLight=()=>play('swing'),hurtSound=()=>play('hit'),exploreVault=()=>{},changingScene=false
-function damage(e,n,heavy,moon=false,ally=false){if(!e.hp)return;if(!trial){duel.hit(e,n,heavy,moon,ally)}else{e.hp=Math.max(0,e.hp-n);EnemyReaction.strike(e,e.x-p.x,heavy,1,e.z-p.z);e.wind=0;e.cd=.9}if(!e.hp){e.died=t;if(!trial&&!clearedBugs.has(area)){clearedBugs.add(area);experience.burst(e)}}}
+function damage(e,n,heavy,moon=false,ally=false){
+ if(!e.hp)return
+ if(!trial)duel.hit(e,n,heavy,moon,ally)
+ else{
+  e.hp=Math.max(0,e.hp-n)
+  EnemyReaction.strike(e,e.x-p.x,heavy,1,e.z-p.z)
+  e.wind=0;e.cd=.9
+ }
+ if(e.hp)return
+ e.died=t
+ if(trial)return
+ if(e.kind==='rat')rats.defeat(e)
+ else{
+  if(clearedBugs.has(area))return
+  clearedBugs.add(area)
+ }
+ experience.burst(e)
+}
 function unlock(){
  if(!window.AudioContext&&!window.webkitAudioContext){seat=false;return}
  if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();for(const [key,data] of Object.entries(sounds))fetch(data).then(r=>r.arrayBuffer()).then(a=>ac.decodeAudioData(a)).then(b=>loadedAudio[key]=b).catch(()=>hint('音声を読み込めませんでした'))}
@@ -100,7 +118,7 @@ const ctrl=arenaControls()
 function footstep(u,v){
  const wet=mask.isPointInPath(water,u,v)
  if(wet){waves.push({u,v,born:time});sound(true)}
- else if((area>=13&&area<=15||area===12&&seam.offset(u,v)>=0)&&loadedAudio.leather)seam.contact()
+ else if((area>=13&&area<=16||area>=18&&area<=24||area===12&&seam.offset(u,v)>=0)&&loadedAudio.leather)seam.contact()
  else{stepIndex=(stepIndex+5)%28;sample('step',stepIndex,stepIndex*.29,.23,1,.41)}
 }
 const mask=document.createElement('canvas').getContext('2d')
@@ -155,7 +173,16 @@ function tick(dt){
  }
  if(poseId===1||poseId===2)cycle+=dist/(k*(poseId===2?928:600))
  else previous=[false,false]
- if(!trial){if(battleRoom())updateBug(e,dt);return}
+ if(!trial){
+  if(battleRoom()){
+   updateBug(monsters[0],dt)
+   if(monsters.length>1){
+    for(let i=1;i<monsters.length;i++)rats.update(monsters[i],dt)
+    rats.focus()
+   }
+  }
+  return
+ }
  e.hit=Math.max(0,e.hit-dt);e.x=clamp(e.x+e.vx*dt,1020,1370);e.vx*=Math.exp(-dt*10)
  if(e.hp&&p.hp){
  const r=Math.hypot(e.x-p.x,(e.z-p.z)/.65)

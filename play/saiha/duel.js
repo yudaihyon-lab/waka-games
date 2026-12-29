@@ -38,10 +38,13 @@ const duel=(()=>{
   if(!e.hp)return
   const counter=!ally&&p.melee>0&&currentSwing?.counter===true
   if(!ally&&p.melee&&!moon)crescent.charge()
-  const dmg=counter?65:moon&&!e.broken?n:e.broken?Math.round(n*1.9):Math.ceil(n*.18)
+  const dmg=counter?65:(moon||e.kind==='rat')&&!e.broken?n:e.broken?Math.round(n*1.9):Math.ceil(n*.18)
   e.hp=Math.max(0,e.hp-dmg)
   if(counter){until=0;shake=9;hitstop=.09;tone(830,1600,.2,.08)}
-  if(e.hp)drain(e,counter?68:heavy?12:7)
+  if(e.kind==='rat'){
+   e.alerted=true;e.wind=e.leap=e.rush=e.lane=0;e.hit=e.hitDuration=heavy?.29:.13
+   e.vx=e.vz=0;e.cd=.5
+  }else if(e.hp)drain(e,counter?68:heavy?12:7)
   fx.push({x:e.x,y:e.z-(ally?163:125),text:(counter?'COUNTER  ':'')+dmg,color:ally?'#ffbf63':counter?'#70faff':'#fff',born:t})
  }
  // React only to completed swings. A committed bite keeps its original aim.
@@ -78,8 +81,7 @@ const duel=(()=>{
   if(punish&&r<=115)miss=0
   return false
  }
- function bite(inside){
-  const e=enemy
+ function bite(inside,e=enemy,power=20){
   if(origin&&t-p.rollAt<=.24){
    const x=origin.x-e.x,z=(origin.z-e.z)/.55,d=x*e.ax+z*e.az
    if(inside||(d>=-14&&d<=174&&Math.abs(x*e.az-z*e.ax)<72)){
@@ -89,9 +91,10 @@ const duel=(()=>{
    }
   }
   if(!inside||p.inv||p.dodge)return
-  if(ctrl.hurt(20,e.x,e.z))crescent.cancel()
+  if(ctrl.hurt(power,e.x,e.z))crescent.cancel()
  }
  function tick(dt){
+  const enemy=monsters[0]
   if(enemy.broken&&t>=enemy.broken){enemy.guard=100;enemy.broken=0}
   if(!enemy.broken&&t-enemy.lastGuard>2.5)enemy.guard=Math.min(100,enemy.guard+dt*20)
  }
@@ -104,12 +107,13 @@ const duel=(()=>{
   return true
  }
  function warning(e){
+  if(e.kind==='rat')return 0
   const left=e.pose===3?e.wind+Mushikui.biteTime:e.pose===4?Mushikui.biteTime-e.age:2
   return !e.hp||e.hit||left>.66||left<-.14?0:left<.13?.94:.2+.71*Math.sin(left*12)**2
  }
  function paint(){
   g.save()
-  for(const [a,color] of [[p,until>t?'#69faff':p.dodge?'#d3ffff':null],[enemy,warning(enemy)?'#ff4339':null]]){
+  for(const [a,color] of [[p,until>t?'#69faff':p.dodge?'#d3ffff':null],[monsters[0],warning(monsters[0])?'#ff4339':null]]){
    if(!color)continue
    g.strokeStyle=g.shadowColor=color;g.shadowBlur=17;g.lineWidth=5
    g.beginPath();g.ellipse(a.x,a.z,84,29,0,0,Math.PI*2);g.stroke()

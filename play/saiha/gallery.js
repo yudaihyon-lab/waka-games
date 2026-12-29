@@ -37,11 +37,13 @@ function bugSpot(id,joined=commission.accepted){
 const battleRoom=()=>!!bugSpot(area)
 const clearedBugs=new Set()
 function placeBug(id){
+ monsters.length=1;enemy=monsters[0]
  duel.reset()
  const spot=bugSpot(id)
  if(!spot){enemy.hp=0;return}
  Object.assign(enemy,{kind:'mushikui',x:spot[0],z:spot[1],hp:200,vx:0,vz:0,hit:0,wind:0,cd:.85,
   pose:0,age:0,distance:0,view:1,right:false,alerted:false,died:undefined})
+ rats.place(id)
  if(clearedBugs.has(id)){enemy.hp=0;enemy.died=-10}
 }
 function bugPose(e,id){
@@ -68,7 +70,7 @@ function updateBug(e,dt){
  if(e.pose===4){
   if(e.age>=Mushikui.biteTime&&e.age-dt<Mushikui.biteTime){
    const along=dx*e.ax+dz*e.az,across=Math.abs(dx*e.az-dz*e.ax)
-   if(p.h<50)duel.bite(along>=-14&&along<=174&&across<72)
+   if(p.h<50)duel.bite(along>=-14&&along<=174&&across<72,e)
   }
   if(e.age>=Mushikui.lengths[4]){bugPose(e,0);e.cd=.54}
   return
@@ -97,12 +99,12 @@ function drawEncounter(){
  if(trial)return batDraw()
  const clip=caveRooms[area]?.clipActor
  g.save()
- if(clip)clip(g,enemy.z)
+ if(clip)clip(g,monsters[0].z)
  drawBug()
  g.restore()
 }
 function drawBug(){
- const e=enemy
+ const e=monsters[0]
  if(e.x<scrollX-200||e.x>scrollX+1872)return
  if(!e.hp&&t-e.died>=1){
   if(area!==2||bladeTaken)return
@@ -126,7 +128,7 @@ function drawBug(){
  const id=!e.hp?6:e.hit>0?5:e.pose
  const age=id===6?t-e.died:id===5?(1-e.hit/e.hitDuration)*.85:e.age%Mushikui.lengths[id]
  const leap=id===4?Mushikui.travel(id,age)*bugScale:0
- const x=e.x+leap*(e.ax||0),y=e.z+leap*(e.az||0)*.55-crescent.lift()
+ const x=e.x+leap*(e.ax||0),y=e.z+leap*(e.az||0)*.55-(e===enemy?crescent.lift():0)
  const ctx=bugCtx
  ctx.clearRect(0,0,360,190)
  ctx.save();ctx.translate(180,150);ctx.scale(e.right?-bugScale:bugScale,bugScale)

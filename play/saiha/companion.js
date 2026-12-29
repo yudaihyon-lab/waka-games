@@ -116,6 +116,14 @@ const companion=(()=>{
   if(!commission.accepted||!rig||area<10||trial)return
   if(room!==area)reset()
   state.time+=dt
+  if(!trial&&scene==='coat'){
+   oldWell.hideBehind(state)
+   // Resume following from the hiding spot, not from the ladder.
+   route.length=1
+   route[0].x=p.x;route[0].z=p.z
+   return
+  }
+  if(scene==='bridge'||!trial&&scene!=='walk'&&area>=17&&area<=24){state.speed=0;state.run=false;state.dir=2}
   if(scene!=='walk'||dt<=0)return
   if(!p.hp){attack=null;state.run=false;state.speed=0;return}
   if(attack||battleRoom()&&enemy.alerted&&enemy.hp&&distance(p,enemy)<750){

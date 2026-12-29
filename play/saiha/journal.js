@@ -58,7 +58,8 @@ $('journal').onclick=()=>{
  try{
   TravelBook.open({combat:crescent,profile,actor:p,battle:battleRoom(),attack:atk,
    boardMusic:journalBoardTitle,
-   crystals:[bladeTaken?'刃':'',stopTaken?'止':''].join('')||'―',
+   wellNote:oldWell.sealed,
+   crystals:[bladeTaken?'刃':'',stopTaken?'止':'',westBridge.opened?'固':'',oldWell.sealed?'守':''].join('')||'―',
    preview:ctx=>actor(1,0,0,0,0,0,0,0,ctx,null),
    commit:()=>{Sou.preload(profile.rank);p.maxHp=journalMax(profile)},
    bookmark:()=>saveGame(true),done,
@@ -122,8 +123,9 @@ const experience=(()=>{
  function draw(ctx){
   if(!beads.length)return
   ctx.save()
-  const age=t-enemy.died
-  if(age<.26){
+  for(const enemy of monsters){
+   const age=t-enemy.died
+   if(!(age<.26))continue
    ctx.strokeStyle='rgba(211,253,255,'+(1-age/.26)+')';ctx.lineWidth=5
    ctx.beginPath();ctx.arc(enemy.x,enemy.z-48,12+age*355,0,2*pi);ctx.stroke()
   }

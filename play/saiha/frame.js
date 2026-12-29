@@ -70,6 +70,7 @@ function frame(ms){
  if(area===3)absence.drawFloor(background)
  else if(area>=4){
   g.drawImage(background,0,0,sceneLights[area].width,sceneLights[area].height)
+  if(area>=18&&area<=24)wellLight(g,sceneLights[area],ms/1000)
  }else g.drawImage(background,0,0)
  if(area<2||trial){
  g.save();g.clip(water)
@@ -93,6 +94,8 @@ function frame(ms){
   g.fillRect(0,0,g.canvas.width,g.canvas.height)
   showSkill(age)
  }else $('crest').hidden=true
+ if(area===16){westBridge.landscape(background);westBridge.barrier()}
+ if(area===21)oldWell.door()
  if(area===7)sealedPath.drawSeal()
  if(area===8)stoneGate.draw(background)
  // Compare every pair of feet, including Roji and residents on the same side of Saiha.
@@ -100,9 +103,16 @@ function frame(ms){
  crescent.aura()
  if(crescent.active)crescent.trail()
  const people=[]
+ if(area===16)people.push({z:westBridge.depth,paint:westBridge.sentry})
  if(area===11)people.push({z:highway.depth,paint:highway.person})
  if(area===13||area===14)outskirts.people(people)
- if(battleRoom())people.push({z:enemy.z,paint:drawEncounter})
+ if(battleRoom()){
+  people.push({z:monsters[0].z,paint:drawEncounter})
+  for(let i=1;i<monsters.length;i++){
+   const rat=monsters[i]
+   people.push({z:rat.z,paint:()=>rats.draw(rat)})
+  }
+ }
  if(companion.depth!==null)people.push({z:companion.depth,paint:()=>companion.draw(profile)})
  people.sort((a,b)=>a.z-b.z)
  for(const actor of people)if(actor.z<y||actor.z===y&&actor.paint!==drawEncounter)actor.paint()
@@ -175,7 +185,7 @@ $('pad').addEventListener('pointerup',e=>{
  if(valid(x,z))target={x,z}
 },true)
 // Later maps download in parallel without blocking the opening.
-const initialAssets=new Set([img,views,...areaAssets(trial?2:0),...(mark?areaAssets(mark.area,mark.commission):[])])
+const initialAssets=new Set([img,views,...areaAssets(trial?2:0),...(rojiStart?areaAssets(13):[]),...(mark?areaAssets(mark.area,mark.commission):[])])
 const startup=[...initialAssets].map(i=>i.decode())
 if(mark?.commission)startup.push(companion.prepare())
 Promise.all(startup).then(()=>{if(!trial)setScene('title');cacheShade();paintCrest(skillCard);$('loading').hidden=true;requestAnimationFrame(frame)}).catch(()=>{$('loading').textContent='読み込みに失敗しました。タップで再試行'})

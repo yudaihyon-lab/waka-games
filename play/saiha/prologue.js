@@ -1,8 +1,10 @@
 const say=createDialogue($('game'))
 const unknownGirl=dialoguePortrait('../../live-your-life/design/characters/saiha/saiha-turnaround-v02.png',600,121,59,9,{mirror:true})
-const bookmarkKey='live-your-life-I-bookmark-v1'
-const areas=['目覚めの区画','反響しない洞窟','岩の継ぎ目','存在しない道','結晶洞窟・大空洞','結晶洞窟・結晶回廊','結晶洞窟・紫晶の深部','結晶洞窟・閉ざされた道','石扉の間','見晴らし台への山道','山のふもと','街道','世界の継ぎ目','メーテ・外縁街','メーテ・上通り','メーテ・商店街']
+const rojiStart=!trial&&new URLSearchParams(location.search).get('start')==='roji'
+const bookmarkKey='live-your-life-I-bookmark-v1'+(rojiStart?'-roji':'')
+const areas=['目覚めの区画','反響しない洞窟','岩の継ぎ目','存在しない道','結晶洞窟・大空洞','結晶洞窟・結晶回廊','結晶洞窟・紫晶の深部','結晶洞窟・閉ざされた道','石扉の間','見晴らし台への山道','山のふもと','街道','世界の継ぎ目','メーテ・外縁街','メーテ・上通り','メーテ・商店街','西の街道・石橋','旧井戸','旧井戸・井戸の底','旧井戸・管理通路','旧井戸・貯水施設','旧井戸・結晶扉','旧井戸・水車広場','旧井戸・水門','旧井戸・排水路']
 function areaField(id,saved){
+ if(id===16&&saved)return westBridge.fieldFor(saved.crystals?.includes('固'))
  if(id===13&&saved)return outskirts.fieldFor(saved.raksha)
  if(id===8&&(saved?saved.gateOpen===true:stoneGate.opened))return stoneGate.openField
  if(id===7&&(saved?saved.crystals?.includes('止'):stopTaken))return sealedPath.openField
@@ -39,9 +41,9 @@ function readMark(){
 }
 function saveGame(fromBook=false){
  const tell=msg=>{if(fromBook!==true)hint(msg);return msg}
- if(scene!=='walk'||(paused&&fromBook!==true)||!p.hp||crescent.active||p.melee||special||p.h||p.dodge||enemy.hp&&(area===2||enemy.alerted))return tell('今はしおりを挟めません')
+ if(scene!=='walk'||(paused&&fromBook!==true)||!p.hp||crescent.active||p.melee||special||p.h||p.dodge||monsters.some(e=>e.hp&&(area===2||e.alerted)))return tell('今はしおりを挟めません')
  try{
-  localStorage.setItem(bookmarkKey,JSON.stringify({area,raksha:outskirts.save(),commission:commission.accepted,westTalk:westTalk.save(),book:journalSnapshot(),bugs:[...clearedBugs],seen,x:p.x,z:p.z,hp:p.hp,heal:p.heal,face:faceDir,path:area===3?absence.save():undefined,valleySeen,gateOpen:stoneGate.opened,cleared:area>=2,crystals:stopTaken?['刃','止']:bladeTaken?['刃']:[],drop:area===2?{x:enemy.x,z:enemy.z}:undefined}))
+  localStorage.setItem(bookmarkKey,JSON.stringify({area,raksha:outskirts.save(),commission:commission.accepted,westTalk:westTalk.save(),well:oldWell.save(),book:journalSnapshot(),ratPacks:rats.save(),bugs:[...clearedBugs],seen,x:p.x,z:p.z,hp:p.hp,heal:p.heal,face:faceDir,path:area===3?absence.save():undefined,valleySeen,gateOpen:stoneGate.opened,cleared:area>=2,crystals:oldWell.sealed?['刃','止','固','守']:westBridge.opened?['刃','止','固']:stopTaken?['刃','止']:bladeTaken?['刃']:[],drop:area===2?{x:enemy.x,z:enemy.z}:undefined}))
   return tell('しおりを挟んだ。'+areas[area]+'から再開')
  }catch{return tell('保存できませんでした')}
 }
@@ -70,10 +72,14 @@ function start(saved){
  unlock()
  restoreJournal(saved?.book)
  commission.accepted=saved?.commission===true
- westTalk.restore(commission.accepted?saved.westTalk:undefined)
+ westBridge.restore(saved?.crystals?.includes('固')===true)
+ oldWell.restore(saved)
+ if(westBridge.opened)westTalk.depart(saved.well?saved.westTalk:10)
+ else westTalk.restore(commission.accepted?saved.westTalk:undefined)
  outskirts.reset(saved?.raksha??0)
  seat=!saved
  if(Array.isArray(saved?.bugs))for(const id of saved.bugs)if(bugSpot(id))clearedBugs.add(id)
+ rats.restore(saved)
  placeBug(saved?.area??0)
  if(saved){
   valleySeen=saved.valleySeen===true
@@ -84,6 +90,7 @@ function start(saved){
   area=saved.area;seen=saved.seen;faceDir=saved.face
   p.dir=faceDir>4?1:faceDir>0&&faceDir<4?-1:1
   Object.assign(p,{x:saved.x,z:saved.z,hp:saved.hp,heal:saved.heal})
+  if(monsters.length>1)rats.focus()
   if(area===3)absence.restore(saved)
   if(saved.cleared&&area===2){
    enemy.hp=0;clearedBugs.add(2)
@@ -124,6 +131,10 @@ function fadeTo(next,mode='walk'){
  $('curtain').style.opacity=0
 }
 function areaAssets(id,joined=commission.accepted){
+ if(sceneLights[id]?.deferred&&!bakedMaps[id].src)bakedMaps[id].src=sceneLights[id].baked
+ if(id===17||id===18||id===20)return [bakedMaps[id]]
+ if(id===21)return [bakedMaps[id],sealedPath.seal]
+ if(id===16)return [bakedMaps[id],westBridge.guard,sealedPath.seal]
  if(id===11||id===13||id===14)return [bakedMaps[id],highway.atlas]
  if(id!==2&&bugSpot(id,joined))return [bakedMaps[id],shell.image,shell.angles,...(frontMaps[id]?[frontMaps[id]]:[])]
  if(id===8)return [bakedMaps[id],stoneGate.layers]
@@ -202,6 +213,11 @@ function enterArea(next){
   if(area===11)highway.reset()
   if(area===13)outskirts.reset()
   if(area===14)outskirts.visit()
+  if(area>=16&&area<=24)Object.assign(p,{dir:-1,aimX:-1,aimZ:0})
+  if(arrival==='backtrack')Object.assign(p,{x:room.returnSpawn?.[0]??(area===18?408:182),z:room.returnSpawn?.[1]??(area===20?333:635),dir:1,aimX:1,aimZ:0})
+  if(arrival==='fromWell')Object.assign(p,{x:186,z:630,dir:1,aimX:1,aimZ:0})
+  if(arrival==='climb')Object.assign(p,{x:836,z:652,dir:1,aimX:0,aimZ:1})
+  if(arrival==='fromWest')Object.assign(p,{x:183,z:650,dir:1,aimX:1,aimZ:0})
   if(arrival==='downstairs')Object.assign(p,{x:890,z:663,aimX:0,aimZ:1})
   if(arrival==='fromMarket')Object.assign(p,{x:1480,z:789,dir:-1,aimX:-1,aimZ:0})
   if(arrival==='returnFoothill'||arrival==='returnRoad'||arrival==='returnSeam')Object.assign(p,{x:1460,z:658,dir:-1,aimX:-1,aimZ:0})
@@ -227,6 +243,21 @@ function wordBanner(a,start,end,letter,classification=''){
  banner.style.opacity=ease((a-start)/.3)*ease((end-a)/.45)
 }
 const dialogueCues={
+ ...oldWell.cues,
+ bridge:[
+  [.1,.26,'困ったなあ……',null,westBridge.soldier],
+  [.26,.42,'どうした？',null,office.speaker],
+  [.42,.58,'いや、それがさ。さっきまでは普通に通れたんだよ',null,westBridge.soldier],
+  [.58,.74,'急にこんなもんが生えてきちまって……',null,westBridge.soldier],
+  [.74,.9,'……結晶か',null,office.speaker],[.9,1.1,'あ、これ'],
+  [1.1,1.3,'知ってんのか？',null,office.speaker],[1.3,1.5,'うん。洞窟にもあった'],
+  [1.5,1.8,'おい、触んな。危ねえぞ',null,office.speaker],[1.8,2,'《解》'],
+  [6,6.15,'えっ……！？',null,westBridge.soldier],[6.15,6.3,'…………',null,office.speaker],
+  [6.3,6.5,'はい、通れるよ'],[6.5,6.65,'あ、ありがとうな！',null,westBridge.soldier],
+  [7.7,7.9,'……お前、今何した？',null,office.speaker],[7.9,8.05,'よくわかんないんだけど……'],
+  [8.05,8.2,'わからないことだらけだな',null,office.speaker],
+  [8.2,8.35,'だから依頼したんじゃん'],[8.35,8.5,'……ごもっともで',null,office.speaker]
+ ],
  office:[[office.pauseAt,office.replyAt,'…………'],[office.replyAt,office.replyAt+.4,'ちけえな']],
  stumble:[[1.61,1.94,'……？'],[2.57,2.78,'えっ']],
  bush:[[3.17,3.62,'…………']],
@@ -247,7 +278,7 @@ function storyClock(dt){
   next=active[1]
  }
  const line=cues.find(([start,end])=>next>=start&&next<end)
- if(line)say(scene==='office'?office.speaker:tumble.portrait(scene,line[2]),line[2])
+ if(line)say(line[4]??(scene==='office'?office.speaker:tumble.portrait(scene,line[2])),line[2])
  else if(active)say(null,'')
  return next
 }
@@ -275,6 +306,13 @@ function advanceStory(dt){
   return
  }
  if(area===12&&scene==='walk'&&p.x<122){fadeTo(11,'returnRoad');return}
+ if(scene==='bridge'){time+=dt;westBridge.update(clock);return}
+ if(area>=17&&area<=24&&oldWell.update(dt))return
+ if(area===16&&scene==='walk'){westBridge.walk();return}
+ if(area===10&&scene==='walk'&&commission.accepted&&clearedBugs.has(10)&&p.x<122&&!p.melee&&!special&&!p.dodge&&!slidePose&&!p.h){
+  carrySword.reset();armed=false
+  fadeTo(16);return
+ }
  if(area===10&&scene==='walk'&&p.x>1550){fadeTo(11);return}
  if(area===3&&(scene==='walk'||scene==='encounter')){
   if(scene==='encounter')time+=dt
@@ -346,6 +384,7 @@ function advanceStory(dt){
    else if(lapiesa.active)setScene(arrival)
    else if(tumble.active)setScene(arrival)
    else if(arrival==='gate')setScene('gate')
+   else if(oldWell.arrive())return
    else if(arrival==='fromOffice'){beginWalk();companion.join()}
    else beginWalk()
    if(area===2&&enemy.hp)hint('攻撃ボタン ／ J で斬る')
@@ -374,7 +413,14 @@ if(!trial){
  mark=readMark()
  $('resume').disabled=!mark
  $('bookmarkInfo').textContent=mark?(mark.area>=9?'':'ツギハギの洞窟　／　')+areas[mark.area]:'しおりはありません'
- $('newGame').onclick=()=>start()
+ if(rojiStart){
+  $('newGame').textContent='ロジ加入から'
+  $('newGame').onclick=()=>{
+   start({area:13,raksha:2,seen:true,valleySeen:true,gateOpen:true,crystals:['刃','止'],
+    bugs:[2,4,6],x:1450,z:765,face:4,hp:100,heal:3})
+   fadeTo(13,'commission')
+  }
+ }else $('newGame').onclick=()=>start()
  $('resume').onclick=()=>start(mark)
  $('saveGame').onclick=saveGame
  $('skip').onclick=beginWalk
@@ -386,7 +432,7 @@ if(!trial){
    if(!e.repeat)commission.next()
    return
   }
-  if((area===13||area===14)&&!paused&&!$('mapExit').hidden&&['KeyE','Enter'].includes(e.code)){
+  if((area===13||area===14||caveRooms[area]?.access)&&!paused&&!$('mapExit').hidden&&['KeyE','Enter'].includes(e.code)){
    e.preventDefault()
    e.stopImmediatePropagation()
    if(!e.repeat)outskirts.useExit()

@@ -3,7 +3,7 @@ const lighting=trial?null:createSceneLight()
 let lit=true
 const bakedMaps=trial?[]:sceneLights.map(map=>{
  const image=new Image()
- image.src=map.baked
+ if(!map.deferred)image.src=map.baked
  return image
 })
 if(compareLight){

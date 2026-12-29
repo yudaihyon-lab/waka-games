@@ -31,6 +31,8 @@
 #mapExit{position:absolute;z-index:21;right:max(2vw,env(safe-area-inset-right));transform:translateY(-100%);display:flex;align-items:center;gap:.6em;min-height:44px;padding:.5em .6em .5em .9em;border:1px solid #dcc795;border-radius:9px;background:#121922f5;color:#fff9ea;box-shadow:0 3px 8px #050c1880;font:clamp(13px,3.4vh,19px) "Yu Mincho","Noto Serif CJK JP",serif;white-space:nowrap;touch-action:manipulation}
 #mapExit::after{content:"";position:absolute;right:14%;bottom:-5px;width:8px;height:8px;transform:rotate(45deg);background:#121922;border:solid #dcc795;border-width:0 1px 1px 0}
 #mapExit b{display:grid;place-items:center;width:1.55em;height:1.55em;border:1px solid #efce8e;border-radius:50%;font:bold 1em system-ui;color:#ffe1a8}
+#mapExit.shaft{right:50%;transform:translate(50%,-100%)}
+#mapExit.shaft::after{right:48%}
 #mapExit:active b{background:#efce8e;color:#121922}
 #game.film #mapExit{display:none}
 #caseCard{position:absolute;z-index:32;left:50%;top:50%;transform:translate(-50%,-50%);width:min(88vw,32em);padding:1.5em 1em;border:1px solid #e1bd7d;outline:1px solid #af8f5d;outline-offset:-6px;background:linear-gradient(120deg,#211929f5,#101c2ff5);box-shadow:0 0 0 100vmax #09051077;color:#ffefd2;font:clamp(14px,3.8vh,24px)/1.8 "Yu Mincho","Noto Serif CJK JP",serif;text-align:center;touch-action:manipulation}

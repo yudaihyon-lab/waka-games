@@ -1,6 +1,6 @@
 // Ambient exchanges use the residents' balloon renderer, never the modal dialogue input.
 const westTalk=(()=>{
- const lines=[
+ const first=[
   ['ロジ','そういやお前どこから来た',2.8],
   ['サイハ','んー、、、崖？',2.35],
   ['ロジ','あ？？？',1.55],
@@ -13,6 +13,16 @@ const westTalk=(()=>{
   ['サイハ','それは...',2.2],
   ['ロジ','西の街道に行くぞ',3]
  ]
+ const request=[
+  ['サイハ','そういえば、依頼って何？',2.3],
+  ['ロジ','古い井戸の調査だ',1.9],['サイハ','井戸？',1.35],
+  ['ロジ','近くの農家からの依頼でな',2.4],
+  ['ロジ','夜になると、井戸の底から人の声がするらしい',3.6],
+  ['サイハ','……幽霊？',1.8],['ロジ','さあな',1.35],
+  ['サイハ','…………',1.6],['ロジ','なんだ、怖えのか？',2.1],['サイハ','別に？',1.5]
+ ]
+ let lines=first
+ function depart(at=-1){lines=request;restore(at)}
  const {bubble}=createOverhear([])
  // -1 waits for the first step. A bookmark resumes at the beginning of its line.
  let index=-1,age=0,visible=false
@@ -54,5 +64,5 @@ const westTalk=(()=>{
   },line,alpha)
   ctx.restore()
  }
- return {update,draw,restore,save:()=>index}
+ return {update,draw,restore,depart,save:()=>index,get finished(){return index===lines.length}}
 })()
