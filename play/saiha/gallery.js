@@ -69,8 +69,11 @@ function updateBug(e,dt){
  }
  if(e.pose===4){
   if(e.age>=Mushikui.biteTime&&e.age-dt<Mushikui.biteTime){
-   const along=dx*e.ax+dz*e.az,across=Math.abs(dx*e.az-dz*e.ax)
-   if(p.h<50)duel.bite(along>=-14&&along<=174&&across<72,e)
+   if(p.h<50)duel.bite(point=>{
+    const x=point.x-e.x,z=(point.z-e.z)/.55
+    const along=x*e.ax+z*e.az
+    return along>=-14&&along<=174&&Math.abs(x*e.az-z*e.ax)<72
+   },e)
   }
   if(e.age>=Mushikui.lengths[4]){bugPose(e,0);e.cd=.54}
   return

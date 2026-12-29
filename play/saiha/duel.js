@@ -81,17 +81,19 @@ const duel=(()=>{
   if(punish&&r<=115)miss=0
   return false
  }
- function bite(inside,e=enemy,power=20){
-  if(origin&&t-p.rollAt<=.24){
-   const x=origin.x-e.x,z=(origin.z-e.z)/.55,d=x*e.ax+z*e.az
-   if(inside||(d>=-14&&d<=174&&Math.abs(x*e.az-z*e.ax)<72)){
-    until=t+.87;slow=t+.155
-    crescent.charge(3)
-    origin=null;label(p,'JUST','#86faff');tone(440,1440,.21,.08);return
-   }
+ // Test both positions against the same attack shape. Return true when
+ // contact consumes this attack, including a dodge or invulnerable hit.
+ function bite(contains,e,power=20){
+  const inside=contains(p)
+  if(origin&&t-p.rollAt<=.24&&(inside||contains(origin))){
+   until=t+.87;slow=t+.155
+   crescent.charge(3)
+   origin=null;label(p,'JUST','#86faff');tone(440,1440,.21,.08)
+   return true
   }
-  if(!inside||p.inv||p.dodge)return
-  if(ctrl.hurt(power,e.x,e.z))crescent.cancel()
+  if(!inside)return false
+  if(!p.inv&&!p.dodge&&ctrl.hurt(power,e.x,e.z))crescent.cancel()
+  return true
  }
  function tick(dt){
   const enemy=monsters[0]

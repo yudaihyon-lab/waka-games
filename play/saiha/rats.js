@@ -52,14 +52,14 @@ const rats=(()=>{
   while(length<d+165&&valid(e.x+x*(length+6),e.z+.55*z*(length+6)))length+=6
   return length
  }
- function rushStep(e,dt,dx,dz){
+ function rushStep(e,dt){
   const step=Math.min(e.rush,dt*1330)
-  const projection=dx*e.ax+dz*e.az
-  const near=Math.max(0,Math.min(step,projection))
-  const inside=Math.hypot(dx-e.ax*near,dz-e.az*near)<58&&p.h<42
-  if(!e.struck&&(inside||projection<=step)){
-   duel.bite(inside,e,14)
-   e.struck=true
+  if(!e.struck&&p.h<42){
+   e.struck=duel.bite(point=>{
+    const dx=point.x-e.x,dz=(point.z-e.z)/.55
+    const near=Math.max(0,Math.min(step,dx*e.ax+dz*e.az))
+    return Math.hypot(dx-e.ax*near,dz-e.az*near)<58
+   },e,14)
   }
   e.x+=e.ax*step;e.z+=e.az*step*.55;e.phase+=step*.095
   e.rush-=step
@@ -99,14 +99,13 @@ const rats=(()=>{
    }
    return
   }
-  if(e.rush)return rushStep(e,dt,dx,dz)
+  if(e.rush)return rushStep(e,dt)
   if(e.leap>0){
    const step=Math.min(dt,e.leap)*e.speed
    advance(e,e.ax*step,e.az*step)
    e.leap=Math.max(0,e.leap-dt)
    if(!e.leap){
-    const x=p.x-e.x,z=(p.z-e.z)/.55
-    duel.bite(Math.hypot(x,z)<89&&p.h<42,e,10)
+    if(p.h<42)duel.bite(point=>Math.hypot(point.x-e.x,(point.z-e.z)/.55)<89,e,10)
     e.cd=1.1
    }
    return
