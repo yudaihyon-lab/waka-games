@@ -218,3 +218,7 @@ input[type="text"].invalid{border-color:#e56b6f;box-shadow:0 0 0 4px #e56b6f2b}
 .pattern-kirakira::before{animation:kirakira 1.6s ease-in-out infinite alternate,pattern-drift 14s linear infinite alternate}
 @keyframes pattern-drift{from{transform:translate(0,0)}to{transform:translate(-14px,10px)}}
 @media (prefers-reduced-motion:reduce){.profile-card::before{animation:none!important}}
+
+.pattern-hyou::before{background-image:radial-gradient(circle at 30% 35%,transparent 0 7px,#8a5a3b66 8px 11px,transparent 12px),radial-gradient(circle at 72% 62%,transparent 0 6px,#8a5a3b66 7px 10px,transparent 11px),radial-gradient(circle at 55% 18%,transparent 0 5px,#8a5a3b66 6px 9px,transparent 10px);background-size:64px 64px,78px 78px,52px 52px;opacity:.8}
+.icons .choice{width:60px;height:60px}
+.icons .choice svg{width:52px;height:52px}

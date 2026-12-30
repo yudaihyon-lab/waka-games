@@ -84,15 +84,15 @@ function animalSvg(icon) {
   const bigEyes = extra.includes("bigeyes");
   const eyes = ear === "frog"
     ? `<circle cx="30" cy="26" r="6" fill="#3a2e26"/><circle cx="70" cy="26" r="6" fill="#3a2e26"/><circle cx="32" cy="24" r="2" fill="#fff"/><circle cx="72" cy="24" r="2" fill="#fff"/>`
-    : `<circle cx="38" cy="54" r="${bigEyes ? 7 : 5}" fill="#3a2e26"/><circle cx="62" cy="54" r="${bigEyes ? 7 : 5}" fill="#3a2e26"/><circle cx="40" cy="52" r="2" fill="#fff"/><circle cx="64" cy="52" r="2" fill="#fff"/>`;
-  let mouth = `<ellipse cx="50" cy="69" rx="15" ry="10" fill="${muzzle}"/><ellipse cx="50" cy="65" rx="4" ry="3" fill="#8a5a4a"/><path d="M44 71 Q50 76 56 71" stroke="#8a5a4a" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
+    : `<ellipse cx="38" cy="55" rx="${bigEyes ? 5 : 3.4}" ry="${bigEyes ? 7 : 5}" fill="#3a2e26"/><ellipse cx="62" cy="55" rx="${bigEyes ? 5 : 3.4}" ry="${bigEyes ? 7 : 5}" fill="#3a2e26"/><circle cx="39.5" cy="52.5" r="1.4" fill="#fff"/><circle cx="63.5" cy="52.5" r="1.4" fill="#fff"/>`;
+  let mouth = `<ellipse cx="50" cy="69" rx="15" ry="10" fill="${muzzle}"/><ellipse cx="50" cy="65" rx="4" ry="3" fill="#8a5a4a"/><path d="M46 71 Q50 75 54 71" stroke="#8a5a4a" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
   if (extra.includes("beak2")) mouth = `<path d="M40 64 Q56 58 62 66 Q54 76 42 72Z" fill="#f4a259"/><path d="M44 74 Q50 78 56 74" stroke="#c97a3a" stroke-width="2" fill="none" stroke-linecap="round"/>`;
   else if (extra.includes("beak")) mouth = `<path d="M42 63 L58 63 L50 73Z" fill="#f4a259"/>`;
   if (extra.includes("snout")) mouth = `<ellipse cx="50" cy="69" rx="16" ry="11" fill="${muzzle}" stroke="#e8a7b8" stroke-width="2"/><circle cx="44" cy="69" r="3" fill="#c97a8a"/><circle cx="56" cy="69" r="3" fill="#c97a8a"/>`;
   if (extra.includes("bignose")) mouth = `<ellipse cx="50" cy="66" rx="8" ry="11" fill="#5b6b82"/><path d="M44 79 Q50 83 56 79" stroke="#8a5a4a" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
   if (extra.includes("trunk")) mouth = `<path d="M44 62 Q42 82 50 86 Q58 82 56 62Z" fill="${face}" stroke="${earColor}" stroke-width="2"/>`;
   if (extra.includes("teeth")) mouth = `<ellipse cx="50" cy="70" rx="17" ry="10" fill="${muzzle}"/><path d="M38 66 L42 73 L46 66 L50 73 L54 66 L58 73 L62 66" fill="#ffffff" stroke="#d9d9d9"/>`;
-  return `<svg viewBox="0 0 100 100" aria-hidden="true">${back}<circle cx="50" cy="56" r="35" fill="${face}"/>${faceExtra}${front}${eyes}<ellipse cx="28" cy="66" rx="6" ry="4" fill="#ffb8c9" opacity=".85"/><ellipse cx="72" cy="66" rx="6" ry="4" fill="#ffb8c9" opacity=".85"/>${mouth}</svg>`;
+  return `<svg viewBox="0 0 100 100" aria-hidden="true">${back}<ellipse cx="50" cy="57" rx="40" ry="34" fill="${face}" stroke="#8a6a52" stroke-width="2.5"/>${faceExtra}${front}${eyes}<ellipse cx="25" cy="67" rx="8" ry="5" fill="#ffb8c9" opacity=".9"/><ellipse cx="75" cy="67" rx="8" ry="5" fill="#ffb8c9" opacity=".9"/>${mouth}</svg>`;
 }
 
 const COLORS = [
@@ -133,7 +133,8 @@ const PATTERNS = [
   { id: "niji", label: "にじ" },
   { id: "shimashima", label: "しましま" },
   { id: "nikukyu", label: "にくきゅう" },
-  { id: "kirakira", label: "きらきら" }
+  { id: "kirakira", label: "きらきら" },
+  { id: "hyou", label: "ひょう柄" }
 ];
 const FAVORITES = ["音楽", "ゲーム", "映画", "本", "スポーツ", "料理", "動物", "旅行", "お絵描き", "ダンス", "お菓子", "アイス", "パン", "お花", "星", "海", "山", "電車", "ロボット", "魔法", "歌", "ピアノ", "サッカー", "プール", "キャンプ", "宇宙", "恐竜", "プリンセス", "ヒーロー", "お昼寝"];
 
