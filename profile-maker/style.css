@@ -234,3 +234,7 @@ input[type="text"].invalid{border-color:#e56b6f;box-shadow:0 0 0 4px #e56b6f2b}
 .icons .choice{overflow:hidden;padding:2px}
 .card-icon{overflow:hidden;padding:4px}
 .pattern-hyou::before{content:"";background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%2790%27%20height%3D%2790%27%20viewBox%3D%270%200%2090%2090%27%3E%3Crect%20width%3D%2790%27%20height%3D%2790%27%20fill%3D%27%23f2c879%27/%3E%3Cg%20fill%3D%27none%27%20stroke%3D%27%236b4423%27%20stroke-width%3D%274%27%20stroke-linecap%3D%27round%27%3E%3Cpath%20d%3D%27M18%2014%20q10-8%2018%200%20q-4%2010-14%208%20q-8-2-4-8%27/%3E%3Cpath%20d%3D%27M58%2030%20q12-6%2018%204%20q-6%2010-16%206%20q-8-4-2-10%27/%3E%3Cpath%20d%3D%27M24%2058%20q12-8%2020%202%20q-6%2012-18%208%20q-10-4-2-10%27/%3E%3Cpath%20d%3D%27M66%2072%20q10-6%2016%202%20q-4%2010-14%208%20q-8-4-2-10%27/%3E%3C/g%3E%3Cg%20fill%3D%27%23c98d4b%27%3E%3Cellipse%20cx%3D%2727%27%20cy%3D%2718%27%20rx%3D%277%27%20ry%3D%275%27/%3E%3Cellipse%20cx%3D%2767%27%20cy%3D%2735%27%20rx%3D%277%27%20ry%3D%275%27/%3E%3Cellipse%20cx%3D%2734%27%20cy%3D%2763%27%20rx%3D%278%27%20ry%3D%275%27/%3E%3Cellipse%20cx%3D%2774%27%20cy%3D%2776%27%20rx%3D%276%27%20ry%3D%274%27/%3E%3C/g%3E%3C/svg%3E");background-size:90px 90px;opacity:.85}
+
+.animal-sprite{border-radius:0}
+.icons .choice{border-radius:18px;background:#ffffff}
+.card-icon{border-radius:22px}
