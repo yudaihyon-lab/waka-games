@@ -2,17 +2,24 @@
 <html lang="ja">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ほしぞらプロフィール</title>
+<link rel="icon" href="data:,"><title>ほしぞらプロフィール DX</title>
+<link rel="stylesheet" href="original.css">
 <link rel="stylesheet" href="style.css">
-<header><a href="../" aria-label="ゲーム一覧">‹ WAKA GAMES</a><button id="receive">✉　カードをもらう</button></header>
-<main>
-<h1><span>✦</span> ほしぞらプロフィール <span>✦</span></h1>
-<p id="hint">カードをタップして、じっくり見てね</p>
+<header><a href="../" aria-label="ゲーム一覧">‹ WAKA GAMES</a><div><button id="room">みんなのへや</button> <button id="receive">✉ こうかん</button></div></header>
+<main><div id="sky"></div>
+<h1><span>✦</span> ほしぞらプロフィール <span>DX</span></h1>
+<p id="hint">カードをタップして、うらも見てね</p>
 <section><div id="ring"></div><button id="prev" aria-label="まえ">‹</button><button id="next" aria-label="つぎ">›</button></section>
 <div id="dots"></div>
 <button id="make" class="gold">＋　カードをつくる</button>
-<p class="small">このブラウザに保存されるよ</p>
+<div><button id="daily"></button></div><button id="constellation"></button><p class="small">このブラウザに保存されるよ</p>
 </main>
 <dialog></dialog>
+<script src="../profile-maker/config.js"></script>
+<script src="original.js"></script>
 <script src="app.js"></script>
+<script src="studio.js"></script>
+<script src="sharing.js"></script>
+<script src="swipe.js"></script>
+
 </html>
