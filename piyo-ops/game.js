@@ -1,7 +1,8 @@
-import {lineup,prizes,maxAmmo,hurt,creature} from './survival.js'
-import {debrief} from './debrief.js?v=kitten2'
-import {skillPreview} from './skill-preview.js?v=kitten2'
-import {garage,support,machines} from './machines.js?v=kitten2'
+import {crater,colossal,shockRing} from './titan.js?v=ready1'
+import {lineup,prizes,maxAmmo,hurt,creature} from './survival.js?v=titan1'
+import {debrief} from './debrief.js?v=titan1'
+import {skillPreview} from './skill-preview.js?v=titan1'
+import {garage,support,machines} from './machines.js?v=titan1'
 import {buildWorld,worlds} from './worlds.js'
 import {navigation,zombieModel,duckModel} from './zombies.js?v=hard1'
 import {incinerate,tickFire} from './dragon.js'
@@ -10,8 +11,8 @@ import {airfield} from './airfield.js?v=promenade1'
 import {swing,particleKit} from './kits.js?v=kitten2'
 import {weapons,dragonId} from './collection.js?v=kitten2'
 import {atelier} from './atelier.js?v=kitten2'
-import {connect} from './transport.js?v=kitten2'
-import {pads,sizes,padAt,containers,dividers} from './rooms.js?v=kitten2'
+import {connect} from './transport.js?v=titan1'
+import {pads,sizes,padAt,containers,dividers} from './rooms.js?v=titan1'
 import * as T from './three.module.min.js'
 const $=s=>document.getElementById(s),V=T.Vector3,{sin,cos,PI}=Math,rand=(a,b)=>a+Math.random()*(b-a),clamp=T.MathUtils.clamp
 const canvas=document.querySelector('canvas'),r=new T.WebGLRenderer({canvas,antialias:true}),scene=new T.Scene,cam=new T.PerspectiveCamera(60,1,.035,110)
@@ -585,6 +586,7 @@ function leave(){
  layout();menu('intro');pointer.hidden=true
 }
 function waiting(attempt=0){
+ hangar.sync(null)
  if(team){abandonTeam();return}
  if(attempt && inSquare() && !life){
   $('netmsg').textContent='広場に再接続中（'+attempt+'回目）　移動・着せ替えはできます'
@@ -610,6 +612,7 @@ const guest=()=>team&&!team.host
 const arenaMap=()=>team?.map??hangar.data.map
 const transmit=(...packet)=>send({type:'duo',packet})
 function beginTeam(m){
+ hangar.sync(null)
  for(const id of others.keys())removePlayer(id)
  online=false;stage='';zombies=true;fps=false
  team={...m,last:0,seq:0,finished:false}
@@ -645,10 +648,10 @@ function teamTick(dt){
    const rows=[]
    for(const e of enemies){
     if(!e.syncId)e.syncId=++team.seq
-    const type=e.king?9:e.duck?8:e.typeId??(e.gunner?6:5)
+    const type=e.giant?10:e.king?9:e.duck?8:e.typeId??(e.gunner?6:5)
     const p=e.position
     rows.push(e.syncId,type,Math.round(p.x*100),Math.round(p.y*100),Math.round(p.z*100),
-      Math.round(e.rotation.y*100),e.hp,e.maxHp||0,+e.children[3].visible,Math.round(e.children[0].position.y*100))
+      Math.round(e.rotation.y*100),e.hp,e.maxHp||0,e.giant?Math.round((e.charge||0)*100):+e.children[3].visible,Math.round((e.giant?e.phase:e.children[0].position.y)*100))
    }
    transmit(2,hp,wave,Math.round(rest*100),...rows)
   }
@@ -656,7 +659,7 @@ function teamTick(dt){
  if(guest())for(const e of enemies){
   e.position.lerp(e.goal,1-Math.exp(-22*dt))
   e.sh.position.set(e.position.x,.018,e.position.z)
-  for(let j=1;j<3;j++)e.children[j].position.z=.09+.15*sin(time*10+j*PI)
+  if(!e.giant)for(let j=1;j<3;j++)e.children[j].position.z=.09+.15*sin(time*10+j*PI)
  }
 }
 function snapshot(a){
@@ -665,17 +668,19 @@ function snapshot(a){
  if(wave!==a[1]){
   wave=a[1];ammo=magazine();reloadTime=0
   wipeAcid()
+  if(limit===5&&wave===5)openCrater()
   banner('WAVE '+wave)
  }
  rest=a[2]/100
  const seen=new Set()
  for(let j=3;j<a.length;j+=10){
   const [id,type,x,y,z,angle,life,maxHp,warn,bob]=a.slice(j,j+10)
-  if(!Number.isInteger(type)||type<0||type>9||type===7)continue
+  if(!Number.isInteger(type)||type<0||type>10||type===7)continue
   seen.add(id)
   let e=enemies.find(o=>o.syncId===id)
   if(!e){
-   if(type<=4)e=spawnAnimal(type,x/100,z/100)
+   if(type===10)e=spawnGiant()
+   else if(type<=4)e=spawnAnimal(type,x/100,z/100)
    else{
     if(type>=8)bigDuck??=duckModel({T,node,egg,cube,batch,glow})
     e=(type>=8?bigDuck:zombieTypes[type-5]).clone()
@@ -687,14 +692,21 @@ function snapshot(a){
    e.position.set(x/100,y/100,z/100);e.syncId=id;e.goal=new V()
   }
   e.goal.set(x/100,y/100,z/100);e.rotation.y=angle/100
-  e.hp=life;e.maxHp=maxHp;e.children[3].visible=!!warn;e.children[0].position.y=bob/100
+  e.hp=life;e.maxHp=maxHp;if(e.giant){poseGiant(e,bob/100,warn/100);continue}e.children[3].visible=!!warn;e.children[0].position.y=bob/100
  }
  for(const e of [...enemies])if(!seen.has(e.syncId))remove(e,enemies)
  hud()
 }
 function teamReceive([event,...a]){
  const o=team.friend
- if(event===0){
+ if(event===10&&guest())rumble(.043)
+ else if(event===11&&guest()&&shocks.length<3)burstGround(...a)
+ else if(event===12&&team.host&&a[0]>lastShock&&a[0]<=impactId){
+  lastShock=a[0]
+  const giant=enemies.find(e=>e.giant)
+  if(giant)wound(hard?28:19,giant.position)
+ }
+ else if(event===0){
   o.goal.set(a[0],a[1]+1.06*a[5],a[2]);o.rotation.y=a[3]+PI;o.pitch=a[4]
   o.avatar.scale.y=a[5];o.avatar.position.y=-1.06*a[5];o.slice=a[7]
   if(a[6]){o.burst=.12;const [level,pan]=spatial(o.position,42);gunSound(level*.43,pan)}
@@ -783,6 +795,11 @@ function receive(m){
  $('netmsg').textContent=m.result?('RESULT　/　YOU  '+myId+'\n'+m.result):watch?('PIYO '+watch+'　'+(others.get(watch)?.alive?'LIVE':'観戦終了')+'　復活まで '+me.wait+' 秒'):''
  return
  }
+ pairButton.disabled=m.coopVersion!==2
+ pairButton.textContent=pairButton.disabled?'協力サーバー更新待ち':'ゾンビ協力'
+ const staging=m.rooms.find(room=>room.prep&&room.ids.includes(me.id))
+ if(staging&&!$('garage').open){controlsOff();slide=0;shop.close()}
+ hangar.sync(staging,myId,send,()=>{hangar.sync(null);leave();enter()})
  let text='光る枠でゾンビ協力・対戦を選択  •  PIYO '+me.id
  $('roomActions').hidden=true
  m.rooms.forEach((room,i)=>{
@@ -800,7 +817,7 @@ function receive(m){
 }
 function networkTick(dt){
  const now=performance.now()
- if(!team&&life&&now-lastSent>=45){send({type:'move',duoReady:true,wear:shop.wear,xyz:pos.toArray(),yaw:inSquare()?chick.rotation.y-PI:yaw,pitch,load:reloadTime,low:lowPose});lastSent=now}
+ if(!team&&life&&now-lastSent>=45){send({type:'move',duoReady:2,wear:shop.wear,xyz:pos.toArray(),yaw:inSquare()?chick.rotation.y-PI:yaw,pitch,load:reloadTime,low:lowPose});lastSent=now}
  for(const o of others.values()){
  o.slice=Math.max(0,(o.slice||0)-dt);swing(o.weapon,o.slice)
  o.burst=Math.max(0,o.burst-dt)
@@ -841,7 +858,7 @@ $('coopLobby').onclick=e=>{e.stopPropagation();$('garage').close();enter()}
 const pairButton=document.createElement('button')
 pairButton.textContent='ゾンビ協力'
 pairButton.style.color='#caff70'
-pairButton.onclick=()=>send({type:'coop',map:hangar.data.map,limit:hangar.data.limit,hard:hangar.data.hard})
+pairButton.onclick=()=>send({type:'coop',version:2,map:hangar.data.map,limit:hangar.data.limit,hard:hangar.data.hard})
 $('roomActions').append(pairButton)
 for(const size of sizes){
  const button=document.createElement('button');button.textContent=size+'人'
@@ -873,6 +890,7 @@ const results=debrief({renderer:r,chick,hangar,buddy,audio:()=>ac,
  back:()=>prep(resultLine(hp?'全ウェーブ突破！':'再挑戦しよう！')),
  retry:()=>{if(lastTeam){zombies=false;enter()}else{fps=false;launch()}}})
 function setWorld(id){
+ if(id===5)maps[id]??=crater({T,node,cube,egg,glow,batch,scene,asphalt,metal,concrete})
  if(!maps[id])maps[id]=buildWorld(id,{T,node,cube,mesh,plane,batch,scene,asphalt,metal,concrete})
  maps.forEach(({group},i)=>group.visible=!inSquare()&&i===id)
  if(walls!==maps[id].walls){walls=maps[id].walls;route=null}
@@ -899,6 +917,10 @@ function puddle(p){
  pool.life=4.5;pools.push(pool)
 }
 function wipeAcid(){
+ quake=impactId=lastShock=0
+ $('shockCue').hidden=true
+ for(const s of shocks){s.ring.removeFromParent();ringPool.push(s.ring)}
+ shocks.length=0
  for(const pool of pools)pool.removeFromParent()
  pools.length=0
 }
@@ -969,8 +991,102 @@ function specialMove(e,dt,clear,dist,dir,center){
  return true
 }
 
+let giantModel,quake=0,impactId=0,lastShock=0
+const shocks=[],ringPool=[]
+function openCrater(){
+ $('waveInfo').classList.add('finalBoss')
+ setWorld(5)
+ for(const s of [...shots])remove(s,shots)
+ pos.set(team?(team.host?-2:2):0,0,16)
+ yaw=0;pitch=.30;vy=0;hp=100;ammo=magazine();reloadTime=0
+ controlsOff();crouch=false;slide=0;aiming=false
+ buddy.reset(hangar.data)
+ $('waveInfo').textContent='最終波　／　震天王 ガイアダック'
+ $('waveInfo').animate([{opacity:1},{opacity:1,offset:.68},{opacity:0}],{duration:2700})
+ sound(.55,110,1.5)
+}
+function spawnGiant(){
+ bigDuck??=duckModel({T,node,egg,cube,batch,glow})
+ giantModel??=colossal(bigDuck,{T,egg,cube,node,batch,glow})
+ const e=giantModel.clone(),maxHp=(hard?290:180)*(team?1.6:1)
+ e.position.set(0,9.12,-10)
+ Object.assign(e,{giant:true,king:true,duck:true,hp:maxHp,maxHp,wait:4.6,phase:0,sh:shadow(0,-10,16,12)})
+ scene.add(e);enemies.push(e)
+ return e
+}
+function rumble(power){
+ quake=Math.max(quake,power)
+ sound(power>.1?.55:.22,power>.1?125:85,power>.1?.62:.22)
+}
+function burstGround(x,z,id){
+ const ring=ringPool.pop()||shockRing(T)
+ ring.position.set(x,0,z);ring.scale.set(1,1,1)
+ scene.add(ring);shocks.push({ring,id,radius:1,crossed:false})
+ rumble(.165)
+}
+function tickGround(dt){
+ let closest=Infinity
+ for(const s of [...shocks]){
+  const p=s.ring.position
+  const range=Math.hypot(pos.x-p.x,pos.z-p.z)
+  s.radius+=dt*(hard?11:9)
+  s.ring.scale.set(s.radius,1,s.radius)
+  if(!s.crossed){
+   if(range<=s.radius){
+    s.crossed=true
+    if(pos.y<.44){
+     if(guest())transmit(12,s.id)
+     else wound(hard?28:19,p)
+    }else banner('JUMP !')
+   }else closest=Math.min(closest,range-s.radius)
+  }
+  if(s.radius>49){s.ring.removeFromParent();ringPool.push(s.ring);shocks.splice(shocks.indexOf(s),1)}
+ }
+ $('shockCue').hidden=closest>6
+}
+function poseGiant(e,phase,charge){
+ const [body,left,right,warning]=e.children
+ const step=sin(phase)
+ left.position.y=-1.46+.17*Math.max(0,step)
+ right.position.y=-1.46+.17*Math.max(0,-step)
+ left.position.z=.22-.19*cos(phase);right.position.z=.22+.19*cos(phase)
+ body.rotation.z=.055*step
+ body.rotation.x=.09-.47*charge
+ body.position.y=.052*Math.abs(step)+.17*charge
+ warning.visible=charge>.04
+}
+function giantStep(e,dt,center){
+ const p=e.position
+ const dx=center.x-p.x,dz=center.z-p.z,dist=Math.hypot(dx,dz)
+ e.rotation.y=Math.atan2(dx,dz)
+ e.wait-=dt
+ if(e.wait>1.55){
+  const old=e.phase
+  e.phase+=dt*3.35
+  if(Math.floor(old/PI)!==Math.floor(e.phase/PI)){
+   rumble(.043)
+   if(team)transmit(10)
+  }
+  if(dist>10){
+   const stride=.65+Math.abs(sin(e.phase))*.68
+   p.x=clamp(p.x+dx/dist*stride*dt,-12,12)
+   p.z=clamp(p.z+dz/dist*stride*dt,-12,12)
+   e.sh.position.set(p.x,.018,p.z)
+  }
+ }
+ e.charge=clamp((1.55-e.wait)/1.28,0,1)*clamp(e.wait/.22,0,1)
+ if(e.wait<=0){
+  burstGround(p.x,p.z,++impactId)
+  if(team)transmit(11,p.x,p.z,impactId)
+  e.wait=e.hp<e.maxHp*.45?3.25:4.8
+ }
+ poseGiant(e,e.phase,e.charge)
+}
+
 function startWave(){
  wave++
+ $('waveInfo').classList.toggle('finalBoss',limit===5&&wave===5)
+ if(limit===5&&wave===5){openCrater();spawnGiant();hud();return}
  if(!route){
   route=navigation(blocked)
   zombieTypes??=[false,true].map(g=>zombieModel({T,node,egg,cube,batch,glow},g))
@@ -985,7 +1101,7 @@ function startWave(){
   return Number(Math.hypot(x-f.x,z-f.z)<6)-Number(Math.hypot(u-f.x,v-f.z)<6)
  })
  if(wave>1&&!team)available.sort((a,b)=>Math.hypot(a[0]-pos.x,a[1]-pos.z)-Math.hypot(b[0]-pos.x,b[1]-pos.z))
- const roster=lineup(wave,hard)
+ const roster=lineup(wave,hard,limit)
  if(hard||wave%5===0){
   bigDuck??=duckModel({T,node,egg,cube,batch,glow})
   const front=available.findIndex(([x,z])=>!blocked(new V(x,.5,z),1.18))
@@ -1005,7 +1121,7 @@ function startWave(){
   const gunner=type==="gun"
   const e=zombieTypes[+gunner].clone()
   e.position.set(x,1.15,z)
-  Object.assign(e,{gunner,hp:(gunner?3:2)+(hard?1:0)+Math.min(4,Math.floor(wave/7)),wait:2+i*.36,phase:i*2,sh:shadow(x,z,1.5,1)})
+  Object.assign(e,{gunner,hp:limit===5?1:(gunner?3:2)+(hard?1:0)+Math.min(4,Math.floor(wave/7)),wait:2+i*.36,phase:i*2,sh:shadow(x,z,1.5,1)})
   scene.add(e);enemies.push(e)
  })
  $('waveInfo').textContent=(wave%5===0?'♛ KING DUCK　':'WAVE ')+String(wave).padStart(2,'0')+'   /   '+enemies.length+' 体　'+worlds[arenaMap()][0]
@@ -1014,6 +1130,7 @@ function startWave(){
 }
 function zombieStep(e,center,dt){
  if(team&&e.position.distanceToSquared(team.friend.goal)<e.position.distanceToSquared(center))center=team.friend.goal
+ if(e.giant){giantStep(e,dt,center);return}
  const p=e.position, aim=center.clone().sub(p), dist=aim.length()
  const clear=barrier(p,aim.normalize(),dist)>=dist
  const walking=!clear||dist>(e.duck?5:e.gunner?10:1.15)
@@ -1067,7 +1184,7 @@ function hud(){
  const boss=zombies&&enemies.find(e=>e.duck)
  $('bossHP').hidden=!boss
  if(boss){
-  $('bossHP').textContent=(boss.king?'♛ キングダック　':'♛ デカアヒル　')+boss.hp+' / '+boss.maxHp
+  $('bossHP').textContent=(boss.giant?'♛ ガイアダック　':boss.king?'♛ キングダック　':'♛ デカアヒル　')+boss.hp+' / '+boss.maxHp
   $('bossHP').style.setProperty('--life',100*boss.hp/boss.maxHp+'%')
  }
  $('ammo').textContent=reloadTime?'装填中':'↻ '+String(ammo).padStart(2,'0')+' / '+magazine()
@@ -1082,6 +1199,7 @@ function spawn(x,z){
 }
 function remove(o,a){o.removeFromParent();o.sh?.removeFromParent();a.splice(a.indexOf(o),1)}
 function reset(){
+ $('waveInfo').classList.remove('finalBoss')
  slowKO=0;wipeAcid();tickFire(2);$('hurtDir').hidden=true
  slice=slashDelay=0;swing(rifle,0);swing(carried,0)
  $('koBanner').getAnimations({subtree:true}).forEach(a=>a.cancel())
@@ -1214,7 +1332,7 @@ function fireGun(){
  for(let e of enemies){
   if(!e.visible)continue
   const v=e.position.clone().sub(eye),l=v.dot(d)
-  if(l>0&&l<dist&&v.addScaledVector(d,-l).length()<(e.duck?1.15:.75))dist=l
+  if(l>0&&l<dist&&v.addScaledVector(d,-l).length()<(e.giant?6.7:e.duck?1.15:.75))dist=l
  }
  const target=eye.clone().addScaledVector(d,dist)
  const origin=fps||scoped()?eye.clone():pos.clone().add(new V(0,1.4*lowPose,0))
@@ -1248,16 +1366,17 @@ function combat(dt){
    const w=team.well
    for(const e of enemies)if(e.position.distanceTo(w.at)<5){
     const step=e.position.clone().lerp(w.at,1-Math.exp(-dt*2.6))
-    if(!blocked(step,.45))e.position.copy(step)
+    if(!e.giant&&!blocked(step,.45))e.position.copy(step)
    }
    if((w.life-=dt)<=0)team.well=null
   }
+  if(shocks.length)tickGround(dt)
   buddy.tick(dt,center,yaw,time,hp)
  }
  if(!online&&!guest())for(let e of enemies){
   if(zombies){
    if(e.chill>0)e.chill-=dt
-   zombieStep(e,center,e.chill>0?dt*.3:dt);continue
+   zombieStep(e,center,!e.giant&&e.chill>0?dt*.3:dt);continue
   }
   const p=e.position,v=center.clone().sub(p),l=v.length(),d=v.normalize()
   e.lookAt(center);e.rotation.z=.09*sin(time*3+e.phase)
@@ -1275,6 +1394,14 @@ function combat(dt){
   const d=o.v.clone().normalize(),len=o.v.length()*dt
   let distance=barrier(o.p,d,len),victim=null
   for(let e of online?[]:o.enemy?(team?.host?[chick,team.friend]:[chick]):enemies){
+   if(e.giant){
+    for(const y of [2.8,6.4,12.7]){
+     sphere.center.set(e.position.x,y,e.position.z)
+     sphere.radius=y<4?4.65:5.6
+     if(ray.intersectSphere(sphere,point)&&o.p.distanceTo(point)<=distance){distance=o.p.distanceTo(point);victim=e}
+    }
+    continue
+   }
    sphere.set(o.enemy?(e===chick?center:e.goal):e.position,o.enemy?.61:e.king?1.51:e.duck?1.15:.69)
    if(ray.intersectSphere(sphere,point)&&o.p.distanceTo(point)<=distance){distance=o.p.distanceTo(point);victim=e}
   }
@@ -1286,7 +1413,7 @@ function combat(dt){
     if(zombies)wound(o.damage,o.p.clone().sub(o.v))
     else if(immune<=0){hp=Math.max(0,hp-o.damage);immune=.42;sound(.6,650,.36)}
    }else if(victim){
-    const head=zombies&&o.p.y>victim.position.y+(victim.duck?.38:.115)
+    const head=zombies&&o.p.y>victim.position.y+(victim.giant?1.3:victim.duck?.38:.115)
     if(zombies&&equipment===2){if(!victim.poison)victim.nextPoison=.65;victim.poison=2}
     damageEnemy(victim,head?2:1,head)
    }
@@ -1375,6 +1502,10 @@ function update(dt){
   const candidate=pos.clone();candidate.y=.25;candidate[axis]+=move[axis]
   if(inSquare()?plaza.clear(candidate):!blocked(candidate))pos[axis]=candidate[axis]
  }
+ if(zombies&&limit===5&&wave===5&&enemies[0]?.giant){
+  const p=enemies[0].position,dx=pos.x-p.x,dz=pos.z-p.z,len=Math.hypot(dx,dz)||1
+  if(len<7){pos.x=p.x+7*dx/len;pos.z=p.z+7*dz/len}
+ }
  running=!slide&&!crouch&&Math.hypot(pos.x-before.x,pos.z-before.z)>4.3*dt
  footstep(chick,before,pos,lowPose,!pos.y&&!vy)
  vy-=dt*18;pos.y=Math.max(0,pos.y+vy*dt);if(!pos.y)vy=0
@@ -1390,6 +1521,11 @@ function update(dt){
   const len=off.length();off.normalize()
   const dist=inSquare()?plaza.distance(cam.position,off,len):Math.max(0,barrier(cam.position,off,len+.18)-.18)
   cam.position.addScaledVector(off,dist);cam.position.y=Math.max(.32,cam.position.y);chick.visible=dist>1.2
+ }
+ if(quake>.001){
+  cam.position.y+=quake*sin(time*65)
+  cam.position.x+=quake*.46*cos(time*47)
+  quake*=Math.exp(-10*dt)
  }
  const load=sin(PI*reloadTime/1.48)
  rifle.position.set((portrait?.12:.215)*(1-zoom),-.272+.077*zoom-.19*load+.012*speed*cos(phase)*(1-zoom),-.60+recoil*.073)
@@ -1413,6 +1549,7 @@ function menu(s){
  buddy.root.visible=zombies&&s==='play'
  if(s==='intro')setWorld(0)
  if(!zombies)$('bossHP').hidden=true
+ if(s!=='play')$('shockCue').hidden=true
  $('openShop').hidden=s==='pause'||s==='play'&&!inSquare()
  if(s==='win'&&!zombies)shop.complete()
  controlsOff();state=s;resize();$('lobby').hidden=s==='pause'||online
@@ -1451,7 +1588,7 @@ $('hop').onpointerdown=jump
 $('fire').onpointerdown=e=>{fire=true;look.set(e.pointerId,[e.clientX,e.clientY,true]);e.currentTarget.setPointerCapture(e.pointerId)}
 window.addEventListener('pointerdown',e=>{
 
- if(shop.open||watch||state!=='play'||e.target.closest('button'))return
+ if($('garage').open||shop.open||watch||state!=='play'||e.target.closest('button'))return
  const x=e.clientX,y=e.clientY
  if(e.pointerType!=='mouse'&&x<innerWidth*.42&&stick===null){
   stick={x,y,id:e.pointerId}
@@ -1506,7 +1643,7 @@ function frame(ms){
   }
   requestAnimationFrame(frame);return
  }
- if(preview.tick(dt)){requestAnimationFrame(frame);return}
+ if(preview.tick(dt)){if(online)networkTick(dt);requestAnimationFrame(frame);return}
  const oldPos=pos.clone(),oldYaw=chick.rotation.y;const playing=state==='play'
  rifle.visible=playing&&fps&&!inSquare();chick.visible=!(playing&&fps)
  let speed=0

@@ -37,3 +37,11 @@ test('ammo, armour and one revive',()=>{
  assert.deepEqual(hurt(5,10,4,false),{hp:50,revived:true})
  assert.deepEqual(hurt(5,10,4,true),{hp:0,revived:false})
 })
+
+test('mystery mode has four light waves then one giant, including on hard',()=>{
+ assert.equal(config({limit:5}).limit,5)
+ for(const hard of [false,true]){
+  for(let wave=1;wave<5;wave++)assert.deepEqual(lineup(wave,hard,5),Array(wave+1).fill('chick'))
+  assert.deepEqual(lineup(5,hard,5),['giant'])
+ }
+})

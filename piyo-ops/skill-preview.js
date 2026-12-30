@@ -1,4 +1,4 @@
-import {support,machines,period} from './machines.js?v=kitten2'
+import {support,machines,period} from './machines.js?v=titan1'
 import {zombieModel} from './zombies.js?v=hard1'
 
 export const details=[

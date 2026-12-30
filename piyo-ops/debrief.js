@@ -1,7 +1,7 @@
-import {prizes} from './survival.js'
-import {details as abilities} from './skill-preview.js?v=kitten2'
+import {prizes} from './survival.js?v=titan1'
+import {details as abilities} from './skill-preview.js?v=titan1'
 import * as T from './three.module.min.js'
-import {machines,period,maxLevel,upgradeCost} from './machines.js?v=kitten2'
+import {machines,period,maxLevel,upgradeCost} from './machines.js?v=titan1'
 import {worlds} from './worlds.js'
 
 // Use the game's renderer and shared meshes, keeping the original pose untouched.

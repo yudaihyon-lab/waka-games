@@ -152,6 +152,18 @@ h1{font-size:15vw}#go{position:fixed;bottom:9%}#score{top:68px}#ads{bottom:21%}#
  #skills .skillTabs svg{display:none}
 }
 @media(max-width:510px){#garage .launch button{padding:9px 6px;font-size:12px}}
+
+#durations [data-limit="5"]{--t:#e6a0ff;color:#f4baff;background:linear-gradient(120deg,#412049,#261c3a);letter-spacing:1px}
+#garage.duo .launch{position:sticky;bottom:0;background:#101e2d;padding:8px 0;box-shadow:0 -8px 12px #101e2d}
+#garage.duo #deploy{min-height:41px}
+#garage.duo #deploy[aria-pressed=true]{color:#ffdf8a;border-color:#ffdf8a;background:#33291a}
+#garage.duo #lastRun{font-size:14px}
+#garage.duo button:disabled[aria-pressed=true]{opacity:1}
+#garage.duo #coopLobby{display:none}
+#garage.duo #deploy small{margin-left:9px;font-size:12px}
+@media(max-width:510px){#durations{display:grid;grid-template-columns:1fr 1fr}}
+#waveInfo.finalBoss{top:64%;font-size:14px;color:#ffd793;border-color:#ff7c36}
+#shockCue{position:fixed;bottom:19%;left:50%;transform:translateX(-50%);background:#481931de;color:#ffeaae;border:1px solid #ffa23f;padding:6px 16px;border-radius:24px;font-size:14px;pointer-events:none;z-index:5}
 </style><link rel="stylesheet" href="./atelier.css?v=sugar1"><link rel="stylesheet" href="./debrief.css?v=survival1">
 <canvas></canvas>
 <section id="menu"><div id="label">HOME / DEPOT 07</div><h1>PIYO <span>OPS</span></h1><div id="msg">遊びたいモードを選ぼう</div><div class="modes"><button id="go" disabled>読み込み中…</button><button id="lobby" disabled>オンライン広場　›</button><button id="zMenu" disabled>ゾンビキル</button><button id="returnHome" hidden>メニューへ</button></div></section>
@@ -189,11 +201,12 @@ h1{font-size:15vw}#go{position:fixed;bottom:9%}#score{top:68px}#ads{bottom:21%}#
  <p id="gearBalance"></p>
  <form method="dialog"><button>確認した</button></form>
 </dialog>
+<b id="shockCue" hidden>↑ ジャンプ</b>
 <dialog id="garage" aria-label="ゾンビ戦の準備">
  <div class="deckTop"><strong>☣　ゾンビキル <em> / 出撃準備</em></strong><b id="gears"></b></div>
  <p id="lastRun"></p>
  <div class="zChoice"><button id="normalZ">ノーマル</button><button id="hardZ">♛ ハード　デカアヒル</button></div>
- <div id="durations" class="zChoice"><button data-limit="3">短期 3波</button><button data-limit="10">防衛 10波</button><button data-limit="0">∞ エンドレス</button></div>
+ <div id="durations" class="zChoice"><button data-limit="3">短期 3波</button><button data-limit="10">防衛 10波</button><button data-limit="0">∞ エンドレス</button><button data-limit="5">？？？</button></div>
  <div id="maps"></div>
  <p id="terrain"></p>
  <div class="zChoice"><button id="baseZ">通常マシーン</button><button id="eliteZ">限定</button></div>
@@ -214,4 +227,4 @@ h1{font-size:15vw}#go{position:fixed;bottom:9%}#score{top:68px}#ads{bottom:21%}#
 <footer><button id="one">1 回　◈ 100</button><button id="five">5 連　◈ 500</button></footer>
 <div id="tasks"></div><div id="storageNote" hidden>保存できません。今回のみ有効です。</div></div>
 </div><div id="hatch" hidden></div></dialog>
-<script type=module src="./game.js?v=kitten2"></script></html>
+<script type=module src="./game.js?v=titan1"></script></html>

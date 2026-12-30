@@ -1,4 +1,4 @@
-import {config,record,findGear,prizes,bestKey} from './survival.js'
+import {config,record,findGear,prizes,bestKey} from './survival.js?v=titan1'
 import {worlds} from './worlds.js'
 export const machines=[
  ['ビーム','連射で近くの敵をねらう','#54deff','M4 13h9l3-6h10v4h15v4H26v4H16l-3-3H4z'],
@@ -78,25 +78,51 @@ export function garage($,launch,reveal){
   if($('dropNews').open)$('dropNews').addEventListener('close',()=>notice.showModal(),{once:true})
   else notice.showModal()
  }
- let elite=data.slot>=6
+ let elite=data.slot>=6,party=null
+ function sync(room,me,send,exit){
+  if(!room){
+   if(party){dialog.close();$('skills').close();party=null;dialog.classList.remove('duo')}
+   return
+  }
+  const index=room.ids.indexOf(me),{rev,ready}=room.prep
+  if(party?.rev===rev&&party.ready.every((v,i)=>v===ready[i]))return
+  const changed=party&&party.rev!==rev
+  party={index,rev,ready,send,exit,settings:room.coop}
+  dialog.classList.add('duo')
+  paint(changed?'条件が変わりました。もう一度準備完了を押してください。':'')
+  if(!dialog.open){dialog.showModal();dialog.scrollTop=0}
+ }
+ dialog.oncancel=e=>{if(party){e.preventDefault();party.exit()}}
  function save(){
   try{localStorage.setItem(key,JSON.stringify(data))}catch{local=false}
  }
  function paint(note=''){
-  const {map,levels,slot,gears}=data
+  const rule=party?.settings??data
+  const {map,limit,hard}=rule,{levels,slot,gears}=data
   const lv=levels[slot],all=levels.slice(0,6).every(Boolean)
-  $('normalZ').setAttribute('aria-pressed',!data.hard)
-  $('hardZ').setAttribute('aria-pressed',data.hard)
+  $('normalZ').setAttribute('aria-pressed',!hard)
+  $('hardZ').setAttribute('aria-pressed',hard)
   $('baseZ').setAttribute('aria-pressed',!elite)
   $('eliteZ').setAttribute('aria-pressed',elite)
   $('eliteZ').textContent='限定　'+levels.slice(6).filter(Boolean).length+'/5'
-  $('lastRun').classList.toggle('hard',data.hard)
-  $('deploy').textContent=(data.hard?'ハード':'ノーマル')+' 出撃　❯'
+  $('lastRun').classList.toggle('hard',hard)
+  $('deploy').textContent=(hard?'ハード':'ノーマル')+' 出撃　❯'
+  $('deploy').removeAttribute('aria-pressed')
+  $('cancelZ').textContent=party?'退出':'メニュー'
+  if(party){
+   const {index,ready}=party
+   $('lastRun').textContent='協力　'+(index?'部屋主が条件を設定':'あなたが部屋主')+'　／　相手は'+(ready[1-index]?'準備完了':'準備中')
+   $('deploy').textContent=ready[index]?'準備を取り消す':'準備完了'
+   $('deploy').setAttribute('aria-pressed',ready[index])
+   const status=document.createElement('small')
+   status.textContent=ready.filter(Boolean).length+' / 2'
+   $('deploy').append(status)
+  }
   $('gears').textContent='⚙ '+gears
   $('maps').innerHTML=worlds.map(([name,,color],i)=>`<button data-map="${i}" aria-pressed="${i===map}" style="--t:${color}"><svg aria-hidden="true" viewBox="0 0 40 40"><path d="${silhouettes[i]}"/></svg>${name}</button>`).join('')
-  for(const b of $('durations').children)b.setAttribute('aria-pressed',+b.dataset.limit===data.limit)
-  const best=data.records[bestKey(data)]
-  $('terrain').textContent=worlds[map][1]+'　/　'+(data.limit===3?'短期戦':'5波ごとにキングダック')+'　/　最高 '+(best?'W'+best.wave+'・'+best.kills+' KO':'未挑戦')
+  for(const b of $('durations').children)b.setAttribute('aria-pressed',+b.dataset.limit===limit)
+  const best=data.records[bestKey(rule)]
+  $('terrain').textContent=worlds[map][1]+'　/　'+(limit===5?'全5波・最終戦は？？？':limit===3?'短期戦':'5波ごとにキングダック')+'　/　最高 '+(best?'W'+best.wave+'・'+best.kills+' KO':'未挑戦')
   $('gearSlots').replaceChildren(...prizes.map(([enemy,name,,color],id)=>{
    const b=document.createElement('button')
    b.style.setProperty('--t',color)
@@ -113,11 +139,28 @@ export function garage($,launch,reveal){
   $('spin').textContent=all?'通常機コンプ':'通常ガチャ ⚙10'
   $('boost').disabled=lv>=maxLevel||gears<upgradeCost(lv)
   $('boost').textContent=lv>=maxLevel?'強化 MAX':'強化　⚙ '+upgradeCost(lv)
+  const locked=!!party?.ready[party.index]
+  for(const b of dialog.querySelectorAll('[data-map],[data-limit],#normalZ,#hardZ'))b.disabled=!!party?.index||locked
+  for(const b of dialog.querySelectorAll('#spin,#boost,[data-slot],[data-gear]'))if(locked)b.disabled=true
+  $('inspect').disabled=locked
   $('noticeZ').textContent=local?note||((elite||data.hard)?`デカアヒル1体につき限定機 ${duckChance*100}％。全機入手後は${data.hard?'同じ確率で':''}⚙＋5。`:'1体倒すと⚙1、各ウェーブ突破でさらに⚙3。ガチャは重複なし！'):'保存できません。この間だけ有効です'
  }
  dialog.onclick=e=>{
   const b=e.target.closest('button')
   if(!b||b.disabled)return
+  if(party){
+   const {index,rev,ready,settings,send,exit}=party
+   if(b.id==='cancelZ'){exit();return}
+   if(b.id==='deploy'){send({type:'ready',ready:!ready[index],rev});return}
+   if(b.matches('[data-map],[data-limit],#normalZ,#hardZ')){
+    const next={...settings}
+    if(b.dataset.map!=null)next.map=+b.dataset.map
+    else if(b.dataset.limit!=null)next.limit=+b.dataset.limit
+    else next.hard=b.id==='hardZ'
+    if(b.getAttribute('aria-pressed')!=='true')send({type:'coop',version:2,rev,...next})
+    return
+   }
+  }
   let note=''
   if(b.id==='hardZ'||b.id==='normalZ')data.hard=b.id==='hardZ'
   else if(b.id==='eliteZ'||b.id==='baseZ')elite=b.id==='eliteZ'
@@ -137,14 +180,14 @@ export function garage($,launch,reveal){
   else if(b.id==='deploy'){dialog.close();launch();return}
   else if(b.id==='cancelZ'){dialog.close();return}
   save();paint(note)
-  if(note && reveal){
+  if(note && reveal&&!party){
    dialog.close()
    reveal(data.slot,b.id==='boost')
    return
   }
   if(note)$('rack').querySelector('[aria-pressed=true]')?.animate([{transform:'scale(.86)',filter:'brightness(3)'},{transform:'scale(1)'}],{duration:450})
  }
- return {data,gear(id){
+ return {data,sync,gear(id){
   if(!findGear(data,id))return false
   save();return true
  },wearGear(id){if(data.equipment[id]){data.equipped=id;save()}},
@@ -359,7 +402,7 @@ export function support({T,scene,node,cube,egg,tube,barrier,blocked,damageEnemy,
      hole.scale.setScalar(.15+Math.sin(t*Math.PI))
      for(const e of near(q,5)){
       const step=e.position.clone().lerp(q,1-Math.exp(-dt*2.6))
-      if(!blocked(step,.45))e.position.copy(step)
+      if(!e.giant&&!blocked(step,.45))e.position.copy(step)
       if(t===1){line(q,e.position);damageEnemy(e,2)}
      }
     })

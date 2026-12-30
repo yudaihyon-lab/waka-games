@@ -5,7 +5,7 @@ export const prizes = [
  ['ウサギ','加速ブーツ','移動速度が15％アップ','#71eaff'],
  ['ニワトリ','自動復活の羽','1出撃につき一度だけHP50で復活','#ff9058']
 ]
-export const modes=[3,10,0]
+export const modes=[3,10,0,5]
 export function config(raw){
  const equipment=prizes.map((_,i)=>raw?.equipment?.[i]===true)
  const equipped=Number.isInteger(raw?.equipped)&&equipment[raw.equipped]?raw.equipped:-1
@@ -23,7 +23,8 @@ export function findGear(d,type,random=Math.random){
  d.equipment[type]=true
  return true
 }
-export function lineup(wave,hard){
+export function lineup(wave,hard,limit=10){
+ if(limit===5)return wave===5?['giant']:Array.from({length:wave+1},()=> 'chick')
  const king=wave%5===0
  const list=Array.from({length:Math.min(10,(hard?5:3)+wave)},(_,i)=>i===1||i===4?'gun':'chick')
  if(hard||king)list[0]=king?'king':'duck'

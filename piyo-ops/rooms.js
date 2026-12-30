@@ -103,6 +103,7 @@ export class Hub {
       r.ids.splice(i, 1)
       r.end = 0
       if (!r.ids.length) r.limit = 0
+      delete r.prep
       if (r.coop && i===0) { r.limit=0; delete r.coop }
     }
   }
@@ -132,7 +133,10 @@ export class Hub {
           ||event===3&&a.length===4
           ||event===4&&a.length===7
           ||event===5&&a.length===2&&a[0]>=0&&a[0]<=100&&a[1]>=0
-          ||event===6&&a.length===2)
+          ||event===6&&a.length===2
+          ||event===10&&a.length===0
+          ||event===11&&a.length===3&&Math.abs(a[0])<=13&&Math.abs(a[1])<=13)
+        ||!p.team.host&&event===12&&a.length===1&&Number.isInteger(a[0])
         ||!p.team.host&&event===8&&a.length===1&&[-1,0,1,2,3,4].includes(a[0])
         ||!p.team.host&&event===9&&a.length===3&&a.every(v=>Math.abs(v)<=22)
         ||!p.team.host&&event===7&&a.length===1&&a[0]>0&&a[0]<=18
@@ -182,14 +186,23 @@ export class Hub {
           r = this.rooms[i]
         if (!r?.ids.includes(id)) {
           this.exit(p)
-          if (r && (!r.coop||m.duoReady===true) && r.ids.length < (r.limit || 1)) r.ids.push(id)
+          if (r && (!r.coop||m.duoReady===2) && r.ids.length < (r.limit || 1)) r.ids.push(id)
         }
       }
-    } else if (!p.match && m.type==='coop'){
+    } else if (!p.match && (m.type==='coop'||m.type==='ready')){
       const r=this.rooms[padAt(p.xyz)]
-      if(r?.ids[0]===id&&!r.limit&&Number.isInteger(m.map)&&m.map>=0&&m.map<=4&&[0,3,10].includes(m.limit)){
+      if(!r?.ids.includes(id))return
+      if(m.type==='ready'){
+        if(r.prep && m.rev===r.prep.rev && typeof m.ready==='boolean'){
+          r.prep.ready[r.ids.indexOf(id)]=m.ready
+        }
+        return
+      }
+      if(m.version!==2||r.ids[0]!==id||!Number.isInteger(m.map)||m.map<0||m.map>4||![0,3,5,10].includes(m.limit))return
+      if(!r.limit||r.prep&&m.rev===r.prep.rev){
         r.limit=2
         r.coop={map:m.map,limit:m.limit,hard:!!m.hard}
+        if(r.prep)r.prep={rev:++this.serial,ready:[false,false]}
       }
     } else if (!p.match && m.type === 'size' && sizes.includes(m.size)) {
       const r = this.rooms[padAt(p.xyz)]
@@ -282,18 +295,20 @@ export class Hub {
       if (now - p.seen > 15000) this.drop(p.id)
     for (const r of this.rooms) {
       if (!r.limit || r.ids.length !== r.limit) continue
-      if (!r.end) r.end = now + 10000
-      if (now < r.end) continue
       if(r.coop){
+        r.prep??={rev:++this.serial,ready:[false,false]}
+        if(!r.prep.ready.every(Boolean))continue
         for(const [i,id] of r.ids.entries()){
           const p=this.clients.get(id),mate=this.clients.get(r.ids[1-i])
           p.team={mate:mate.id,host:i===0}
           p.send({type:'duoStart',...p.team,...r.coop,wear:mate.wear})
         }
-        delete r.coop
+        delete r.coop;delete r.prep
         Object.assign(r,{ids:[],limit:0,end:0})
         continue
       }
+      if (!r.end) r.end = now + 10000
+      if (now < r.end) continue
       const match = { id: ++this.serial, until: now + 180000, ids: r.ids }
       for (const id of r.ids) this.place(this.clients.get(id), match, now)
       Object.assign(r, { ids: [], limit: 0, end: 0 })
@@ -376,6 +391,7 @@ export class Hub {
         match: p.match?.id || 0,
         result: p.match?.result,
         players: groups.get(p.match),
+        coopVersion: 2,
         rooms: p.match ? undefined : rooms,
       })
   }
