@@ -429,6 +429,33 @@ els.modeNote.textContent = useSupabase
   ? "保存すると、みんなのプロフィール一覧に表示されます。"
   : "※ いまはお試しモード：保存はこの端末の中だけです（Supabase未設定）。";
 
+/* ---------- login gate ---------- */
+(function setupLoginGate() {
+  const gate = document.getElementById("loginGate");
+  const input = document.getElementById("loginInput");
+  const button = document.getElementById("loginButton");
+  const error = document.getElementById("loginError");
+  if (sessionStorage.getItem("waka-profile-login") === "ok") {
+    gate.hidden = true;
+    return;
+  }
+  document.body.style.overflow = "hidden";
+  function tryLogin() {
+    if (input.value.trim().toLowerCase() === "sakae52") {
+      sessionStorage.setItem("waka-profile-login", "ok");
+      gate.hidden = true;
+      document.body.style.overflow = "";
+    } else {
+      error.hidden = false;
+      input.select();
+    }
+  }
+  button.addEventListener("click", tryLogin);
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") tryLogin();
+  });
+})();
+
 buildChoices();
 bindInputs();
 refreshColorLocks();
