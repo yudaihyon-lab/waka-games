@@ -1,0 +1,8 @@
+夕暮れのひよこ広場
+ひよこモデル　yudaihyon-lab/waka-games の piyo-ops/chick.json と chick.bin
+石畳　Poly Haven • Cobblestone Floor 01 (CC0)
+https://polyhaven.com/a/cobblestone_floor_01
+Diffuse.jpg, Rough.jpg, nor_gl.jpg
+夕空　Poly Haven • Kloppenheim 06 (CC0)
+https://polyhaven.com/a/kloppenheim_06
+sunset.hdr
