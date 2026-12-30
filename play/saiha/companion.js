@@ -60,7 +60,7 @@ const companion=(()=>{
  }
  function swap(){
   if(!available()||paused||!p.hp||!state.hp||cistern.moving)return
-  if(crescent.active||special||fan.active||roll||p.dodge)return
+  if(crescent.binding||crescent.active||special||fan.active||roll||p.dodge)return
   switchTo(!manual)
  }
  function endBattle(){
@@ -125,14 +125,19 @@ const companion=(()=>{
   const stats=Growth.status(profile,'roji')
   attack={start:t,power:stats.atk,next:0,points:[],swung:[],automatic,foe,locked:!!foe}
  }
+ function bind(dir){
+  attack=null;state.speed=0;state.run=false;state.dir=dir
+  state.safeUntil=Math.max(state.safeUntil,t+.82)
+  target=null
+ }
  function command(key){
-  if(!manual||!live()||!monsters.some(e=>e.hp)||paused||!state.hp||key!=='A'||attack||roll||t<readyAt)return
+  if(crescent.binding||!manual||!live()||!monsters.some(e=>e.hp)||paused||!state.hp||key!=='A'||attack||roll||t<readyAt)return
   const m=ctrl.playerInput(),aimed=Math.hypot(m.x,m.z)>.12
   if(aimed)state.dir=heading({x:state.x+m.x,z:state.z+m.z*.55})
   begin(aimed?null:nearest(state),false)
  }
  function evade(){
-  if(!manual||!live()||paused||!state.hp||t<state.rollUntil||stagger&&t-stagger.at<.15)return
+  if(crescent.binding||!manual||!live()||paused||!state.hp||t<state.rollUntil||stagger&&t-stagger.at<.15)return
   const m=ctrl.playerInput(),r=Math.hypot(m.x,m.z)
   const a=state.dir*Math.PI/4
   roll={at:t,x:r>.12?m.x/r:Math.sin(a),z:r>.12?m.z/r:-Math.cos(a)}
@@ -236,6 +241,7 @@ const companion=(()=>{
    if(age<at)continue
    attack.next=i+1
    if(!target)continue
+   if(manual)crescent.charge()
    starStrike('roji',i+1,[enemy],attack.power*[.32,.4,.6][i],i===2)
    sample('hit',0,0,.25,i===2?.81:1.22,.34)
    shake=Math.max(shake,i===2?5:2)
@@ -303,6 +309,7 @@ const companion=(()=>{
   }
   if(scene==='bridge'||!trial&&scene!=='walk'&&area>=17&&area<=24){state.speed=0;state.run=false;state.dir=2}
   if(scene!=='walk'||dt<=0)return
+  if(crescent.binding){crescent.updateBinding();return}
   if(battleRoom()){
    if(!monsters.some(e=>e.hp))endBattle()
    else if(!p.hp&&state.hp)switchTo(true)
@@ -384,6 +391,7 @@ const companion=(()=>{
    g.restore()
    return
   }
+  if(crescent.binding)return En.draw(crescent.binding,attackRig,state,scale,profile?paintBody:null)
   if(attack)return attackRig(g,(t-attack.start)*tempo,x,z,scale,false,state.dir,attack,profile?paintBody:null)
   paintBody(ctx=>rig(ctx,state,x,z,scale))
   if(scene==='bridge')ReactionIcons.draw(g,'!?',x,z-700*scale,clock-4.32,{scale:.85})
@@ -393,10 +401,10 @@ const companion=(()=>{
  }
  // Translate the whole follower trail with a moving floor.
  function lift(dz){state.z+=dz;for(const point of route)point.z+=dz}
- return {stage,leave(){room=null},clear,lift,prepare,join,update,draw,conversation,restore,swap,focus,hit,command,evade,support,supportMotion,endBattle,
+ return {bind,get canBind(){return manual&&live()&&state.hp>0&&!roll&&!stagger},stage,leave(){room=null},clear,lift,prepare,join,update,draw,conversation,restore,swap,focus,hit,command,evade,support,supportMotion,endBattle,
   get active(){return controllingRoji()},get point(){return point()},get available(){return !!available()},
   get facing(){return point()===p?faceDir:state.dir},get key(){return controllingRoji()?'roji':'saiha'},
-  get busy(){return manual?!!(attack||roll||stagger):!!(p.melee||p.dodge||special||crescent.active||slidePose)},
+  get busy(){return manual?!!(crescent.binding||attack||roll||stagger):!!(p.melee||p.dodge||special||crescent.active||slidePose)},
   get actor(){return leader()},get roji(){return state},
   get present(){return !!live()},get attacking(){return !!attack},get depth(){
   return commission.accepted&&rig&&room===area&&area>=10&&!trial?state.z:null

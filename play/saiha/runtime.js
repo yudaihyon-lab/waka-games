@@ -952,7 +952,7 @@ function meleeHit(){
 function aimDirection(){
  const [x,z]=readInput(),n=Math.hypot(x,z);return n>.08?{x:x/n,z:z/n}:{x:p.dir,z:0};
 }
-function actionRequest(name){if(companion.active){if(name==='dodge')companion.evade();return}if(arriving()||interior?.vault?.area?.peaceful||paused||mode!=='battle'||run?.done||p.hp<=0)return;const [x,z]=readInput();const dir=(name==='jump'||!trial&&name==='dodge')&&Math.hypot(x,z)<=.12?{x:0,z:0}:aimDirection();if(!trial&&name==='slash')return;if(!trial&&name==='jump'){crescent.request();return}if(name==='slash'){cast(dir);return}input[name]=dir}
+function actionRequest(name){if(companion.active){if(name==='jump')crescent.request();if(name==='dodge')companion.evade();return}if(arriving()||interior?.vault?.area?.peaceful||paused||mode!=='battle'||run?.done||p.hp<=0)return;const [x,z]=readInput();const dir=(name==='jump'||!trial&&name==='dodge')&&Math.hypot(x,z)<=.12?{x:0,z:0}:aimDirection();if(!trial&&name==='slash')return;if(!trial&&name==='jump'){crescent.request();return}if(name==='slash'){cast(dir);return}input[name]=dir}
 
 function update(dt){const floor=interior.vault;const motion=movement(),ix=p.hp>0?motion.x:0,iz=p.hp>0?motion.z:0,n=Math.hypot(ix,iz),speed=motion.v;
  p.inv=Math.max(0,p.inv-dt);p.chain=Math.max(0,(p.chain||0)-dt);p.slashCd=Math.max(0,p.slashCd-dt);p.slashPose=Math.max(0,p.slashPose-dt);comboTime=Math.max(0,comboTime-dt);if(!comboTime)combo=0;

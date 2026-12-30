@@ -124,7 +124,7 @@ function frame(ms){
  if(area===7)sealedPath.drawSeal()
  if(area===8)stoneGate.draw(background)
  // Compare every pair of feet, including Roji and residents on the same side of Saiha.
- if(crescent.active)crescent.dim()
+ if(crescent.active||crescent.binding)crescent.dim()
  crescent.aura()
  if(crescent.active)crescent.trail()
  if(!trial)rustle.draw()
@@ -208,7 +208,7 @@ function frame(ms){
  if(area===35)polakino.banner()
  if(scene==='gate')stoneGate.whiteout(clock)
  if(area===1)g.drawImage(foreground(),-22-20*landscape.x,384,1716,557)
- if(crescent.active)crescent.title()
+ if(crescent.active||crescent.binding)crescent.title()
  $('stats').hidden=seat||duel.hud()
  const lead=companion.actor
  const value=lead.hp?'HP  '+lead.hp+' / '+lead.maxHp+'　回復 '+p.heal:'倒れた　タップで再開'
@@ -254,6 +254,12 @@ const fan=trial?SkillFan.bind($('slash'),{
  timeout:()=>hint('時間切れ　10秒間は技を使えません')
 })
 function showAim(){
+ if(companion.active){
+  const a=companion.roji
+  g.save();g.translate(a.x,a.z);SkillFan.focus(g,0,-88,308)
+  g.scale(1,.55);SkillFan.mark(g,()=>g.arc(0,0,En.range,0,2*pi));g.restore()
+  return
+ }
  const {x,z}=crescent.aim()
  g.save()
  g.translate(p.x,p.z)

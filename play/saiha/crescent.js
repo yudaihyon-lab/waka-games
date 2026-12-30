@@ -6,7 +6,7 @@ const crescent=(()=>{
  let move=null, liftAt=-Infinity
  const phase=a=>sat((a-launch)/flight)
  const required=9,feverSeconds=8
- const names={crescent:'三日月',sou:'居合：爽',senka:'旋華',ground:'地走り'}
+ const names={crescent:'三日月',sou:'居合：爽',senka:'旋華',ground:'地走り',en:'縁結'}
  const cooldown=Object.fromEntries(Object.keys(names).map(id=>[id,0]))
  function recharge(){for(const id of Object.keys(names))cooldown[id]=0}
  let hits=0,feverEnd=0,readyEnd=0
@@ -33,11 +33,20 @@ const crescent=(()=>{
   cancel()
  }
  function available(){
-  return !trial&&!companion.active&&scene==='walk'&&!paused&&battleRoom()&&enemy.hp>0&&p.hp>0&&
+  if(companion.active)return !trial&&scene==='walk'&&!paused&&battleRoom()&&!move&&!special&&companion.canBind&&monsters.some(e=>e.hp)
+  return !trial&&scene==='walk'&&!paused&&battleRoom()&&enemy.hp>0&&p.hp>0&&
    !move&&!special&&!p.h&&!p.dodge
  }
  function request(){
   if(!available()||fan.active)return
+  if(companion.active){
+   if(fan.cooldown||cooldown.en>t)return
+   const plan=En.plan(companion.roji)
+   if(!plan)return hint('光鎖の届くところまで近づこう')
+   companion.bind(plan.dir)
+   startMove('en',plan)
+   return
+  }
   // Preserve a fast A/B + skill tap until the queued blade has landed.
   if(p.melee){
    const queue=p.tapQueue||''
@@ -47,6 +56,7 @@ const crescent=(()=>{
   }else if(t<readyEnd&&matches(currentSwing?.pair))fire()
  }
  function finish(s){
+  if(companion.active)return false
   if(s.direct&&available()&&matches(s.direct.pair))return fire(s.direct.pair,s.direct.dir)
   if(s.counter||!matches(s.pair)||!available())return false
   readyEnd=t+1.5
@@ -55,14 +65,16 @@ const crescent=(()=>{
  function hud(){
   const btn=$('jump'),hot=fever()
   const pair=p.melee?(currentSwing.pair+(p.tapQueue||'')).slice(-2):currentSwing?.pair
-  const ready=available()&&!currentSwing?.counter&&matches(pair)&&(p.melee||t<readyEnd)
+  const ready=companion.active?available()&&!fan.cooldown&&cooldown.en<=t:available()&&!currentSwing?.counter&&matches(pair)&&(p.melee||t<readyEnd)
   btn.classList.toggle('primed',!!ready)
   const label=btn.querySelector('small')
   const slots=profile.combatSlots||{}
-  const id=slots[pair],left=cooldown[id]-t
-  const text=fan.cooldown?Math.ceil(fan.cooldown)+'秒':ready?names[id]:left>0?Math.ceil(left)+'秒':Object.keys(slots).filter(matches).join(' ')||'－'
+  const id=companion.active?'en':slots[pair],left=cooldown[id]-t
+  const text=fan.cooldown?Math.ceil(fan.cooldown)+'秒':ready?names[id]:left>0?Math.ceil(left)+'秒':companion.active?names.en:Object.keys(slots).filter(matches).join(' ')||'－'
   if(label.textContent!==text)label.textContent=text
   const bar=$('fever')
+  const owner=$(companion.active?'rojiBar':'saihaBar')
+  if(bar.parentNode!==owner)owner.append(bar)
   bar.classList.toggle('hot',hot)
   bar.firstChild.style.transform='scaleX('+(hot?(feverEnd-t)/feverSeconds:hits/required)+')'
   bar.lastChild.textContent=hot?'FEVER '+Math.ceil(feverEnd-t):'FEVER'
@@ -71,14 +83,16 @@ const crescent=(()=>{
   if(!fever())return
   g.save();g.globalCompositeOperation='lighter'
   g.globalAlpha=.52+.12*S(t*12)
-  Sen.flare(g,p.x,p.z-80,90,152,'#087fff')
+  const actor=companion.actor
+  Sen.flare(g,actor.x,actor.z-80,90,152,'#087fff')
   for(let i=0;i<12;i++){
    const u=(t*1.35+i/12)%1
-   Sen.flare(g,p.x+S(i*15+t*3)*65,p.z-u*188,3,21*S(u*pi),'#54edff')
+   Sen.flare(g,actor.x+S(i*15+t*3)*65,actor.z-u*188,3,21*S(u*pi),'#54edff')
   }
   g.restore()
  }
  function choices(){
+  if(companion.active)return [{skill:'en',id:'結',cost:cooldown.en>t?Math.ceil(cooldown.en-t)+'秒':names.en}]
   const glyph={crescent:'月',sou:'爽',senka:'華',ground:'地'}
   return ['AA','AB','BA','BB'].flatMap(pair=>{
    const skill=profile.combatSlots[pair]
@@ -92,6 +106,7 @@ const crescent=(()=>{
   return n>.08?{x:x/n,z:z/n}:{x:-S(faceDir*pi/4),z:C(faceDir*pi/4)}
  }
  function release({pair,skill}){
+  if(companion.active)return skill==='en'&&request()
   if(!available()||profile.combatSlots[pair]!==skill)return
   if(!matches(pair))return hint(names[skill]+'　再使用まで'+Math.ceil(cooldown[skill]-t)+'秒')
   const dir=aim()
@@ -108,8 +123,7 @@ const crescent=(()=>{
   const {x:dx,z:dz}=dir||{x:p.cutX,z:p.cutZ}
   const range=id==='ground'?GroundCut.range(p.x,p.z,dx,dz):0
   if(id==='ground'&&range<24)return false
-  if(!fever())cooldown[id]=t+10
-  readyEnd=0
+
   if(dir){
    faceDir=(8+Math.round(Math.atan2(-dx,dz)*4/pi))%8
    if(Math.abs(dx)>.1)p.dir=Math.sign(dx)
@@ -117,13 +131,18 @@ const crescent=(()=>{
   }
   // Only combo requests omit the explicit aim supplied by the fan.
   const power=Growth.skillPower(profile,'saiha')*(dir===null?1.2:1)
-  move={id,power,route,range,start:t-launch,wait:fever()?.075:hold,fast:fever(),x:p.x,z:p.z,dx,dz,sign:Math.abs(dx)>.1?Math.sign(dx):p.dir,hit:false,path:[]}
+  startMove(id,{power,route,range,x:p.x,z:p.z,dx,dz,sign:Math.abs(dx)>.1?Math.sign(dx):p.dir,hit:false,path:[]})
   if(route)move.sign=route.sign
   p.slashPose=duration;p.chain=p.combo=p.tapQueue=0
   p.comboQueued=false;target=null
   p.kx=p.kz=0
-  if(!fever())sample('glint',0,.078,1.5,1,.88)
   return true
+ }
+ function startMove(id,data){
+  if(!fever())cooldown[id]=t+10
+  readyEnd=0
+  move={...data,id,at:t,start:t-launch,wait:fever()?.075:hold,fast:fever()}
+  if(!fever())sample('glint',0,.078,1.5,1,.88)
  }
  function strike(m){
   const x=enemy.x-m.x,z=(enemy.z-m.z)/.55
@@ -387,5 +406,5 @@ const crescent=(()=>{
   g.restore()
  }
  function trail(){if(move?.id==='senka')Senka.paint(move,t-move.start-launch,false);if(move?.id==='sou')Sou.trail(move)}
- return {names,available,choices,release,aim,trail,begin,request,hud,charge,fever,cancel,aura,freeze,dim,title,burst,get frozen(){return !!move?.wait},finish,update,paint,drawActor,lift,reset,get active(){return !!move}}
+ return {names,available,choices,release,aim,trail,begin,request,hud,charge,fever,cancel,aura,freeze,dim,title,burst,get frozen(){return !!move?.wait},finish,update,paint,drawActor,lift,reset,get binding(){return move?.id==='en'?move:null},updateBinding(){if(move?.id==='en'&&En.update(move))move=null},get active(){return !!move&&move.id!=='en'}}
 })()

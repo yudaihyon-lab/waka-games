@@ -172,7 +172,8 @@ const RojiAttack=(()=>{
     point.x+=offset.x*q*q;point.y+=offset.y*q*q
     return point
    }
-   const chain=back=>whip(g,base,active.angle,t,arc,back,active.behind,z,index,battle&&!target?null:contact)
+   if(battle?.links)battle.hand={x:x+base.x*k*flip,y:y+base.y*k}
+   const chain=back=>!battle?.links&&whip(g,base,active.angle,t,arc,back,active.behind,z,index,battle&&!target?null:contact)
    chain(true)
    // Keep the whip on the world canvas on both sides of the lit body.
    // Its reach and additive flashes extend outside the character buffer.
