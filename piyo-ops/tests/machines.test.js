@@ -84,3 +84,14 @@ test('elite machines hit multiple targets, heal, chill and apply delayed damage'
  assert(storm.enemies.every(e=>e.chill===3))
  assert(demo(10).advance(35).hits.every(n=>n===5))
 })
+
+test('hard completion bonus uses the same 3% roll, normal unchanged',()=>{
+ const d=inventory({levels:Array(11).fill(1),gears:0,hard:true})
+ assert.equal(duckDrop(d,()=>.03),null)
+ assert.equal(d.gears,0)
+ assert.equal(duckDrop(d,()=>.029),-1)
+ assert.equal(d.gears,5)
+ d.hard=false
+ assert.equal(duckDrop(d,()=>.99),-1)
+ assert.equal(d.gears,10)
+})
