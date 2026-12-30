@@ -1,3 +1,4 @@
+import {harbor} from './harbor.js'
 import {buildDepot} from './hangar.js'
 import {royalDispenser} from './royal.js?v=1'
 import * as T from './three.module.min.js'
@@ -217,9 +218,15 @@ export function airfield({square,node,mesh,cube,egg,plane,batch,loader,road,road
  for(const s of [-1,1]){
   const bench=node(fixed,s*6.7,0,10.2)
   block(s*6.7,10.2,3,.85,1.46)
-  for(const a of [-1,1])cube(bench,iron,a, .38,0,.2,.76,.79)
-  for(let i=0;i<4;i++)cube(bench,0xa16438,0,.79,i*.21-.31,3,.15,.194)
-  for(let i=0;i<2;i++)cube(bench,0xa16438,0,1+i*.27,.39,3,.245,.14)
+  for(const a of [-1,1])cube(bench,iron,a*1.2,.38,0,.2,.76,.79)
+  for(let i=0;i<4;i++)cube(bench,i%2?0x835034:0x955636,0,.79,i*.21-.31,3,.15,.194)
+  for(let i=0;i<2;i++)cube(bench,0x955636,0,1+i*.27,.39,3,.245,.14)
+  for(const a of [-1,1]){
+   cube(bench,iron,a*1.2,.84,.49,.112,1.2,.1)
+   cube(bench,iron,a*1.2,.93,-.32,.1,.43,.1)
+   cube(bench,brass,a*1.2,1.16,.04,.125,.089,.87)
+   for(const y of [1,1.27])egg(bench,brass,a*1.2,y,.32,.067,.067,.035)
+  }
  }
 
  const tower=node(fixed,16,0,-16)
@@ -246,25 +253,17 @@ export function airfield({square,node,mesh,cube,egg,plane,batch,loader,road,road
   }
  }
 
- const leaf=0x486238
  for(const s of [-1,1]){
-  for(let j=0;j<3;j++){
-   const p=node(fixed,8.83*s,0,9.45-j*.37)
-   drum(p,iron,0,.44,0,.41,.87)
-   for(let i=0;i<12;i++){
-    const a=i*2.4
-    bar(p,i%2?leaf:0xa5a244,[0,.69,0],[.48*sin(a),1.2+.51*cos(i),.48*cos(a)],.04)
-   }
-  }
   block(8.83*s,9,.9,1.61,1.32)
   for(let j=0;j<4;j++)depot.box(fixed,s*(12.4+j%2*1.26),.61+1.2*Math.floor(j/2),10.8,1.21)
   block(s*13,10.8,2.54,1.24,2.45)
  }
+ const sky=loader.load('bay.jpg');sky.colorSpace=T.SRGBColorSpace
+ const tide={value:0}
+ const updateHarbor=harbor({square,fixed,node,mesh,cube,plane,bar,drum,ring,iron,brass,bulb,white,red,dark,glow,sky,roadN,tide,batch,depot})
  batch(fixed)
  for(const m of fixed.children)if(m.material?.isMeshBasicMaterial||m.material?.transparent)m.castShadow=false
- const sky=loader.load('bay.jpg');sky.colorSpace=T.SRGBColorSpace
  const dome=mesh(square,new T.SphereGeometry(78,48,24),new T.MeshBasicMaterial({map:sky,side:T.BackSide,toneMapped:false,fog:false}),0,0,0,1,1,1)
- const tide={value:0}
  dome.material.onBeforeCompile=shader=>{
   shader.uniforms.tide=tide
   shader.fragmentShader='uniform float tide;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
@@ -272,6 +271,9 @@ export function airfield({square,node,mesh,cube,egg,plane,batch,loader,road,road
    float sea=1.-smoothstep(.35,.48,st.y);
    st.y+=sea*.0017*sin(st.y*612.+tide*1.65+sin(st.x*73.));
    vec4 skySample=texture2D(map,st);
+   // Leave open sky behind the physical lighthouse as the camera moves.
+   float opening=(1.-smoothstep(.075,.112,abs(st.x-.666)))*(1.-smoothstep(.553,.61,st.y));
+   if(opening>0.)skySample=mix(skySample,texture2D(map,vec2(.518+(st.x-.666)*.38,st.y)),opening);
    if(st.x>.966)skySample=mix(skySample,texture2D(map,vec2(1.-st.x,st.y)),smoothstep(.966,1.,st.x));
    diffuseColor*=skySample;
   `)
@@ -285,7 +287,8 @@ export function airfield({square,node,mesh,cube,egg,plane,batch,loader,road,road
  return {clear,distance,shopAt,occupied,animate(t,cam,dt){
   depot.update(dt,occupied)
   tide.value=t
-  dome.position.copy(cam.position);dome.position.y+=11
+  dome.position.copy(cam.position);dome.position.y+=4.2
+  updateHarbor(t,cam)
   aircraft.position.set(t*3%100-50,12+sin(t*.3),-32)
   wind.rotation.y=.32*sin(t*.75);wind.rotation.z=.08*sin(t*4)
   for(let i=0;i<192;i++){
