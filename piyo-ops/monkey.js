@@ -1,6 +1,6 @@
 import * as T from './three.module.min.js'
 
-export const monkeyId = 16
+export {monkeyId} from './collection.js?v=momo1'
 const { PI, cos, sin, sqrt, abs, hypot } = Math
 const color = c => new T.Color(c)
 const chestnut = color(0xa45b34), cream = color(0xffdea7), blush = color(0xff897d)

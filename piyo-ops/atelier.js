@@ -1,5 +1,4 @@
 import {festival,dressAura,animateEggs} from './festival.js'
-import {monkeyId} from './monkey.js'
 import { paintShell } from './design.js'
 import { arm, gunName, effects } from './kits.js?v=dragon1'
 import * as T from './three.module.min.js'
@@ -11,8 +10,8 @@ import {
   draw,
   odds,
   eligible,
-  vip,
-} from './collection.js?v=dragon1'
+  vip, monkeyId, lockedItem,
+} from './collection.js?v=momo1'
 const $ = (id) => document.getElementById(id)
 const key = 'piyo-wardrobe-1'
 export function atelier({
@@ -36,9 +35,8 @@ export function atelier({
   }
   // Keep old inventory and exclude locked VIP items from active loadouts.
   data.owned[1] = weapons.map((_, i) => i)
-  if (!data.vip)
-    for (const [slot, i] of data.wear.entries())
-      if (i === vip) data.wear[slot] = 0
+  for (const [slot, i] of data.wear.entries())
+    if (lockedItem(data,slot,i)) data.wear[slot] = 0
   const news = $('dropNews')
   if(!data.dragonNews) {
     news.onclose = () => { data.dragonNews = true; save() }
@@ -202,8 +200,11 @@ export function atelier({
   }
   function paint() {
     const catalog = k ? weapons : sets
-    const locked = chosen === vip && !data.vip
-    const owned = data.owned[k].filter((i) => i !== vip || data.vip),
+    const monkey = !k && chosen === monkeyId
+    const locked = lockedItem(data,k,chosen)
+    $('pass').inputMode = monkey ? 'text' : 'numeric'
+    $('pass').value = ''
+    const owned = data.owned[k].filter((i) => !lockedItem(data,k,i)),
       has = owned.includes(chosen),
       left = eligible.filter((i) => !owned.includes(i)).length
     $('vipForm').hidden = !locked
@@ -229,7 +230,7 @@ export function atelier({
       ' KO'
     $('titleItem').textContent = !chosen && k ? 'デザート' : catalog[chosen][0]
     $('grade').textContent =
-      chosen === vip
+      chosen === vip || monkey
         ? 'VIP'
         : k
           ? gunName(chosen) + ' ＋ ナイフ'
@@ -255,7 +256,7 @@ export function atelier({
       $('report').textContent =
         gunName(chosen) + ' ＋ ナイフ　•　撃破演出 「' + effects[chosen] + '」'
     if (locked)
-      $('report').textContent = 'VIP専用 • 合言葉で殻と武器をまとめて解放'
+      $('report').textContent = monkey ? 'VIP専用 • 合言葉でももざると柄パンツを解放' : 'VIP専用 • 合言葉で殻と武器をまとめて解放'
     for (const [i, [name, main, accent, symbol]] of catalog.entries()) {
       const b = document.createElement('button')
       b.style.setProperty('--tone', hue[tier(i)])
@@ -278,7 +279,7 @@ export function atelier({
             ? 'NEW'
             : owned.includes(i)
               ? '✓'
-              : i === vip
+              : lockedItem(data,k,i)
                 ? 'VIP'
                 : odds(data, k, i).toFixed(1) + '%') +
         '</small>'
@@ -333,29 +334,35 @@ export function atelier({
   const unlock = $('vipForm')
   unlock.onsubmit = async (e) => {
     e.preventDefault()
-    const code = $('pass').value
+    if(!lockedItem(data,k,chosen))return
+    const monkey = !k && chosen === monkeyId
+    const code = monkey ? $('pass').value.normalize('NFKC').trim() : $('pass').value
     $('pass').value = ''
     const bytes = await crypto.subtle.digest(
       'SHA-256',
-      new TextEncoder().encode('piyo-berry/v1/' + code),
+      new TextEncoder().encode((monkey ? 'piyo-monkey/v1/' : 'piyo-berry/v1/') + code),
     )
     const digest = Array.from(new Uint8Array(bytes), (v) =>
       v.toString(16).padStart(2, '0'),
     ).join('')
-    if (
-      digest !==
-      '887c4a2b5cc67d9b53fd70c28ac9295038571117b668dbbe17f927096d969a16'
-    ) {
+    if (!lockedItem(data,k,chosen) || monkey !== (!k && chosen === monkeyId)) return
+    const expected = monkey
+      ? '47f20711d963988c7fddf534e482b8c058f612d5808d83ca05a2636679f80c75'
+      : '887c4a2b5cc67d9b53fd70c28ac9295038571117b668dbbe17f927096d969a16'
+    if (digest !== expected) {
       $('report').textContent = '合言葉が違います'
       return
     }
-    data.vip = true
-    data.owned.forEach((a) => {
-      if (!a.includes(vip)) a.push(vip)
-    })
+    if(monkey){
+      data.monkeyVip=true
+      if(!data.owned[0].includes(monkeyId))data.owned[0].push(monkeyId)
+    }else{
+      data.vip=true
+      data.owned.forEach(a=>{if(!a.includes(vip))a.push(vip)})
+    }
     save()
     paint()
-    $('report').textContent = 'VIP！ いちごミルクの殻と武器セットを解放'
+    $('report').textContent = monkey ? 'ももざると柄パンツを解放しました！' : 'VIP！ いちごミルクの殻と武器セットを解放'
   }
   let rolling = false
   function hatch() {
@@ -434,7 +441,7 @@ export function atelier({
   $('eggTab').onclick = () => select(0)
   $('gunTab').onclick = () => select(1)
   $('wear').onclick = () => {
-    if (data.owned[k].includes(chosen)) {
+    if (!lockedItem(data,k,chosen) && data.owned[k].includes(chosen)) {
       data.wear[k] = chosen
       equip()
       save()

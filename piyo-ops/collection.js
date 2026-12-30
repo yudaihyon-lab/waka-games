@@ -46,7 +46,11 @@ export const sets = [
 export const weapons = [...sets.slice(0,18), ['ブラックドラゴン','161321','ff6522','✦']]
 export const dragonId = weapons.length - 1
 export const vip = 2
-export const eligible = sets.map((_, i) => i).filter((i) => i && i !== vip)
+export const monkeyId = 16
+export function lockedItem(data,slot,id){
+  return (id===vip && !data.vip) || (slot===0 && id===monkeyId && !data.monkeyVip)
+}
+export const eligible = sets.map((_, i) => i).filter((i) => i && i !== vip && i !== monkeyId)
 export const tier = (i) => i >= 18 ? 1 + Math.floor((i-18)/6) : (!i ? 0 : i <= 6 ? 1 : i <= 10 ? 2 : i <= 13 ? 3 : 4)
 export const ranks = ['STANDARD', 'COMMON', 'RARE', 'EPIC', 'LEGEND']
 const weights = [0, 12, 6, 3, 1]

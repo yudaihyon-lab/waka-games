@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { fresh, draw, odds, sets, eligible, vip, weapons, dragonId } from '../collection.js'
+import { fresh, draw, odds, sets, eligible, vip, monkeyId, lockedItem, weapons, dragonId } from '../collection.js'
 
 test('duplicates within and across packs cost the full price, without duplicate inventory',()=>{
   const s=fresh()
@@ -13,9 +13,10 @@ test('duplicates within and across packs cost the full price, without duplicate 
 })
 test('fixed odds after completion, excluding VIP and default',()=>{
   const s=fresh()
-  assert.equal(eligible.length,40)
+  assert.equal(eligible.length,39)
   const rates=sets.map((_,i)=>odds(s,0,i))
   assert.equal(rates[vip],0)
+  assert.equal(rates[monkeyId],0)
   assert.equal(rates[0],0)
   assert.ok(Math.abs(rates.reduce((a,b)=>a+b)-100)<1e-6)
   s.owned[0].push(...eligible)
@@ -29,4 +30,17 @@ test('reject invalid draws, guns and insufficient funds',()=>{
   s.coins=499
   for(const [slot,n] of [[1,1],[0,5],[0,3]]) assert.deepEqual(draw(s,slot,n),[])
   assert.equal(s.coins,499)
+})
+
+test('monkey outfit needs independent unlock even on old saves',()=>{
+ const s=fresh()
+ s.owned[0].push(monkeyId)
+ s.vip=true
+ assert.equal(lockedItem(s,0,monkeyId),true)
+ assert.equal(lockedItem(s,1,monkeyId),false)
+ s.vip=false
+ s.monkeyVip=true
+ assert.equal(lockedItem(s,0,monkeyId),false)
+ assert.equal(lockedItem(s,1,vip),true)
+ assert.equal(lockedItem(s,0,vip),true)
 })
