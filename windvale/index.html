@@ -1,0 +1,50 @@
+<!doctype html><html lang="ja"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>風見の谷 | Windvale</title>
+<style>
+*{box-sizing:border-box;user-select:none;touch-action:none}body{margin:0;overflow:hidden;background:#b3e0e5;color:#fffdf0;font:600 14px system-ui;letter-spacing:.1em}canvas{display:block}aside{position:fixed;inset:0;pointer-events:none;background:linear-gradient(#13334166,transparent 19%,transparent 76%,#0d292966);text-shadow:0 2px 5px #153433aa}
+header{position:absolute;top:5%;left:5%}b{display:block;font:700 clamp(24px,3vw,42px) serif;letter-spacing:.14em}small{font:700 10px system-ui;letter-spacing:.38em;color:#fff6c2}#score,button{border-radius:32px;background:#123737d4;border:1px solid #fff8;color:ivory;padding:9px 16px}#score{position:absolute;top:5%;right:4%}em{color:#ffd674;font-style:normal}footer{position:absolute;bottom:4%;left:0;right:0;text-align:center;font-size:13px}button{position:fixed;right:4%;bottom:4%;font:inherit;cursor:pointer}#stick{position:absolute;left:7%;bottom:9%;width:108px;height:108px;background:#18363942;border:2px solid #fffc;border-radius:100%;display:none}i{position:absolute;inset:31%;background:ivory;border-radius:50%}#msg{position:absolute;top:19%;width:100%;text-align:center;font-size:19px}
+@media(pointer:coarse),(max-width:650px){#stick{display:block}footer{font-size:11px;bottom:1%}button{bottom:10%}#score{font-size:12px;padding:8px 12px}}
+
+#gate{position:fixed;inset:0;display:grid;justify-items:center;align-content:center;background:linear-gradient(#12333685,#092828ed),url(cover.jpg) center/cover;gap:14px;overflow:auto}
+h1{font:700 42px serif;letter-spacing:.15em;margin:0 0 12px}
+#gate button,input{position:static;width:220px;height:48px;text-align:center;border:0;border-radius:14px;font-size:16px}
+#gate button{background:#ffdb84;color:#263829;font-weight:bold}
+input{letter-spacing:.6em;user-select:text}
+#note{min-height:20px;color:#ffdf98}
+a{color:ivory}
+#tag{position:fixed;z-index:2;left:50%;top:0;transform:translateX(-50%) rotate(-3deg);background:#ffdb84;color:#45321c;border-radius:0 0 8px 8px;padding:6px 15px;pointer-events:none;font-size:12px}
+@media(max-height:430px){#gate{gap:5px}h1{font-size:28px;margin:0}}
+</style><div id="tag">開発中</div>
+<aside><header><small>✦ WINDVALE</small><b id="place">風見の谷</b></header><div id="score">風鈴　<em id="count">◇ ◇ ◇</em></div><div id="msg"></div><div id="stick"><i></i></div><footer id="help">WASD / 矢印で歩く　・　ドラッグで見回す　・　Shift で走る</footer></aside><button id="reset">入口へ ↺</button>
+<form id="gate">
+<small>✦　WINDVALE　✦</small><h1>風見の谷</h1>
+<label for="key">４けたの鍵を入力してね</label>
+<input type="password" id="key" inputmode="numeric" required pattern="[0-9]{4}" maxlength="4" autocomplete="off">
+<button>谷に入る</button><div role="status" id="note"></div>
+<a href="../">‹ ゲーム一覧へ</a>
+</form>
+<script type="module">
+const form=document.querySelector('#gate'),pin=form.querySelector('input'),note=form.querySelector('#note'),btn=form.querySelector('button')
+form.onsubmit=async e=>{
+ e.preventDefault()
+ if(btn.disabled)return
+ btn.disabled=true;note.textContent='鍵を確認中…'
+ let url
+ try{
+  const res=await fetch('./valley.bin',{cache:'no-cache'})
+  if(!res.ok)throw Error()
+  const bytes=new Uint8Array(await res.arrayBuffer())
+  const secret=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin.value),'PBKDF2',false,['deriveKey'])
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:bytes.slice(0,16),iterations:600000,hash:'SHA-256'},secret,{name:'AES-GCM',length:256},false,['decrypt'])
+  const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(16,28)},key,bytes.slice(28))
+  const code=new TextDecoder().decode(plain).replace('../piyo-ops/three.module.min.js',new URL('../piyo-ops/three.module.min.js',location.href).href)
+  pin.value='';note.textContent='谷を読み込み中…'
+  url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}))
+  await import(url)
+  form.remove()
+ }catch(err){
+  note.textContent=err.name==='OperationError'?'鍵がちがうよ':'読み込みに失敗しました。再度お試しください'
+  btn.disabled=false;pin.select()
+ }finally{if(url)URL.revokeObjectURL(url)}
+}
+</script>
+</html>
