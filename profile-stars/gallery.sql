@@ -10,7 +10,7 @@ create table stars_gallery.cards(
 alter table stars_gallery.cards enable row level security;
 revoke all on stars_gallery.cards from public,anon,authenticated;
 
-create function stars_gallery.run(pass text, device text, action text, target uuid, design_data jsonb)
+create or replace function stars_gallery.run(pass text, device text, action text, target uuid, design_data jsonb)
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare
  owner_id bytea;
@@ -26,8 +26,8 @@ begin
   into answer from stars_gallery.cards;
   return jsonb_build_object('cards',answer,'sky',(select coalesce(sum(sparks),0) from stars_gallery.cards));
  elsif action='save' then
-  if design_data is null or jsonb_typeof(design_data)<>'array' or length(design_data::text)>650
-   or design_data::text !~ '^\[[0-9, ]+\]$' or jsonb_array_length(design_data) not between 31 and 79
+  if design_data is null or jsonb_typeof(design_data)<>'array' or length(design_data::text)>5600
+   or design_data::text !~ '^\[[0-9, ]+\]$' or jsonb_array_length(design_data) not between 31 and 319
    or (jsonb_array_length(design_data)-31)%3<>0 then raise invalid_parameter_value; end if;
   if target is null then
    perform pg_advisory_xact_lock(hashtext(device));

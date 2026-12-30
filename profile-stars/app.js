@@ -22,7 +22,6 @@ function openBox(title,html,edit=false){
  if(!modal.open)modal.showModal()
  modal.scrollTop=0
 }
-function code(id){return id+[...id].reduce((a,v)=>a+Number(v),0)%10}
 
 const names='ハムスター うさぎ ねこ いぬ きつね くま パンダ かえる ひよこ インコ かめ ユニコーン ぶた うし さる ライオン とら コアラ ちょう イルカ くじら フラミンゴ ペンギン ハリネズミ タコ カニ さかな ふくろう おおかみ アライグマ うま キリン ぞう カバ ワニ ティラノサウルス ドラゴン サメ ブラキオサウルス ワシ コウモリ サソリ クモ ヘビ トカゲ ゴリラ サイ シマウマ'.split(' ')
 const specials=[
@@ -100,9 +99,6 @@ function legacy(id){
  c.stickers=[[+id[6]+1,86,18]]
  return c
 }
-const demos=['0000200','1213451','2324522','3141133'].map((id,i)=>({
- ...legacy(id),demo:true,icon:[60,100,81,119][i],foil:[1,6,3,2][i],stickers:[],color:[40,38,36,39][i],pat:[3,18,4,27][i],hat:[0,0,0,0][i]
-}))
 let album=[],pos=0,stars=0
 const storageKey='waka.stars.dx'
 function shuffle(arr){
@@ -125,7 +121,6 @@ function save(){
  try{localStorage.setItem(storageKey,JSON.stringify({album,stars}))}
  catch{$('.small').textContent='保存できなかったよ。ブラウザの空き容量をたしかめてね'}
 }
-const list=()=>[...album,...demos]
 function paint(i){
  const c=COLORS[i]
  return 'linear-gradient(145deg,'+(c.gradient||[c.card,c.deep,c.card].join(','))+')'
@@ -154,14 +149,27 @@ function card(c,side=0){
  </button>`
 }
 function show(){
- const all=list(),n=all.length
+ const n=album.length
+ $('#prev').hidden=$('#next').hidden=n<2
+ $('#hint').textContent=n?'じぶんのカードをタップすると展示室に送れるよ':'はじめの１枚をつくろう！'
+ if(!n){
+  pos=0
+  $('#ring').innerHTML='<button id="firstCard" style="width:var(--w);height:calc(var(--w)*1.35);border:2px dashed #ffdf78;background:#352a6255;font-size:48px" aria-label="カードをつくる">＋</button>'
+  $('#firstCard').onclick=()=>editor()
+  $('#dots').textContent=''
+  return
+ }
  pos=(pos+n)%n
- $('#ring').innerHTML=[-1,1,0].map(i=>card(all[(pos+i+n)%n],i)).join('')
- $('#ring').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>i===2?view():move(i?1:-1))
- const c=all[pos]
- $('#dots').textContent=(c.demo?'おてほん':c.mine?'じぶんのカード':'もらったカード')+'　'+(pos+1)+' / '+n
+ const offsets=n===1?[0]:n===2?[1,0]:[-1,1,0]
+ $('#ring').innerHTML=offsets.map(i=>card(album[(pos+i+n)%n],i)).join('')
+ $('#ring').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>offsets[i]?move(offsets[i]):view())
+ const c=album[pos]
+ $('#dots').textContent=(c.mine?'じぶんのカード':'もらったカード')+'　'+(pos+1)+' / '+n
 }
-function move(d){pos+=d;show();rock($('#ring .card:last-child'))}
+function move(d){
+ if(album.length<2)return
+ pos+=d;show();rock($('#ring .card:last-child'))
+}
 function drawSky(){
  const count=stars
  const stage=Math.max(0,Math.floor((count-1)/10))%3
@@ -193,18 +201,18 @@ function celebrate(i){
  if($('#reply'))$('#reply').textContent=stars%10?'星座に星がともったよ！':'星座がかんせい！ 次の空へ ✦'
 }
 function view(exhibit){
- const c=exhibit?.gallery?exhibit:list()[pos]
+ const c=exhibit?.gallery?exhibit:album[pos]
  const matches=new Set()
  for(const mine of album.filter(m=>!c.mine&&m.mine)){
   c.a.forEach((v,i)=>{if(i&&i<25&&v&&norm(v)&&norm(v)===norm(mine.a[i]))matches.add(v)})
  }
- openBox(c.demo?'おてほん':c.mine?'じぶんのカード':'ともだちのカード',`
+ openBox(c.mine?'じぶんのカード':'ともだちのカード',`
  <div id="turn">${card(c)}</div>${c.icon>=48?'<p class="story">'+cast[c.icon-48].join(' ・ ')+'</p>':''}<button id="flip">↻　うらを見る</button>
  <p id="common">${matches.size?'いっしょだね！ '+esc([...matches].join('・')):'タップすると、よろこぶよ'}</p>
  <div id="reactions">${reactions.map(r=>'<button>'+r+'</button>').join('')}</div>
  <div id="progress"></div><p id="reply" role="status">リアクションで星座をつくろう</p>
- ${c.gallery?galleryControls(c):c.mine?'<button id="expose">展示室に送る</button><button id="give">こうかん</button><button id="edit">つくりなおす</button>':''}
- ${c.demo||c.gallery?'':'<button id="remove">しまう</button>'}`)
+ ${c.gallery?galleryControls(c):c.mine?'<p>名前も、うらの答えも全部みんなに見えるよ。<br>本名や連絡先は書かないでね。</p><button class="gold" id="expose">展示室に送る</button><p id="gStatus" role="status"></p><button id="edit">つくりなおす</button>':''}
+ ${c.gallery?'':'<button id="remove">しまう</button>'}`)
  drawSky()
  let back=false
  function bind(){
@@ -238,17 +246,16 @@ function view(exhibit){
   if(i===1){
    const pair=document.createElement('div')
    pair.className='pair'
-   pair.innerHTML=pet(album.find(m=>m.mine&&m!==c)||demos[2])+pet(c)
+   pair.innerHTML=pet(album.find(m=>m.mine&&m!==c)||c)+pet(c)
    modal.append(pair);setTimeout(()=>pair.remove(),1300)
   }
  })
  if(c.gallery)bindGallery(c)
  if(c.mine){
-  $("#expose").onclick=()=>prepareExhibit(c)
-  $('#give').onclick=()=>share(c)
+  $("#expose").onclick=e=>sendCard(e.currentTarget,c)
   $('#edit').onclick=()=>editor(c)
  }
- if(!c.demo&&!c.gallery)$('#remove').onclick=()=>{
+ if(!c.gallery)$('#remove').onclick=()=>{
   openBox('手元のカードを消す？','<p>展示室のカードは残るよ</p><button id="yes">はずす</button><button id="no">やめる</button>')
   $('#no').onclick=view
   $('#yes').onclick=()=>{

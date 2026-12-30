@@ -90,8 +90,9 @@
   }
   bind('#restoreStars',async()=>{
    const {cards}=await snapshot()
-   const known=new Set(album.filter(c=>c.mine).map(encodeCard))
-   const fresh=cards.filter(c=>!known.has(encodeCard(c))).map(c=>({...c,mine:true}))
+   const cardKey=c=>JSON.stringify(clean(c))
+   const known=new Set(album.filter(c=>c.mine).map(cardKey))
+   const fresh=cards.filter(c=>!known.has(cardKey(c))).map(c=>({...c,mine:true}))
    const next=[...fresh,...album]
    localStorage.setItem(storageKey,JSON.stringify({album:next,stars}))
    album=next;pos=0;show()

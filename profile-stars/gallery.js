@@ -1,5 +1,6 @@
 // The passphrase stays in memory. Each browser owns its exhibits independently.
 let galleryPass='',exhibits=[],galleryIndex=0,totalSparks=0
+const token=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,'0')).join('')
 function galleryDevice(){
  const key='waka.dx.exhibitor'
  let device=localStorage.getItem(key)
@@ -13,19 +14,52 @@ async function galleryRPC(action,target=null,design_data=null){
   body:JSON.stringify({pass:galleryPass,device:galleryDevice(),action,target,design_data}),
   signal:AbortSignal.timeout(12000)
  })
- if(!r.ok)throw Error((await r.json()).message==='limit'?'limit':'failed')
+ if(!r.ok){
+  const error=await r.json()
+  if(error.code==='22023'&&design_data&&(design_data.length>79||design_data.join(', ').length+2>650))throw Error('size')
+  throw Error(error.message==='limit'?'limit':'failed')
+ }
  return r.json()
 }
+// Version 2 keeps the numeric array format. Custom answers use UTF-16
+// lengths plus 100, with three code units per safe integer after the stickers.
 function packExhibit(c){
- return [c.icon,c.color,c.pat,c.hat,c.foil,...c.a.map((v,i)=>questions[i][1].indexOf(v)+1),...c.stickers.flat()]
+ const text=[]
+ const answers=c.a.map((v,i)=>{
+  const index=questions[i][1].indexOf(v)
+  if(!v||index>=0)return index+1
+  for(let j=0;j<v.length;j++)text.push(v.charCodeAt(j))
+  return 100+v.length
+ })
+ if(!text.length)return [c.icon,c.color,c.pat,c.hat,c.foil,...answers,...c.stickers.flat()]
+ const d=[2002,c.icon,c.color,c.pat,c.hat,c.foil,...answers,c.stickers.length]
+ for(const [id,x,y] of c.stickers)d.push(id*10000+x*100+y)
+ for(let i=0;i<text.length;i+=3)d.push(text[i]*4294967296+(text[i+1]||0)*65536+(text[i+2]||0))
+ while((d.length-31)%3)d.push(0)
+ return d
 }
 function unpackExhibit({design:d,id,own}){
  if(!Array.isArray(d)||!d.every(Number.isSafeInteger)||d.length<31||(d.length-31)%3)return null
- const [icon,color,pat,hat,foil]=d
- const a=questions.map(([,options],i)=>options[d[i+5]-1]||'')
- if(!a[0])a[0]='ほしのこ'
- const stickers=[]
- for(let i=31;i<d.length;i+=3)stickers.push(d.slice(i,i+3))
+ const modern=d[0]===2002
+ const [icon,color,pat,hat,foil]=d.slice(modern?1:0)
+ const stickers=[],units=[]
+ if(modern){
+  const n=d[32]
+  if(!(n>=0&&n<=16)||d.length<33+n)return null
+  for(const v of d.slice(33,33+n))stickers.push([Math.floor(v/10000),Math.floor(v/100)%100,v%100])
+  for(const v of d.slice(33+n))units.push(Math.floor(v/4294967296),v>>>16,v&65535)
+ }else{
+  for(let i=31;i<d.length;i+=3)stickers.push(d.slice(i,i+3))
+ }
+ let offset=0
+ const a=questions.map(([,options],i)=>{
+  const v=d[i+(modern?6:5)]
+  if(!modern||v<=100)return options[v-1]||''
+  const start=offset
+  offset+=v-100
+  return offset<=units.length?String.fromCharCode(...units.slice(start,offset)):null
+ })
+ if(!modern&&!a[0])a[0]='ほしのこ'
  const c=clean({icon,color,pat,hat,foil,a,stickers})
  return c?{...c,gallery:id,own}:null
 }
@@ -98,26 +132,8 @@ async function refreshGallery(){
  try{await loadGallery();if(status.isConnected&&modal.open)galleryGrid()}
  catch{status.textContent='読みこめなかったよ。もう一度開いてね'}
 }
-function prepareExhibit(c,id=null){
- const data=packExhibit(c),preview=unpackExhibit({design:data})
- openBox('展示する内容を確認',`<div class="proof">${card(preview)}</div>
- <p>あいことばを知る人がいつでも見られるよ。<br>候補にない名前は「ほしのこ」になるよ。<br>候補にない答えは送らないよ。</p>
- <div class="fields"></div>
- <p>編集・削除はこのブラウザだけ。<br>ブラウザのデータを消す前に展示をはずしてね。</p>
- <button class="gold" id="postPiece">${id?'展示を更新する':'展示室に送る'}</button><p id="gStatus" role="status"></p>`)
- $('.proof button').disabled=true
- preview.a.forEach((v,i)=>{
-  if(!v||!data[i+5])return
-  const row=document.createElement('label')
-  row.innerHTML='<input type="checkbox" checked>'+esc(questions[i][0]+'　'+v)
-  row.firstChild.onchange=e=>{
-   data[i+5]=e.target.checked?questions[i][1].indexOf(v)+1:0
-   $('.proof').innerHTML=card(unpackExhibit({design:data}))
-   $('.proof button').disabled=true
-  }
-  $('.fields').append(row)
- })
- $('#postPiece').onclick=e=>changeExhibit(e.currentTarget,'save',id,data)
+function sendCard(btn,c,id=null){
+ return changeExhibit(btn,'save',id,packExhibit(c))
 }
 async function changeExhibit(btn,action,id,data=null){
  btn.disabled=true
@@ -127,7 +143,7 @@ async function changeExhibit(btn,action,id,data=null){
   await galleryRPC(action,id,data)
   if(btn.isConnected&&modal.open){burst('✦');refreshGallery()}
  }catch(e){
-  status.textContent=e.message==='limit'?'展示は30枚までだよ':'通信を確認して、展示室を更新してね'
+  status.textContent=e.message==='size'?'このカードは展示室の容量をこえているよ。手元のカードはそのままだよ。':e.message==='limit'?'展示は30枚までだよ':'通信を確認して、展示室を更新してね'
   btn.disabled=false
  }
 }
@@ -139,7 +155,9 @@ function bindGallery(c){
  $('#progress').textContent=skyLabel()
  $('#reply').textContent='みんなで星座をつくろう！'
  if(!c.own)return
- $('#editPiece').onclick=()=>editor(c,0,updated=>prepareExhibit(updated,c.gallery))
+ $('#editPiece').onclick=()=>editor(c,0,updated=>{
+  sendCard($('#done'),updated,c.gallery)
+ })
  $('#dropPiece').onclick=()=>{
   openBox('展示をはずす？','<p>手元のカードは残るよ</p><button id="removePiece">展示からはずす</button><p id="gStatus"></p>')
   $('#removePiece').onclick=e=>changeExhibit(e.currentTarget,'remove',c.gallery)

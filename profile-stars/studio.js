@@ -20,10 +20,10 @@ function editor(original=null,q=0,publishEdit=null){
  if(!original){c.icon=firstClubId;c.a[0]=choices[2][pick(10)];c.pat=3}
  openBox('カード工房',`
  <div class="studio"><div class="work"><div id="preview"></div>
- <button id="random">⚄ おまかせ</button><button id="done" class="gold">${publishEdit?'展示を確認':'保存する'}</button>
+ <button id="random">⚄ おまかせ</button><button id="done" class="gold">${publishEdit?'展示を更新':'保存する'}</button>
  <p id="notice" role="status"></p></div>
  <div class="tools"><div id="tabs"></div><div id="options"></div></div></div>`,true)
- if(publishEdit)$("#done").textContent="公開内容を確認"
+ if(publishEdit)$("#done").insertAdjacentHTML("afterend","<p id='gStatus' role='status'>うらの答えも全部みんなに見えるよ</p>")
  const opts=$('#options'),note=$('#notice')
  const owner=()=>c.a[0].trim()==='こはる'&&unlocked
  function check(){
