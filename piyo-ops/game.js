@@ -1,7 +1,7 @@
 import {incinerate,tickFire} from './dragon.js'
 import {buildMonkey,poseMonkey} from './monkey.js'
 import {airfield} from './airfield.js?v=promenade1'
-import {swing,particleKit,gunName} from './kits.js?v=dragon1'
+import {swing,particleKit} from './kits.js?v=dragon1'
 import {weapons,dragonId} from './collection.js?v=dragon1'
 import {atelier} from './atelier.js?v=dragon1'
 import {connect} from './transport.js?v=dragon1'
@@ -795,7 +795,7 @@ function slash(){
  if(target)damageDrone(target,2)
 }
 bindPress('knife',slash)
-function scoped(){return !inSquare()&&!watch&&zoom>.76&&gunName(shop.wear[1])==='ロング'}
+function scoped(){return !inSquare()&&!watch&&zoom>.76}
 function fireGun(){
  const d=cam.getWorldDirection(new V),eye=cam.position
  let dist=barrier(eye,d,60)
