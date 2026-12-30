@@ -95,6 +95,12 @@ function animalSvg(icon) {
   return `<svg viewBox="0 0 100 100" aria-hidden="true">${back}<ellipse cx="50" cy="57" rx="40" ry="34" fill="${face}" stroke="#8a6a52" stroke-width="2.5"/>${faceExtra}${front}${eyes}<ellipse cx="25" cy="67" rx="8" ry="5" fill="#ffb8c9" opacity=".9"/><ellipse cx="75" cy="67" rx="8" ry="5" fill="#ffb8c9" opacity=".9"/>${mouth}</svg>`;
 }
 
+function animalHtml(icon) {
+  const index = Math.max(0, ICONS.indexOf(icon));
+  const x = (index % 6) * 20;
+  const y = Math.floor(index / 6) * 20;
+  return `<span class="animal-sprite" style="background-position:${x}% ${y}%"></span>`;
+}
 const COLORS = [
   { id: "sakura", label: "さくら（こはる専用）", card: "#ffd9e2", deep: "#e56b8c", ownerOnly: true },
   { id: "peach", label: "みかん", card: "#ffe3ba", deep: "#e07b1f" },
@@ -124,7 +130,13 @@ const COLORS = [
   { id: "kiiro", label: "きいろ", card: "#fff0a6", deep: "#d9a400" },
   { id: "kon", label: "こんいろ", card: "#3a4a7a", deep: "#1f2a4d", dark: true },
   { id: "gin", label: "ぎんいろ", card: "#eef1f4", deep: "#8a94a6" },
-  { id: "kin", label: "きんいろ", card: "#ffe9a8", deep: "#c79400" }
+  { id: "kin", label: "きんいろ", card: "#ffe9a8", deep: "#c79400" },
+  { id: "orenji", label: "オレンジ", card: "#ffd3a8", deep: "#e07b1f" },
+  { id: "murasaki", label: "むらさき", card: "#d5c2f0", deep: "#6d3fb8" },
+  { id: "chairo", label: "ちゃいろ", card: "#e8d3b8", deep: "#8a5a2b" },
+  { id: "beju", label: "ベージュ", card: "#f2e8d8", deep: "#a98d68" },
+  { id: "emerald", label: "エメラルド", card: "#b8ecd8", deep: "#0f9d76" },
+  { id: "navy2", label: "よるのそら", card: "#2e3a5c", deep: "#141c33", dark: true }
 ];
 const PATTERNS = [
   { id: "none", label: "なし" },
@@ -221,7 +233,7 @@ function buildCard(profile, { placeholderName = false } = {}) {
   const icon = document.createElement("div");
   icon.className = "card-icon";
   icon.setAttribute("aria-hidden", "true");
-  icon.innerHTML = animalSvg(ICONS.includes(profile.icon) ? profile.icon : "🐹");
+  icon.innerHTML = animalHtml(ICONS.includes(profile.icon) ? profile.icon : "🐹");
   card.appendChild(icon);
 
   const name = document.createElement("h3");
@@ -285,7 +297,7 @@ function selectInGroup(container, selectedButton) {
 function buildChoices() {
   ICONS.forEach((icon) => {
     els.iconChoices.appendChild(makeChoiceButton({
-      html: animalSvg(icon),
+      html: animalHtml(icon),
       pressed: icon === state.icon,
       title: "アイコン",
       onSelect: (button) => {
