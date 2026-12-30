@@ -15,7 +15,7 @@ export const machines=[
 
 ]
 export const maxLevel=26
-export const upgradeCost=lv=>10+2*(lv-1)
+export const upgradeCost=lv=>10+2*(lv-1)+4*Math.max(0,lv-13)
 export function inventory(raw={}){
  // Old levels shortened cooldowns by 20 percentage points per upgrade.
  const levels=machines.map((_,i)=>{

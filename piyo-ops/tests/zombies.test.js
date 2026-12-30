@@ -17,7 +17,7 @@ test('zombies route around cover and turn when the player moves',()=>{
   }
 })
 
-import {inventory,drawMachine,upgrade,period} from '../machines.js'
+import {inventory,drawMachine,upgrade,period,upgradeCost} from '../machines.js'
 test('garage draws without duplicates and preserves gear when sold out',()=>{
  const d=inventory(null)
  assert.equal(d.gears,10)
@@ -33,7 +33,7 @@ test('garage draws without duplicates and preserves gear when sold out',()=>{
  assert.equal(d.gears,10)
 })
 test('level cap, saved loadout, and cooldown reduction',()=>{
- const d=inventory({levels:[1,1],slot:1,map:4,gears:850})
+ const d=inventory({levels:[1,1],slot:1,map:4,gears:1162})
  for(let i=1;i<26;i++){
   assert(upgrade(d))
   for(let id=0;id<11;id++) assert(period(id,i+1)<period(id,i))
@@ -54,4 +54,16 @@ test('old saves keep cooldowns, gear and selection, migration is idempotent',()=
  assert.equal(upgrade(d),false)
  assert.equal(d.gears,29)
  assert.deepEqual(inventory(d),d)
+})
+
+test('early prices stay flat against the old curve and late upgrades get steeper',()=>{
+ for(let i=1;i<=13;i++)assert.equal(upgradeCost(i),10+2*(i-1))
+ for(let i=14;i<=25;i++)assert.equal(upgradeCost(i)-upgradeCost(i-1),6)
+ const d=inventory({levelVersion:2,levels:[25],gears:105})
+ assert.equal(upgrade(d),false)
+ assert.equal(d.gears,105)
+ d.gears++
+ assert.equal(upgrade(d),true)
+ assert.equal(d.gears,0)
+ assert.equal(d.levels[0],26)
 })
