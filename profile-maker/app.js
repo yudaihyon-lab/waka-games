@@ -12,7 +12,7 @@ const LIMITS = { name: 20, favorite: 30, message: 60 };
 const LOCAL_STORAGE_KEY = "waka-profile-maker-profiles-v1";
 const GALLERY_LIMIT = 100;
 
-const ICONS = ["🐹", "🐰", "🐱", "🐶", "🦊", "🐻", "🐼", "🐸", "🐥", "🦉", "🐢", "🦄", "🐷", "🐮", "🐵", "🦁", "🐯", "🐨", "🦋", "🐬", "🐳", "🦩", "🐧", "🦔"];
+const ICONS = ["🐹", "🐰", "🐱", "🐶", "🦊", "🐻", "🐼", "🐸", "🐥", "🦜", "🐢", "🦄", "🐷", "🐮", "🐵", "🦁", "🐯", "🐨", "🦋", "🐬", "🐳", "🦩", "🐧", "🦔", "🐙", "🦀", "🐠", "🦉", "🐺", "🦝", "🐴", "🦒", "🐘", "🦛", "🐊", "🦖"];
 const COLORS = [
   { id: "sakura", label: "さくら（こはる専用）", card: "#ffd9e2", deep: "#e56b8c", ownerOnly: true },
   { id: "peach", label: "もも", card: "#ffe0c7", deep: "#ef8f4c" },
@@ -27,9 +27,15 @@ const COLORS = [
   { id: "yuzu", label: "ゆず", card: "#ffe9a8", deep: "#c79400" },
   { id: "grape", label: "ぶどう", card: "#d9c7f2", deep: "#7a4fa3" },
   { id: "choco", label: "チョコ", card: "#e3cbb8", deep: "#8a5a3b" },
-  { id: "sora2", label: "ゆうやけ", card: "#ffd3b3", deep: "#e07b39" }
+  { id: "sora2", label: "ゆうやけ", card: "#ffd3b3", deep: "#e07b39" },
+  { id: "aozora", label: "あおぞら", card: "#cfeeff", deep: "#2f8fc4" },
+  { id: "himawari", label: "ひまわり", card: "#fff0a6", deep: "#d9a400" },
+  { id: "mori", label: "もり", card: "#c8e6c9", deep: "#3e7d44" },
+  { id: "yozora", label: "よぞら", card: "#c5cbe8", deep: "#4a5590" },
+  { id: "ichigo", label: "いちごミルク", card: "#ffe0e6", deep: "#d95d7a" },
+  { id: "soda", label: "ソーダ", card: "#c9f2f0", deep: "#2a9d8f" }
 ];
-const FAVORITES = ["音楽", "ゲーム", "映画", "本", "スポーツ", "料理", "動物", "旅行", "お絵描き", "ダンス", "お菓子", "アイス", "パン", "お花", "星", "海", "山", "電車", "ロボット", "魔法"];
+const FAVORITES = ["音楽", "ゲーム", "映画", "本", "スポーツ", "料理", "動物", "旅行", "お絵描き", "ダンス", "お菓子", "アイス", "パン", "お花", "星", "海", "山", "電車", "ロボット", "魔法", "歌", "ピアノ", "サッカー", "プール", "キャンプ", "宇宙", "恐竜", "プリンセス", "ヒーロー", "お昼寝"];
 
 const state = {
   icon: ICONS[0],
