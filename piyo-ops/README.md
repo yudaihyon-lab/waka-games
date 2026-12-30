@@ -23,7 +23,7 @@ Node.js 22以降でこのディレクトリに移動し、`npm ci`、`npm start`
 
 専用サーバーは同一オリジンの /arena を WebSocket で使います。プロキシを置く場合は HTTPS と WebSocket Upgrade に対応させ、Host を維持してください。単一プロセスのメモリ内で最大48接続を管理し、再起動すると部屋はリセットされます。認証、永続化、本格的な不正対策はありません。
 
-WAKAゲーム工房の公開版は GitHub Pages から東京の専用サーバーへ直接接続します。接続先は transport.js の wss://tk2-230-24730.vs.sakura.ne.jp/arena です。Caddy が HTTPS と WebSocket を中継し、Node.js は VPS 内の 127.0.0.1:3000 で稼働します。許可する Origin は https://yudaihyon-lab.github.io です。公開版の接続障害時は /health の応答と piyo-ops・caddy 両サービスの稼働状態を確認してください。静的ファイルと対戦サーバーの更新は別々に行います。
+ORIGAMI Gamesの公開版は GitHub Pages から東京の専用サーバーへ直接接続します。接続先は transport.js の wss://tk2-230-24730.vs.sakura.ne.jp/arena です。Caddy が HTTPS と WebSocket を中継し、Node.js は VPS 内の 127.0.0.1:3000 で稼働します。許可する Origin は https://yudaihyon-lab.github.io です。公開版の接続障害時は /health の応答と piyo-ops・caddy 両サービスの稼働状態を確認してください。静的ファイルと対戦サーバーの更新は別々に行います。
 
 上記以外の静的配信では PeerJS による自動ホスト方式になります。部屋番号の入力は不要です。最初の参加者がホストになり、ホストが閉じると進行中の対戦はリセットされ再接続します。公共のシグナリングサービスやネットワークの制限により直接接続できないことがあります。旧版の招待URLは引き継ぎません。
 
