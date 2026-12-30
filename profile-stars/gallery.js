@@ -1,25 +1,52 @@
 // The passphrase stays in memory. Each browser owns its exhibits independently.
 let galleryPass='',exhibits=[],galleryIndex=0,totalSparks=0
 const token=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,'0')).join('')
+function newDevice(){return token()+token()+token()+token()}
 function galleryDevice(){
  const key='waka.dx.exhibitor'
  let device=localStorage.getItem(key)
- if(!device){device=token()+token()+token()+token();localStorage.setItem(key,device)}
+ if(!/^[a-f0-9]{64}$/.test(device||'')){device=newDevice();localStorage.setItem(key,device)}
  return device
 }
 async function galleryRPC(action,target=null,design_data=null){
  const cfg=window.PROFILE_MAKER_CONFIG
- const r=await fetch(cfg.supabaseUrl+'/rest/v1/rpc/stars_gallery_v1',{
-  method:'POST',cache:'no-store',headers:{apikey:cfg.supabaseAnonKey,'Content-Type':'application/json'},
-  body:JSON.stringify({pass:galleryPass,device:galleryDevice(),action,target,design_data}),
-  signal:AbortSignal.timeout(12000)
- })
- if(!r.ok){
-  const error=await r.json()
-  if(error.code==='22023'&&design_data&&(design_data.length>79||design_data.join(', ').length+2>650))throw Error('size')
-  throw Error(error.message==='limit'?'limit':'failed')
+ let device
+ try{device=galleryDevice()}catch{
+  // Viewing is safe without storage. Posting would lose the right to remove it.
+  if(action!=='list')throw Error('storage')
+  device=newDevice()
  }
- return r.json()
+ const controller=new AbortController()
+ const timer=setTimeout(()=>controller.abort(),12000)
+ try{
+  const r=await fetch(cfg.supabaseUrl+'/rest/v1/rpc/stars_gallery_v1',{
+   method:'POST',cache:'no-store',headers:{apikey:cfg.supabaseAnonKey,'Content-Type':'application/json'},
+   body:JSON.stringify({pass:galleryPass,device,action,target,design_data}),
+   signal:controller.signal
+  })
+  if(!r.ok){
+   const error=await r.json().catch(()=>({}))
+   if(error.code==='22023'&&design_data&&(design_data.length>79||design_data.join(', ').length+2>650))throw Error('size')
+   if(error.message==='limit')throw Error('limit')
+   throw Error('HTTP '+r.status+(/^[A-Z0-9]{5,10}$/.test(error.code)?' / '+error.code:''))
+  }
+  return await r.json()
+ }catch(e){
+  if(controller.signal.aborted)throw Error('timeout')
+  if(e instanceof TypeError)throw Error('network')
+  throw e
+ }finally{clearTimeout(timer)}
+}
+function galleryError(e){
+ const messages={
+  storage:'保存が制限されているよ。通常のブラウザで保存を許可してね（保存設定）',
+  timeout:'展示室から返事がないよ（タイムアウト）',
+  network:'展示室に接続できないよ。ネット接続を確認して、プレビューならブラウザで開いてね（通信）',
+  size:'このカードは展示室の容量をこえているよ。手元のカードはそのままだよ。',
+  limit:'展示は30枚までだよ'
+ }
+ if(e.message.startsWith('HTTP '))return '展示室でエラーが起きたよ（'+e.message+'）'
+ return messages[e.message]||'展示室のデータを表示できなかったよ（表示）'
 }
 // Version 2 keeps the numeric array format. Custom answers use UTF-16
 // lengths plus 100, with three code units per safe integer after the stickers.
@@ -130,7 +157,14 @@ async function refreshGallery(){
  openBox('みんなの展示室','<p id="gStatus">星を集めているよ…</p>')
  const status=$('#gStatus')
  try{await loadGallery();if(status.isConnected&&modal.open)galleryGrid()}
- catch{status.textContent='読みこめなかったよ。もう一度開いてね'}
+ catch(e){
+  if(!status.isConnected||!modal.open)return
+  status.textContent=galleryError(e)
+  const retry=document.createElement('button')
+  retry.textContent='もう一度読みこむ'
+  retry.onclick=refreshGallery
+  status.after(retry)
+ }
 }
 function sendCard(btn,c,id=null){
  return changeExhibit(btn,'save',id,packExhibit(c))
@@ -143,7 +177,7 @@ async function changeExhibit(btn,action,id,data=null){
   await galleryRPC(action,id,data)
   if(btn.isConnected&&modal.open){burst('✦');refreshGallery()}
  }catch(e){
-  status.textContent=e.message==='size'?'このカードは展示室の容量をこえているよ。手元のカードはそのままだよ。':e.message==='limit'?'展示は30枚までだよ':'通信を確認して、展示室を更新してね'
+  status.textContent=galleryError(e)
   btn.disabled=false
  }
 }

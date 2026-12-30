@@ -137,15 +137,16 @@ function pet(c){
 function entries(c){
  return c.a.flatMap((v,i)=>i&&v?[[questions[i][0],v]]:[])
 }
+function cardInfo(c){
+ const first=entries(c).slice(0,2)
+ return `<strong>${esc(c.a[0])}</strong>
+ ${first.map(([q,v])=>`<span class="line"><small>${q}</small><b>${esc(v)}</b></span>`).join('')||'<span class="line">✦ よろしくね！ ✦</span>'}`
+}
 function card(c,side=0){
- const items=entries(c)
- const first=items.slice(0,2)
  return `<button class="card ${side?'side':''}" style="--paint:${paint(c.color)};--dir:${side}" aria-label="${esc(c.a[0])}のカードをみる">
  ${finish(c.foil)}${scenery(c.pat)}
  <span class="portrait">${pet(c)}</span>
- <span class="info"><strong>${esc(c.a[0])}</strong>
- ${first.map(([q,v])=>`<span class="line"><small>${q}</small><b>${esc(v)}</b></span>`).join('')||'<span class="line">✦ よろしくね！ ✦</span>'}
- </span>${c.stickers.map(stickerMarkup).join("")}
+ <span class="info">${cardInfo(c)}</span>${c.stickers.map(stickerMarkup).join("")}
  </button>`
 }
 function show(){

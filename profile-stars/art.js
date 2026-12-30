@@ -67,13 +67,23 @@ function headwear(c){
  const side=[2,5].includes(c.hat)
  return `<span class="millinery" style="width:${size}%;top:${lift+offset}%;left:${side?73:50}%;rotate:${side?18:-6}deg">${tile('hats',c.hat-1)}</span>`
 }
+const finishCache=new Map()
 function finish(n){
+ if(!finishCache.has(n))finishCache.set(n,buildFinish(n))
+ return finishCache.get(n)
+}
+function buildFinish(n){
  if(!n)return ''
  return `<span class="foil f${n}"></span><span class="glints">${Array.from({length:n===3?34:13},(_,i)=>`<span style="left:${(i*47+5)%98}%;top:${(i*i*13+i*19+4)%100}%;animation-delay:-${i*.31}s;font-size:${2+(i*7)%6}cqw">✦</span>`).join('')}</span>`
 }
 // The top 100 × 75 units frame the portrait. The lower part shows through
 // the card's border. No user input is interpolated in the scenery.
+const sceneryCache=new Map()
 function scenery(id){
+ if(!sceneryCache.has(id))sceneryCache.set(id,buildScenery(id))
+ return sceneryCache.get(id)
+}
+function buildScenery(id){
  const p=(d,fill='white',opacity=1)=>`<path d="${d}" fill="${fill}" opacity="${opacity}"/>`
  const line=(d,color='white',width=.7)=>`<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round"/>`
  const dot=(x,y,r,f='white',o=1)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" opacity="${o}"/>`

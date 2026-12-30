@@ -88,6 +88,7 @@ function editor(original=null,q=0,publishEdit=null){
   input.value=c.a[q]
   const group=buttons(opts,questions[q][1],-1,i=>{input.value=questions[q][1][i];update()})
   function update(){
+   const color=c.color,pat=c.pat
    c.a[q]=input.value
    $('#count').textContent=input.value.length+' / '+limit(q)+'文字'
    select.options[q].textContent=(input.value?'✓ ':'')+(q===daily?'★ ':'')+questions[q][0]
@@ -110,7 +111,12 @@ function editor(original=null,q=0,publishEdit=null){
      }
     }
    }
-   preview()
+   if(color!==c.color||pat!==c.pat)preview()
+   else{
+    $('#preview .info').innerHTML=cardInfo(c)
+    $('#preview button').setAttribute('aria-label',c.a[0]+'のカードをみる')
+    check()
+   }
   }
   input.oninput=update;update()
  }

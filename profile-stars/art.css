@@ -95,3 +95,11 @@
 .wall button.card{--w:100%;margin:0;animation:none;border-width:2px}
 .proof button.card:disabled{--w:min(40vw,20svh);opacity:1}
 #sharedSky{color:#ffe592}
+
+/* Only the active card needs continuous motion. */
+body:has(dialog[open]) main{visibility:hidden}
+dialog::backdrop{background:#100d33f5;backdrop-filter:none}
+:is(.wall,.side,#options) *,.side,
+:is(.wall,.side,#options) *::before,:is(.wall,.side,#options) *::after,.side::after{animation:none!important}
+.wall>div{content-visibility:auto;contain-intrinsic-size:auto 245px}
+.wall .pet,.side .pet{filter:none}
