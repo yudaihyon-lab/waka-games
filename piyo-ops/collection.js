@@ -2,7 +2,7 @@
 export const sets = [
   ['ミルク', 'fff3f1', 'ffd5ba', ''],
   ['ラムネ', '51cfed', 'edffff', '●'],
-  ['いちごミルク', 'ff8399', 'fff3e8', '♥'],
+  ['いちごみるく', 'ffafc3', 'fff8ef', ''],
   ['はちみつ', 'ffb41c', '60391e', '⬢'],
   ['メロンソーダ', '57dcaa', 'fff7ba', '✦'],
   ['マリン', '1654a1', 'f8ece0', '⚓'],
@@ -42,26 +42,32 @@ export const sets = [
   ["幽霊の海","01192a","40ffbe",""],
   ["白金彗星","74511d","ffefae",""],
   ["虚空の瞳","13041f","db42ff",""],
-  ['しろねこ','fffaf4','cf4866','🐱'],
 ]
 export const hats=['帽子なし','サンダー','いちごニット','ひまわり','ケロケロ','キャプテン','消防隊','飛行士','きのこ','海賊王','星の魔女','王様','三日月兜','深海サンダー','メロンニット','朝露の花','アマガエル','氷海の提督','レスキュー','空の旅人','森のきのこ','幽霊船長','夜明けの魔女','氷の王様','幻月兜','砂糖の王冠'].map(name=>[name])
 export const hatPool=hats.slice(1).map((_,i)=>i+1)
 export function wardrobe(data){
+ // Former kitten owners retain the shell without unlocking the VIP weapon.
+ data.owned[0]=data.owned[0].filter(i=>i!==retiredCatId)
+ if(data.catVip===true)data.berryShell=true
+ delete data.catVip
+ const unlocked=data.berryShell||data.vip
+ if(unlocked&&!data.owned[0].includes(vip))data.owned[0].push(vip)
+ if(data.wear[0]===retiredCatId)data.wear[0]=unlocked?vip:0
  data.owned[2]=[0,...new Set((Array.isArray(data.owned[2])?data.owned[2]:[]).filter(i=>hatPool.includes(i)))]
  if(!data.owned[2].includes(data.wear[2]))data.wear[2]=0
  return data
 }
-export const catId = 42
+export const retiredCatId = 42
 export const weapons = [...sets.slice(0,18), ['ブラックドラゴン','161321','ff6522','✦']]
 weapons[2]=['いちごミルク','ffbfd9','fff8ef','♥']
 export const dragonId = weapons.length - 1
 export const vip = 2
 export const monkeyId = 16
 export function lockedItem(data,slot,id){
-  return slot!==2 && ((slot===0 && id===catId && !data.catVip) || (id===vip && !data.vip) || (slot===0 && id===monkeyId && !data.monkeyVip))
+  return slot!==2 && ((id===vip && !data.vip && !(slot===0 && data.berryShell)) || (slot===0 && id===monkeyId && !data.monkeyVip))
 }
-export const eligible = sets.map((_, i) => i).filter((i) => i && i !== vip && i !== monkeyId && i !== catId)
-export const tier = (i,k=0) => k===2 ? (!i?0:i===25?4:[1,1,1,1,2,2,2,2,3,3,4,4][(i-1)%12]) : i === catId ? 0 : i >= 18 ? 1 + Math.floor((i-18)/6) : (!i ? 0 : i <= 6 ? 1 : i <= 10 ? 2 : i <= 13 ? 3 : 4)
+export const eligible = sets.map((_, i) => i).filter((i) => i && i !== vip && i !== monkeyId)
+export const tier = (i,k=0) => k===2 ? (!i?0:i===25?4:[1,1,1,1,2,2,2,2,3,3,4,4][(i-1)%12]) : i >= 18 ? 1 + Math.floor((i-18)/6) : (!i ? 0 : i <= 6 ? 1 : i <= 10 ? 2 : i <= 13 ? 3 : 4)
 export const ranks = ['STANDARD', 'COMMON', 'RARE', 'EPIC', 'LEGEND']
 const weights = [0, 12, 6, 3, 1]
 export const coinRewards = {initial:50, daily:10, solo:1.5, pvp:3.5, streak:10, complete:10}

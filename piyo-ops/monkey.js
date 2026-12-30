@@ -1,6 +1,6 @@
 import * as T from './three.module.min.js'
 
-import {monkeyId,catId} from './collection.js?v=kitten2'
+import {monkeyId} from './collection.js?v=cream1'
 const { PI, cos, sin, sqrt, abs, hypot } = Math
 const color = c => new T.Color(c)
 const chestnut = color(0xa45b34), cream = color(0xffdea7), blush = color(0xff897d)
@@ -172,70 +172,12 @@ export async function buildMonkey(rig) {
     part(body,new T.CylinderGeometry(.19,.191,.028,24),trim,s*.221,.155,0).scale.z=1.25
   }
   rig.monkeyTail=tail
-  const cat=await kitten()
-  variant(rig.body,catId).add(cat)
-  rig.kitten=cat
 
 }
 
 export function poseMonkey(rig,time,stride) {
-  if(rig.kitten?.parent.visible){
-    const w=rig.kitten.morphTargetInfluences
-    w[0]=rig.head.rotation.z
-    w[1]=rig.head.rotation.x
-    w[2]=sin(time*3.5)*.14+stride*sin(time*8)*.08
-    for(let i=0;i<2;i++){
-      const foot=rig['foot'+i]
-      w[3+i]=foot.position.y-.069
-      w[5+i]=foot.position.z-.103
-      w[7+i]=rig['wing'+i].rotation.z*.72
-    }
-  }
   const tail=rig.monkeyTail
   if (!tail?.parent.visible) return
   tail.rotation.y=.16*sin(time*3.3)+.23*stride*sin(time*7)
   tail.rotation.z=.15*sin(time*2.6)+.10*stride*sin(time*14)
-}
-
-// Single indexed Hunyuan3D mesh. Share geometry and texture across players,
-// but drive continuous weighted displacements from each avatar's own joints.
-async function kitten(){
-  const res=await fetch('whitecat.glb?v=1')
-  if(!res.ok)throw Error('whitecat.glb '+res.status)
-  const buf=await res.arrayBuffer()
-  const len=new DataView(buf).getUint32(12,true)
-  const doc=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,len)))
-  const bytes=(i,Type)=>{
-    const view=doc.bufferViews[i]
-    return new Type(buf,28+len+(view.byteOffset||0),view.byteLength/Type.BYTES_PER_ELEMENT)
-  }
-  const prim=doc.meshes[0].primitives[0],g=new T.BufferGeometry()
-  const floats=i=>bytes(doc.accessors[i].bufferView,Float32Array)
-  const pos=floats(prim.attributes.POSITION)
-  g.setIndex(new T.BufferAttribute(bytes(doc.accessors[prim.indices].bufferView,Uint32Array),1))
-  g.setAttribute('position',new T.BufferAttribute(pos,3))
-  g.setAttribute('uv',new T.BufferAttribute(floats(prim.attributes.TEXCOORD_0),2))
-  g.setAttribute('normal',new T.BufferAttribute(floats(prim.attributes.NORMAL),3))
-  const image=doc.images[0]
-  const bitmap=await createImageBitmap(new Blob([bytes(image.bufferView,Uint8Array)],{type:image.mimeType}))
-  const map=new T.Texture(bitmap)
-  map.flipY=false;map.colorSpace=T.SRGBColorSpace;map.needsUpdate=true
-  const morph=Array.from({length:9},()=>new T.BufferAttribute(new Float32Array(pos.length),3))
-  for(let j=0;j<pos.length;j+=3){
-    const k=j/3,x=pos[j],y=pos[j+1],z=pos[j+2],side=+(x>0)
-    const head=smooth(y,.96,1.22)
-    const toe=(1-smooth(y,.16,.38))*smooth(z,-.29,-.09)
-    const arm=smooth(abs(x),.314,.56)*smooth(y,.49,.68)*(1-smooth(y,.8,1.02))*smooth(z,-.19,.01)
-    const tail=(1-smooth(z,-.32,-.12)) * smooth(x,.08,.46)*(1-smooth(y,1,1.22))
-    morph[0].setXYZ(k,-(y-1.1)*head,x*head,0)
-    morph[1].setXYZ(k,0,-z*head,(y-1.1)*head)
-    morph[2].setXYZ(k,0,x*tail,(y-.46)*tail)
-    morph[3+side].setY(k,toe)
-    morph[5+side].setZ(k,toe)
-    morph[7+side].setXYZ(k,(.9-y)*arm,(x-(side?.31:-.31))*arm,0)
-  }
-  g.morphTargetsRelative=true;g.morphAttributes.position=morph
-  const cat=new T.Mesh(g,new T.MeshStandardMaterial({map,roughness:.93}))
-  cat.name='kitten';cat.castShadow=true
-  return cat
 }

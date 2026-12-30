@@ -6,7 +6,7 @@ const fit=[
  [1.58,.88,1.51,.21,0],[1.62,.85,1.54,.19,.04],[1.6,.91,1.59,.20,0],
  [1.57,1.01,1.41,.09,0],[1.62,.91,1.51,.16,0],[1.83,.95,1.38,.22,0],
  [1.79,1.38,1.67,.19,0],[1.32,.98,1.26,.36,0],[1.78,1.12,1.45,.08,0],
- [.68,.35,.61,.61,.08]
+ [.74,.38,.665,.61,.08]
 ]
 const pieces=[],styles=new Map()
 const loader=new T.TextureLoader()
@@ -45,7 +45,7 @@ export async function loadHats(){
 function surface(i,alt){
  const key=i+(alt?14:0)
  if(!styles.has(key)){
-  const path=['hats','sugar-three'][Math.max(0,i-11)]
+  const path=['hats','cream-crown'][Math.max(0,i-11)]
   textures??=new Map()
   if(!textures.has(path)){
    const t=loader.load(path+'.png',()=>window.dispatchEvent(new Event('hatloaded')))
@@ -73,62 +73,56 @@ export function dress(root,avatar,id){
   part.name=name
   const [x,y,z,dy,dz]=fit[i]
   part.scale.set(x*scale,y*scale,z*scale)
-  part.position.set(0,dy+(avatar===16?-.055:avatar===42?-.015:0),dz)
+  part.position.set(0,dy+(avatar===16?-.055:0),dz)
   if(i===12){
-   part.position.set(.068,avatar===42?.51:avatar===16?.59:.64,.09)
+   part.position.set(.068,avatar===16?.59:.64,.09)
    part.rotation.z=-.14
   }
   joint.add(part)
  }
- attach('head','hat3D',id===25?12:id?(id-1)%12:-1,avatar===16?.91:avatar===42?.84:1)
- let candy=root.getObjectByName('candyShell')
- if(!candy&&avatar===42){
-  const shell=root.getObjectByName('shell')
-  candy=new T.Mesh(shell.geometry,candyFinish())
-  candy.name='candyShell'
-  candy.scale.set(.76,.69,.80)
-  candy.position.set(0,.082,-.024)
-  root.getObjectByName('body').add(candy)
- }
- if(candy)candy.visible=avatar===42
+ attach('head','hat3D',id===25?12:id?(id-1)%12:-1,avatar===16?.91:1)
 }
 
-let candyMat
-function candyFinish(){
- if(candyMat)return candyMat
+let milk
+export function milkPattern(){
+ if(milk)return milk
  const c=document.createElement('canvas')
  c.width=1024;c.height=256
  const ctx=c.getContext('2d')
- const fill=ctx.createLinearGradient(0,35,0,242)
- fill.addColorStop(0,'#ffdae4');fill.addColorStop(.55,'#ffaabd');fill.addColorStop(1,'#f37d9c')
+ const fill=ctx.createLinearGradient(0,70,0,235)
+ fill.addColorStop(0,'#fa89a9');fill.addColorStop(.52,'#ffb6c9');fill.addColorStop(1,'#ffe2df')
  ctx.fillStyle=fill;ctx.fillRect(0,0,1024,256)
- for(let i=0;i<=16;i++){
-  ctx.beginPath()
-  ctx.moveTo(i*64-32,85)
-  ctx.quadraticCurveTo(i*64,125,i*64+32,85)
-  ctx.lineCap='round'
-  for(const [width,color] of [[15,'#e78498'],[11,'#fff9ef']]){
-   ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()
+ // Repeat the icing across the UV seam.
+ for(const [dy,color] of [[6,'#ed7896'],[3,'#ffdec9'],[0,'#fff9ee']]){
+  ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,80+dy)
+  for(let x=0;x<1024;x+=128){
+   ctx.bezierCurveTo(x+27,80+dy,x+12,112+dy,x+33,112+dy)
+   ctx.bezierCurveTo(x+51,112+dy,x+38,87+dy,x+64,87+dy)
+   ctx.bezierCurveTo(x+79,87+dy,x+81,99+dy,x+96,99+dy)
+   ctx.bezierCurveTo(x+114,99+dy,x+108,80+dy,x+128,80+dy)
   }
+  ctx.lineTo(1024,0);ctx.fillStyle=color;ctx.fill()
  }
- ctx.fillStyle='#ffe19d';ctx.fillRect(0,181,1024,5)
+ ctx.fillStyle='#fff8ea';ctx.fillRect(0,181,1024,6)
+ function paint(color,path){ctx.fillStyle=color;ctx.fill(new Path2D(path))}
  for(let i=0;i<=12;i++){
   ctx.save();ctx.translate(i*1024/12,140)
-  if(i%3===0){
-   ctx.scale(.92,1)
-   ctx.fillStyle='#ec376a'
-   ctx.fill(new Path2D('M0 29C-64 -10 -19 -46 0 -18C19 -46 64 -10 0 29'))
-   ctx.fillStyle='#ffefef';ctx.beginPath();ctx.ellipse(-15,-13,7,4,-.6,0,Math.PI*2);ctx.fill()
+  if(i%2===0){
+   ctx.rotate(i%4?.2:-.2)
+   paint('#e74466','M-24 -8 Q-24 -28 0 -24 Q24 -28 24 -8 C24 6 10 31 0 31 S-24 6 -24 -8')
+   paint('#84af62','M0 -24 Q-11 -37 -22 -26 L-9 -22 L-17 -14 L-4 -17 L1 -10 L6 -18 L19 -14 L10 -23 L21 -29 Q10 -34 0 -24')
+   ctx.fillStyle='#ffe8bb'
+   for(const [x,y] of [[-13,-6],[0,-3],[13,-6],[-7,8],[7,8],[0,20]]){
+    ctx.beginPath();ctx.ellipse(x,y,2.4,3.7,0,0,Math.PI*2);ctx.fill()
+   }
   }else{
-   ctx.rotate(i%2?.36:-.36)
-   ctx.fillStyle='#fff5df';ctx.fill(new Path2D('M-30 -13L-10 0L-30 13ZM30 -13L10 0L30 13Z'))
-   ctx.beginPath();ctx.arc(0,0,15,0,Math.PI*2);ctx.fillStyle='#ff628c';ctx.fill()
-   ctx.strokeStyle='#fff4ed';ctx.lineWidth=5;ctx.stroke()
-   ctx.beginPath();ctx.moveTo(-5,12);ctx.lineTo(5,-12);ctx.stroke()
+   paint('#fff9ed','M-24 9 Q-32 23 0 23 T24 7 Q27 0 14 -9 Q12 -20 -9 -27 Q-4 -20 -13 -12 Q-23 -7 -19 0Z')
+   paint('#ffdeca','M-22 13 Q11 12 13 -9 Q23 10 -22 13 M-17 0 Q2 -5 3 -19 Q10 -5 -17 0')
   }
   ctx.restore()
  }
- const tex=new T.CanvasTexture(c);tex.wrapS=T.RepeatWrapping;tex.colorSpace=T.SRGBColorSpace
- candyMat=new T.MeshStandardMaterial({map:tex,roughness:.4})
- return candyMat
+ milk=new T.CanvasTexture(c)
+ milk.wrapS=T.RepeatWrapping
+ milk.colorSpace=T.SRGBColorSpace
+ return milk
 }
