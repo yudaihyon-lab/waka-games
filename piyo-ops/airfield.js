@@ -1,3 +1,4 @@
+import {royalDispenser} from './royal.js?v=1'
 import * as T from './three.module.min.js'
 const {PI,sin,cos,hypot}=Math
 const tau=PI*2
@@ -232,35 +233,8 @@ export function airfield({square,node,mesh,cube,egg,plane,batch,loader,road,road
   for(let j=0;j<5;j++)drum(p,j%2?white:red,0,1.79,j*.025,.63-j*.13,.038).rotation.x=PI/2
  }
  block(-14.36,2.9,.34,4.9,2.45)
- const machine=node(fixed,6.28,0,6.34);machine.rotation.y=-.73
- block(6.28,6.34,1.77,1.77,3.91)
- const enamel=new T.MeshStandardMaterial({color:0xc72115,metalness:.32,roughness:.22})
- drum(machine,enamel,0,.88,0,.81,1.7)
- for(const y of [.1,.22,1.62,1.73,3.42])drum(machine,brass,0,y,0,y>3?.71:.855,.08)
- drum(machine,iron,0,1.12,.805,.32,.16).rotation.x=PI/2
- cube(machine,brass,0,1.12,.93,.49,.1,.13)
- cube(machine,dark,0,.54,.794,.54,.34,.09)
- cube(machine,bulb,0,.42,.85,.42,.05,.03)
- flare(machine,0,.48,.88,1.05,.76)
- flare(machine,0,3.78,.25,1.18,1.15)
- for(let i=0;i<16;i++){
-  const a=i*tau/16
-  egg(machine,brass,.81*sin(a),1.49,.81*cos(a),.067,.067,.067)
-  egg(machine,bulb,.693*sin(a),3.42,.693*cos(a),.067,.067,.067)
- }
- egg(machine,enamel,0,3.43,0,1.48,.65,1.48)
- egg(machine,bulb,0,3.77,0,.38,.35,.38)
- for(let i=0;i<29;i++){
-  const a=i*2.4,y=1.98+i*.04,r=.54+.25*sin(i*.116)
-  egg(machine,colors[i%4],r*sin(a),y,r*cos(a),.39,.46,.39)
-  egg(machine,white,r*sin(a),y-.093,r*cos(a),.4,.29,.4)
- }
- const glass=new T.MeshStandardMaterial({color:0xbfeaff,roughness:.12,metalness:.65,transparent:true,opacity:.37,depthWrite:false})
- mesh(machine,new T.SphereGeometry(.5,32,20),glass,0,2.56,0,2.14,2.12,2.14)
- for(const s of [-1,1]){
-  egg(machine,bulb,s*.87,2.9,.49,.064,.47,.05).rotation.z=s*.45
-  egg(machine,bulb,s*.94,2.55,.47,.058,.12,.045)
- }
+ royalDispenser({parent:fixed,node,mesh,loader,bulb,egg,flare})
+ block(6.28,6.34,2.1,2.1,4.25)
  for(const s of [-1,1]){
   const bench=node(fixed,s*6.7,0,10.2)
   block(s*6.7,10.2,3,.85,1.46)
