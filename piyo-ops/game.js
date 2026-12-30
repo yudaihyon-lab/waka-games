@@ -1,3 +1,4 @@
+import {airfield} from './airfield.js'
 import {swing,particleKit,gunName} from './kits.js'
 import {sets} from './collection.js?v=fest2'
 import {atelier} from './atelier.js?v=fest2'
@@ -72,6 +73,9 @@ ctx.fillStyle=grad;ctx.fillRect(0,0,128,128)
 const shade=new T.MeshBasicMaterial({map:new T.CanvasTexture(patch),transparent:true,depthWrite:false}),plane=new T.PlaneGeometry()
 function shadow(x,z,w,d){let s=mesh(scene,plane,shade,x,.016,z,w,d,1);s.rotation.x=-PI/2;return s}
 const under=shadow(0,0,2.5,1.65)
+const trail=shadow(0,0,2.2,4.5)
+const contact=shadow(0,0,1.98,1.16)
+trail.rotation.order='YXZ';trail.rotation.y=.93
 
 // Bake rigid details by material. The moving sight, slide and targets stay separate.
 function batch(root){
@@ -219,19 +223,10 @@ for(const x of [-2,2,12])for(const s of [-1,1])
  panel(x+s*.72,.004,0,.29,.007,33,surface(road,roadN,0x777777,.92))
 batch(yard)
 const square=node(scene),boards=[]
-const tile=surface(cement.clone(),cementN.clone(),0xeadcc6,.93)
-tile.map.repeat.set(8,6);tile.normalMap.repeat.set(8,6)
-const trim=surface(rust,rustN,0x307075,.62,.25)
-const goldTrim=surface(rust,rustN,0xffad32,.58,.2)
 const colors=[0x19dab6,0xffb336,0xff7860,0x769bff]
-const light=c=>new T.MeshBasicMaterial({color:c,toneMapped:false})
-for(let i=-8;i<8;i++)for(let j=-6;j<6;j++)
- cube(square,concrete,i*2+1,-.13,j*2+1,1.987,.26,1.987)
-cube(square,trim,0,-.15,0,32,.27,25)
-for(let i=-12;i<=12;i++)for(let z of [1,10])cube(square,i%2?goldTrim:trim,i,.008,z,.83,.01,.105)
 function board(x,y,z,w,h){
  const c=document.createElement('canvas');c.width=512;c.height=176
- const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace
+ const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.minFilter=T.LinearMipmapLinearFilter;tex.anisotropy=4
  const obj=mesh(square,plane,new T.MeshBasicMaterial({map:tex,toneMapped:false}),x,y,z,w,h,1)
  let last=''
  return (top,bottom,color)=>{
@@ -240,49 +235,14 @@ function board(x,y,z,w,h){
  const g=c.getContext('2d')
  g.fillStyle='#102432';g.fillRect(0,0,512,176)
  g.fillStyle=color;g.fillRect(0,0,512,10)
- g.textAlign='center';g.font='bold 43px sans-serif';g.fillText(top,256,67)
+ g.textAlign='center';g.font='900 59px sans-serif';g.fillText(top,256,69)
  g.fillStyle='white';g.font='900 62px sans-serif';g.fillText(bottom,256,143);tex.needsUpdate=true
  }
 }
-for(const [i,x] of pads.entries()){
- const neon=light(colors[i])
- cube(square,trim,x,.019,-4,5.82,.035,5.82)
- for(const s of [-1,1]){
- cube(square,neon,x+2.85*s,.05,-4,.092,.05,5.8)
- cube(square,neon,x,.05,-4+2.85*s,5.8,.05,.092)
- cube(square,trim,x+2.85*s,2.36,-7.1,.32,4.7,.44)
- cube(square,neon,x+2.85*s,2.6,-6.86,.08,3.6,.04)
- for(let j=0;j<3;j++)cube(square,neon,x+s*.38,.025,2+j*1.05,.93,.012,.14).rotation.y=-s*.52
- }
- cube(square,trim,x,3.79,-7.14,6.12,2,.4)
- boards.push(board(x,3.78,-6.91,5.52,1.85))
-}
-for(let k=-4;k<=4;k++){
- const h=7+Math.cos(k*4)*1.5
- cube(square,tile,k*5,h/2,-16,4.96,h,6)
- cube(square,k%2?goldTrim:trim,k*5,h-2,-12.95,5,1.63,.22)
- for(let i=-2;i<=2;i++)cube(square,colorSteel,k*5+i,h-2,-12.82,.8,1.17,.1)
- cube(square,metal,k*5,h,-16,5.18,.23,6.4)
-}
-for(const s of [-1,1]){
- cube(square,concrete,s*16,.56,0,.9,1.12,26)
- cube(square,concrete,0,.56,s*12.6,32,1.12,.9)
- for(let j=-2;j<=2;j++){
- const x=17*s,z=j*5
- cube(square,trim,x,1,z,2,2,3)
- for(let i=0;i<5;i++)cube(square,0x815234,x,2.3+i*.63,z,.52,.65,.52)
- for(let i=0;i<9;i++){
- const a=i*2.4
- const leaf=cube(square,i%2?0x467842:0x729542,x+sin(a),5+i%3*.33,z+cos(a),.81,.3,2.72)
- leaf.rotation.set(i%3*.31-.43,a,0,'YXZ')
- }
- }
- for(let i=0;i<19;i++){
- const h=3+(i*7)%9
- cube(square,i%3?concrete:trim,s*29,h/2,i*4-35,6,h,4)
- }
-}
-batch(square);square.visible=false
+
+const plaza=airfield({square,node,mesh,cube,egg,plane,batch,loader,road,roadN,rust,rustN,surface,board:(...args)=>boards.push(board(...args)),pads,colors})
+square.visible=false
+
 
 const motes=new T.BufferGeometry()
 motes.setAttribute('position',new T.Float32BufferAttribute(Array.from({length:540},(_,i)=>i%3===1?rand(.3,6):rand(-20,20)),3))
@@ -357,8 +317,8 @@ function glow(p,x,y,z,c,w,h){
  const obj=node(p,x,y,z,new T.Sprite(new T.SpriteMaterial({map:glare,color:c,depthWrite:false,blending:T.AdditiveBlending,fog:false,toneMapped:false})))
  obj.scale.set(w,h,1)
 }
-glow(scene,-15,13,-21,0xffb054,39,39)
-glow(scene,-15,13,-21,0xffeed4,9,9)
+glow(yard,-15,13,-21,0xffb054,39,39)
+glow(yard,-15,13,-21,0xffeed4,9,9)
 glow(plume,0,0,0,0xffaa44,1.4,1.4)
 const drone=new T.Group
 cube(drone,black,0,0,0,.79,.41,.56)
@@ -553,6 +513,12 @@ let watch=0,clock='',myId=0
 let online=false,stage='',connection,life=0,lastSent=0,playerCount=0
 let running=false,crouch=false,slide=0,slideDelay=0,lowPose=1
 const momentum=new V(),others=new Map()
+
+const counter=$('counter')
+counter.onclick=()=>{
+ $('openShop').click()
+ $(plaza.shopAt(pos)==='gun'?'gunTab':'eggTab').click()
+}
 const inSquare=()=>online&&stage==='lobby'
 function send(m){connection?.send({...m,life})}
 function removePlayer(id){
@@ -578,6 +544,10 @@ function layout(){
  if(!inSquare())shop.close()
  spectate(0)
  square.visible=inSquare();yard.visible=!square.visible
+ document.body.classList.toggle('bay',square.visible)
+ sun.position.set(-21,square.visible?12:19,-16)
+ hemi.groundColor.set(square.visible?0xd38e6d:0x896a61)
+ hemi.intensity=square.visible?1.12:.86
  sun.shadow.needsUpdate=true
  carried.visible=!inSquare()
  for(const id of ['knife','fire','hp','ammo','ads','aim'])$(id).hidden=inSquare()
@@ -599,7 +569,7 @@ function waiting(attempt=0){
  }
  life=0;stage='lobby'
  for(const id of others.keys())removePlayer(id)
- reset();fps=false;layout();pos.set(0,0,8);pitch=-.14
+ reset();fps=false;layout();pos.set(0,0,8);pitch=-.093
  $('netmsg').textContent=attempt?'広場に再接続中…':'広場に接続中…'
  $('score').textContent='PIYO OPS'
 }
@@ -626,7 +596,7 @@ function receive(m){
  layout()
   }else{slice=slashDelay=0;ammo=30;reloadTime=vy=slide=zoom=hit=blast=0;lowPose=chick.scale.y=1;crouch=aiming=false;controlsOff()}
  chick.rotation.y=me.yaw+PI
- life=me.life;pos.fromArray(me.xyz);yaw=me.yaw;pitch=inSquare()?-.145:-.035
+ life=me.life;pos.fromArray(me.xyz);yaw=me.yaw;pitch=inSquare()?-.093:-.035
  }
  if(hp>me.hp){immune=.35;sound(.5,650,.3)}
  hp=me.hp;score=me.kills
@@ -912,7 +882,7 @@ function update(dt){
  const move=momentum.clone().multiplyScalar(dt*(slide?5+slide*9:crouch?2.45:5.8-3*zoom))
  for(let axis of ['x','z']){
   const candidate=pos.clone();candidate.y=.25;candidate[axis]+=move[axis]
-  if(inSquare()?Math.abs(candidate.x)<15&&Math.abs(candidate.z)<12:!blocked(candidate))pos[axis]=candidate[axis]
+  if(inSquare()?plaza.clear(candidate):!blocked(candidate))pos[axis]=candidate[axis]
  }
  running=!slide&&!crouch&&Math.hypot(pos.x-before.x,pos.z-before.z)>4.3*dt
  footstep(chick,before,pos,lowPose,!pos.y&&!vy)
@@ -921,12 +891,12 @@ function update(dt){
  else if(speed>.01)chick.rotation.y=Math.atan2(move.x,move.z)
  recoil*=Math.exp(-14*dt)
  cam.rotation.set(pitch+recoil*.037,yaw,0,'YXZ')
- cam.fov=(portrait?78:63)-zoom*24;cam.updateProjectionMatrix()
+ cam.fov=inSquare()?(portrait?78:59):(portrait?78:63)-zoom*24;cam.updateProjectionMatrix()
  cam.position.copy(pos);cam.position.y+=1.45*chick.scale.y+.036*speed*sin(phase)
  if(!fps){
-  const off=new V(portrait?.65:.98,.65,3.94-zoom*1.3).applyQuaternion(cam.quaternion)
+  const off=(inSquare()?new V(0,.54,portrait?5.15:5.62):new V(portrait?.65:.98,.65,3.94-zoom*1.3)).applyQuaternion(cam.quaternion)
   const len=off.length();off.normalize()
-  const dist=inSquare()?len:Math.max(0,barrier(cam.position,off,len+.18)-.18)
+  const dist=inSquare()?plaza.distance(cam.position,off,len):Math.max(0,barrier(cam.position,off,len+.18)-.18)
   cam.position.addScaledVector(off,dist);cam.position.y=Math.max(.32,cam.position.y);chick.visible=dist>1.2
  }
  const load=sin(PI*reloadTime/1.48)
@@ -1027,6 +997,9 @@ function frame(ms){
   chick.rotation.y=-.49+.14*sin(time*.83)
  }
  under.position.set(pos.x,.015,pos.z)
+ contact.visible=trail.visible=square.visible
+ if(contact.visible)contact.position.set(pos.x,.023,pos.z)
+ if(trail.visible)trail.position.set(pos.x+1,.02,pos.z+.75)
  phase+=dt*speed*14
  parts.body.position.y=.023*sin(time*3)+speed*.075*Math.abs(sin(phase))
  parts.body.rotation.z=.087*sin(phase)*speed
@@ -1045,6 +1018,13 @@ function frame(ms){
  }
  dust.position.x=sin(time*.34)
  plume.visible=state==='play'&&blast>0;flash.intensity=plume.visible?4:0
+ const nearby=square.visible&&playing&&!shop.open&&plaza.shopAt(pos)
+ if(counter.hidden===Boolean(nearby))counter.hidden=!nearby
+ if(nearby){
+  const label=nearby==='gun'?'武器セット ›':'たまごガチャ ›'
+  if(counter.textContent!==label)counter.textContent=label
+ }
+ if(square.visible)plaza.animate(time,cam)
  r.render(scene,cam);if(!playing){pos.copy(oldPos);chick.rotation.y=oldYaw}requestAnimationFrame(frame)
 }
 enter();requestAnimationFrame(frame)
