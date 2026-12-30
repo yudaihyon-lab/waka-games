@@ -140,6 +140,13 @@ const companion=(()=>{
   state.rollUntil=t+duel.dodgeDelay
   attack=null;readyAt=t+.22;play('swing')
  }
+ // Both heels plant at the boundaries of the two half cycles.
+ function advanceFeet(distanceMoved){
+  if(distanceMoved<=.01)return
+  const phase=state.phase+distanceMoved/Gait.cycle('roji',state.run,field.scale??.32)
+  if(!roll&&Math.floor(phase*2)!==Math.floor(state.phase*2))footstep(state.x,state.z,'roji',state.run)
+  state.phase=phase%1
+ }
  function walk(dt,m){
   const x=state.x,z=state.z,speed=m.run?groundRunSpeed():m.v
   interior.vault.move(state,m.x*speed*dt,m.z*speed*dt)
@@ -149,9 +156,7 @@ const companion=(()=>{
   state.speed=moved>.01?speed:0
   if(moved>.01){
    state.dir=heading({x:state.x+state.x-x,z:state.z+state.z-z})
-   const last=state.phase
-   state.phase=(last+moved/((state.run?928:600)*(field.scale??.32)))%1
-   if(Math.floor(last*2)!==Math.floor(state.phase*2))footstep(state.x,state.z)
+   advanceFeet(moved)
   }
  }
  function control(dt){
@@ -263,7 +268,7 @@ const companion=(()=>{
    state.dir=heading(goal)
    state.x=mix(state.x,goal.x,step/r);state.z=mix(state.z,goal.z,step/r)
    state.run=true;state.speed=405
-   state.phase=(state.phase+step/(928*(field.scale??.32)))%1
+   advanceFeet(step)
    return
   }
   state.dir=heading(enemy)
@@ -335,7 +340,7 @@ const companion=(()=>{
   let length=distance(rear,route[0])
   for(let i=1;i<route.length;i++)length+=distance(route[i-1],route[i])
   const spacing=area===44&&cistern.moving?76:gap
-  let travel=Math.min(Math.max(0,length-spacing),dt*630)
+  let travel=Gait.follow(manual?'saiha':'roji',length-spacing,dt,Math.max(630,groundRunSpeed()*1.14))
   let dir=manual?faceDir:state.dir
   const moved=travel
   while(travel>.001&&route.length){
@@ -353,15 +358,16 @@ const companion=(()=>{
   if(moved<=.01&&distance(rear,front)>1)dir=(8+Math.round(Math.atan2(rear.x-front.x,(front.z-rear.z)/.55)*4/Math.PI))%8
   if(manual){
    faceDir=dir;poseId=moved>.01?(running?2:1):0
-   cycle+=moved/((running?928:600)*(field.scale??.32))
    k=worldActorScale(p.z)
+   cycle+=moved/Gait.cycle('saiha',running,k)
   }else{
-   state.dir=dir;state.run=moved>.01&&(poseId===2||running)
+   state.dir=dir;state.run=running
    state.speed=moved>.01?(state.run?405:145):0
-   state.phase=(state.phase+moved/((state.run?928:600)*(field.scale??.32)))%1
+   advanceFeet(moved)
   }
  }
  function draw(profile){
+  state.stride=scene==='walk'&&!roll&&state.speed>1?Gait.reach('roji',state.run):1
   const {x,z}=state
   const scale=(field.scale??.32)*.99
   const paintBody=paint=>profile?lighting.paintActor(g,profile,x,z,paint,!!attack):paint(g)

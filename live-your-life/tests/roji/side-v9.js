@@ -53,7 +53,7 @@ const RojiSideV9=(()=>{
    }
    function leg(i){
     const [dx,dy,r]=moving?foot((s.phase+(i<0?.5:0))%1,run?sprint:walk):[60*i,-114,0]
-    const ankle=P(dx,dy),knee=joint(hip,ankle,316,345,1)
+    const ankle=P(dx*(s.stride??1),dy),knee=joint(hip,ankle,316,345,1)
     const axis=(a,b)=>atan2(a.x-b.x,b.y-a.y)
     const len=(a,b)=>hypot(a.x-b.x,a.y-b.y)
     chains.push([hip,knee,ankle])

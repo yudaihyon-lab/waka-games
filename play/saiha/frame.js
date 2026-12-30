@@ -28,6 +28,8 @@ function frame(ms){
  if(scene==='walk')tick(dt)
  if(!crescent.frozen){advanceStory(dt)
  if(!rakshaMap.has(area))companion.update(dt)
+ // Resolve follower motion first. A stationary controller can still have moving feet.
+ if(scene==='walk'&&poseId!==1&&poseId!==2)previous=[false,false]
  if(stick?.id===-2)stick=null}
  if(!trial&&scene==='walk'&&!crescent.frozen){experience.update(dt);rustle.update()}
  if(scene==='loadingArea')return

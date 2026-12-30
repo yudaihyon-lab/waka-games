@@ -2,7 +2,7 @@ const trial=new URLSearchParams(location.search).has('trial')
 let seat=true,rise=0,bow=0
 const bg=new Image(),bat=new Image(),hurtArt=new Image()
 const sharedPath='../../origami-hime/paper-girls-remake/'
-const sounds={glint:'flash-low2.mp3',...(trial?{}:{leather:'leather.mp3',meadow:'meadow.mp3',works:'works.mp3'}),pop:sharedPath+'audio/se_wareru8.mp3',poko:sharedPath+'audio/poko.mp3',step:sharedPath+'audio/waraji-steps.mp3',swing:sharedPath+'audio/sword-swings.mp3',hit:sharedPath+'audio/physical-impacts.mp3'}
+const sounds={glint:'flash-low2.mp3',...(trial?{}:{rojiStep:'roji-steps.wav',leather:'leather.mp3',meadow:'meadow.mp3',works:'works.mp3'}),pop:sharedPath+'audio/se_wareru8.mp3',poko:sharedPath+'audio/poko.mp3',step:sharedPath+'audio/waraji-steps.mp3',swing:sharedPath+'audio/sword-swings.mp3',hit:sharedPath+'audio/physical-impacts.mp3'}
 bg.src='cave.webp'
 const mirrorBack=new Image(),mirrorFront=new Image()
 if(!trial){
@@ -177,19 +177,31 @@ function cast(d){
  for(let i=0;i<3;i++)echo(faceDir,i)
 }
 const ctrl=arenaControls()
-function footstep(u,v){
+let rojiStep=-1
+function footstep(u,v,hero='saiha',run=false){
+ const gain=scene==='walk'&&hero!==companion.key ? .6 : 1
+ const shoe=Gait.profiles[hero].shoe
  const wet=mask.isPointInPath(water,u,v)
- if(area===37||area===40){sample("step",0,.29*(stepIndex++%20),.24,.82,.38)}
- else if(wet){waves.push({u,v,born:time});sound(true)}
- else if((area===35||area===36||area===38||area===39||area>=13&&area<=16||area>=18&&area<=24||area===12&&seam.offset(u,v)>=0)&&loadedAudio.leather)seam.contact()
- else{stepIndex=(stepIndex+5)%28;sample('step',stepIndex,stepIndex*.29,.23,1,.41)}
+ if(wet){waves.push({u,v,born:time});sound(true,gain)}
+ else if(shoe==='rojiStep'&&loadedAudio[shoe]){
+  const step=Gait.shoe(rojiStep,run)
+  rojiStep=step.index
+  sample(shoe,step.index,step.start,.25,step.rate,step.gain*gain)
+ }
+ else if(area===37||area===40){sample("step",0,.29*(stepIndex++%20),.24,.82,.38*gain)}
+ else if((area===35||area===36||area===38||area===39||area>=13&&area<=16||area>=18&&area<=24||area===12&&seam.offset(u,v)>=0)&&loadedAudio.leather)seam.contact(gain)
+ else{stepIndex=(stepIndex+5)%28;sample('step',stepIndex,stepIndex*.29,.23,1,.41*gain)}
 }
 const mask=document.createElement('canvas').getContext('2d')
-let reflect=false
+let reflect=false,lastSaihaContact=-Infinity
 function contact(i,foot,phase,id,face){
  if(reflect)return
  const down=phase<(id===2?.28:.60)
- if(down&&!previous[i])footstep(p.x+face*k*foot.x,p.z+k*(foot.y+58))
+ // Both feet can be planted on the first walking frame. Play one landing.
+ if(down&&!previous[i]&&(scene!=="walk"||t<lastSaihaContact||t-lastSaihaContact>.09)){
+  if(scene==="walk")lastSaihaContact=t
+  footstep(p.x+face*k*foot.x,p.z+k*(foot.y+58))
+ }
  previous[i]=down
 }
 // Match travel to the fixed sprite stride. Perspective and world maps retain their own pacing.
@@ -242,8 +254,7 @@ function tick(dt){
   slidePose=entry(slideEnd-p.melee)
   poseId=slidePose.id;poseT=slidePose.u
  }
- if(poseId===1||poseId===2)cycle+=dist/(k*(poseId===2?928:600))
- else previous=[false,false]
+ if(poseId===1||poseId===2)cycle+=dist/Gait.cycle('saiha',poseId===2,k)
  if(!trial){
   if(battleRoom()){
    if(area===47)crocodile.update(monsters[0],dt)

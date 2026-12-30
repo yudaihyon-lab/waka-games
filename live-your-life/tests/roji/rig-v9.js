@@ -22,8 +22,8 @@ const RojiV9=(()=>{
    const knee=P(447+(k.x-446)*.85,Math.max(root.y+95,1175+(k.y-1359)*.94))
    // Front walk only. Extend the projected step without changing footfall timing.
    if(!run){
-    ankle.y+=42*depth
-    knee.y+=13*depth
+    ankle.y+=(42+202*((s.stride??1)-1))*depth
+    knee.y+=13*(s.stride??1)*depth
    }
    legs.push({i,root,knee,ankle,depth,lift})
    chains.push([root,knee,ankle])

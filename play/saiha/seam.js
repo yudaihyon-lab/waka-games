@@ -5,9 +5,9 @@ const seam=(()=>{
  caveRooms[12]={...room,spawn:[178,664]}
  const offset=(x,z)=>x-(942-.875*(z-594))
  let shoe=0
- function contact(){
+ function contact(gain=1){
   // Six heel strikes 750 ms apart, with attacks at 23–26 ms.
-  sample('leather',shoe,.75*shoe+.012,.22,1,.26)
+  sample('leather',shoe,.75*shoe+.012,.22,1,.26*gain)
   shoe=(shoe+1)%6
  }
  const loops=new Map()

@@ -6,6 +6,7 @@ const source=fs.readFileSync(require.resolve('../../play/saiha/companion.js'),'u
 async function party(selected){
  const p={x:300,z:400,hp:82,maxHp:100,hitAt:-1}
  const env={
+  Gait:require('../../play/saiha/gait.js'),groundRunSpeed:()=>558,
   p, $:()=>({}), area:25,scene:'walk',trial:false,paused:false,commission:{accepted:true},
   Image:class{decode(){}},RojiDirectionsV9:{rig:()=>true},RojiAttack:{rig:()=>true},
   faceDir:6,valid:()=>true,field:{scale:.32},t:1,fan:{},special:null,
@@ -21,7 +22,7 @@ async function party(selected){
  return {c,p,env}
 }
 test('旧しおりはサイハ。交代後はロジを追い、HPと位置を交換しない',async()=>{
- const {c,p}=await party()
+ const {c,p,env}=await party()
  assert.equal(c.point,p)
  const x=c.roji.x
  c.swap()
@@ -29,7 +30,12 @@ test('旧しおりはサイハ。交代後はロジを追い、HPと位置を交
  assert.equal(c.point.x,x)
  for(let i=0;i<50;i++)c.update(.04)
  assert.ok(p.x>300)
- assert.ok(Math.abs(c.point.x-p.x-120)<.01)
+ const stop=c.point.x
+ assert.ok(stop-p.x>120)
+ env.ctrl.playerInput=()=>({x:0,z:0,v:0})
+ for(let i=0;i<40;i++)c.update(.04)
+ assert.equal(c.point.x,stop)
+ assert.ok(Math.abs(stop-p.x-120)<.01)
  assert.deepEqual([p.hp,c.roji.hp],[82,67])
 })
 test('ロジで再開した地点と戦闘終了、次のマップで先頭を維持',async()=>{
@@ -70,5 +76,24 @@ test('サイハの演技は一時的。事務所の固定映像と通常の移�
   env.scene=scene;c.stage(scene)
   assert.equal(c.key,'roji')
   assert.equal(c.available,false)
+ }
+})
+test('ロジの足音は直前の音を避け、壁に押し続けても鳴らない',async()=>{
+ const {c,env}=await party('roji')
+ const steps=[]
+ env.footstep=(...args)=>steps.push(args)
+ const move=env.interior.vault.move
+ env.interior.vault.move=()=>{}
+ for(let i=0;i<40;i++)c.update(.04)
+ assert.equal(steps.length,0)
+ env.interior.vault.move=move
+ for(let i=0;i<40;i++)c.update(.04)
+ assert.ok(steps.length>1)
+ assert.ok(steps.every(s=>s[2]==='roji'))
+ for(let last=0;last<8;last++){
+  const choices=new Set()
+  for(let i=0;i<7;i++)choices.add(env.Gait.shoe(last,false,()=>(i+.5)/7).index)
+  assert.equal(choices.size,7)
+  assert.ok(!choices.has(last))
  }
 })

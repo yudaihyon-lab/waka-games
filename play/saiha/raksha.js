@@ -116,7 +116,8 @@ const rakshaMap=(()=>{
  function step(person,b){
   const a=person.at
   person.dir=(Math.round(Math.atan2(a.x-b.x,b.y-a.y)*4/Math.PI)+8)%8
-  person.phase=(person.phase+dist(a,b)/65)%1
+  const key=(person===buddy)!==companion.active?'roji':'saiha'
+  person.phase=(person.phase+dist(a,b)/(65*Gait.reach(key,false)))%1
   person.at=b
  }
 
@@ -170,15 +171,16 @@ const rakshaMap=(()=>{
   moved=d>.01;followed=false
   if(moved)step(hero,b)
   hero.dir=faceDir
-  if(moved&&commission.accepted){
-   gap+=d;trail.push(b)
-   while(gap>64&&trail.length>1){
+  if(commission.accepted){
+   if(moved){gap+=d;trail.push(b)}
+   let travel=Gait.follow(companion.active?'saiha':'roji',gap-64,dt,315)
+   while(travel>.001&&trail.length>1){
     const a=trail[0],end=trail[1],segment=dist(a,end)
     if(segment<.001){trail.shift();continue}
-    const f=Math.min(1,(gap-64)/segment)
+    const f=Math.min(1,travel/segment)
     const to=f===1?end:{x:a.x+(end.x-a.x)*f,y:a.y+(end.y-a.y)*f}
     if(f===1)trail.shift();else trail[0]=to
-    step(buddy,to);gap-=segment*f;followed=true
+    step(buddy,to);gap-=segment*f;travel-=segment*f;followed=true
     if(f<1)break
    }
   }

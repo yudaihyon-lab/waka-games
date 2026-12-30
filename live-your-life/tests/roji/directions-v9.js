@@ -153,8 +153,9 @@ const RojiDirectionsV9=(()=>{
    }
    function leg(i){
     const phase=(s.phase+(i*flip<0?.5:0))%1
-    const [dx,dy,r]=move?RojiSideV9.ankle(phase,run):[i*54,-114,0]
+    const [reach,dy,r]=move?RojiSideV9.ankle(phase,run):[i*54,-114,0]
     const root=at(hip,-lean*.2,i*z*44,20)
+    const dx=reach*(s.stride??1)
     const toe=P(dx*.48,dy*.48),knee=joint(P(0,root.y),toe,151,155,1)
     const planted=i*flip>0
     const stride=planted?32:-62
