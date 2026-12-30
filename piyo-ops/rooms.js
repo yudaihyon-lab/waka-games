@@ -144,7 +144,7 @@ export class Hub {
         wear:
           Array.isArray(m.wear) &&
           m.wear.length === 2 &&
-          m.wear.every((x) => Number.isInteger(x) && x >= 0 && x <= 17)
+          m.wear.every((x,slot) => Number.isInteger(x) && x >= 0 && x <= (slot ? 18 : 41))
             ? m.wear
             : p.wear,
         load: m.load >= 0 && m.load <= 1.5 ? Number(m.load) : 0,

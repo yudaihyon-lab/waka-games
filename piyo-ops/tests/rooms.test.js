@@ -80,12 +80,14 @@ test('hit markers are only sent on confirmed hits and distinguish the knockout',
 test('cosmetics propagate to other clients and survive transfer, rejecting invalid IDs', () => {
   const { h, input, last } = game()
   const move = { type: 'move', xyz: [-2, 0, -3], yaw: 0 }
-  input(1, { ...move, wear: [15, 7] }, 1500)
+  input(1, { ...move, wear: [41, 18] }, 1500)
   h.tick(1600)
-  assert.deepEqual(last[2].players[0].wear, [15, 7])
-  input(1, { ...move, wear: [900, 'abc'] }, 2000)
+  assert.deepEqual(last[2].players[0].wear, [41, 18])
+  input(1, { ...move, wear: [16, 19] }, 2000)
+  input(1, { ...move, wear: [42, 0] }, 2150)
+  input(1, { ...move, wear: [900, 'abc'] }, 2300)
   h.tick(11300)
-  assert.deepEqual(last[2].players[0].wear, [15, 7])
+  assert.deepEqual(last[2].players[0].wear, [41, 18])
 })
 test('knife only hits in front and in range, respects cover, cooldown and KO effect', () => {
   const { h, input } = game()
@@ -93,7 +95,7 @@ test('knife only hits in front and in range, respects cover, cooldown and KO eff
   const a = h.clients.get(1),
     b = h.clients.get(2)
   const strike = (t) => input(1, { type: 'slash' }, t)
-  a.wear = [16, 17]
+  a.wear = [16, 18]
   strike(13000)
   assert.equal(b.hp, 100)
   b.xyz = [0, 0, 10]
@@ -111,5 +113,5 @@ test('knife only hits in front and in range, respects cover, cooldown and KO eff
   strike(15300)
   assert.equal(b.hp, 0)
   assert.equal(a.kills, 1)
-  assert.equal(b.knockoutKit, 17)
+  assert.equal(b.knockoutKit, 18)
 })

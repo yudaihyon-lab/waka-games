@@ -488,3 +488,17 @@
   position: absolute;
   min-height: 100%;
 }
+
+#catalog{max-height:clamp(110px,40dvh,300px);overflow-y:auto;overscroll-behavior:contain;padding:3px}
+#catalog button{min-height:45px}
+#dropNews{margin:auto;width:min(420px,92vw);max-height:94dvh;overflow:auto;touch-action:pan-y;padding:clamp(14px,4vmin,26px);border-radius:20px;border:1px solid #916746;background:radial-gradient(ellipse at top right,#683325,transparent 55%),#101b2a;color:#fff;font:14px/1.5 system-ui}
+#dropNews::backdrop{background:#061221c9}
+#dropNews small,#dropNews b{color:#ffc761;font-weight:900}
+#dropNews h2{font-size:clamp(16px,4vmin,21px);margin:6px 0}
+#dropNews p{margin:10px 0}
+#dropNews button{width:100%;padding:11px;background:#ffc452;border-radius:10px;color:#261808;font-weight:bold}
+#optic{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle closest-side,transparent 62%,#14142577 88%,#080811 89%,#454350 91%,#0a0910 92%,#020307e0 99%)}
+#optic i,#optic:before,#optic:after{content:'';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}
+#optic i{width:4px;height:4px;border-radius:50%;background:#ff4321;box-shadow:0 0 3px #000}
+#optic:before{width:88vmin;height:1.5px;background:linear-gradient(90deg,#15151b 47%,transparent 47% 53%,#15151b 53%)}
+#optic:after{height:88vmin;width:1.5px;background:linear-gradient(#15151b 47%,transparent 47% 53%,#15151b 53%)}

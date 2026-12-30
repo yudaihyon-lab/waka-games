@@ -1,9 +1,10 @@
+import {festival,dressAura,animateEggs} from './festival.js'
 import {monkeyId} from './monkey.js'
 import { paintShell } from './design.js'
-import { arm, gunName, effects } from './kits.js'
+import { arm, gunName, effects } from './kits.js?v=dragon1'
 import * as T from './three.module.min.js'
 import {
-  sets,
+  sets, weapons, dragonId,
   tier,
   ranks,
   fresh,
@@ -11,7 +12,7 @@ import {
   odds,
   eligible,
   vip,
-} from './collection.js?v=fest2'
+} from './collection.js?v=dragon1'
 const $ = (id) => document.getElementById(id)
 const key = 'piyo-wardrobe-1'
 export function atelier({
@@ -34,10 +35,15 @@ export function atelier({
     local = false
   }
   // Keep old inventory and exclude locked VIP items from active loadouts.
-  data.owned[1] = sets.map((_, i) => i)
+  data.owned[1] = weapons.map((_, i) => i)
   if (!data.vip)
     for (const [slot, i] of data.wear.entries())
       if (i === vip) data.wear[slot] = 0
+  const news = $('dropNews')
+  if(!data.dragonNews) {
+    news.onclose = () => { data.dragonNews = true; save() }
+    news.showModal()
+  }
   carried.name = 'weaponRoot'
   rifle.name = 'weaponRoot'
   const originals = new Map(),
@@ -77,7 +83,8 @@ export function atelier({
     grad.addColorStop(1, '#' + (i === 14 ? 'ff77bb' : base))
     g.fillStyle = grad
     g.fillRect(0, 0, 512, 256)
-    paintShell(g, i, base, accent, symbol)
+    if(i>=18) festival(g,i)
+    else paintShell(g, i, base, accent, symbol)
     const tex = new T.CanvasTexture(c)
     tex.colorSpace = T.SRGBColorSpace
     tex.wrapS = T.RepeatWrapping
@@ -86,7 +93,7 @@ export function atelier({
   }
   function finish(role, i) {
     const orig = originals.get(role)
-    if (!i || !sets[i]) return orig
+    if (!i || !sets[i] || (i===dragonId && role!=="shell" && role!=="rim")) return orig
     const id = role + i
     if (cache.has(id)) return cache.get(id)
     const m = orig.clone()
@@ -101,10 +108,12 @@ export function atelier({
       m.emissive.set('#' + sets[i][2])
       m.emissiveIntensity = 0.09
     }
+    if(role==="shell" && i>=30){m.emissiveMap=m.map;m.emissive.set(0xffffff)}
     cache.set(id, m)
     return m
   }
   function apply(root, wear) {
+    if(root.name!=="weaponRoot") dressAura(root,wear[0])
     const kit = root.getObjectByName('weaponRoot')
     if (kit && root !== model) arm(kit, wear[1], root === weapon)
 
@@ -125,6 +134,7 @@ export function atelier({
   let k = 0,
     chosen = 0,
     won = [],
+    results = [],
     renderer,
     preview,
     model,
@@ -191,6 +201,7 @@ export function atelier({
     return new Date().toDateString()
   }
   function paint() {
+    const catalog = k ? weapons : sets
     const locked = chosen === vip && !data.vip
     const owned = data.owned[k].filter((i) => i !== vip || data.vip),
       has = owned.includes(chosen),
@@ -199,6 +210,7 @@ export function atelier({
     $('wear').hidden = locked
     $('one').parentNode.hidden = !!k
     $('tasks').hidden = !!k
+    const scroll=$('catalog').scrollTop
     $('catalog').replaceChildren()
     $('eggTab').classList.toggle('active', !k)
     $('gunTab').classList.toggle('active', !!k)
@@ -215,7 +227,7 @@ export function atelier({
       ' KO　•　次の +100 ◈ まで ' +
       (5 - (data.kills % 5)) +
       ' KO'
-    $('titleItem').textContent = !chosen && k ? 'デザート' : sets[chosen][0]
+    $('titleItem').textContent = !chosen && k ? 'デザート' : catalog[chosen][0]
     $('grade').textContent =
       chosen === vip
         ? 'VIP'
@@ -229,21 +241,22 @@ export function atelier({
       : data.wear[k] === chosen
         ? '✓ 装備中'
         : '装備する'
-    $('one').disabled = !left || data.coins < 100
-    $('five').disabled = left < 5 || data.coins < 500
-    $('report').textContent = won.length
-      ? 'GET!  ' + won.map((i) => sets[i][0]).join(' ・ ')
+    $('one').disabled = data.coins < 100
+    $('five').disabled = data.coins < 500
+    $('report').textContent = results.length
+      ? results.join(' ・ ')
       : !left
         ? '全種類コンプリート！'
         : data.coins < 100
           ? 'KOや対戦完走でコイン獲得'
-          : '重複なし • 未入手品を選ぶと次の排出率を表示'
+          : 'ダブりあり・還元なし　選択で排出率を確認'
+    if(!k && !results.length && eligible.includes(chosen)) $('report').textContent = odds(data,k,chosen).toFixed(2)+"%　ダブりあり・還元なし"
     if (k)
       $('report').textContent =
         gunName(chosen) + ' ＋ ナイフ　•　撃破演出 「' + effects[chosen] + '」'
     if (locked)
       $('report').textContent = 'VIP専用 • 合言葉で殻と武器をまとめて解放'
-    for (const [i, [name, main, accent, symbol]] of sets.entries()) {
+    for (const [i, [name, main, accent, symbol]] of catalog.entries()) {
       const b = document.createElement('button')
       b.style.setProperty('--tone', hue[tier(i)])
       b.className =
@@ -275,7 +288,12 @@ export function atelier({
         const icon = b.querySelector('i')
         icon.textContent = ''
         const tex = pattern(i)
-        if (!tex.userData.thumb) tex.userData.thumb = tex.image.toDataURL()
+        if (!tex.userData.thumb) {
+          const small=document.createElement('canvas')
+          small.width=96;small.height=48
+          small.getContext('2d').drawImage(tex.image,0,0,96,48)
+          tex.userData.thumb=small.toDataURL()
+        }
         icon.style.backgroundImage = 'url(' + tex.userData.thumb + ')'
         icon.style.backgroundSize = '230% 100%'
         icon.style.backgroundPosition = 'center'
@@ -294,17 +312,23 @@ export function atelier({
       }
       b.onclick = () => {
         chosen = i
+        results = []
         paint()
       }
       $('catalog').append(b)
     }
     renderModel()
+    $('catalog').scrollTop=scroll
+    if(rolling) $('catalog .chosen')?.scrollIntoView({block:'nearest'})
   }
   function select(type) {
     k = type
     chosen = data.wear[k]
     won = []
+    results = []
     paint()
+    $('catalog').scrollTop=0
+    $('catalog .chosen')?.scrollIntoView({block:'nearest'})
   }
   const unlock = $('vipForm')
   unlock.onsubmit = async (e) => {
@@ -370,7 +394,7 @@ export function atelier({
       pop()
       paint()
       const title = document.createElement('strong')
-      title.textContent = won.length > 1 ? '5 GET!!' : 'GET!!'
+      title.textContent = won.length ? 'NEW × '+won.length : 'ダブり'
       screen.append(title)
       screen.style.background = 'transparent'
       $('displayModel').animate(
@@ -390,11 +414,18 @@ export function atelier({
   }
   function roll(n) {
     if (rolling || k) return
+    const seen=new Set(data.owned[0])
     const result = draw(data, k, n)
     if (!result.length) return
     rolling = true
-    won = result
-    chosen = won.reduce((a, b) => (tier(a) > tier(b) ? a : b))
+    won = []
+    results = result.map(i=>{
+      if(seen.has(i)) return sets[i][0]+'（ダブり）'
+      seen.add(i)
+      won.push(i)
+      return sets[i][0]+'（初）'
+    })
+    chosen = (won.length?won:result).reduce((a, b) => (tier(a) > tier(b) ? a : b))
     save()
     hatch()
   }
@@ -429,6 +460,10 @@ export function atelier({
   }
   save()
   return {
+    tick(t) {
+      animateEggs(t,cache)
+      if(renderer && $('store').open && !k && chosen>=30) renderer.render(preview,camera)
+    },
     get wear() {
       return data.wear
     },
@@ -444,7 +479,7 @@ export function atelier({
       reward(100, '試合完走')
     },
     get open() {
-      return $('store').open
+      return $('store').open || news.open
     },
     close() {
       if ($('store').open) $('store').close()

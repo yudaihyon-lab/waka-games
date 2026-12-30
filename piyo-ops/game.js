@@ -1,10 +1,11 @@
+import {incinerate,tickFire} from './dragon.js'
 import {buildMonkey,poseMonkey} from './monkey.js'
 import {airfield} from './airfield.js?v=promenade1'
-import {swing,particleKit,gunName} from './kits.js'
-import {sets} from './collection.js?v=fest2'
-import {atelier} from './atelier.js?v=monkey1'
-import {connect} from './transport.js?v=tokyo1'
-import {pads,sizes,padAt,containers,dividers} from './rooms.js?v=fest2'
+import {swing,particleKit,gunName} from './kits.js?v=dragon1'
+import {weapons,dragonId} from './collection.js?v=dragon1'
+import {atelier} from './atelier.js?v=dragon1'
+import {connect} from './transport.js?v=dragon1'
+import {pads,sizes,padAt,containers,dividers} from './rooms.js?v=dragon1'
 import * as T from './three.module.min.js'
 const $=s=>document.getElementById(s),V=T.Vector3,{sin,cos,PI}=Math,rand=(a,b)=>a+Math.random()*(b-a),clamp=T.MathUtils.clamp
 const canvas=document.querySelector('canvas'),r=new T.WebGLRenderer({canvas,antialias:true}),scene=new T.Scene,cam=new T.PerspectiveCamera(60,1,.035,110)
@@ -449,7 +450,9 @@ quill.quadraticCurveTo(.065,-.104,.025,-.14)
 quill.lineTo(.003,-.22)
 const featherGeo=new T.ShapeGeometry(quill,6)
 const featherMats=[0xfffaf2,0xffca33,0xffec96].map(color=>new T.MeshBasicMaterial({color,side:T.DoubleSide,toneMapped:false}))
-function featherBurst(center,id=shop.wear[1]){
+function featherBurst(target,id=shop.wear[1]){
+ if(id===dragonId)return incinerate(scene,target)
+ const center=target.position
  const {geo,mats}=particleKit(id)
  for(let i=0;i<28;i++){
   const a=i*2.4,s=rand(2.8,8)
@@ -465,7 +468,7 @@ function featherBurst(center,id=shop.wear[1]){
 }
 function celebrate(){
  const tag=$('koBanner')
- const [,base,accent,symbol]=sets[shop.wear[1]]
+ const [,base,accent,symbol]=weapons[shop.wear[1]]
  tag.style.color='#'+accent
  Array.from(tag.children).forEach((el,j)=>{
   el.textContent=j%3===0&&symbol?symbol:'✦'
@@ -624,7 +627,7 @@ function receive(m){
  o.add(o.avatar);enemies.push(o);others.set(p.id,o)
  o.tag=document.createElement('b');o.tag.className='name';o.tag.textContent='PIYO '+p.id;document.body.append(o.tag)
  }
- if(o.alive&&p.hp===0&&o.life===p.life)featherBurst(o.position,p.knockoutKit||0)
+ if(o.alive&&p.hp===0&&o.life===p.life)featherBurst(o,p.knockoutKit||0)
  const wear=p.wear||[0,0]
  if(o.styleId!==wear.join('-')){shop.apply(o.avatar,wear);o.styleId=wear.join('-')}
  o.alive=p.hp>0;o.visible=o.sh.visible=o.alive
@@ -722,6 +725,7 @@ function spawn(x,z){
 }
 function remove(o,a){o.removeFromParent();o.sh?.removeFromParent();a.splice(a.indexOf(o),1)}
 function reset(){
+ tickFire(2)
  slice=slashDelay=0;swing(rifle,0);swing(carried,0)
  $('koBanner').getAnimations({subtree:true}).forEach(a=>a.cancel())
  running=false;chick.travel=0;slide=slideDelay=0;crouch=false;lowPose=chick.scale.y=1;momentum.set(0,0,0)
@@ -760,7 +764,7 @@ function shoot(p,d,enemy){
 function damageDrone(victim,amount){
     confirmHit(victim.hp<=amount)
     if((victim.hp-=amount)<=0){
-     featherBurst(victim.position);remove(victim,enemies);score++
+     featherBurst(victim);remove(victim,enemies);score++
      if(score<8){
       const sites=[[0,-16],[9,0],[-8,0],[3,-5],[-3,10],[8,12],[-6,-12],[0,1]]
       const options=sites.filter(([x,z])=>Math.hypot(x-pos.x,z-pos.z)>6)
@@ -791,19 +795,21 @@ function slash(){
  if(target)damageDrone(target,2)
 }
 bindPress('knife',slash)
+function scoped(){return !inSquare()&&!watch&&zoom>.76&&gunName(shop.wear[1])==='ロング'}
 function fireGun(){
  const d=cam.getWorldDirection(new V),eye=cam.position
  let dist=barrier(eye,d,60)
  for(let e of enemies){
+  if(!e.visible)continue
   const v=e.position.clone().sub(eye),l=v.dot(d)
   if(l>0&&l<dist&&v.addScaledVector(d,-l).length()<.75)dist=l
  }
  const target=eye.clone().addScaledVector(d,dist)
- const origin=fps?eye.clone():pos.clone().add(new V(0,1.4*lowPose,0))
+ const origin=fps||scoped()?eye.clone():pos.clone().add(new V(0,1.4*lowPose,0))
  const dir=target.sub(origin).normalize(),spread=.006-.005*zoom
  dir.x+=rand(-spread,spread);dir.y+=rand(-spread,spread)
 
- const model=fps?rifle:carried
+ const model=fps||scoped()?rifle:carried
  flash.position.copy(model.localToWorld(new V(0,0,-1.14)))
  shoot(origin,dir.normalize(),false);plume.position.copy(flash.position);plume.quaternion.copy(cam.quaternion)
  particle(model.localToWorld(new V(.08,0,-.06)),new V(1.9,1.45,.22).applyQuaternion(cam.quaternion),true)
@@ -906,21 +912,22 @@ function update(dt){
  cam.rotation.set(pitch+recoil*.037,yaw,0,'YXZ')
  cam.fov=inSquare()?(portrait?78:59):(portrait?78:63)-zoom*24;cam.updateProjectionMatrix()
  cam.position.copy(pos);cam.position.y+=1.45*chick.scale.y+.036*speed*sin(phase)
- if(!fps){
+ if(scoped())cam.position.y=pos.y+1.4*lowPose
+ if(!fps&&!scoped()){
   const off=(inSquare()?new V(0,.54,portrait?5.15:5.62):new V(portrait?.65:.98,.65,3.94-zoom*1.3)).applyQuaternion(cam.quaternion)
   const len=off.length();off.normalize()
   const dist=inSquare()?plaza.distance(cam.position,off,len):Math.max(0,barrier(cam.position,off,len+.18)-.18)
   cam.position.addScaledVector(off,dist);cam.position.y=Math.max(.32,cam.position.y);chick.visible=dist>1.2
  }
  const load=sin(PI*reloadTime/1.48)
- rifle.position.set((portrait?.12:.215)*(1-zoom),-.272+(gunName(shop.wear[1])==='ロング'?.009:.077)*zoom-.19*load+.012*speed*cos(phase)*(1-zoom),-.60+recoil*.073)
+ rifle.position.set((portrait?.12:.215)*(1-zoom),-.272+.077*zoom-.19*load+.012*speed*cos(phase)*(1-zoom),-.60+recoil*.073)
  rifle.rotation.set(.127*recoil-.43*load,.24*load,.99*load)
  carried.rotation.x=-.12*recoil+.54*load
  cam.updateMatrixWorld()
  if((!online||stage==="fight")&&(fire||key('KeyF'))&&!reloadTime&&cool<=0)fireGun()
  if(online)networkTick(dt);combat(dt);if(!online)bearing();else pointer.hidden=true
  $('hurt').style.opacity=Math.max(0,immune*2)
- $('aim').style.opacity=zoom>.93&&fps?0:1
+ $('aim').style.opacity=scoped()?0:1
  $('hit').hidden=hit<=0
  $('ads').classList.toggle('on',aiming)
  return slide?0:speed
@@ -1038,6 +1045,11 @@ function frame(ms){
   const label=nearby==='gun'?'武器セット ›':'たまごガチャ ›'
   if(counter.textContent!==label)counter.textContent=label
  }
+ shop.tick(time)
+ tickFire(dt)
+ const lens=playing&&scoped()
+ $('optic').hidden=!lens
+ if(lens){rifle.visible=chick.visible=plume.visible=false}
  if(square.visible)plaza.animate(time,cam,dt)
  r.render(scene,cam);if(!playing){pos.copy(oldPos);chick.rotation.y=oldYaw}requestAnimationFrame(frame)
 }

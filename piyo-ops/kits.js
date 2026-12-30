@@ -1,6 +1,6 @@
 import * as T from './three.module.min.js'
 import { paintShell } from './design.js'
-import { sets } from './collection.js?v=fest2'
+import { weapons as sets, dragonId } from './collection.js?v=dragon1'
 export const effects = [
   '閃光',
   '泡しぶき',
@@ -20,6 +20,7 @@ export const effects = [
   '金貨',
   '花火',
   '爪の閃光',
+  '黒龍・焔葬',
 ]
 const shapes = [
   'ライフル',
@@ -30,7 +31,7 @@ const shapes = [
   'ロング',
 ]
 export const kitName = (i) =>
-  [0, 1, 2, 3, 4, 5, 5, 3, 2, 4, 3, 4, 1, 5, 2, 0, 1, 2][i]
+  [0, 1, 2, 3, 4, 5, 5, 3, 2, 4, 3, 4, 1, 5, 2, 0, 1, 2, 5][i]
 export const gunName = (i) => shapes[kitName(i)]
 const cache = new Map()
 function build(i) {
@@ -42,7 +43,7 @@ function build(i) {
     edge = mat('#' + accent),
     dark = mat(0x233045),
     bright = mat(0xf5ffff, 0.64)
-  if (i) {
+  if (i && i!==dragonId) {
     const c = document.createElement('canvas')
     c.width = 512
     c.height = 256
@@ -81,7 +82,69 @@ function build(i) {
     box(edge, 0, 0.02, 0.018, 0.085, 0.24, s * 0.09)
   }
   box(edge, 0.18, -0.04, 0.136, 0.016, 0.045)
-  if (kind === 1) {
+  if(i===dragonId){
+    dark.color.set(0x15121c)
+    body.metalness=.72
+    edge.color.set(0xd69743)
+    const ember=new T.MeshBasicMaterial({color:0xff4110,toneMapped:false})
+    const gold=new T.MeshBasicMaterial({color:0xffca58,toneMapped:false})
+    // A matching monkey crest on both sides of the receiver.
+    const crest=document.createElement('canvas')
+    crest.width=crest.height=128
+    const pen=crest.getContext('2d')
+    function disc(x,y,r,fill){
+      pen.fillStyle=fill;pen.beginPath();pen.arc(x,y,r,0,Math.PI*2);pen.fill()
+    }
+    disc(64,64,63,'#eaba68');disc(64,64,57,'#1c1420')
+    for(const x of [26,102])disc(x,65,14,'#ffbb58')
+    disc(64,62,39,'#cb6d24')
+    for(const x of [49,79])disc(x,63,20,'#ffdd83')
+    disc(64,79,25,'#ffdd83')
+    for(const x of [46,82])disc(x,63,6,'#24111f')
+    disc(64,81,6,'#391e20')
+    const stamp=new T.CanvasTexture(crest)
+    stamp.colorSpace=T.SRGBColorSpace
+    const crestMat=new T.MeshBasicMaterial({map:stamp,alphaTest:.5})
+    for(const s of [-1,1]){
+      const badge=add(gun,new T.PlaneGeometry(.146,.146),crestMat,s*.101,0,.153)
+      badge.rotation.y=s*Math.PI/2
+    }
+    // Forged scales, swept horns and open jaws around the bore.
+    function plate(m,s,x,points,depth=.018){
+      const outline=new T.Shape(points.map(([z,y])=>new T.Vector2(-z,y)))
+      const geo=new T.ExtrudeGeometry(outline,{depth,bevelThickness:.004,bevelSize:.004,bevelSegments:1})
+      geo.rotateY(Math.PI/2)
+      add(gun,geo,m,x*s-(s<0?depth:0),0,0)
+    }
+    tube(dark,0,-.66,.061,.94)
+    tube(ember,0,-.62,.085,.69)
+    tube(body,0,-1.05,.079,.165)
+    for(const z of [-1.11,-1.02,-.8,-.38])tube(edge,0,z,.093,.026)
+    box(body,-.18,-.12,.125,.245,.17).rotation.x=.29
+    box(dark,.12,.02,.11,.07,.25)
+    tube(body,.195,.005,.077,.37)
+    for(const z of [-.18,.18])tube(edge,.195,z,.088,.03)
+    tube(dark,.195,.199,.069,.012)
+    tube(ember,.195,.207,.041,.004)
+    for(const s of [-1,1]){
+      plate(body,s,.078,[[-.66,.06],[-.87,.128],[-1.1,.072],[-1.14,.018],[-.94,.031],[-.83,-.05],[-.68,-.08]])
+      plate(edge,s,.1,[[-.76,.10],[-.51,.23],[-.69,.075]])
+      plate(ember,s,.102,[[-.77,.082],[-.92,.072],[-.88,.046]])
+      plate(gold,s,.124,[[-.83,.071],[-.91,.069],[-.87,.061]])
+      plate(body,s,.08,[[-.73,-.04],[-1.1,-.08],[-1.05,-.125],[-.78,-.129]])
+      for(let j=0;j<4;j++){
+        const z=-1.1+j*.052
+        plate(edge,s,.097,[[z,.031],[z+.035,.027],[z+.018,-.021]])
+      }
+      for(let j=0;j<7;j++){
+        const z=-.72+j*.116
+        plate(j%3?body:edge,s,.101,[[z,.061],[z+.2,.145],[z+.117,.01],[z+.19,-.067],[z+.045,-.044]])
+        plate(ember,s,.122,[[z,.058],[z+.127,.105],[z+.059,.052]])
+      }
+      plate(body,s,.121,[[-.39,.064],[-.093,.299],[-.158,.131],[.01,.172],[-.155,.021]])
+      plate(edge,s,.143,[[-.378,.062],[-.11,.273],[-.22,.126]])
+    }
+  } else if (kind === 1) {
     tube(dark, 0, -0.54, 0.09, 0.62)
     for (let j = 0; j < 3; j++)
       orb(j === 1 ? edge : body, 0, 0, -0.32 - j * 0.185, 0.154 - 0.014 * j)
@@ -130,7 +193,7 @@ function build(i) {
     tube(edge, 0.17, -0.33, 0.089, 0.1)
     box(body, -0.16, -0.08, 0.115, 0.22, 0.19).rotation.x = 0.23
   }
-  for (let n = 0; n < (i % 3) + 1; n++)
+  if(i!==dragonId) for (let n = 0; n < (i % 3) + 1; n++)
     box(edge, -0.065, -0.37 - n * 0.09, 0.19, 0.028, 0.035)
   if (i === 6 || i === 14 || i === 17)
     for (let j = 0; j < 3; j++)

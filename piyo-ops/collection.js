@@ -18,10 +18,36 @@ export const sets = [
   ['黄金の王冠', 'ffb323', 'fff38c', '♛'],
   ['ももざる', 'ffaac7', '76394b', '🐵'],
   ['ピンクレオパード', 'ff86be', '452034', '🐆'],
+  ["ゆでたまご","f1e8d5","c6bca8",""],
+  ["段ボール","b3895a","63432a",""],
+  ["くすみ豆","899582","566455",""],
+  ["新聞紙","d2d1c4","444949",""],
+  ["ガムテ補修","9b9390","f7d58c",""],
+  ["赤い糸","fff1dc","b33328",""],
+  ["青磁","55b4b3","d8ffe8",""],
+  ["しましま蜂","251b2d","ffc024",""],
+  ["すいか","196947","90cc54",""],
+  ["波しぶき","164883","93e9ff",""],
+  ["苺チョコ","692937","ff9bba",""],
+  ["夕凪","dc3946","ffcf6a",""],
+  ["蛍の森","053334","84ff82",""],
+  ["星砂","283060","ffcd65",""],
+  ["流氷","095591","78fafa",""],
+  ["魔女の煙","351449","eb76ff",""],
+  ["脈打つ溶岩","330c20","ff6218",""],
+  ["夢くらげ","26128e","30ffe4",""],
+  ["天の川","0c145b","ff95eb",""],
+  ["雷帝","211550","efff52",""],
+  ["紅蓮鳳凰","810520","ffb22c",""],
+  ["幽霊の海","01192a","40ffbe",""],
+  ["白金彗星","74511d","ffefae",""],
+  ["虚空の瞳","13041f","db42ff",""],
 ]
+export const weapons = [...sets.slice(0,18), ['ブラックドラゴン','161321','ff6522','✦']]
+export const dragonId = weapons.length - 1
 export const vip = 2
 export const eligible = sets.map((_, i) => i).filter((i) => i && i !== vip)
-export const tier = (i) => (!i ? 0 : i <= 6 ? 1 : i <= 10 ? 2 : i <= 13 ? 3 : 4)
+export const tier = (i) => i >= 18 ? 1 + Math.floor((i-18)/6) : (!i ? 0 : i <= 6 ? 1 : i <= 10 ? 2 : i <= 13 ? 3 : 4)
 export const ranks = ['STANDARD', 'COMMON', 'RARE', 'EPIC', 'LEGEND']
 const weights = [0, 12, 6, 3, 1]
 export function fresh() {
@@ -34,29 +60,21 @@ export function fresh() {
     games: 0,
   }
 }
-export function draw(state, k, n, random = Math.random) {
-  if (k !== 0) return []
-  const pool = eligible.filter((i) => !state.owned[0].includes(i))
-  if (![1, 5].includes(n) || state.coins < 100 * n || pool.length < n) return []
-  const won = []
-  for (let j = 0; j < n; j++) {
-    let roll = random() * pool.reduce((a, i) => a + weights[tier(i)], 0)
-    const idx = pool.findIndex((i) => (roll -= weights[tier(i)]) < 0)
-    won.push(...pool.splice(idx, 1))
+
+const weight = i => weights[tier(i)]
+const total = eligible.reduce((sum,i)=>sum + weight(i),0)
+export function draw(state,k,n,random=Math.random) {
+  if(k!==0 || ![1,5].includes(n) || state.coins<n*100) return []
+  const won=[]
+  for(let j=0;j<n;j++){
+    let roll=random()*total
+    const id=eligible.find(i=>(roll-=weight(i))<0)
+    won.push(id)
+    if(!state.owned[0].includes(id)) state.owned[0].push(id)
   }
-  state.coins -= n * 100
-  state.owned[k].push(...won)
+  state.coins-=n*100
   return won
 }
-export function odds(state, k, i) {
-  if (k !== 0 || !eligible.includes(i) || state.owned[k].includes(i)) return 0
-  const total = sets.reduce(
-    (v, _, j) =>
-      v +
-      (!eligible.includes(j) || state.owned[k].includes(j)
-        ? 0
-        : weights[tier(j)]),
-    0,
-  )
-  return (weights[tier(i)] * 100) / total
+export function odds(state,k,i){
+  return k===0 && eligible.includes(i) ? weight(i)*100/total : 0
 }
