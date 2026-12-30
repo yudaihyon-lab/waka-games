@@ -1,6 +1,7 @@
-import {details as abilities} from './skill-preview.js?v=debrief1'
+import {prizes} from './survival.js'
+import {details as abilities} from './skill-preview.js?v=survival1'
 import * as T from './three.module.min.js'
-import {machines,period} from './machines.js?v=debrief1'
+import {machines,period} from './machines.js?v=survival1'
 import {worlds} from './worlds.js'
 
 // Use the game's renderer and shared meshes, keeping the original pose untouched.
@@ -34,6 +35,7 @@ export function debrief({renderer,chick,hangar,buddy,audio,back,retry}){
   })
  }
  function show(type,tone,source,tag,caption,route,title,copy,stats,detail,actions){
+  $('dbFigure').replaceChildren()
   kind=type;age=0
   if(model)podium.remove(model)
   model=source.clone()
@@ -88,22 +90,43 @@ export function debrief({renderer,chick,hangar,buddy,audio,back,retry}){
     name,abilities[id],[['機体レベル',boost?'Lv.'+(lv-1)+' → '+lv:'Lv.'+lv],['発動間隔',boost?cooldown(lv-1)+' → '+cooldown(lv):cooldown(lv)]],status,actions)
   tune(elite?[523,659,784,1047,1319,1568]:[587,740,880,1175])
  }
+ function relic(id,next){
+  const [enemy,name,effect,color]=prizes[id]
+  const paths=[
+   'M32 11H65Q57 56 88 71L68 90Q26 73 32 11Z M31 23H64 M44 31Q44 61 66 75 M54 30Q54 57 75 70',
+   'M23 12L39 8Q50 35 61 8L77 12L72 35L85 41L82 87H18L15 41L28 35Z M50 28V87 M22 49H42V68H22Z M58 49H78V68H58Z',
+   'M26 45Q26 25 46 8Q66 25 66 45V83H26Z M26 45H66 M26 73H66 M45 29V22 M75 42Q96 68 80 72Q60 72 75 42Z',
+   'M20 12H57L55 52L84 65Q94 73 88 84H13L17 59Z M16 74H86 M37 29L24 48H36L30 60L50 40H38L45 29Z',
+   'M16 88L65 34 M29 72Q12 15 90 8L85 33L65 43L81 41L70 58L49 61L57 66Q45 78 29 72Z'
+  ]
+  show('item',color,buddy.models[0],'★ SPECIAL ★',enemy+'限定　・　入手率 5％','特殊装備を獲得！',name,effect,
+    [['装備枠','1 SLOT'],['所持数',data.equipment.filter(Boolean).length+' / 5']],
+    ['次の出撃から有効','出撃準備でいつでも付け替えられます。'],
+    data.equipped===id?[['装備中　次へ',next]]:[['あとで装備',next],['装備する',()=>{hangar.wearGear(id);next()}]])
+  model.visible=false
+  $('dbFigure').innerHTML='<svg id="dbRelic" viewBox="0 0 100 100" fill="'+color+'" stroke="#162636" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="'+paths[id]+'"/></svg>'
+  tune([493,659,988,1318])
+ }
  function result(info){
   info.slot??=data.slot
   round=info
-  const {win,wave,score,hard,scrap,earned,elapsed,loot}=info
-  const names=loot.map(id=>machines[id][0])
+  const {win,wave,score,hard,scrap,earned,elapsed,loot,found,limit,heads,topCombo}=info
+  const names=loot.map(id=>machines[id][0]).concat(found.map(id=>prizes[id][1]))
   const clock=Math.floor(elapsed/60)+':'+String(Math.floor(elapsed%60)).padStart(2,'0')
-  const details=!earned&&!scrap&&!names.length?['今回は報酬なし','敵を1体倒すと歯車1個とコインを獲得できます。']:names.length?['★ 限定機　'+names.join('・'),'装備中　'+machines[data.slot][0]+'　Lv.'+data.levels[data.slot]]:
+  const details=!earned&&!scrap&&!names.length?['今回は報酬なし','敵を1体倒すと歯車1個とコインを獲得できます。']:names.length?['★ 新規獲得　'+names.join('・'),'装備　'+machines[data.slot][0]+' ・ '+(prizes[data.equipped]?.[1]||'特殊装備なし')]:
     [win?'獲得した報酬':'敗北しても報酬は持ち帰れます','歯車は機体の入手・強化に、コインはたまごガチャに使えます。']
   const actions=[['出撃準備へ',()=>close(back)]]
   actions.push([win?'もう一度':'再挑戦',()=>close(retry)])
-  if(loot.length)actions.push(['獲得機を見る',()=>review(0)])
-  function review(n){item(loot[n],false,()=>n+1<loot.length?review(n+1):result(round))}
+  if(names.length)actions.push(['獲得品を見る',()=>review(0)])
+  function review(n){
+   const next=()=>n+1<names.length?review(n+1):result(round)
+   if(n<loot.length)item(loot[n],false,next)
+   else relic(found[n-loot.length],next)
+  }
   show(win?'victory':'defeat',win?'#ffd35e':'#ff8872',chick,win?'★   ★   ★':'RETRY',
-    '出撃機　'+machines[info.slot][0]+'　Lv.'+data.levels[info.slot],
-    (hard?'HARD':'NORMAL')+'　/　'+worlds[data.map][0],
-    win?'ALL CLEAR!':'DEFEAT', (win?'全3ウェーブ突破！':'ウェーブ '+wave+' で力尽きた')+'　'+score+' KO　'+clock,
+    '最大 '+topCombo+' COMBO　・　頭部命中 '+heads,
+    (hard?'HARD':'NORMAL')+'　/　'+(limit||'∞')+' WAVE　/　'+worlds[data.map][0],
+    win?'ALL CLEAR!':'DEFEAT', (win?'全'+limit+'ウェーブ突破！':'ウェーブ '+wave+' で力尽きた')+'　'+score+' KO　'+clock,
     [['⚙ 歯車','+'+scrap],['◈ コイン','+'+earned]],details,actions)
  }
  function finish(info){

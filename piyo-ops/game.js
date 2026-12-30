@@ -1,6 +1,7 @@
-import {debrief} from './debrief.js'
-import {skillPreview} from './skill-preview.js?v=debrief1'
-import {garage,support,machines} from './machines.js?v=debrief1'
+import {lineup,prizes,maxAmmo,hurt,creature} from './survival.js'
+import {debrief} from './debrief.js?v=survival1'
+import {skillPreview} from './skill-preview.js?v=survival1'
+import {garage,support,machines} from './machines.js?v=survival1'
 import {buildWorld,worlds} from './worlds.js'
 import {navigation,zombieModel,duckModel} from './zombies.js?v=hard1'
 import {incinerate,tickFire} from './dragon.js'
@@ -743,8 +744,90 @@ function setWorld(id){
 }
 function prep(result=''){
  if(online)leave()
+ wipeAcid();$('hurtDir').hidden=true
  zombies=false;setWorld(0);menu('intro')
  hard=false;hangar.open(result)
+}
+
+let slowKO=0,limit=10,equipment=-1,revived=false,found=[],combo=0,topCombo=0,lastKO=-10,heads=0
+const species=new Map(),pools=[]
+const acidRing=new T.RingGeometry(.91,1,32),acidFill=new T.CircleGeometry(1,32)
+const acidEdge=new T.MeshBasicMaterial({color:0xbfff34,transparent:true,opacity:.87,depthWrite:false})
+const acidMat=new T.MeshBasicMaterial({color:0x74d22c,transparent:true,opacity:.46,depthWrite:false})
+function magazine(){return zombies?maxAmmo(equipment):30}
+function puddle(p){
+ if(pools.length>=5)pools.shift().removeFromParent()
+ const pool=node(scene,p.x,.028,p.z,new T.Mesh(acidFill,acidMat))
+ pool.rotation.x=-PI/2;pool.add(new T.Mesh(acidRing,acidEdge))
+ pool.life=4.5;pools.push(pool)
+}
+function wipeAcid(){
+ for(const pool of pools)pool.removeFromParent()
+ pools.length=0
+}
+function wound(amount,source){
+ if(immune>0||!hp)return
+ const hit=hurt(hp,amount,equipment,revived)
+ hp=hit.hp;immune=hit.revived?2.5:.52
+ if(hit.revived){revived=true;banner('復活の羽　HP +50')}
+ const dir=source.clone().sub(pos).applyAxisAngle(up,-yaw)
+ const el=$('hurtDir')
+ el.hidden=false
+ el.style.transform='translate(-50%,-50%) rotate('+Math.atan2(dir.x,-dir.z)+'rad)'
+ el.getAnimations().forEach(a=>a.cancel())
+ el.animate([{opacity:1},{opacity:0}],{duration:650,fill:'forwards'})
+ sound(.38,420,.25);hud()
+}
+function banner(text){
+ const el=$('streak')
+ el.textContent=text
+ el.getAnimations().forEach(a=>a.cancel())
+ el.animate([{opacity:0,scale:1.3},{opacity:1,scale:1,offset:.14},{opacity:1,offset:.63},{opacity:0}],{duration:970})
+}
+function spawnAnimal(type,x,z){
+ if(!species.has(type))species.set(type,creature({T,node,cube,egg,batch,glow},type))
+ const e=species.get(type).clone()
+ e.position.set(x,1.15,z)
+ Object.assign(e,{typeId:type,gunner:type===2,hp:[3,6,3,2,4][type]+(hard?1:0)+Math.min(4,Math.floor(wave/7)),wait:1.7+Math.random(),phase:0,sh:shadow(x,z,1.5,1)})
+ scene.add(e);enemies.push(e)
+ return e
+}
+function specialMove(e,dt,clear,dist,dir){
+ const type=e.typeId,p=e.position
+ if(type===4&&!e.called&&e.wait<=0){
+  e.wait=5.4
+  if(enemies.length<11){
+   for(let i=0;i<8;i++){
+    const q=new V(p.x+1.5*cos(i*.785),.5,p.z+1.5*sin(i*.785))
+    if(blocked(q,.55)||Math.abs(q.x)>18||Math.abs(q.z)>18)continue
+    const h=zombieTypes[0].clone()
+    h.position.set(q.x,1.15,q.z)
+    Object.assign(h,{hp:2,wait:1,phase:0,sh:shadow(q.x,q.z,1.5,1)})
+    scene.add(h);enemies.push(h);e.called=true;break
+   }
+  }
+ }
+ if(type!==0&&type!==1)return false
+ const jump=type===0
+ if(!e.rush&&clear&&dist>1.6&&dist<(jump?5.3:8)&&e.wait<=0){
+  e.rush=dir.clone();e.wind=jump?.38:.75;e.dash=jump?.54:.81
+ }
+ if(!e.rush)return false
+ const [body,left,right,warn]=e.children
+ e.rotation.y=Math.atan2(e.rush.x,e.rush.z)
+ e.wind-=dt;warn.visible=e.wind>0
+ if(warn.visible){body.rotation.x=.5;body.position.y=-.16;return true}
+ e.dash-=dt
+ const q=p.clone().addScaledVector(e.rush,dt*(jump?9:10));q.y=.5
+ if(!blocked(q,.49)&&Math.abs(q.x)<19&&Math.abs(q.z)<19){p.x=q.x;p.z=q.z}
+ else e.dash=0
+ p.y=1.15+(jump?1.15*Math.sin(PI*Math.max(0,e.dash)/.54):0)
+ body.position.y=0;body.rotation.x=jump?-.24:.4
+ left.position.z=.23;right.position.z=-.18
+ e.sh.position.set(p.x,.018,p.z)
+ if(clear&&p.distanceTo(pos.clone().add(new V(0,1,0)))<1.48)wound(jump?17:23,p)
+ if(e.dash<=0){e.rush=null;e.wait=2.6;p.y=1.15}
+ return true
 }
 
 function startWave(){
@@ -759,25 +842,30 @@ function startWave(){
   if(!blocked(new V(x,.5,z),.72)&&Math.hypot(x-pos.x,z-pos.z)>8&&available.every(([a,b])=>Math.hypot(a-x,b-z)>3))available.push([x,z])
  }
  if(wave>1)available.sort((a,b)=>Math.hypot(a[0]-pos.x,a[1]-pos.z)-Math.hypot(b[0]-pos.x,b[1]-pos.z))
- if(hard){
+ const roster=lineup(wave,hard)
+ if(hard||wave%5===0){
   bigDuck??=duckModel({T,node,egg,cube,batch,glow})
   const front=available.findIndex(([x,z])=>!blocked(new V(x,.5,z),1.18))
   if(front>0)available.unshift(...available.splice(front,1))
  }
- available.slice(0,(hard?5:3)+wave).forEach(([x,z],i)=>{
-  if(hard&&i===0){
-   const e=bigDuck.clone(),maxHp=8+4*wave
-   e.position.set(x,1.64,z)
+ available.slice(0,roster.length).forEach(([x,z],i)=>{
+  const type=roster[i],king=type==='king'
+  if(Number.isInteger(type)){spawnAnimal(type,x,z);return}
+  if(king||type==='duck'){
+   const e=bigDuck.clone(),maxHp=(king?24:8)+Math.min(60,4*wave)
+   e.king=king
+   if(king){e.scale.setScalar(1.28);e.children[0].rotation.z=.09}
+   e.position.set(x,king?2.1:1.64,z)
    Object.assign(e,{duck:true,gunner:true,hp:maxHp,maxHp,wait:2.25,phase:0,sh:shadow(x,z,2.8,2.2)})
    scene.add(e);enemies.push(e);return
   }
-  const gunner=i===1||i===4
+  const gunner=type==="gun"
   const e=zombieTypes[+gunner].clone()
   e.position.set(x,1.15,z)
-  Object.assign(e,{gunner,hp:(gunner?3:2)+(hard?1:0),wait:2+i*.36,phase:i*2,sh:shadow(x,z,1.5,1)})
+  Object.assign(e,{gunner,hp:(gunner?3:2)+(hard?1:0)+Math.min(4,Math.floor(wave/7)),wait:2+i*.36,phase:i*2,sh:shadow(x,z,1.5,1)})
   scene.add(e);enemies.push(e)
  })
- $('waveInfo').textContent='WAVE 0'+wave+'   /   '+enemies.length+' 体　'+worlds[hangar.data.map][0]
+ $('waveInfo').textContent=(wave%5===0?'♛ KING DUCK　':'WAVE ')+String(wave).padStart(2,'0')+'   /   '+enemies.length+' 体　'+worlds[hangar.data.map][0]
  $('waveInfo').animate([{opacity:1},{opacity:1,offset:.68},{opacity:0}],{duration:2100})
  hud()
 }
@@ -789,8 +877,9 @@ function zombieStep(e,center,dt){
  const dir=new V(goal.x-p.x,0,goal.z-p.z).normalize()
  e.rotation.y=Math.atan2(dir.x,dir.z)
  const [body,left,right,warning]=e.children
+ if(specialMove(e,dt,clear,dist,dir))return
  if(walking){
-  const delta=dir.multiplyScalar(dt*(e.duck?1.8:e.gunner?1.6:1.65+wave*.35)*(hard?1.18:1))
+  const delta=dir.multiplyScalar(dt*(e.duck?1.8:e.gunner?1.6:e.typeId===3?4.2:e.typeId===1?1.6:1.65+Math.min(wave,7)*.29)*(hard?1.18:1))
   for(const other of enemies){
    if(e===other)continue
    const gap=p.clone().sub(other.position),l=gap.length()
@@ -808,7 +897,8 @@ function zombieStep(e,center,dt){
  const step=walking?sin(e.phase):0
  left.position.z=.09+.16*step;right.position.z=.09-.16*step
  body.position.y=.06*Math.abs(step)+.024*sin(time*4)
- body.rotation.z=.12*step;body.rotation.x=.13
+ body.rotation.z=.12*step;body.rotation.x=.13-(e.flinch||0)*2.1
+ if(e.typeId===3)body.position.y+=.23*Math.abs(step)
  e.wait-=dt
  if(e.gunner){
   if(!clear||dist>23){e.wait=Math.max(.82,e.wait);e.lock=null}
@@ -816,28 +906,30 @@ function zombieStep(e,center,dt){
   warning.visible=!!e.lock
   if(e.wait<=0){
    const muzzle=warning.getWorldPosition(new V())
+   e.lockPoint=e.lock.clone()
    const direction=e.lock.sub(muzzle).normalize()
-   for(const angle of e.duck?[-.19,0,.19]:[0]){
+   for(const angle of e.king?[-.34,-.17,0,.17,.34]:e.duck?[-.19,0,.19]:[0]){
     shoot(muzzle,direction.clone().applyAxisAngle(up,angle),true,e.duck?22:12)
+    if(e.typeId===2){puddle(e.lockPoint);break}
    }
    sound(e.duck?.33:.14,e.duck?460:1900,.24)
-   e.wait=(e.duck?2.9:3.5)-wave*.3;e.lock=null;warning.visible=false
+   e.wait=Math.max(1.65,(e.duck?2.9:3.5)-wave*.24);e.lock=null;warning.visible=false
   }
  }else if(clear&&dist<1.48&&e.wait<=0&&immune<=0){
-  hp=Math.max(0,hp-14);immune=.55;e.wait=1.35;sound(.45,360,.32);hud()
+  wound(14,p);e.wait=1.35
  }
 }
 function hud(){
- const boss=zombies&&hard&&enemies.find(e=>e.duck)
+ const boss=zombies&&enemies.find(e=>e.duck)
  $('bossHP').hidden=!boss
  if(boss){
-  $('bossHP').textContent='♛ デカアヒル　'+boss.hp+' / '+boss.maxHp
+  $('bossHP').textContent=(boss.king?'♛ キングダック　':'♛ デカアヒル　')+boss.hp+' / '+boss.maxHp
   $('bossHP').style.setProperty('--life',100*boss.hp/boss.maxHp+'%')
  }
- $('ammo').textContent=reloadTime?'装填中':'↻ '+String(ammo).padStart(2,'0')+' / 30'
+ $('ammo').textContent=reloadTime?'装填中':'↻ '+String(ammo).padStart(2,'0')+' / '+magazine()
  $('hp').textContent='✚  '+hp
  if(online){$('score').textContent=inSquare()?'PLAZA  /  '+playerCount+' 人':clock+'　'+score+' KO';return}
- if(zombies){$('score').textContent='W'+wave+'/3　'+score+'/'+(hard?21:15)+' KO　⚙ '+scrap;return}
+ if(zombies){$('score').textContent='W'+wave+'/'+(limit||'∞')+'　'+score+' KO　⚙ '+scrap;return}
  $('score').textContent='撃墜   '+score+' / 10'
 }
 function spawn(x,z){
@@ -846,7 +938,7 @@ function spawn(x,z){
 }
 function remove(o,a){o.removeFromParent();o.sh?.removeFromParent();a.splice(a.indexOf(o),1)}
 function reset(){
- tickFire(2)
+ slowKO=0;wipeAcid();tickFire(2);$('hurtDir').hidden=true
  slice=slashDelay=0;swing(rifle,0);swing(carried,0)
  $('koBanner').getAnimations({subtree:true}).forEach(a=>a.cancel())
  running=false;chick.travel=0;slide=slideDelay=0;crouch=false;lowPose=chick.scale.y=1;momentum.set(0,0,0)
@@ -854,7 +946,7 @@ function reset(){
  pos.set(0,0,6);hp=100;ammo=30;aiming=false
  yaw=pitch=score=vy=elapsed=cool=immune=reloadTime=recoil=zoom=blast=hit=0
  if(online)return
- if(zombies){hard=hangar.data.hard;drops=[];setWorld(hangar.data.map);buddy.reset(hangar.data);scrap=wave=earned=rest=0;startWave();return}
+ if(zombies){hard=hangar.data.hard;limit=hangar.data.limit;equipment=hangar.data.equipped;revived=false;found=[];combo=topCombo=heads=0;lastKO=-10;ammo=magazine();drops=[];setWorld(hangar.data.map);buddy.reset(hangar.data);scrap=wave=earned=rest=0;startWave();return}
  for(const [x,z] of [[0,-3],[-3,-8],[5,-5]])spawn(x,z)
  hud()
 }
@@ -883,11 +975,32 @@ function shoot(p,d,enemy,damage=12){
  o.p=p.clone();o.offset=enemy?new V():flash.position.clone().sub(p);o.v=d.multiplyScalar(enemy&&!online?14:94);o.enemy=enemy;o.life=2.5
  if(enemy){o.damage=damage;o.material=hostile;o.scale.set(.074,.074,.56);if(damage>12)o.scale.multiplyScalar(1.8)}
 }
-function damageEnemy(victim,amount){
+function damageEnemy(victim,amount,head=false){
+    if(victim.hp<=0)return
+    if(zombies){
+     victim.flinch=.18
+     if(head){heads++;sound(.11,3600,.084)}
+     if(victim.hp<=amount){
+      combo=elapsed-lastKO<=2.8?combo+1:1
+      lastKO=elapsed;topCombo=Math.max(topCombo,combo)
+     }
+     if(head||combo>1&&victim.hp<=amount)banner((head?'HEADSHOT  ':'')+(combo>1&&victim.hp<=amount?combo+' COMBO':''))
+    }
     confirmHit(victim.hp<=amount)
     if((victim.hp-=amount)<=0){
+     if(zombies&&(victim.duck||combo>=3)){
+      if(victim.duck){slowKO=.43;sound(.36,230,.4)}
+      for(let i=0;i<(victim.duck?26:9);i++){
+       const a=i*2.4
+       particle(victim.position,new V(Math.cos(a)*5,rand(2,7),Math.sin(a)*5))
+      }
+     }
      featherBurst(victim);remove(victim,enemies);score++
      if(zombies){
+      if(hangar.gear(victim.typeId)){
+       found.push(victim.typeId)
+       $('reward').textContent='★ 装備獲得　'+prizes[victim.typeId][1]
+      }
       if(victim.duck){
        const prize=hangar.drop()
        if(prize!==null){
@@ -903,7 +1016,8 @@ function damageEnemy(victim,amount){
       $('waveInfo').textContent='WAVE '+wave+' 突破　⚙ ＋3'
       $('waveInfo').animate([{opacity:1},{opacity:1,offset:.7},{opacity:0}],{duration:2000})
       for(const o of [...shots])if(o.enemy)remove(o,shots)
-      if(wave<3){rest=2.5;hp=Math.min(100,hp+20);ammo=30;reloadTime=0}
+      wipeAcid()
+      if(wave!==limit){rest=2.5;hp=Math.min(100,hp+20);ammo=magazine();reloadTime=0}
      }
      if(!zombies&&score<8){
       const sites=[[0,-16],[9,0],[-8,0],[3,-5],[-3,10],[8,12],[-6,-12],[0,1]]
@@ -960,7 +1074,19 @@ function fireGun(){
 function combat(dt){
  const center=pos.clone().add(new V(0,1.32*lowPose,0))
  if(zombies&&rest>0&&(rest-=dt)<=0)startWave()
- if(zombies)buddy.tick(dt,center,yaw,time,hp)
+ if(zombies){
+  for(const o of [...pools]){
+   o.life-=dt
+   if(o.life<=0){o.removeFromParent();pools.splice(pools.indexOf(o),1);continue}
+   o.scale.setScalar(Math.min(1,(4.5-o.life)*2,o.life*2)*1.62)
+   if(pos.y<.36&&Math.hypot(o.position.x-pos.x,o.position.z-pos.z)<o.scale.x)wound(6,o.position)
+  }
+  for(const e of [...enemies]){
+   e.flinch=Math.max(0,(e.flinch||0)-dt)
+   if(e.poison>0&&(e.nextPoison-=dt)<=0){e.poison--;e.nextPoison=.65;damageEnemy(e,1)}
+  }
+  buddy.tick(dt,center,yaw,time,hp)
+ }
  if(!online)for(let e of enemies){
   if(zombies){
    if(e.chill>0)e.chill-=dt
@@ -978,10 +1104,11 @@ function combat(dt){
   }
  }
  for(const o of [...shots]){
+  if(!o.parent)continue
   const d=o.v.clone().normalize(),len=o.v.length()*dt
   let distance=barrier(o.p,d,len),victim=null
   for(let e of online?[]:o.enemy?[chick]:enemies){
-   sphere.set(o.enemy?center:e.position,o.enemy?.61:e.duck?1.15:.69)
+   sphere.set(o.enemy?center:e.position,o.enemy?.61:e.king?1.51:e.duck?1.15:.69)
    if(ray.intersectSphere(sphere,point)&&o.p.distanceTo(point)<=distance){distance=o.p.distanceTo(point);victim=e}
   }
   o.p.addScaledVector(d,distance);o.v.y-=dt*(o.enemy?.3:3)
@@ -989,22 +1116,39 @@ function combat(dt){
   if(victim||distance<len||o.p.y<=0){
    for(let j=0;j<8;j++)particle(o.p,new V(rand(-3,3),rand(0,4),rand(-3,3)))
    if(victim===chick){
-    if(immune<=0){hp=Math.max(0,hp-o.damage);immune=.42;sound(.6,650,.36)}
+    if(zombies)wound(o.damage,o.p.clone().sub(o.v))
+    else if(immune<=0){hp=Math.max(0,hp-o.damage);immune=.42;sound(.6,650,.36)}
    }else if(victim){
-    damageEnemy(victim,1)
+    const head=zombies&&o.p.y>victim.position.y+(victim.duck?.38:.115)
+    if(zombies&&equipment===2){if(!victim.poison)victim.nextPoison=.65;victim.poison=2}
+    damageEnemy(victim,head?2:1,head)
    }
    hud();remove(o,shots)
   }else if((o.life-=dt)<0)remove(o,shots)
  }
  tickDebris(dt)
- if(zombies&&(!hp||score===(hard?21:15))){
+ if(zombies&&(!hp||wave===limit&&!enemies.length)){
   controlsOff()
   state='finishing';finalTime=0
+  hangar.best(wave,score)
+  wipeAcid()
   $('play').hidden=$('pause').hidden=$('reward').hidden=true
   document.querySelector('.side').hidden=true
   for(const o of shots)o.visible=false
   sound(.22,hp?950:240,.38)
  }else if(!online&&!zombies&&(!hp||score===10))menu(hp?'win':'lose')
+}
+let lastClink=-1
+function casingSound(){
+ if(!ac||ac.currentTime-lastClink<.13)return
+ lastClink=ac.currentTime
+ for(const freq of [2100,3460]){
+  const tone=ac.createOscillator(),level=ac.createGain()
+  tone.frequency.value=freq*rand(.97,1.03)
+  level.gain.setValueAtTime(.021,lastClink)
+  level.gain.exponentialRampToValueAtTime(.0001,lastClink+.092)
+  tone.connect(level).connect(ac.destination);tone.start(lastClink);tone.stop(lastClink+.1)
+ }
 }
 function tickDebris(dt){
  for(const o of [...fx]){
@@ -1017,6 +1161,7 @@ function tickDebris(dt){
   }else o.v.y-=dt*10
   o.position.addScaledVector(o.v,dt)
   if(o.spin){o.rotation.z+=dt*19;o.rotation.x+=dt*12}
+  if(o.spin&&zombies&&o.position.y<0)casingSound()
   if((o.life-=dt)<0||o.position.y<0)remove(o,fx)
  }
 
@@ -1046,7 +1191,7 @@ function update(dt){
 
  slice=Math.max(0,slice-dt);slashDelay-=dt;swing(rifle,slice);swing(carried,slice)
  elapsed+=dt;immune-=dt;hit-=dt;blast-=dt;cool=Math.max(-.012,cool-dt)
- if(reloadTime>0&&(reloadTime-=dt)<=0){ammo=30;reloadTime=0;hud()}
+ if(reloadTime>0&&(reloadTime-=dt)<=0){ammo=magazine();reloadTime=0;hud()}
  zoom+=((aiming&&!reloadTime?1:0)-zoom)*(1-Math.exp(-15*dt))
  const x=mx+key('KeyD')-key('KeyA'),z=my+key('KeyS')-key('KeyW'),speed=Math.min(1,Math.hypot(x,z))
  slide=Math.max(0,slide-dt);slideDelay-=dt
@@ -1055,7 +1200,7 @@ function update(dt){
  chick.scale.y+=(lowPose-chick.scale.y)*(1-Math.exp(-18*dt))
  $('duck').classList.toggle('on',lowPose<1)
  const before=pos.clone()
- const move=momentum.clone().multiplyScalar(dt*(slide?5+slide*9:crouch?2.45:5.8-3*zoom))
+ const move=momentum.clone().multiplyScalar(dt*(zombies&&equipment===3?1.15:1)*(slide?5+slide*9:crouch?2.45:5.8-3*zoom))
  for(let axis of ['x','z']){
   const candidate=pos.clone();candidate.y=.25;candidate[axis]+=move[axis]
   if(inSquare()?plaza.clear(candidate):!blocked(candidate))pos[axis]=candidate[axis]
@@ -1108,10 +1253,11 @@ function menu(s){
  $('zMenu').hidden=s==='pause'
  $('returnHome').hidden=s!=='pause'
  if(zombies&&s==='pause'){
-  $('msg').textContent='WAVE '+wave+' / 3　'+score+' KO　獲得 ＋'+earned+' ◈'
+  $('msg').textContent='WAVE '+wave+' / '+(limit||'∞')+'　'+score+' KO　獲得 ＋'+earned+' ◈'
   $('msg').textContent+='　⚙ +'+scrap
   $('returnHome').textContent='準備に戻る'
  }else $('returnHome').textContent='メニューへ'
+ for(const pool of pools)pool.visible=play
  if(!play){for(const o of [...enemies,...shots,...fx]){o.visible=false;if(o.sh)o.sh.visible=false}}
  else for(const o of [...enemies,...shots,...fx]){o.visible=true;if(o.sh)o.sh.visible=true}
 }
@@ -1186,7 +1332,7 @@ function frame(ms){
   r.render(scene,cam)
   if(finalTime>.82){
    state='result'
-   results.finish({win:hp>0,wave,score,hard,scrap,earned,elapsed,loot:drops.slice()})
+   results.finish({win:hp>0,wave,limit,score,hard,scrap,earned,elapsed,heads,topCombo,found:found.slice(),loot:drops.slice()})
   }
   requestAnimationFrame(frame);return
  }
@@ -1194,7 +1340,11 @@ function frame(ms){
  const oldPos=pos.clone(),oldYaw=chick.rotation.y;const playing=state==='play'
  rifle.visible=playing&&fps&&!inSquare();chick.visible=!(playing&&fps)
  let speed=0
- if(playing)speed=update(dt)
+ if(playing){
+  const slow=zombies&&slowKO>0
+  slowKO=Math.max(0,slowKO-dt)
+  speed=update(slow?dt*.33:dt)
+ }
  else{
   pos.set(0,0,6);const offset=portrait?0:Math.min(1.28,.49*cam.aspect*1.35)
   cam.position.set(-offset,1.61,6+(portrait?8.1:4.66))

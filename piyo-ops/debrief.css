@@ -40,3 +40,16 @@
 }
 
 body:has(#debrief[open]) :is(#menu,#play,.side,#openShop,#reward,#net,#counter){display:none!important}
+
+#garage #gearSlots button{color:var(--t);font-size:clamp(10px,1.65vmin,12px);overflow-wrap:anywhere}
+#garage #gearHint{color:#ebd591}
+#hurtDir,#streak{position:absolute;left:50%;top:50%;pointer-events:none}
+#hurtDir{width:32vmin;height:32vmin;border-radius:50%;background:conic-gradient(from -33deg,#ff432000,#ff4222 33deg,#ff432000 66deg);mask:radial-gradient(closest-side,transparent 83%,#000 94%,transparent 100%)}
+#streak{top:61%;transform:translateX(-50%);font:1000 italic clamp(14px,4.6vmin,28px) Arial;color:#ffe06d;text-shadow:1px 2px 3px #34131e;white-space:nowrap;opacity:0}
+#dbRelic{position:absolute;inset:5% 10% 12%;width:80%;height:83%;filter:drop-shadow(0 6px 9px #0009);animation:relicFloat 2.6s ease-in-out infinite alternate}
+@keyframes relicFloat{to{transform:translateY(-4%) rotate(5deg)}}
+#dbButtons button{min-width:0}
+@media(max-width:700px){#dbButtons{gap:4px}#dbButtons button{font-size:12px;padding:9px 3px}}
+
+#dbRelic{fill:var(--tone);stroke:#071622;stroke-width:4;stroke-linejoin:round}
+#garage .launch{position:sticky;bottom:0;background:#101d2b;padding:3px 0;z-index:2}

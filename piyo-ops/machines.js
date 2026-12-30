@@ -1,3 +1,4 @@
+import {config,record,findGear,prizes,bestKey} from './survival.js'
 import {worlds} from './worlds.js'
 export const machines=[
  ['ビーム','連射で近くの敵をねらう','#54deff','M4 13h9l3-6h10v4h15v4H26v4H16l-3-3H4z'],
@@ -15,7 +16,7 @@ export const machines=[
 ]
 export function inventory(raw={}){
  const levels=machines.map((_,i)=>Math.min(3,Math.max(i?0:1,raw?.levels?.[i]|0)))
- return {levels,hard:raw?.hard===true,gears:Number.isSafeInteger(raw?.gears)&&raw.gears>=0?raw.gears:10,
+ return {...config(raw),levels,hard:raw?.hard===true,gears:Number.isSafeInteger(raw?.gears)&&raw.gears>=0?raw.gears:10,
   slot:levels[raw?.slot]?Number(raw.slot):0,map:worlds[raw?.map]?Number(raw.map):1}
 }
 export function drawMachine(data){
@@ -69,7 +70,19 @@ export function garage($,launch,reveal){
   $('deploy').textContent=(data.hard?'ハード':'ノーマル')+' 出撃　❯'
   $('gears').textContent='⚙ '+gears
   $('maps').innerHTML=worlds.map(([name,,color],i)=>`<button data-map="${i}" aria-pressed="${i===map}" style="--t:${color}"><svg aria-hidden="true" viewBox="0 0 40 40"><path d="${silhouettes[i]}"/></svg>${name}</button>`).join('')
-  $('terrain').textContent=worlds[map][1]+(data.hard?'　/　21体・各波にデカアヒル！':'　/　全3ウェーブ・15体')
+  for(const b of $('durations').children)b.setAttribute('aria-pressed',+b.dataset.limit===data.limit)
+  const best=data.records[bestKey(data)]
+  $('terrain').textContent=worlds[map][1]+'　/　'+(data.limit===3?'短期戦':'5波ごとにキングダック')+'　/　最高 '+(best?'W'+best.wave+'・'+best.kills+' KO':'未挑戦')
+  $('gearSlots').replaceChildren(...prizes.map(([enemy,name,,color],id)=>{
+   const b=document.createElement('button')
+   b.style.setProperty('--t',color)
+   b.dataset.gear=id
+   b.setAttribute('aria-pressed',data.equipped===id)
+   b.textContent=(data.equipment[id]?(data.equipped===id?'✓ ':''):'◇ ')+name
+   return b
+  }))
+  const g=data.equipped
+  $('gearHint').textContent=g<0?'特殊装備は1つ。敵ごとに5％で入手。タップで詳細。':prizes[g][1]+'　'+prizes[g][2]+'　再タップで外す'
   $('rack').innerHTML=machines.map(([name,,color,path],i)=>(i>=6)!==elite?'':`<button style="--t:${color}" data-slot="${i}" aria-pressed="${slot===i}" ${levels[i]?'':'disabled'}><svg viewBox="0 0 44 26"><path fill="currentColor" d="${path}"/></svg><span>${name}</span><small>${levels[i]?(slot===i?'装備中 ':'')+'Lv.'+levels[i]:'未入手'}</small></button>`).join('')
   $('power').textContent='装備：'+machines[slot][0]+'　'+machines[slot][1]+'　/　発動間隔 '+period(slot,lv)+'秒'
   $('spin').disabled=all||gears<10
@@ -84,6 +97,15 @@ export function garage($,launch,reveal){
   let note=''
   if(b.id==='hardZ'||b.id==='normalZ')data.hard=b.id==='hardZ'
   else if(b.id==='eliteZ'||b.id==='baseZ')elite=b.id==='eliteZ'
+  else if(b.dataset.limit!=null)data.limit=+b.dataset.limit
+  else if(b.dataset.gear!=null){
+   const id=+b.dataset.gear,[enemy,name,power]=prizes[id]
+   if(!data.equipment[id]){
+    $('gearHint').textContent=enemy+'から5％で入手　'+name+'　'+power
+    return
+   }
+   data.equipped=data.equipped===id?-1:id
+  }
   else if(b.dataset.map!=null)data.map=+b.dataset.map
   else if(b.dataset.slot!=null)data.slot=+b.dataset.slot
   else if(b.id==='spin'&&drawMachine(data)){elite=false;note='NEW！ '+machines[data.slot][0]+'を獲得・装備したよ！'}
@@ -98,7 +120,12 @@ export function garage($,launch,reveal){
   }
   if(note)$('rack').querySelector('[aria-pressed=true]')?.animate([{transform:'scale(.86)',filter:'brightness(3)'},{transform:'scale(1)'}],{duration:450})
  }
- return {data,equip(id){
+ return {data,gear(id){
+  if(!findGear(data,id))return false
+  save();return true
+ },wearGear(id){if(data.equipment[id]){data.equipped=id;save()}},
+ best(wave,kills){const changed=record(data,wave,kills);if(changed)save();return changed},
+ equip(id){
   if(!data.levels[id])return
   data.slot=id;elite=id>=6;save()
  },drop(){
