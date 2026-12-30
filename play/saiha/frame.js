@@ -29,6 +29,7 @@ function frame(ms){
  if(!crescent.frozen){advanceStory(dt)
  if(!rakshaMap.has(area))companion.update(dt)
  if(stick?.id===-2)stick=null}
+ if(!trial&&scene==='walk'&&!crescent.frozen)rustle.update()
  if(scene==='loadingArea')return
  const paced=!trial
  if(!crescent.frozen)cameraSeconds+=dt
@@ -120,6 +121,7 @@ function frame(ms){
  if(crescent.active)crescent.dim()
  crescent.aura()
  if(crescent.active)crescent.trail()
+ if(!trial)rustle.draw()
  if(area===47)crocodile.ground(g,monsters[0])
  const people=[]
  if(caveRooms[area]?.props)people.push(...caveRooms[area].props.objects)
@@ -194,6 +196,7 @@ function frame(ms){
  }
  companion.conversation()
  if(area===47||area===46||area===44||area===43||area===32||area===35||canals.has(area))canals.overlay()
+ if(!trial)rustle.prompt()
  if(!trial&&fan.active)showAim()
  g.resetTransform()
  if(area===35)polakino.banner()

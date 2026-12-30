@@ -57,6 +57,7 @@ function saveGame(fromBook=false){
  }catch{return tell('保存できませんでした')}
 }
 function setScene(next){
+ if(next!=='walk')$('rustleAction').hidden=true
  if(next!=='walk'){crescent.reset();companion.endBattle()}
  field=areaField(area)
  water=rakshaMap.has(area)?caveWater:area>=2?sceneLights[area].water:area===1?mirrorWater:caveWater
@@ -542,7 +543,7 @@ if(!trial){
    if(e.code==='Escape'&&scene==='wake')beginWalk()
    e.stopImmediatePropagation()
   }else if(['KeyE','Enter'].includes(e.code)){
-   if(!e.repeat)inspectPool()
+   if(!e.repeat&&!rustle.inspect())inspectPool()
    e.stopImmediatePropagation()
   }
  },true)

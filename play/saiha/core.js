@@ -35,6 +35,7 @@ function damage(e,n,heavy,moon=false,ally=false){
  if(e.hp)return
  e.died=t
  if(trial)return
+ if(e.repeat){experience.burst(e);return}
  if(e.kind==='rat')rats.defeat(e)
  else{
   if(clearedBugs.has(area))return

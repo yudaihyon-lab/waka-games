@@ -7,6 +7,7 @@ const vm=require('node:vm')
 function encounter(){
  const p={hp:100,x:0,z:0,h:0}
  const world={
+  bendScale:1.5,rustle:{entering:()=>false},
   p,companion:{actor:p,focus:()=>p,roji:{hp:0},hit:()=>false},t:1,trial:false,target:null,document:{createElement:()=>({getContext:()=>({fillRect(){}})})},
   $:()=>({}),interior:{vault:{move(){}}},crescent:{cancel(){},charge(){}},
   ctrl:{hurt(n){p.hp-=n;return true}},tone(){}

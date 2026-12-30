@@ -23,6 +23,11 @@ const rats=(()=>{
    else cleared[id]=clearedBugs.has(Number(id))?all:0
   }
  }
+ function create(id,x,z,bit,i){
+  return {kind:'rat',room:id,bit,x,z,r:24,hp:48,guard:100,lastGuard:-10,broken:0,
+    hit:0,wind:0,leap:0,rush:0,cd:.12+i*.055,side:i%2?-1:1,
+    vx:0,vz:0,right:true,phase:0,alerted:false}
+ }
  function place(id){
   const nests=packs[id]
   if(!nests)return
@@ -30,9 +35,7 @@ const rats=(()=>{
   for(const [i,[x,z]] of nests.entries()){
    const bit=1<<i
    if(cleared[id]&bit)continue
-   monsters.push({kind:'rat',room:id,bit,x,z,r:24,hp:48,guard:100,lastGuard:-10,broken:0,
-    hit:0,wind:0,leap:0,rush:0,cd:.12+i*.055,side:i%2?-1:1,
-    vx:0,vz:0,right:true,phase:0,alerted:false})
+   monsters.push(create(id,x,z,bit,i))
   }
  }
  function focus(){
@@ -82,7 +85,7 @@ const rats=(()=>{
   advance(e,x*step,z*step)
  }
  function update(e,dt){
-  if(!companion.actor.hp||!e.hp)return
+  if(!companion.actor.hp||!e.hp||rustle.entering(e))return
   if(e.hit>0){
    e.hit=Math.max(0,e.hit-dt);e.wind=e.leap=e.rush=e.lane=0
    advance(e,e.vx*dt,e.vz*dt/.55)
@@ -190,6 +193,7 @@ const rats=(()=>{
    g.strokeStyle='#ff563b';g.lineWidth=3;g.shadowBlur=11;g.shadowColor='#ff2100'
    g.beginPath();g.ellipse(0,0,52,18,0,0,2*pi);g.stroke()
   }
+  rustle.leap(e)
   g.translate(0,-jump*28-(enemy===e?crescent.lift():0))
   g.scale(e.right?-3:3,3*(1-age*2)*(e.lane&&e.wind?.66:1))
   g.imageSmoothingEnabled=false
@@ -208,5 +212,5 @@ const rats=(()=>{
   g.drawImage(body,-14,-16+lift)
   g.restore()
  }
- return {has:id=>!!packs[id],restore,place,focus,draw,update,save:()=>({...cleared}),defeat(e){cleared[e.room]|=e.bit}}
+ return {create,has:id=>!!packs[id],restore,place,focus,draw,update,save:()=>({...cleared}),defeat(e){cleared[e.room]|=e.bit}}
 })()

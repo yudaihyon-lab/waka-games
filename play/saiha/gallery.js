@@ -36,7 +36,12 @@ function bugSpot(id,joined=commission.accepted){
 }
 const battleRoom=()=>!!bugSpot(area)||rats.has(area)
 const clearedBugs=new Set()
+function initBug(enemy,x,z){
+ Object.assign(enemy,{kind:'mushikui',x,z,repeat:false,hp:200,vx:0,vz:0,hit:0,wind:0,cd:.85,
+  pose:0,age:0,distance:0,view:1,right:false,alerted:false,aimRoji:false,died:undefined})
+}
 function placeBug(id){
+ rustle.reset()
  monsters.length=1;enemy=monsters[0]
  duel.reset()
  const spot=bugSpot(id)
@@ -48,8 +53,7 @@ function placeBug(id){
   }
   return
  }
- Object.assign(enemy,{kind:'mushikui',x:spot[0],z:spot[1],hp:200,vx:0,vz:0,hit:0,wind:0,cd:.85,
-  pose:0,age:0,distance:0,view:1,right:false,alerted:false,aimRoji:false,died:undefined})
+ initBug(enemy,...spot)
  rats.place(id)
  if(id===47||clearedBugs.has(id)){enemy.hp=0;enemy.died=-10}
 }
@@ -148,6 +152,8 @@ function drawBug(){
  Mushikui.draw(ctx,shell,id,age,e.distance,false,e.view)
  ctx.restore()
  EnemyReaction.tint(ctx,duel.warning(e))
+ g.save();rustle.leap(e)
  g.drawImage(bugLayer,x-180,y-150)
  if(e.hp)EnemyReaction.glint(g,e,x,y,100)
+ g.restore()
 }
