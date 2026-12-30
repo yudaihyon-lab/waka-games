@@ -1,7 +1,7 @@
 import {prizes} from './survival.js'
-import {details as abilities} from './skill-preview.js?v=survival1'
+import {details as abilities} from './skill-preview.js?v=balance1'
 import * as T from './three.module.min.js'
-import {machines,period} from './machines.js?v=survival1'
+import {machines,period,maxLevel,upgradeCost} from './machines.js?v=balance1'
 import {worlds} from './worlds.js'
 
 // Use the game's renderer and shared meshes, keeping the original pose untouched.
@@ -82,8 +82,8 @@ export function debrief({renderer,chick,hangar,buddy,audio,back,retry}){
     [['あとで装備',done],['装備する',()=>{hangar.equip(id);done()}]]:
     [[next?'次へ':'出撃準備へ',done]]
   const cooldown=n=>Number(period(id,n).toFixed(2))+'s'
-  const status=lv===3?['最高レベルに到達','これ以上の強化は必要ありません。']:
-   ['次の強化　⚙ '+6*lv+'　→　Lv.'+(lv+1),'発動間隔が '+cooldown(lv)+' から '+cooldown(lv+1)+' に短縮']
+  const status=lv>=maxLevel?['最高レベルに到達','これ以上の強化は必要ありません。']:
+   ['次の強化　⚙ '+upgradeCost(lv)+'　→　Lv.'+(lv+1),'発動間隔が '+cooldown(lv)+' から '+cooldown(lv+1)+' に短縮']
   show('item',color,buddy.models[id],boost?'LEVEL UP':elite?'★ LIMITED ★':'NEW MACHINE',
     elite?'デカアヒル限定　・　当選率 3%':'通常マシーン',
     boost?'強化成功':next?'限定マシーン獲得！':'マシーン獲得・装備しました',

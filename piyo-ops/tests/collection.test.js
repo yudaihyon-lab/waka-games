@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { fresh, draw, odds, sets, eligible, vip, monkeyId, lockedItem, weapons, dragonId } from '../collection.js'
+import { coinRewards, koCoins, fresh, draw, odds, sets, eligible, vip, monkeyId, lockedItem, weapons, dragonId } from '../collection.js'
 
 test('duplicates within and across packs cost the full price, without duplicate inventory',()=>{
   const s=fresh()
@@ -14,6 +14,7 @@ test('duplicates within and across packs cost the full price, without duplicate 
 test('fixed odds after completion, excluding VIP and default',()=>{
   const s=fresh()
   assert.equal(eligible.length,39)
+  s.coins=500
   const rates=sets.map((_,i)=>odds(s,0,i))
   assert.equal(rates[vip],0)
   assert.equal(rates[monkeyId],0)
@@ -43,4 +44,18 @@ test('monkey outfit needs independent unlock even on old saves',()=>{
  assert.equal(lockedItem(s,0,monkeyId),false)
  assert.equal(lockedItem(s,1,vip),true)
  assert.equal(lockedItem(s,0,vip),true)
+})
+
+test('one tenth income, including partial coins and bonus milestones',()=>{
+ const s=fresh()
+ assert.equal(s.coins,50)
+ assert.equal(coinRewards.daily,10)
+ assert.equal(coinRewards.complete,10)
+ assert.equal(koCoins(false,1),1.5)
+ assert.equal(koCoins(true,1),3.5)
+ assert.equal(koCoins(false,5),11.5)
+ assert.equal(koCoins(true,10),13.5)
+ s.coins=100.5
+ draw(s,0,1)
+ assert.equal(s.coins,.5)
 })

@@ -54,9 +54,13 @@ export const eligible = sets.map((_, i) => i).filter((i) => i && i !== vip && i 
 export const tier = (i) => i >= 18 ? 1 + Math.floor((i-18)/6) : (!i ? 0 : i <= 6 ? 1 : i <= 10 ? 2 : i <= 13 ? 3 : 4)
 export const ranks = ['STANDARD', 'COMMON', 'RARE', 'EPIC', 'LEGEND']
 const weights = [0, 12, 6, 3, 1]
+export const coinRewards = {initial:50, daily:10, solo:1.5, pvp:3.5, streak:10, complete:10}
+export function koCoins(pvp,kills){
+  return (pvp ? coinRewards.pvp : coinRewards.solo) + (kills%5===0 ? coinRewards.streak : 0)
+}
 export function fresh() {
   return {
-    coins: 500,
+    coins: coinRewards.initial,
     owned: [[0], [0]],
     wear: [0, 0],
     day: '',

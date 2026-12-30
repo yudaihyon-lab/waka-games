@@ -9,9 +9,9 @@ import {
   fresh,
   draw,
   odds,
-  eligible,
+  eligible, coinRewards, koCoins,
   vip, monkeyId, lockedItem,
-} from './collection.js?v=momo1'
+} from './collection.js?v=balance1'
 const $ = (id) => document.getElementById(id)
 const key = 'piyo-wardrobe-1'
 export function atelier({
@@ -221,11 +221,11 @@ export function atelier({
     $('daily').disabled = data.day === today()
     $('daily').textContent = $('daily').disabled
       ? '本日受取済み'
-      : '本日 +100 ◈'
+      : '本日 +'+coinRewards.daily+' ◈'
     $('tasks').textContent =
       '累計 ' +
       data.kills +
-      ' KO　•　次の +100 ◈ まで ' +
+      ' KO　•　次の +'+coinRewards.streak+' ◈ まで ' +
       (5 - (data.kills % 5)) +
       ' KO'
     $('titleItem').textContent = !chosen && k ? 'デザート' : catalog[chosen][0]
@@ -451,7 +451,7 @@ export function atelier({
   $('daily').onclick = () => {
     if (data.day !== today()) {
       data.day = today()
-      reward(100, 'デイリー')
+      reward(coinRewards.daily, 'デイリー')
       paint()
     }
   }
@@ -477,7 +477,7 @@ export function atelier({
     apply,
     ko(pvp) {
       data.kills++
-      const coins = (pvp ? 35 : 15) + (data.kills % 5 === 0 ? 100 : 0)
+      const coins = koCoins(pvp,data.kills)
       reward(
         coins,
         data.kills % 5 === 0 ? '5 KO ボーナス' : 'KO',
@@ -485,7 +485,7 @@ export function atelier({
       return coins
     },
     complete() {
-      reward(100, '試合完走')
+      reward(coinRewards.complete, '試合完走')
     },
     get open() {
       return $('store').open || news.open

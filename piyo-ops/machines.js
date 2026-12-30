@@ -14,9 +14,16 @@ export const machines=[
  ['メテオ','巨大隕石でまとめて大ダメージ','#ffd452','M4 22L24 4l-4 7L40 1 21 23z']
 
 ]
+export const maxLevel=26
+export const upgradeCost=lv=>10+2*(lv-1)
 export function inventory(raw={}){
- const levels=machines.map((_,i)=>Math.min(3,Math.max(i?0:1,raw?.levels?.[i]|0)))
- return {...config(raw),levels,hard:raw?.hard===true,gears:Number.isSafeInteger(raw?.gears)&&raw.gears>=0?raw.gears:10,
+ // Old levels shortened cooldowns by 20 percentage points per upgrade.
+ const levels=machines.map((_,i)=>{
+  const lv=Math.max(i?0:1,raw?.levels?.[i]|0)
+  if(!lv||raw?.levelVersion===2)return Math.min(maxLevel,lv)
+  return 1+10*(Math.min(3,lv)-1)
+ })
+ return {...config(raw),levelVersion:2,levels,hard:raw?.hard===true,gears:Number.isSafeInteger(raw?.gears)&&raw.gears>=0?raw.gears:10,
   slot:levels[raw?.slot]?Number(raw.slot):0,map:worlds[raw?.map]?Number(raw.map):1}
 }
 export function drawMachine(data){
@@ -38,8 +45,8 @@ export function duckDrop(data,random=Math.random){
 }
 export function upgrade(data){
  const lv=data.levels[data.slot]
- if(lv>=3||data.gears<6*lv)return false
- data.gears-=6*lv;data.levels[data.slot]++
+ if(lv>=maxLevel||data.gears<upgradeCost(lv))return false
+ data.gears-=upgradeCost(lv);data.levels[data.slot]++
  return true
 }
 const silhouettes=[
@@ -84,11 +91,11 @@ export function garage($,launch,reveal){
   const g=data.equipped
   $('gearHint').textContent=g<0?'特殊装備は1つ。敵ごとに5％で入手。タップで詳細。':prizes[g][1]+'　'+prizes[g][2]+'　再タップで外す'
   $('rack').innerHTML=machines.map(([name,,color,path],i)=>(i>=6)!==elite?'':`<button style="--t:${color}" data-slot="${i}" aria-pressed="${slot===i}" ${levels[i]?'':'disabled'}><svg viewBox="0 0 44 26"><path fill="currentColor" d="${path}"/></svg><span>${name}</span><small>${levels[i]?(slot===i?'装備中 ':'')+'Lv.'+levels[i]:'未入手'}</small></button>`).join('')
-  $('power').textContent='装備：'+machines[slot][0]+'　'+machines[slot][1]+'　/　発動間隔 '+period(slot,lv)+'秒'
+  $('power').textContent='装備：'+machines[slot][0]+'　'+machines[slot][1]+'　Lv.'+lv+'/'+maxLevel+'　/　発動間隔 '+period(slot,lv)+'秒'+(lv<maxLevel?' → '+period(slot,lv+1)+'秒':'')
   $('spin').disabled=all||gears<10
   $('spin').textContent=all?'通常機コンプ':'通常ガチャ ⚙10'
-  $('boost').disabled=lv>=3||gears<6*lv
-  $('boost').textContent=lv===3?'強化 MAX':'強化　⚙ '+6*lv
+  $('boost').disabled=lv>=maxLevel||gears<upgradeCost(lv)
+  $('boost').textContent=lv>=maxLevel?'強化 MAX':'強化　⚙ '+upgradeCost(lv)
   $('noticeZ').textContent=local?note||((elite||data.hard)?`デカアヒル1体につき限定機 ${duckChance*100}％。全機入手後は⚙＋5。`:'1体倒すと⚙1、各ウェーブ突破でさらに⚙3。ガチャは重複なし！'):'保存できません。この間だけ有効です'
  }
  dialog.onclick=e=>{
@@ -139,7 +146,7 @@ export function garage($,launch,reveal){
   paint();dialog.showModal();dialog.scrollTop=0
  }}
 }
-export function period(slot,lv){return +([1.25,4,3.4,5,6,5,1.45,3.2,3.6,4.4,4.8][slot]*(1-.2*(lv-1))).toFixed(2)}
+export function period(slot,lv){return +([1.25,4,3.4,5,6,5,1.45,3.2,3.6,4.4,4.8][slot]*(1-.02*(lv-1))).toFixed(2)}
 
 export function support({T,scene,node,cube,egg,tube,barrier,blocked,damageEnemy,enemies,sound,heal}){
  const V=T.Vector3,root=node(scene),bot=node(root),effects=[]

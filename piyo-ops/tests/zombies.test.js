@@ -33,14 +33,25 @@ test('garage draws without duplicates and preserves gear when sold out',()=>{
  assert.equal(d.gears,10)
 })
 test('level cap, saved loadout, and cooldown reduction',()=>{
- const d=inventory({levels:[1,1],slot:1,map:4,gears:18})
- for(let i=1;i<3;i++){
+ const d=inventory({levels:[1,1],slot:1,map:4,gears:850})
+ for(let i=1;i<26;i++){
   assert(upgrade(d))
-  assert(period(1,i+1)<period(1,i))
+  for(let id=0;id<11;id++) assert(period(id,i+1)<period(id,i))
+  assert.equal(inventory(d).levels[1],i+1)
  }
  assert.equal(d.gears,0)
- d.gears=20
+ d.gears=100
  assert(!upgrade(d))
- assert.equal(d.gears,20)
+ assert.equal(d.gears,100)
  assert.deepEqual(inventory(JSON.parse(JSON.stringify(d))),d)
+})
+
+test('old saves keep cooldowns, gear and selection, migration is idempotent',()=>{
+ const d=inventory({levels:[1,2,3],slot:1,gears:29})
+ assert.deepEqual(d.levels.slice(0,4),[1,11,21,0])
+ assert.equal(period(1,d.levels[1]),3.2)
+ assert.equal(period(2,d.levels[2]),2.04)
+ assert.equal(upgrade(d),false)
+ assert.equal(d.gears,29)
+ assert.deepEqual(inventory(d),d)
 })
