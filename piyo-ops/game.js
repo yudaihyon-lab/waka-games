@@ -1,4 +1,4 @@
-import {airfield} from './airfield.js?v=royal1'
+import {airfield} from './airfield.js?v=hangar1'
 import {swing,particleKit,gunName} from './kits.js'
 import {sets} from './collection.js?v=fest2'
 import {atelier} from './atelier.js?v=fest2'
@@ -233,8 +233,16 @@ function board(x,y,z,w,h){
  if(last===top+bottom)return
  last=top+bottom
  const g=c.getContext('2d')
- g.fillStyle='#102432';g.fillRect(0,0,512,176)
- g.fillStyle=color;g.fillRect(0,0,512,10)
+ const bevel=g.createLinearGradient(0,0,0,176)
+ bevel.addColorStop(0,'#43525a');bevel.addColorStop(.45,'#172430');bevel.addColorStop(1,'#091318')
+ g.fillStyle=bevel;g.fillRect(0,0,512,176)
+ g.fillStyle=color;g.fillRect(8,5,496,6)
+ for(const x of [18,494]){
+  g.fillRect(x-4,44,8,88)
+  for(const y of [23,154]){
+   g.beginPath();g.arc(x,y,5,0,2*PI);g.fill()
+  }
+ }
  g.textAlign='center';g.font='900 59px sans-serif';g.fillText(top,256,69)
  g.fillStyle='white';g.font='900 62px sans-serif';g.fillText(bottom,256,143);tex.needsUpdate=true
  }
@@ -544,6 +552,7 @@ function layout(){
  if(!inSquare())shop.close()
  spectate(0)
  square.visible=inSquare();yard.visible=!square.visible
+ if(!square.visible)plaza.occupied.fill(false)
  document.body.classList.toggle('bay',square.visible)
  sun.position.set(-21,square.visible?12:19,-16)
  hemi.groundColor.set(square.visible?0xd38e6d:0x896a61)
@@ -636,6 +645,7 @@ function receive(m){
  $('roomActions').hidden=true
  m.rooms.forEach((room,i)=>{
  const count=room.ids.length
+ plaza.occupied[i]=count>0
  const label=room.seconds?room.seconds+' 秒':room.limit?count+' / '+room.limit+' 人':count?'設定中':'空き'
  boards[i]('ROOM  0'+(i+1),label,'#'+colors[i].toString(16))
  if(room.ids.includes(me.id)){
@@ -1024,7 +1034,7 @@ function frame(ms){
   const label=nearby==='gun'?'武器セット ›':'たまごガチャ ›'
   if(counter.textContent!==label)counter.textContent=label
  }
- if(square.visible)plaza.animate(time,cam)
+ if(square.visible)plaza.animate(time,cam,dt)
  r.render(scene,cam);if(!playing){pos.copy(oldPos);chick.rotation.y=oldYaw}requestAnimationFrame(frame)
 }
 enter();requestAnimationFrame(frame)

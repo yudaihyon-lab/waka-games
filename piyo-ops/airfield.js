@@ -1,3 +1,4 @@
+import {buildDepot} from './hangar.js'
 import {royalDispenser} from './royal.js?v=1'
 import * as T from './three.module.min.js'
 const {PI,sin,cos,hypot}=Math
@@ -23,12 +24,12 @@ export function airfield({square,node,mesh,cube,egg,plane,batch,loader,road,road
  const bronze=surface(rust,rustN,0xd9ae78,.41,.46),white=0xebe2c9,dark=0x252733,red=0xb62921
  const bulb=bright(0xffe5aa),paint=0xe59b2c
  const atlas=loader.load('depot.jpg');atlas.colorSpace=T.SRGBColorSpace;atlas.anisotropy=4
- const panel=new T.MeshStandardMaterial({map:atlas,roughness:.67,metalness:.26})
+
  const inside=new T.MeshBasicMaterial({map:atlas,toneMapped:false})
  function picture(p,n,x,y,z,w,h){
   const g=plane.clone(),uv=g.attributes.uv
-  for(let i=0;i<4;i++)uv.setXY(i,.004+.5*(n%2)+.492*uv.getX(i),.004+(n<2?.5:0)+.492*uv.getY(i))
-  return mesh(p,g,n?inside:panel,x,y,z,w,h,1)
+  for(let i=0;i<4;i++)uv.setXY(i,.004+.5*(n%2)+.492*uv.getX(i),.004+(n<2?.5:0)+(n===3?.421:.492)*uv.getY(i))
+  return mesh(p,g,inside,x,y,z,w,h,1)
  }
  function sign(p,text,x,y,z,w,h,color='#fff0cd'){
   const c=document.createElement('canvas');c.width=768;c.height=160
@@ -46,14 +47,6 @@ export function airfield({square,node,mesh,cube,egg,plane,batch,loader,road,road
  function ring(p,c,x,y,z,r,t){
   const m=mesh(p,new T.TorusGeometry(r,t,7,40),c,x,y,z,1,1,1)
   m.rotation.x=PI/2;return m
- }
- function crate(p,x,y,z,s){
-  cube(p,0x915833,x,y,z,s,s,s)
-  for(const a of [-1,1]){
-   cube(p,iron,x+s*.37*a,y,z,.07,s*1.04,s*1.05)
-   cube(p,brass,x,y+s*.4*a,z,s*1.02,.065,s*1.02)
-  }
-  cube(p,0xcd9455,x,y,z+s*.51,s*1.16,.09,.06).rotation.z=.74
  }
  const c=document.createElement('canvas');c.width=c.height=64
  const ctx=c.getContext('2d'),g=ctx.createRadialGradient(32,32,0,32,32,32)
@@ -83,13 +76,13 @@ export function airfield({square,node,mesh,cube,egg,plane,batch,loader,road,road
  cube(fixed,wet,0,-.24,0,32,.48,26)
  for(const s of [-1,1]){
   cube(fixed,iron,15.65*s,.22,0,.6,.44,26)
-  cube(fixed,iron,0,.22,12.65*s,31,.44,.6)
+  if(s>0)cube(fixed,iron,0,.22,12.65*s,31,.44,.6)
   for(let i=-12;i<=12;i+=2){
    bar(fixed,iron,[15.65*s,0,i],[15.65*s,1.1,i],.055)
-   bar(fixed,iron,[i,0,12.65*s],[i,1.1,12.65*s],.055)
+   if(s>0)bar(fixed,iron,[i,0,12.65*s],[i,1.1,12.65*s],.055)
   }
   bar(fixed,brass,[15.65*s,1,-13],[15.65*s,1,13],.045)
-  bar(fixed,brass,[-15,1,12.65*s],[15,1,12.65*s],.045)
+  if(s>0)bar(fixed,brass,[-15,1,12.65*s],[15,1,12.65*s],.045)
   for(let i=0;i<9;i++)cube(fixed,white,2.1*s,.006,2+i*1.26,.52,.009,.65)
  }
  for(let i=0;i<60;i++){
@@ -103,44 +96,8 @@ export function airfield({square,node,mesh,cube,egg,plane,batch,loader,road,road
   for(let i=-8;i<=8;i++)cube(fixed,dark,x+i*.11,.023,8.65,.063,.014,.48)
   for(let j=0;j<3;j++)cube(fixed,paint,s*(3.1+j*.4),.014,7.95,.19,.012,.35).rotation.y=.62
  }
- const hall=node(fixed,0,0,-7.48)
- block(0,-10.15,31,6.0,8)
- for(let i=-15;i<=15;i++){
-  const h=5.55+3.95*(1-(i/16)**2),a=Math.atan(-7.9*i/256)
-  cube(hall,iron,i,h/2,-3,.999,h,6)
-  picture(hall,0,i,h*.5,.012,1,h)
-  cube(hall,iron,i,h,-3,1.15,.23,6.55).rotation.z=a
-  if(i%2===0)cube(hall,iron,i,h*.5,.047,.075,h,.09)
- }
- sign(hall,'PIYO OPS',0,7.92,.14,10.4,1.97)
- egg(hall,brass,0,6.31,.27,1.06,1.25,.4)
- for(const s of [-1,1])for(let i=0;i<3;i++)cube(hall,white,s*(1.55-i*.23),6.64-i*.28,.24,2.1-i*.44,.19,.13).rotation.z=s*.09
- for(const [i,x] of pads.entries()){
-  const p=node(hall,x,0,0),neon=bright(colors[i]),halo=haze(colors[i])
-  picture(p,1,0,2.39,.11,5.95,4.78)
-  for(const s of [-1,1]){
-   cube(p,iron,s*3.04,2.46,.3,.38,4.93,.64)
-   cube(p,neon,s*2.89,2.15,.63,.086,4.3,.09)
-   cube(p,neon,s*2.85,.014,3.48,.085,.018,5.72)
-   cube(p,neon,0,.014,3.48+s*2.85,5.73,.018,.085)
-   flare(p,s*2.89,2.2,.7,1.05,6,halo)
-   flare(p,s*2.72,.029,3,1.2,6,halo).rotation.x=-PI/2
-   bar(p,neon,[s*2.89,4.26,.63],[s*2.2,5,.63],.055)
-   crate(p,s*2.27,.43,.48,.86)
-   block(x+s*2.27,-7,.88,.88,.96)
-  }
-  cube(p,neon,0,5,.63,4.45,.086,.09)
-  for(let j=0;j<7;j++)cube(p,iron,0,4.84-j*.285,.27,5.76,.274,.18)
-  cube(p,iron,0,5.38,.42,1.48,.2,.56)
-  cube(p,bulb,0,5.3,.72,1.25,.11,.12)
-  for(const s of [-1,1]){
-   for(let j=0;j<6;j++)cube(p,paint,s*3.04,.23+j*.268,.64,.27,.106,.045).rotation.z=s*.42
-   for(let j=0;j<3;j++)cube(p,neon,s*(1.55+j*.26),.018,5.91,.12,.015,.4).rotation.y=.52
-  }
-  flare(p,0,5.3,.75,4,1.65)
-  board(x,3.93,-7.06,4.78,1.66)
- }
-
+ const depot=buildDepot({fixed,square,node,mesh,plane,cube,loader,board,pads,colors,block,bright,haze,flare,bar,drum,iron,brass,paint,bulb,dark,picture})
+ const occupied=pads.map(()=>false)
  // Cast aviator with scarf, goggles and a cracked shell
  const f=node(fixed,pool.x,0,pool.z)
  drum(f,iron,0,.26,0,2,.52)
@@ -194,19 +151,43 @@ export function airfield({square,node,mesh,cube,egg,plane,batch,loader,road,road
  // Container shops, range, capsule dispenser
  for(const s of [-1,1]){
   const p=node(fixed,s*11.55,0,5.7);p.rotation.y=-s*PI/2
-  block(s*11.55,5.7,3.22,6.4,4.16)
-  cube(p,s<0?0x45523b:iron,0,2,0,6.35,4,2.2)
+  block(s*11.55,5.7,3.22,6.4,5.62)
+  cube(p,iron,0,2,-.64,6.35,4,.92)
+  depot.panel(p,1,0,2,-1.114,6.33,4,PI)
   for(let i=-15;i<=15;i++)cube(p,iron,i*.2,2,-1.12,.062,4,.1)
-  picture(p,s<0?2:3,0,1.97,1.13,6.1,3.88)
+  picture(p,s<0?2:3,0,2,-.15,6.1,3.92)
+  cube(p,iron,0,.6,.62,6.22,1.2,1.58)
+  for(let j=0;j<4;j++){
+   depot.panel(p,j%3?2:4,-2.31+j*1.54,.59,1.428,1.52,1.14)
+   cube(p,brass,-2.31+j*1.54,.94,1.48,.44,.056,.086)
+  }
+  for(const y of [.12,1.15,1.34])cube(p,brass,0,y,1.47,6.28,.059,.08)
+  for(const a of [-1,1]){
+   cube(p,iron,3.09*a,2,.49,.17,4,1.48)
+   depot.panel(p,1,2.99*a,2,.52,1.37,4,-a*PI/2)
+   bar(p,brass,[3*a,2.63,1.23],[3*a,3.63,2.19],.038)
+   if(s<0)depot.box(p,2.53*a,1.65,.93,.59)
+   else{
+    drum(p,brass,2.4*a,1.39,.81,.51,.12)
+    for(let j=0;j<3;j++)egg(p,colors[j],(2.13+j*.26)*a,1.6+(j%2)*.22,.88,.39,.48,.39)
+   }
+  }
   for(const a of [-1,1]){
    cube(p,iron,a*3.1,2,1.21,.19,4,.21)
-   picture(p,0,a*3.184,2,0,2.19,4).rotation.y=a*PI/2
+   depot.panel(p,4,a*3.184,2,0,2.19,4).rotation.y=a*PI/2
    flare(p,a*1.58,3.23,1.24,1.92,1.32)
   }
   cube(p,iron,0,4.06,0,6.52,.18,2.61)
-  cube(p,0x805733,0,1.25,1.43,6.2,.19,.66)
-  cube(p,dark,0,4.57,0,5.4,1,.18)
-  sign(p,s<0?'ARMORY':'EGG CLUB',0,4.58,.11,4.63,.92)
+  cube(p,0x805733,0,1.25,.84,6.2,.19,1.84)
+  for(const a of [-1,1])cube(p,iron,2.44*a,4.25,1.25,.14,.56,.18)
+  cube(p,dark,0,4.92,1.36,5.72,1.32,.23)
+  depot.panel(p,2,0,4.94,1.49,5.7,1.25)
+  for(const a of [-1,1]){
+   cube(p,brass,0,4.94+a*.61,1.52,5.76,.069,.08)
+   cube(p,brass,a*2.83,4.94,1.52,.08,1.27,.08)
+   for(let j=0;j<5;j++)egg(p,bulb,a*2.61,4.5+j*.21,1.55,.09,.09,.09)
+  }
+  sign(p,s<0?'ARMORY':'EGG CLUB',0,4.94,1.51,4.67,.96)
   for(let i=0;i<14;i++){
    const col=s<0?0x526148:i%2?white:red,x=(i-6.5)*.45
    cube(p,col,x,3.88,1.65,.45,.11,1.23).rotation.x=.27
@@ -218,13 +199,11 @@ export function airfield({square,node,mesh,cube,egg,plane,batch,loader,road,road
    drum(p,bulb,i,3.45,1.8,.12,.05)
   }
   if(s<0){
-   {
     const a=-1
     drum(p,iron,a*1.63,.51,1.98,.079,1)
     drum(p,0xa56739,a*1.63,.93,1.98,.41,.13)
     ring(p,brass,a*1.63,.31,1.98,.25,.042)
     block(-9.57,5.7-a*1.63,.78,.78,1)
-   }
   }
  }
  for(let i=0;i<3;i++){
@@ -243,15 +222,15 @@ export function airfield({square,node,mesh,cube,egg,plane,batch,loader,road,road
   for(let i=0;i<2;i++)cube(bench,0xa16438,0,1+i*.27,.39,3,.245,.14)
  }
 
- const tower=node(fixed,14,0,-13)
+ const tower=node(fixed,16,0,-16)
  drum(tower,0x968577,0,5,0,1.62,10)
  drum(tower,0x25435a,0,11,0,2.35,2)
  for(const y of [10,12])drum(tower,iron,0,y,0,2.75,.29)
  for(let i=0;i<14;i++)drum(tower,iron,2.35*sin(i*tau/14),11,2.35*cos(i*tau/14),.085,2)
  drum(tower,iron,0,14,0,.084,5)
  egg(tower,bright(0xff5741),0,16.5,0,.32,.32,.32)
- const wind=node(square,12,7.35,-7.55)
- drum(fixed,iron,12,5.9,-7.55,.047,3)
+ const wind=node(square,12,9.93,-7.55)
+ drum(fixed,iron,12,8.91,-7.55,.047,2.05)
  for(let i=0;i<7;i++)drum(wind,i%2?white:red,.18+i*.34,-i*i*.011,0,.32-i*.022,.36).rotation.z=PI/2-.06*i
  const aircraft=node(square)
  egg(aircraft,white,0,0,0,4,.55,.56)
@@ -278,7 +257,7 @@ export function airfield({square,node,mesh,cube,egg,plane,batch,loader,road,road
    }
   }
   block(8.83*s,9,.9,1.61,1.32)
-  for(let j=0;j<4;j++)crate(fixed,s*(12.4+j%2*1.26),.61+1.2*Math.floor(j/2),10.8,1.21)
+  for(let j=0;j<4;j++)depot.box(fixed,s*(12.4+j%2*1.26),.61+1.2*Math.floor(j/2),10.8,1.21)
   block(s*13,10.8,2.54,1.24,2.45)
  }
  batch(fixed)
@@ -303,7 +282,8 @@ export function airfield({square,node,mesh,cube,egg,plane,batch,loader,road,road
   if(Math.abs(x+11.55)<4.6&&Math.abs(z-5.7)<3.4)return 'gun'
   return ''
  }
- return {clear,distance,shopAt,animate(t,cam){
+ return {clear,distance,shopAt,occupied,animate(t,cam,dt){
+  depot.update(dt,occupied)
   tide.value=t
   dome.position.copy(cam.position);dome.position.y+=11
   aircraft.position.set(t*3%100-50,12+sin(t*.3),-32)
