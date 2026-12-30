@@ -13,6 +13,88 @@ const LOCAL_STORAGE_KEY = "waka-profile-maker-profiles-v1";
 const GALLERY_LIMIT = 100;
 
 const ICONS = ["🐹", "🐰", "🐱", "🐶", "🦊", "🐻", "🐼", "🐸", "🐥", "🦜", "🐢", "🦄", "🐷", "🐮", "🐵", "🦁", "🐯", "🐨", "🦋", "🐬", "🐳", "🦩", "🐧", "🦔", "🐙", "🦀", "🐠", "🦉", "🐺", "🦝", "🐴", "🦒", "🐘", "🦛", "🐊", "🦖"];
+
+/* 動物アイコン：絵文字じゃなく、まるくて可愛いイラスト風SVGで描く */
+const ANIMAL_STYLE = {
+  "🐹": ["#f2e3d5","round","#c9b8a6","#fff7ec",""],
+  "🐰": ["#ffffff","long","#ffd9e2","#fff0f4",""],
+  "🐱": ["#ffe3c2","point","#f4a259","#fff6ea","stripes"],
+  "🐶": ["#f6e3c8","flop","#b08968","#fff6ea","patch"],
+  "🦊": ["#ffb26b","point","#e07b39","#ffffff",""],
+  "🐻": ["#c99b76","round","#a9763f","#f2e3d5",""],
+  "🐼": ["#ffffff","round","#4a4038","#ffffff","eyepatch"],
+  "🐸": ["#b8e6a0","frog","#8fce6e","#eaffdd",""],
+  "🐥": ["#ffe98a","tuft","#f4c542","#fff6c9","beak"],
+  "🦜": ["#a8e6b8","crest","#5dbb7a","#eaffef","beak2"],
+  "🐢": ["#b8e6c9","none","#7cc79a","#eafff2","shell"],
+  "🦄": ["#ffffff","point","#ffd9e2","#fff0f6","horn"],
+  "🐷": ["#ffd9e2","point","#f2a7bb","#ffeef2","snout"],
+  "🐮": ["#ffffff","round","#d9c7b8","#ffeef2","spots snout"],
+  "🐵": ["#d9b48f","round","#b08968","#f7e3c8",""],
+  "🦁": ["#ffe3a8","none","#f4a259","#fff3d9","mane"],
+  "🐯": ["#ffcf87","round","#f4a259","#ffffff","stripes"],
+  "🐨": ["#d9dee6","fluffy","#aeb8c6","#f2f5f9","bignose"],
+  "🦋": ["#c9d8fb","wings","#a7bdf2","#eef3ff","antenna"],
+  "🐬": ["#a8d8f0","fin","#6db3dd","#eaf6ff",""],
+  "🐳": ["#a8c8ec","none","#6d9dd1","#eaf2ff","spout"],
+  "🦩": ["#ffd0dc","crest","#f28bab","#fff0f4","beak2"],
+  "🐧": ["#5b6b82","none","#42506a","#ffffff","beak"],
+  "🦔": ["#e8d8c3","spikes","#b08968","#fff6ea",""],
+  "🐙": ["#ffb8c9","bumps","#f28bab","#ffeef2",""],
+  "🦀": ["#ffb59e","claws","#f28b6b","#fff0ea",""],
+  "🐠": ["#ffd98a","fin","#f4a259","#fff6dd","stripes"],
+  "🦉": ["#d9b48f","point","#b08968","#f7e3c8","beak bigeyes"],
+  "🐺": ["#c9d2de","point","#8fa0b5","#eef3f9",""],
+  "🦝": ["#d9dee6","point","#8fa0b5","#ffffff","mask"],
+  "🐴": ["#e8c39a","point","#b08968","#f7e3c8","mane2"],
+  "🦒": ["#ffe3a8","ossicone","#e0a458","#fff3d9","spots"],
+  "🐘": ["#c9d2de","bigears","#a7b6c9","#eef3f9","trunk"],
+  "🦛": ["#c9b8d9","round","#a58fc0","#f0eaf7","snout"],
+  "🐊": ["#a8d8a8","none","#6db36d","#eaffea","teeth"],
+  "🦖": ["#b8e0b0","spikes","#7cc77c","#eaffea","teeth"]
+};
+function animalSvg(icon) {
+  const [face, ear, earColor, muzzle, extra] = ANIMAL_STYLE[icon] || ANIMAL_STYLE["🐹"];
+  let back = "", front = "";
+  if (ear === "round") back = `<circle cx="24" cy="30" r="13" fill="${earColor}"/><circle cx="76" cy="30" r="13" fill="${earColor}"/><circle cx="24" cy="30" r="6" fill="#ffd9e2"/><circle cx="76" cy="30" r="6" fill="#ffd9e2"/>`;
+  if (ear === "point") back = `<path d="M22 42 L28 12 L46 30 Z" fill="${earColor}"/><path d="M78 42 L72 12 L54 30 Z" fill="${earColor}"/><path d="M27 36 L30 20 L40 29 Z" fill="#ffd9e2"/><path d="M73 36 L70 20 L60 29 Z" fill="#ffd9e2"/>`;
+  if (ear === "long") back = `<ellipse cx="34" cy="18" rx="9" ry="20" fill="${face}" transform="rotate(-10 34 18)"/><ellipse cx="66" cy="18" rx="9" ry="20" fill="${face}" transform="rotate(10 66 18)"/><ellipse cx="34" cy="20" rx="4" ry="13" fill="${earColor}" transform="rotate(-10 34 20)"/><ellipse cx="66" cy="20" rx="4" ry="13" fill="${earColor}" transform="rotate(10 66 20)"/>`;
+  if (ear === "flop") back = `<ellipse cx="18" cy="52" rx="11" ry="22" fill="${earColor}" transform="rotate(14 18 52)"/><ellipse cx="82" cy="52" rx="11" ry="22" fill="${earColor}" transform="rotate(-14 82 52)"/>`;
+  if (ear === "frog") back = `<circle cx="30" cy="26" r="12" fill="${face}"/><circle cx="70" cy="26" r="12" fill="${face}"/>`;
+  if (ear === "tuft" || ear === "crest") back = `<path d="M42 24 Q46 6 54 16 Q60 4 62 22 Q52 14 42 24Z" fill="${earColor}"/>`;
+  if (ear === "fluffy" || ear === "bigears") back = `<circle cx="16" cy="46" r="16" fill="${earColor}"/><circle cx="84" cy="46" r="16" fill="${earColor}"/><circle cx="16" cy="46" r="8" fill="#ffffff88"/><circle cx="84" cy="46" r="8" fill="#ffffff88"/>`;
+  if (ear === "wings") back = `<ellipse cx="16" cy="42" rx="15" ry="24" fill="${earColor}" transform="rotate(24 16 42)"/><ellipse cx="84" cy="42" rx="15" ry="24" fill="${earColor}" transform="rotate(-24 84 42)"/><ellipse cx="20" cy="72" rx="12" ry="17" fill="#ffd9e2" transform="rotate(-20 20 72)"/><ellipse cx="80" cy="72" rx="12" ry="17" fill="#ffd9e2" transform="rotate(20 80 72)"/>`;
+  if (ear === "fin") back = `<path d="M50 20 Q62 4 70 16 Q58 18 54 26Z" fill="${earColor}"/><path d="M16 58 Q2 50 6 66 Q14 70 20 66Z" fill="${earColor}"/><path d="M84 58 Q98 50 94 66 Q86 70 80 66Z" fill="${earColor}"/>`;
+  if (ear === "spikes") back = `<path d="M18 60 L10 40 L26 46 L22 24 L38 36 L44 14 L54 32 L68 14 L72 36 L88 26 L80 46 L92 44 L84 62 Q50 30 18 60Z" fill="${earColor}"/>`;
+  if (ear === "bumps") back = `<circle cx="30" cy="84" r="9" fill="${face}"/><circle cx="50" cy="88" r="9" fill="${face}"/><circle cx="70" cy="84" r="9" fill="${face}"/>`;
+  if (ear === "claws") back = `<circle cx="14" cy="36" r="13" fill="${earColor}"/><circle cx="86" cy="36" r="13" fill="${earColor}"/><path d="M14 24 L20 36 L8 36Z" fill="#fff0ea"/><path d="M86 24 L92 36 L80 36Z" fill="#fff0ea"/>`;
+  if (ear === "ossicone") back = `<path d="M34 28 L32 12" stroke="${earColor}" stroke-width="6" stroke-linecap="round"/><path d="M66 28 L68 12" stroke="${earColor}" stroke-width="6" stroke-linecap="round"/><circle cx="32" cy="11" r="6" fill="${earColor}"/><circle cx="68" cy="11" r="6" fill="${earColor}"/>`;
+  if (extra.includes("mane") && !extra.includes("mane2")) back += `<circle cx="50" cy="54" r="44" fill="${earColor}"/><circle cx="50" cy="54" r="44" fill="none" stroke="#e07b39" stroke-width="7" stroke-dasharray="4 9" stroke-linecap="round"/>`;
+  if (extra.includes("shell")) back += `<circle cx="50" cy="56" r="42" fill="${earColor}"/><circle cx="50" cy="56" r="42" fill="none" stroke="#5da87e" stroke-width="5" stroke-dasharray="10 8"/>`;
+  if (extra.includes("horn")) front += `<path d="M50 4 L57 26 L43 26Z" fill="#ffd166" stroke="#e0a458" stroke-width="2"/><path d="M30 26 Q50 12 70 26 L70 34 Q50 22 30 34Z" fill="#ffb8d1"/>`;
+  if (extra.includes("mane2")) front += `<path d="M36 22 Q50 8 64 22 L60 36 Q50 26 40 36Z" fill="${earColor}"/>`;
+  if (extra.includes("antenna")) front += `<path d="M42 26 Q34 10 26 12 M58 26 Q66 10 74 12" stroke="#7a8fc0" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="26" cy="12" r="4" fill="#ffb8d1"/><circle cx="74" cy="12" r="4" fill="#ffb8d1"/>`;
+  if (extra.includes("spout")) front += `<path d="M50 18 Q44 6 36 8 M50 18 Q50 4 58 4 M50 18 Q58 8 64 12" stroke="#6db3dd" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+  let faceExtra = "";
+  if (extra.includes("stripes")) faceExtra = `<path d="M36 24 L38 34 M50 21 L50 32 M64 24 L62 34" stroke="${earColor}" stroke-width="4" stroke-linecap="round"/>`;
+  if (extra.includes("spots")) faceExtra = `<circle cx="28" cy="42" r="6" fill="${earColor}" opacity=".65"/><circle cx="72" cy="36" r="5" fill="${earColor}" opacity=".65"/><circle cx="66" cy="74" r="5" fill="${earColor}" opacity=".5"/>`;
+  if (extra.includes("eyepatch")) faceExtra = `<ellipse cx="37" cy="53" rx="10" ry="12" fill="#4a4038" transform="rotate(-18 37 53)"/><ellipse cx="63" cy="53" rx="10" ry="12" fill="#4a4038" transform="rotate(18 63 53)"/>`;
+  if (extra.includes("mask")) faceExtra = `<path d="M20 46 Q50 34 80 46 Q80 62 64 62 Q50 54 36 62 Q20 62 20 46Z" fill="#5b6b82"/>`;
+  if (extra.includes("patch")) faceExtra = `<circle cx="70" cy="42" r="13" fill="${earColor}" opacity=".55"/>`;
+  const bigEyes = extra.includes("bigeyes");
+  const eyes = ear === "frog"
+    ? `<circle cx="30" cy="26" r="6" fill="#3a2e26"/><circle cx="70" cy="26" r="6" fill="#3a2e26"/><circle cx="32" cy="24" r="2" fill="#fff"/><circle cx="72" cy="24" r="2" fill="#fff"/>`
+    : `<circle cx="38" cy="54" r="${bigEyes ? 7 : 5}" fill="#3a2e26"/><circle cx="62" cy="54" r="${bigEyes ? 7 : 5}" fill="#3a2e26"/><circle cx="40" cy="52" r="2" fill="#fff"/><circle cx="64" cy="52" r="2" fill="#fff"/>`;
+  let mouth = `<ellipse cx="50" cy="69" rx="15" ry="10" fill="${muzzle}"/><ellipse cx="50" cy="65" rx="4" ry="3" fill="#8a5a4a"/><path d="M44 71 Q50 76 56 71" stroke="#8a5a4a" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
+  if (extra.includes("beak2")) mouth = `<path d="M40 64 Q56 58 62 66 Q54 76 42 72Z" fill="#f4a259"/><path d="M44 74 Q50 78 56 74" stroke="#c97a3a" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+  else if (extra.includes("beak")) mouth = `<path d="M42 63 L58 63 L50 73Z" fill="#f4a259"/>`;
+  if (extra.includes("snout")) mouth = `<ellipse cx="50" cy="69" rx="16" ry="11" fill="${muzzle}" stroke="#e8a7b8" stroke-width="2"/><circle cx="44" cy="69" r="3" fill="#c97a8a"/><circle cx="56" cy="69" r="3" fill="#c97a8a"/>`;
+  if (extra.includes("bignose")) mouth = `<ellipse cx="50" cy="66" rx="8" ry="11" fill="#5b6b82"/><path d="M44 79 Q50 83 56 79" stroke="#8a5a4a" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
+  if (extra.includes("trunk")) mouth = `<path d="M44 62 Q42 82 50 86 Q58 82 56 62Z" fill="${face}" stroke="${earColor}" stroke-width="2"/>`;
+  if (extra.includes("teeth")) mouth = `<ellipse cx="50" cy="70" rx="17" ry="10" fill="${muzzle}"/><path d="M38 66 L42 73 L46 66 L50 73 L54 66 L58 73 L62 66" fill="#ffffff" stroke="#d9d9d9"/>`;
+  return `<svg viewBox="0 0 100 100" aria-hidden="true">${back}<circle cx="50" cy="56" r="35" fill="${face}"/>${faceExtra}${front}${eyes}<ellipse cx="28" cy="66" rx="6" ry="4" fill="#ffb8c9" opacity=".85"/><ellipse cx="72" cy="66" rx="6" ry="4" fill="#ffb8c9" opacity=".85"/>${mouth}</svg>`;
+}
+
 const COLORS = [
   { id: "sakura", label: "さくら（こはる専用）", card: "#ffd9e2", deep: "#e56b8c", ownerOnly: true },
   { id: "peach", label: "みかん", card: "#ffe3ba", deep: "#e07b1f" },
@@ -120,7 +202,7 @@ function buildCard(profile, { placeholderName = false } = {}) {
   const icon = document.createElement("div");
   icon.className = "card-icon";
   icon.setAttribute("aria-hidden", "true");
-  icon.textContent = ICONS.includes(profile.icon) ? profile.icon : "🐹";
+  icon.innerHTML = animalSvg(ICONS.includes(profile.icon) ? profile.icon : "🐹");
   card.appendChild(icon);
 
   const name = document.createElement("h3");
@@ -164,11 +246,11 @@ function updateCount(input, countEl, limit) {
 
 /* ---------- choice buttons ---------- */
 
-function makeChoiceButton({ label, pressed, onSelect, title }) {
+function makeChoiceButton({ label, html, pressed, onSelect, title }) {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "choice";
-  button.textContent = label;
+  if (html) button.innerHTML = html; else button.textContent = label;
   if (title) button.title = title;
   button.setAttribute("aria-pressed", pressed ? "true" : "false");
   button.addEventListener("click", () => onSelect(button));
@@ -184,7 +266,7 @@ function selectInGroup(container, selectedButton) {
 function buildChoices() {
   ICONS.forEach((icon) => {
     els.iconChoices.appendChild(makeChoiceButton({
-      label: icon,
+      html: animalSvg(icon),
       pressed: icon === state.icon,
       title: "アイコン",
       onSelect: (button) => {
