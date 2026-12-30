@@ -83,9 +83,78 @@ export function dress(root,avatar,id){
  attach('head','hat3D',id===25?12:id?(id-1)%12:-1,avatar===16?.91:1)
 }
 
-let milk
-export function milkPattern(){
- if(milk)return milk
+// All six berries, caps, seeds and cream swirls share one draw call per outfit.
+let sweets
+function makeSweets(){
+ const pos=[],colors=[],idx=[],tau=2*Math.PI
+ const {sin,cos,sqrt}=Math
+ for(let i=0;i<12;i++){
+  const angle=i*tau/12,sa=sin(angle),ca=cos(angle)
+  const radius=.638+.064*sa*sa
+  // Revolve from bottom to top in the tangent frame of the bowl.
+  function shape(tint,steps,rows,point){
+   const color=new T.Color(tint)
+   const first=pos.length/3
+   for(let j=0;j<=rows;j++)for(let k=0;k<steps;k++){
+    const [x,y,z,light=1]=point(j/rows,k*tau/steps)
+    const r=radius+z+.36*y
+    pos.push(sa*r+ca*x,.394+y,ca*r-sa*x)
+    colors.push(color.r*light,color.g*light,color.b*light)
+    if(j===rows)continue
+    const a=first+j*steps+k,b=first+j*steps+(k+1)%steps
+    idx.push(a,b,a+steps,b,b+steps,a+steps)
+   }
+  }
+  if(i%2){
+   shape(0xfff4df,20,8,(t,p)=>{
+    const fold=cos(5*p-8*t)
+    const r=.12*Math.pow(sin(Math.PI*t),.56)*(1.34-t)*(1+.19*fold)
+    return [r*sin(p)+.044*t**4,.18*t-.074,r*cos(p)*.88,.8+.19*fold]
+   })
+   continue
+  }
+  shape(0xe74466,12,8,(t,p)=>{
+   const h=-cos(Math.PI*t),r=.096*sin(Math.PI*t)*(1+.27*h)
+   return [r*sin(p),h*.112,r*cos(p)*.87]
+  })
+  shape(0xffeddf,6,2,(t,p)=>[-.034+.014*sin(Math.PI*t)*sin(p),.057+.017*(2*t-1),.076+.007*sin(Math.PI*t)*cos(p)])
+  for(let l=0;l<5;l++){
+   const a=tau*l/5
+   shape(0x83b946,6,4,(t,p)=>{
+    const r=.097*t,w=.036*sin(Math.PI*t)
+    return [r*sin(a)+w*cos(p)*cos(a),.119-.061*t*t+.018*sin(p)*sin(Math.PI*t),r*cos(a)-w*cos(p)*sin(a)]
+   })
+  }
+  for(const [x,y] of [[0,.035],[-.053,.024],[.053,.024],[-.03,-.019],[.03,-.019],[0,-.062]]){
+   const h=y/.112,r=.096*sqrt(1-h*h)*(1+.27*h)
+   const z=.87*sqrt(r*r-x*x)
+   shape(0xffdf88,5,2,(t,p)=>[x+.011*sin(Math.PI*t)*sin(p),y+.014*(2*t-1),z+.01*sin(Math.PI*t)*cos(p)])
+  }
+ }
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+ g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+ g.setIndex(idx)
+ g.computeVertexNormals()
+ const mesh=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:.33}))
+ mesh.name='milkSweets'
+ return mesh
+}
+export function dressMilk(root,enabled){
+ const shell=root.getObjectByName('shell')
+ if(!shell)return
+ const old=shell.getObjectByName('milkSweets')
+ if(old)old.visible=enabled
+ else if(enabled){
+  sweets??=makeSweets()
+  shell.add(sweets.clone())
+ }
+}
+
+const milk=[]
+export function milkPattern(icon=false){
+ const key=Number(icon)
+ if(milk[key])return milk[key]
  const c=document.createElement('canvas')
  c.width=1024;c.height=256
  const ctx=c.getContext('2d')
@@ -104,8 +173,15 @@ export function milkPattern(){
   ctx.lineTo(1024,0);ctx.fillStyle=color;ctx.fill()
  }
  ctx.fillStyle='#fff8ea';ctx.fillRect(0,181,1024,6)
- function paint(color,path){ctx.fillStyle=color;ctx.fill(new Path2D(path))}
+ // Ground each raised decoration with soft contact shading.
  for(let i=0;i<=12;i++){
+  const x=i*1024/12
+  const shadow=ctx.createRadialGradient(x,147,5,x,147,39)
+  shadow.addColorStop(0,'#ac325d9c');shadow.addColorStop(1,'#ac325d00')
+  ctx.fillStyle=shadow;ctx.fillRect(x-39,108,78,78)
+ }
+ function paint(color,path){ctx.fillStyle=color;ctx.fill(new Path2D(path))}
+ if(icon)for(let i=0;i<=12;i++){
   ctx.save();ctx.translate(i*1024/12,140)
   if(i%2===0){
    ctx.rotate(i%4?.2:-.2)
@@ -121,8 +197,9 @@ export function milkPattern(){
   }
   ctx.restore()
  }
- milk=new T.CanvasTexture(c)
- milk.wrapS=T.RepeatWrapping
- milk.colorSpace=T.SRGBColorSpace
- return milk
+ const tex=new T.CanvasTexture(c)
+ tex.wrapS=T.RepeatWrapping
+ tex.colorSpace=T.SRGBColorSpace
+ milk[key]=tex
+ return tex
 }
