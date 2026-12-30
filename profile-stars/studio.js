@@ -1,4 +1,4 @@
-const tabs=['しつもん','キャラ','いろ','もよう','きせかえ','シール']
+const tabs=['しつもん','キャラ','いろ','もよう','ぼうし','シール','キラ加工']
 function buttons(target,items,current,choose,html=x=>esc(x)){
  const group=document.createElement('div')
  group.className='group'
@@ -15,8 +15,8 @@ function buttons(target,items,current,choose,html=x=>esc(x)){
 }
 function editor(original=null,q=0){
  let c=original?structuredClone(clean(original)):blank()
- let tab=0,sticker=1,unlocked=false
- if(!original){c.a[0]=choices[2][pick(10)];c.pat=30+season}
+ let tab=0,category=0,sticker=13,unlocked=false
+ if(!original){c.a[0]=choices[2][pick(10)];c.pat=3}
  openBox('カード工房',`
  <div class="studio"><div class="work"><div id="preview"></div>
  <button id="random">⚄ おまかせ</button><button id="done" class="gold">展示する！</button>
@@ -31,13 +31,46 @@ function editor(original=null,q=0){
  }
  function preview(){
   $('#preview').innerHTML=card(c)
+  const shown=$('#preview button')
+  if(tab===5){
+   shown.classList.add('placing')
+   shown.querySelectorAll('.seal').forEach((el,i)=>{
+    el.onclick=e=>e.stopPropagation()
+    el.onpointerdown=e=>{
+     if(!e.isPrimary)return
+     el.setPointerCapture(e.pointerId)
+     const rect=shown.getBoundingClientRect()
+     const item=c.stickers[i]
+     const [,x,y]=item
+     const clamp=n=>Math.max(5,Math.min(95,Math.round(n)))
+     el.onpointermove=move=>{
+      if(move.pointerId!==e.pointerId)return
+      item[1]=clamp(x+100*(move.clientX-e.clientX)/rect.width)
+      item[2]=clamp(y+100*(move.clientY-e.clientY)/rect.height)
+      el.style.left=item[1]+'%'
+      el.style.top=item[2]+'%'
+     }
+     el.onlostpointercapture=()=>el.onpointermove=null
+    }
+   })
+  }
+  if(tab===6){
+   shown.style.touchAction='none'
+   shown.onpointermove=e=>{
+    const r=shown.getBoundingClientRect()
+    shown.style.setProperty('--glow',100*(e.clientX-r.left)/r.width+'%')
+    shown.style.setProperty('--shineY',100*(e.clientY-r.top)/r.height+'%')
+   }
+   shown.onpointerleave=()=>{shown.style.removeProperty('--glow');shown.style.removeProperty('--shineY')}
+  }
   $('#preview button').onclick=e=>{
    if(tab!==5){rock(e.currentTarget);return}
    const rect=e.currentTarget.getBoundingClientRect()
    const pct=n=>Math.min(95,Math.max(5,Math.round(n*100)))
-   if(c.stickers.length<6)c.stickers.push([sticker,pct((e.clientX-rect.left)/rect.width),pct((e.clientY-rect.top)/rect.height)])
-   else{note.textContent='シールは6まいまで。ひとつもどしてね';return}
+   if(c.stickers.length<16)c.stickers.push([sticker,pct((e.clientX-rect.left)/rect.width),pct((e.clientY-rect.top)/rect.height)])
+   else{note.textContent='シールは16まいまで。ひとつもどしてね';return}
    preview()
+   $('#options p').textContent='タップで貼って、指で動かそう ・ '+c.stickers.length+' / 16'
   }
   check()
  }
@@ -91,11 +124,17 @@ function editor(original=null,q=0){
    draw();opts.scrollTop=y
   }
   if(tab===0)ask()
-  if(tab===1)buttons(opts,names,c.icon,i=>choose('icon',i),(label,i)=>animalHtml(ICONS[i])+label).classList.add('animals')
+  if(tab===1){
+   opts.innerHTML='<p>'+(cast[c.icon-48]?.join(' ・ ')||'ほしぞらのなかま')+'</p>'
+   buttons(opts,cast.map(x=>x[0]),c.icon-48,i=>choose('icon',i+48),(label,i)=>tile('friends',i)+label).classList.add('specials')
+   opts.insertAdjacentHTML('beforeend','<p>いつものどうぶつ</p>')
+   buttons(opts,names,c.icon,i=>choose('icon',i),(label,i)=>animalHtml(ICONS[i])+label).classList.add('animals')
+  }
   if(tab===2||tab===3){
    const color=tab===2,key=color?'color':'pat',data=color?COLORS:PATTERNS
    const group=buttons(opts,data.map(d=>d.label),c[key],i=>choose(key,i),(label,i)=>
-    (color?'<span class="swatch" style="background:'+paint(i)+'"></span>':(data[i].motif||['','あ','☁','★','✿','●','♥','▦','🌸','❄','♫','☁','🌈','▧','🐾','✦','🐆','🍭'][i])+' ')+label)
+    (color?'<span class="swatch" style="background:'+paint(i)+'"></span>':'<span class="sample mini" style="background:'+paint(c.color)+'">'+scenery(i)+'</span>')+label)
+   if(!color)group.classList.add('finishes')
    data.forEach((d,i)=>{
     if(d.ownerOnly&&!owner())group.children[i].disabled=true
     if(i>=30&&!color){
@@ -105,19 +144,27 @@ function editor(original=null,q=0){
    })
   }
   if(tab===4){
-   opts.innerHTML='<p>あたま</p>'
-   buttons(opts,['なし',...hats.slice(1)],c.hat,i=>choose('hat',i)).classList.add('big')
-   opts.insertAdjacentHTML('beforeend','<p>かお</p>')
-   buttons(opts,faces,c.face,i=>choose('face',i))
+   buttons(opts,hats,c.hat,i=>choose('hat',i),(label,i)=>(i?tile('hats',i-1):'')+label).classList.add('specials')
   }
   if(tab===5){
-   opts.innerHTML='<p>シールをえらんで、カードの好きなところをタップ！</p>'
-   buttons(opts,seals.slice(1),sticker-1,i=>{sticker=i+1;draw()}).classList.add('big')
-   buttons(opts,['ひとつもどす','ぜんぶはがす'],-1,i=>{if(i)c.stickers=[];else c.stickers.pop();preview()})
+   opts.innerHTML='<p>タップで貼って、指で動かそう ・ '+c.stickers.length+' / 16</p>'
+   buttons(opts,['ひとつもどす','ぜんぶはがす'],-1,i=>{if(i)c.stickers=[];else c.stickers.pop();draw()})
+   const groups=Object.values(collections)
+   buttons(opts,Object.keys(collections),category,i=>{category=i;sticker=seals.indexOf(groups[i][0]);draw()}).classList.add('categories')
+   const items=groups[category]
+   const grid=buttons(opts,items,items.indexOf(seals[sticker]),(i,b)=>{
+    sticker=seals.indexOf(items[i])
+    for(const el of grid.children)el.setAttribute('aria-pressed',el===b)
+   },label=>stickerArt(seals.indexOf(label)))
+   grid.classList.add('stickers')
+  }
+  if(tab===6){
+   opts.innerHTML='<p>カードをなぞって、光を動かしてね</p>'
+   buttons(opts,finishes,c.foil,i=>choose('foil',i),(label,i)=>'<span class="sample">'+finish(i)+'</span>'+label).classList.add('finishes')
   }
  }
  $('#random').onclick=()=>{
-  c.icon=pick(48);c.hat=pick(hats.length);c.face=pick(5);c.color=1+pick(COLORS.length-1)
+  c.icon=pick(60);c.hat=pick(hats.length);c.foil=pick(finishes.length);c.color=1+pick(COLORS.length-1)
   c.pat=pick(29);if(c.pat>=17)c.pat++
   draw()
  }

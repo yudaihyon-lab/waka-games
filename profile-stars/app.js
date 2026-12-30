@@ -39,9 +39,6 @@ specials.forEach(([label,gradient],i)=>COLORS.push({label,gradient,id:'dx'+i}))
 const motifs=['🪐','○','💎','🦕','👾','ϟ','🐠','✡','❖','🧁','🎆','◈','🌷','🍉','🍁','⛄']
 const season=Math.floor((new Date().getMonth()+10)%12/3)
 '宇宙 シャボン玉 宝石 恐竜 ゲームドット 稲妻 海の世界 魔法陣 和柄 スイーツ 花火 ステンドグラス 春の花園 夏やすみ 秋もみじ 冬の雪だるま'.split(' ').forEach((label,i)=>PATTERNS.push({id:'dx'+i,label,motif:motifs[i]}))
-const hats=['','👑','🎀','🎩','🧢','🌻','🎓','🎃','🎅']
-const faces=['そのまま','にっこり','ハート','キラキラ','メガネ']
-const seals=['','⭐','🌈','🍓','🦋','🎵','💗','⚽','🌙','🚀','🍀','🍮','💎']
 const questions=[
  ['ニックネーム',choices[2]],
  ['好きなもの',FAVORITES],
@@ -80,29 +77,31 @@ function risky(s){
 const limit=i=>i===0?20:i===25?60:30
 function clean(c){
  if(!c||!Array.isArray(c.a)||c.a.length!==questions.length)return null
- const out={}
- for(const [k,n] of Object.entries({icon:48,color:COLORS.length,pat:PATTERNS.length,hat:hats.length,face:faces.length})){
+ const foil=c.foil??0
+ if(!Number.isInteger(foil)||foil<0||foil>=finishes.length)return null
+ const out={foil}
+ for(const [k,n] of Object.entries({icon:48+cast.length,color:COLORS.length,pat:PATTERNS.length,hat:hats.length})){
   if(!Number.isInteger(c[k])||c[k]<0||c[k]>=n)return null
   out[k]=c[k]
  }
  for(const [i,s] of c.a.entries())if(typeof s!=='string'||s.length>limit(i)||risky(s))return null
- if(!c.a[0].trim()||!Array.isArray(c.stickers)||c.stickers.length>6)return null
+ if(!c.a[0].trim()||!Array.isArray(c.stickers)||c.stickers.length>16)return null
  for(const t of c.stickers)if(!Array.isArray(t)||t.length!==3||!t.every(Number.isInteger)||!seals[t[0]]||t[1]<5||t[1]>95||t[2]<5||t[2]>95)return null
  return {...out,a:c.a,stickers:c.stickers}
 }
 function blank(){
- return {icon:0,color:40,pat:3,hat:0,face:0,stickers:[],a:questions.map(()=>'')}
+ return {icon:48,color:40,pat:3,hat:0,foil:1,stickers:[],a:questions.map(()=>'')}
 }
 function legacy(id){
  const [animal,,name,hobby,food,line]=[...id].map((v,i)=>choices[i][v])
- const c=blank()
+ const c=blank();c.foil=0
  c.icon=names.indexOf(animal);c.color=[6,19,35,4,2][id[1]]
  c.a[0]=name;c.a[7]=hobby;c.a[2]=food;c.a[25]=line
  c.stickers=[[+id[6]+1,86,18]]
  return c
 }
 const demos=['0000200','1213451','2324522','3141133'].map((id,i)=>({
- ...legacy(id),demo:true,icon:[0,37,11,6][i],color:[40,38,36,39][i],pat:[3,18,6,14][i],hat:[0,1,0,3][i]
+ ...legacy(id),demo:true,icon:[48,54,49,51][i],foil:[1,6,3,2][i],stickers:[],color:[40,38,36,39][i],pat:[3,18,4,27][i],hat:[0,1,0,10][i]
 }))
 let album=[],pos=0,stars=0,visitors=[],skyCount=0
 const storageKey='waka.stars.dx'
@@ -132,27 +131,26 @@ function paint(i){
  return 'linear-gradient(145deg,'+(c.gradient||[c.card,c.deep,c.card].join(','))+')'
 }
 function pet(c){
- const face=['','◠　◠','♥　♥','✦　✦','◯–◯'][c.face]
+ if(c.icon>=48)return `<span class="pet friend species${c.icon%4}" style="--delay:-${c.icon*.37}s">${tile('friends',c.icon-48)}${headwear(c)}</span>`
  const sprite=animalHtml(ICONS[c.icon])
  const tail={2:'#ffaf5c',3:'#ca7c42',4:'#ef8039',16:'#f69231',24:'#fc9385',28:'#85839d',29:'#977b67',31:'#ffb748',35:'#91cd7a',36:'#ff6932',38:'#6dcc84',43:'#69c778'}[c.icon]
  return `<span class="pet ${c.icon>=36?"cool":""} species${c.icon%4}" style="--lid:${["#ffeed8","#fff5ed","#ffcf8f","#cfa072","#f89a57","#cf9a6c","#352b2b","#9be684","#ffe274","#7acf9d","#a5d773","#ffeafd"][c.icon]||"#f9dfbb"};--delay:-${c.icon*.37}s">
  ${tail?`<svg class="tail" viewBox="0 0 90 90"><path d="M10 73Q63 84 62 41T80 12" fill="none" stroke="${tail}" stroke-width="16" stroke-linecap="round"/></svg>`:''}
  <span class="ear">${sprite}</span><span class="middle">${sprite}</span>
- <span class="mood">${face}</span><span class="hat">${hats[c.hat]}</span></span>`
+ ${headwear(c)}</span>`
 }
 function entries(c){
  return c.a.flatMap((v,i)=>i&&v?[[questions[i][0],v]]:[])
 }
 function card(c,side=0){
- const pat=PATTERNS[c.pat],items=entries(c)
- const pattern=pat.motif?(pat.motif+' ').repeat(55):''
+ const items=entries(c)
  const first=items.slice(0,2)
  return `<button class="card ${side?'side':''}" style="--paint:${paint(c.color)};--dir:${side}" aria-label="${esc(c.a[0])}のカードをみる">
- <span class="paper pattern-${pat.id}" aria-hidden="true">${pattern}</span>
- <span class="portrait"><span class="orbit"></span>${pet(c)}</span>
+ ${finish(c.foil)}${scenery(c.pat)}
+ <span class="portrait">${pet(c)}</span>
  <span class="info"><strong>${esc(c.a[0])}</strong>
  ${first.map(([q,v])=>`<span class="line"><small>${q}</small><b>${esc(v)}</b></span>`).join('')||'<span class="line">✦ よろしくね！ ✦</span>'}
- </span>${c.stickers.map(([id,x,y])=>`<span class="seal" style="left:${x}%;top:${y}%">${seals[id]}</span>`).join('')}
+ </span>${c.stickers.map(([id,x,y])=>`<span class="seal ${id>=13&&id<=60?"diecut":""}" style="left:${x}%;top:${y}%">${stickerArt(id)}</span>`).join('')}
  </button>`
 }
 function show(){
@@ -202,8 +200,8 @@ function view(){
   c.a.forEach((v,i)=>{if(i&&i<25&&v&&norm(v)&&norm(v)===norm(mine.a[i]))matches.add(v)})
  }
  openBox(c.demo?'おてほん':c.mine?'じぶんのカード':'ともだちのカード',`
- <div id="turn">${card(c)}</div><button id="flip">↻　うらを見る</button>
- <p id="common">${matches.size?'いっしょだね！ '+esc([...matches].join('・')):'顔をタップすると、よろこぶよ'}</p>
+ <div id="turn">${card(c)}</div>${c.icon>=48?'<p class="story">'+cast[c.icon-48].join(' ・ ')+'</p>':''}<button id="flip">↻　うらを見る</button>
+ <p id="common">${matches.size?'いっしょだね！ '+esc([...matches].join('・')):'タップすると、よろこぶよ'}</p>
  <div id="reactions">${reactions.map(r=>'<button>'+r+'</button>').join('')}</div>
  <div id="progress"></div><p id="reply" role="status">${connected?'へやのみんなで星座をつくろう':'リアクションで星座をつくろう'}</p>
  ${c.mine?'<button id="give">こうかん</button><button id="edit">つくりなおす</button>':''}
@@ -224,9 +222,9 @@ function view(){
    if(matchMedia('(prefers-reduced-motion:reduce)').matches)return
    const x=e.offsetX/b.clientWidth-.5,y=e.offsetY/b.clientHeight-.5
    b.style.transform=`perspective(680px) rotateY(${x*32}deg) rotateX(${-y*32}deg)`
-   b.style.setProperty('--glow',50+x*95+'%')
+   b.style.setProperty('--glow',50+x*95+'%');b.style.setProperty('--shineY',50+y*95+'%')
   }
-  b.onpointerleave=b.onpointerup=()=>{b.style.transform='';b.style.removeProperty('--glow')}
+  b.onpointerleave=b.onpointerup=()=>{b.style.transform='';b.style.removeProperty('--glow');b.style.removeProperty('--shineY')}
  }
  bind()
  $('#flip').onclick=()=>{

@@ -66,7 +66,7 @@ section:after{content:"";pointer-events:none;position:absolute;inset:0;backgroun
 .portrait{display:grid;place-items:center;position:relative;height:51%;background:radial-gradient(circle,#fff9 24%,#fff4 51%,transparent 52%)}
 .orbit{position:absolute;border:1.6cqw solid #fffac1;box-shadow:0 0 10px #fff8;border-radius:100%;width:90%;height:30%;rotate:-12deg;top:42%}
 .pet{display:inline-block;position:relative;width:61%;aspect-ratio:1;filter:drop-shadow(0 5px 2px #53276740) drop-shadow(0 0 3px white);animation:sway 4s var(--delay) ease-in-out infinite;container-type:inline-size}
-.pet>span:not(.hat,.mood){position:absolute;inset:0}
+.pet>span:is(.ear,.middle){position:absolute;inset:0}
 .ear{clip-path:inset(0 0 67%);transform-origin:50% 33%;animation:ears 4s var(--delay) infinite}
 .middle{clip-path:inset(32% 0 0);transform-origin:center 45%;animation:blinkPet 5s var(--delay) infinite}
 
