@@ -34,7 +34,7 @@ const westTalk=(()=>{
   visible=false
   if(scene!=='walk'||index===lines.length||document.hidden)return
   if(index<0){
-   if(poseId!==1&&poseId!==2)return
+   if(companion.active?!companion.roji.speed:poseId!==1&&poseId!==2)return
    index=0
   }
   if(!$('joined').hidden||!$('mapExit').hidden||!$('roadTalk').hidden)return

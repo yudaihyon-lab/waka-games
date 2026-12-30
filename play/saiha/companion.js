@@ -1,4 +1,4 @@
-// Follow the route Saiha actually walked, including bends around residents.
+// Follow the route the leader actually walked, including bends around residents.
 // Coordinates are world pixels, with the same foreshortening as core.move.
 const companion=(()=>{
  const banner=$('joined'),gap=120
@@ -7,39 +7,71 @@ const companion=(()=>{
  let attackRig,attack,readyAt=0,fighting=false
  let rig,loading,room,remaining=0
  const route=[]
- // Saiha stays in p for story events. Only route combat input, never exchange
- // positions, HP, or timers when control changes hands.
+ // Actors keep their identities. The map uses a separate pair of miniature sprites.
  const tempo=1.5
  let manual=false,nextCut=0,roll=null,stagger=null
  const joined=()=>commission.accepted&&rig&&room===area&&area>=10&&!trial
  const live=()=>joined()&&scene==='walk'&&battleRoom()
- const leader=()=>manual?state:p
- function restore(hp){
+ // Stage directions are temporary. They never overwrite the player's selection.
+ const stagedScenes=new Set(['streetTalk','bridge','peer','coat','refusal','unease',
+  'passing','reunion','port','breadRide','sluiceTalk'])
+ let staged=false
+ const controllingRoji=()=>manual&&!staged
+ const leader=()=>controllingRoji()?state:p
+ function stage(next){
+  if(next==='fadeOut'||next==='loadingArea')return
+  const wasStaged=staged
+  staged=stagedScenes.has(next)
+  if(staged){
+   attack=roll=stagger=null
+   state.speed=0;state.run=false
+  }
+  if(wasStaged&&next==='walk'&&manual&&joined()){
+   route.length=0
+   route.push({x:state.x,z:state.z})
+  }
+ }
+ const available=()=>scene==='walk'&&commission.accepted&&area>=10&&!trial&&(rakshaMap.has(area)||joined())
+ // The atlas has one movable cursor. Story choreography still uses Saiha's marks.
+ function point(){
+  if(rakshaMap.has(area)||room!==area)return p
+  return scene==='walk'||scene==='fadeOut'?leader():p
+ }
+ const engaged=()=>live()&&monsters.some(e=>e.hp&&e.alerted)
+ function restore(hp,selected){
   state.hp=Number.isInteger(hp)&&hp>=0&&hp<=state.maxHp?hp:state.maxHp
-  manual=false
+  staged=false
+  manual=!!(commission.accepted&&state.hp&&selected==='roji')
  }
  function switchTo(roji){
   if(roji===manual)return
   resetInput()
   crescent.cancel()
+  if(rakshaMap.has(area))rakshaMap.reverse()
   manual=roji;nextCut=t+.18
   p.chain=0
-  route.length=0;route.push({x:p.x,z:p.z})
-  if(attack)attack.automatic=!manual
+  // Reverse the existing path when changing ends of a winding trail.
+  if(!rakshaMap.has(area)){
+   route.reverse()
+   route.push({x:leader().x,z:leader().z})
+  }
+  if(attack&&manual){attack=null;readyAt=t+.08}
+  if(attack)attack.automatic=true
  }
  function swap(){
-  if(!live()||paused||!p.hp||!state.hp||!monsters.some(e=>e.hp))return
-  if(crescent.active||special||fan.active)return
+  if(!available()||paused||!p.hp||!state.hp||cistern.moving)return
+  if(crescent.active||special||fan.active||roll||p.dodge)return
   switchTo(!manual)
  }
  function endBattle(){
   if(!joined()||(!state.hp&&!p.hp))return
-  if(!state.hp)state.hp=Math.ceil(state.maxHp/4)
+  if(!state.hp){state.hp=Math.ceil(state.maxHp/4);stagger=null}
   if(!p.hp){
    p.hp=Math.ceil(p.maxHp/4);p.inv=1;p.kx=p.kz=0
-   p.x=state.x;p.z=state.z
+   if(!manual)switchTo(true)
+   p.x=state.x;p.z=state.z;faceDir=state.dir
+   reset()
   }
-  switchTo(false)
  }
  function focus(e){
   if(!live()||!state.hp)return p
@@ -73,13 +105,15 @@ const companion=(()=>{
   return best
  }
  function supportMotion(){
+  if(rakshaMap.has(area))return ctrl.playerInput()
+  if(!engaged())return {x:0,z:0,run:false,v:0}
   const foe=enemy.hp&&enemy.alerted&&distance(p,enemy)<550&&clear(p,enemy)?enemy:null
   const goal=foe||state,r=distance(p,goal)
   if(r<(foe?132:145)||!clear(p,goal))return {x:0,z:0,run:false,v:0}
   return {x:(goal.x-p.x)/r,z:(goal.z-p.z)/(.55*r),run:r>300,v:255}
  }
  function support(){
-  if(!manual||!p.hp||p.melee||p.dodge||t<nextCut||t-p.hitAt<.28)return
+  if(!manual||!engaged()||!p.hp||p.melee||p.dodge||t<nextCut||t-p.hitAt<.28)return
   if(enemy.hp&&enemy.alerted&&distance(p,enemy)<150&&clear(p,enemy)){
    ctrl.beginAttack(true,'A',true)
    nextCut=t+.53
@@ -92,7 +126,7 @@ const companion=(()=>{
   attack={start:t,power:stats.atk,next:0,points:[],swung:[],automatic,foe,locked:!!foe}
  }
  function command(key){
-  if(!manual||!live()||paused||!state.hp||key!=='A'||attack||roll||t<readyAt)return
+  if(!manual||!live()||!monsters.some(e=>e.hp)||paused||!state.hp||key!=='A'||attack||roll||t<readyAt)return
   const m=ctrl.playerInput(),aimed=Math.hypot(m.x,m.z)>.12
   if(aimed)state.dir=heading({x:state.x+m.x,z:state.z+m.z*.55})
   begin(aimed?null:nearest(state),false)
@@ -110,6 +144,7 @@ const companion=(()=>{
   const x=state.x,z=state.z,speed=m.run?groundRunSpeed():m.v
   interior.vault.move(state,m.x*speed*dt,m.z*speed*dt)
   const moved=distance({x,z},state)
+  if(stick?.id===-2&&moved<.001)target=null
   state.run=moved>.01&&m.run
   state.speed=moved>.01?speed:0
   if(moved>.01){
@@ -125,7 +160,7 @@ const companion=(()=>{
    roll=null
   }
   if(attack){strike();return}
-  if(input.attack||keys.has('KeyJ'))command('A')
+  if(live()&&(input.attack||keys.has('KeyJ')))command('A')
   if(!attack)walk(dt,ctrl.playerInput())
  }
  function prepare(){
@@ -157,7 +192,11 @@ const companion=(()=>{
     for(let j=1;j<=24;j++)if(!valid(p.x+dx*j/24,p.z+dz*j/24)){clear=false;break}
     if(!clear&&radius)continue
     Object.assign(state,{x:p.x+dx,z:p.z+dz,dir:faceDir,run:false,speed:0,phase:0})
-    route.push({x:p.x,z:p.z})
+    if(controllingRoji()){
+     state.x=p.x;state.z=p.z
+     p.x+=dx;p.z+=dz
+    }
+    route.push({x:leader().x,z:leader().z})
     return
    }
   }
@@ -272,47 +311,54 @@ const companion=(()=>{
     }
     stagger=null
    }
-   if(manual){fighting=true;control(dt);return}
-   roll=null
+   if(!manual)roll=null
+  }
+  if(manual){
+   control(dt)
+   if(!p.hp||engaged()||p.melee||p.dodge||t-p.hitAt<.28){fighting=true;return}
   }
   if(!p.hp)return
-  if(attack||battleRoom()&&enemy.alerted&&enemy.hp&&distance(p,enemy)<750){
+  if(!manual&&(attack||battleRoom()&&enemy.alerted&&enemy.hp&&distance(p,enemy)<750)){
    fighting=true
    fight(dt)
    return
   }
+  const front=leader(),rear=manual?p:state
   if(fighting){
    fighting=false
-   route.length=0;route.push({x:p.x,z:p.z})
+   route.length=0;route.push({x:front.x,z:front.z})
   }
   westTalk.update(dt)
   const last=route.at(-1)
-  if(distance(last,p)>.01)route.push({x:p.x,z:p.z})
+  if(distance(last,front)>.01)route.push({x:front.x,z:front.z})
   // Keep the final gap on the polyline. Consume only excess path length.
-  let length=distance(state,route[0])
+  let length=distance(rear,route[0])
   for(let i=1;i<route.length;i++)length+=distance(route[i-1],route[i])
   const spacing=area===44&&cistern.moving?76:gap
   let travel=Math.min(Math.max(0,length-spacing),dt*630)
+  let dir=manual?faceDir:state.dir
   const moved=travel
   while(travel>.001&&route.length){
-   const goal=route[0],d=distance(state,goal)
-   if(d>.01)state.dir=(8+Math.round(Math.atan2(state.x-goal.x,(goal.z-state.z)/.55)*4/Math.PI))%8
+   const goal=route[0],d=distance(rear,goal)
+   if(d>.01)dir=(8+Math.round(Math.atan2(rear.x-goal.x,(goal.z-rear.z)/.55)*4/Math.PI))%8
    if(d<=travel){
-    state.x=goal.x;state.z=goal.z;route.shift();travel-=d
+    rear.x=goal.x;rear.z=goal.z;route.shift();travel-=d
    }else{
-    state.x+=(goal.x-state.x)*travel/d
-    state.z+=(goal.z-state.z)*travel/d
+    rear.x+=(goal.x-rear.x)*travel/d
+    rear.z+=(goal.z-rear.z)*travel/d
     break
    }
   }
-  if(moved>.01){
-   state.run=poseId===2||moved/dt>330
-   state.speed=state.run?405:145
-   state.phase=(state.phase+moved/((state.run?928:600)*(field.scale??.32)))%1
+  const running=moved/dt>330
+  if(moved<=.01&&distance(rear,front)>1)dir=(8+Math.round(Math.atan2(rear.x-front.x,(front.z-rear.z)/.55)*4/Math.PI))%8
+  if(manual){
+   faceDir=dir;poseId=moved>.01?(running?2:1):0
+   cycle+=moved/((running?928:600)*(field.scale??.32))
+   k=worldActorScale(p.z)
   }else{
-   state.run=false;state.speed=0
-   if(distance(state,p)<60)reset()
-   state.dir=(8+Math.round(Math.atan2(state.x-p.x,(p.z-state.z)/.55)*4/Math.PI))%8
+   state.dir=dir;state.run=moved>.01&&(poseId===2||running)
+   state.speed=moved>.01?(state.run?405:145):0
+   state.phase=(state.phase+moved/((state.run?928:600)*(field.scale??.32)))%1
   }
  }
  function draw(profile){
@@ -341,8 +387,11 @@ const companion=(()=>{
  }
  // Translate the whole follower trail with a moving floor.
  function lift(dz){state.z+=dz;for(const point of route)point.z+=dz}
- return {clear,lift,prepare,join,update,draw,conversation,restore,swap,focus,hit,command,evade,support,supportMotion,endBattle,
-  get active(){return manual},get actor(){return leader()},get roji(){return state},
+ return {stage,leave(){room=null},clear,lift,prepare,join,update,draw,conversation,restore,swap,focus,hit,command,evade,support,supportMotion,endBattle,
+  get active(){return controllingRoji()},get point(){return point()},get available(){return !!available()},
+  get facing(){return point()===p?faceDir:state.dir},get key(){return controllingRoji()?'roji':'saiha'},
+  get busy(){return manual?!!(attack||roll||stagger):!!(p.melee||p.dodge||special||crescent.active||slidePose)},
+  get actor(){return leader()},get roji(){return state},
   get present(){return !!live()},get attacking(){return !!attack},get depth(){
   return commission.accepted&&rig&&room===area&&area>=10&&!trial?state.z:null
  }}

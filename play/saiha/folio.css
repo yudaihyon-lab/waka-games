@@ -96,3 +96,4 @@ dialog.travel::backdrop{background:#050e17d9}
  #game #titleScreen button{font-size:4.5vw}
  #titleScreen #bookmarkInfo{font-size:3.5vw}
 }
+#game.story #tools #swapLead{color:#ffdd97;border-bottom:1px solid #d7b97c}

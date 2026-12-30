@@ -220,10 +220,10 @@ const polakino=(()=>{
   if(scene==='breadRide'){time+=dt;ride(dt);return}
   if(scene==='walk'){
    depart+=dt
-   if(!done&&(p.x<=723||p.x<948&&p.z>=border(near,p.x)-2)){
+   if(!done&&(companion.point.x<=723||companion.point.x<948&&companion.point.z>=border(near,companion.point.x)-2)){
     startRide();ride(0);return
    }
-   if(p.x>1440)fadeTo(34,'backToHill')
+   if(companion.point.x>1440)fadeTo(34,'backToHill')
    return
   }
   time+=dt

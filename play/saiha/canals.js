@@ -195,7 +195,7 @@ const canals=(()=>{
     g.fillStyle='#31152540';g.beginPath();g.ellipse(0,0,n.height*.23,6,0,0,7);g.fill()
     if(running)g.translate(0,-Math.abs(Math.sin(leaving*16))*8)
     const right=n.skin==='fish'||n.skin==='mechanic'||n.skin==='baker'
-    if(!running&&(n.key?p.x>x:x<666)!==right)g.scale(-1,1)
+    if(!running&&(n.key?companion.point.x>x:x<666)!==right)g.scale(-1,1)
     const local=!!styles[n.skin]
     ;(local?draw:common)(g,n.skin,time,n.height/(local?740:620),n.x/91)
     g.restore()
@@ -228,12 +228,12 @@ const canals=(()=>{
  }
  function nearby(){
   switch(area){
-   case 35:return bakerHere()&&p.x<562?bread:null
-   case 36:return state.stage>=3?[fish,kid].filter(n=>Math.abs(n.x-p.x)<148).sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0]:null
-   case 37:return Math.abs(p.x-captain.x)<190?captain:null
-   case 38:return state.stage>=3&&p.x>1290?desk:null
-   case 39:return Math.abs(p.x-keeper.x)<206?keeper:null
-   case 40:return p.x>1310&&p.z<626?tunnel:Math.abs(p.x-965)<120&&p.z<710?wright:null
+   case 35:return bakerHere()&&companion.point.x<562?bread:null
+   case 36:return state.stage>=3?[fish,kid].filter(n=>Math.abs(n.x-companion.point.x)<148).sort((a,b)=>Math.abs(a.x-companion.point.x)-Math.abs(b.x-companion.point.x))[0]:null
+   case 37:return Math.abs(companion.point.x-captain.x)<190?captain:null
+   case 38:return state.stage>=3&&companion.point.x>1290?desk:null
+   case 39:return Math.abs(companion.point.x-keeper.x)<206?keeper:null
+   case 40:return companion.point.x>1310&&companion.point.z<626?tunnel:Math.abs(companion.point.x-965)<120&&companion.point.z<710?wright:null
   }
  }
  function hide(){
@@ -331,12 +331,12 @@ const canals=(()=>{
  const exchange=[['サイハ','また地下だね',2],['ロジ','ああ',1.4],['ロジ','（なにか関係が……？）',2.6]]
  let talkTime=0
  function conduit(dt){
-  const x=p.x/scale,z=p.z/scale
-  if(z>892&&p.hp&&!p.dodge&&!p.melee&&!special&&!companion.active){go(40,'fromConduit');return}
-  if(x<375&&z<323&&p.hp&&!p.dodge&&!p.melee&&!special&&!companion.active){go(44);return}
+  const x=companion.point.x/scale,z=companion.point.z/scale
+  if(z>892&&p.hp&&!p.dodge&&!p.melee&&!special&&!companion.busy){go(40,'fromConduit');return}
+  if(x<375&&z<323&&p.hp&&!p.dodge&&!p.melee&&!special&&!companion.busy){go(44);return}
   const line=exchange[state.conduitLine]
   if(!line||!p.hp||enemy.hp&&enemy.alerted)return
-  if(!talkTime&&!state.conduitLine&&poseId!==1&&poseId!==2)return
+  if(!talkTime&&!state.conduitLine&&!(companion.active?companion.roji.speed:poseId===1||poseId===2))return
   talkTime+=dt
   if(talkTime>=line[2]){state.conduitLine++;talkTime=0}
  }
@@ -346,6 +346,7 @@ const canals=(()=>{
 
  function bend(){
   const {x,z}=companion.actor
+  if(companion.busy)return
   if(x<86*bendScale&&p.hp&&!p.dodge&&!p.melee&&!special){go(46);return}
   if(z<252*bendScale&&x>1332*bendScale&&p.hp&&!p.dodge&&!p.melee&&!special){go(47);return}
   if(z>903*bendScale&&p.hp&&!p.dodge&&!p.melee&&!special)go(44,'fromBend')
@@ -354,7 +355,7 @@ const canals=(()=>{
   if(area===45&&scene==='walk'){bend();return true}
   if(area===43&&scene==='walk'){conduit(dt);return true}
   if(area===32&&!isTalk()){
-   if(scene==='walk'&&!state.strandSeen&&commission.accepted&&p.x<caveRooms[32].spawn[0]-320){
+   if(scene==='walk'&&!state.strandSeen&&commission.accepted&&companion.point.x<caveRooms[32].spawn[0]-320){
     begin('strand');return true
    }
    return false
@@ -381,23 +382,23 @@ const canals=(()=>{
    return true
   }
   if(area===47){
-   if(!p.hp||p.melee||p.dodge||special||p.h||companion.active){hide();return true}
-   if(p.z>879||p.x<56){go(45,'fromEngine');return true}
-   if(!enemy.hp&&!clearedBugs.has(47)&&p.z<712){begin('grind');return true}
+   if(!p.hp||p.melee||p.dodge||special||p.h||companion.busy){hide();return true}
+   if(companion.point.z>879||companion.point.x<56){go(45,'fromEngine');return true}
+   if(!enemy.hp&&!clearedBugs.has(47)&&companion.point.z<712){begin('grind');return true}
    near=engineRoom.action()
    if(!near)button.hidden=true
    return true
   }
   if(area===46){
-   if(p.z>897){go(45,'fromStore');return true}
+   if(companion.point.z>897){go(45,'fromStore');return true}
    near=storeRoom.action(dt)
    if(!near)button.hidden=true
    return true
   }
   if(area===44){
    cistern.update(dt)
-   if(p.z<283&&Math.abs(p.x-257)<65&&!cistern.moving){go(45);return true}
-   if(p.z>889&&!cistern.moving){go(43,'fromCistern');return true}
+   if(companion.point.z<283&&Math.abs(companion.point.x-257)<65&&!cistern.moving){go(45);return true}
+   if(companion.point.z>889&&!cistern.moving){go(43,'fromCistern');return true}
    near=cistern.action()
    if(!near)button.hidden=true
    return true
@@ -405,23 +406,23 @@ const canals=(()=>{
   near=candidate()
   if(!near)button.hidden=true
   if(area===35){
-   if(polakino.done&&p.x<271){go(36);return true}
+   if(polakino.done&&companion.point.x<271){go(36);return true}
    return false
   }
   if(area===36){
-   if(p.x>1570)go(35,'fromBazaar')
-   else if(!state.stage&&p.x<945)begin('lake')
-   else if(p.x<100)go(37)
+   if(companion.point.x>1570)go(35,'fromBazaar')
+   else if(!state.stage&&companion.point.x<945)begin('lake')
+   else if(companion.point.x<100)go(37)
   }else if(area===37){
-   if(p.x>1570)go(36,'east')
-   else if(state.stage<2&&p.x<994)begin('ferry',captain)
-   else if(p.x<100)go(38)
+   if(companion.point.x>1570)go(36,'east')
+   else if(state.stage<2&&companion.point.x<994)begin('ferry',captain)
+   else if(companion.point.x<100)go(38)
   }else if(area===38){
-   if(p.x>1570)go(37,'east')
-   else if(state.stage===2&&p.x<1045)begin('guard')
-   else if(p.x<100)go(40)
-  }else if(area===39&&p.x<100)go(38,'desk')
-  else if(area===40&&p.x>1570&&p.z>=680)go(38,'east')
+   if(companion.point.x>1570)go(37,'east')
+   else if(state.stage===2&&companion.point.x<1045)begin('guard')
+   else if(companion.point.x<100)go(40)
+  }else if(area===39&&companion.point.x<100)go(38,'desk')
+  else if(area===40&&companion.point.x>1570&&companion.point.z>=680)go(38,'east')
   return true
  }
  // Only independent sprites move. Stone and timber always share the floor coordinates.

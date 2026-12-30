@@ -207,7 +207,7 @@ function tick(dt){
   return spark.life>0
  })
  let e=enemy
- const controlled=companion.actor
+ const controlled=companion.point
  if(target&&!stick&&!keys.size){
  const dx=target.x-controlled.x,dz=(target.z-controlled.z)/.55,n=Math.hypot(dx,dz)
  if(n<8)target=null
@@ -227,7 +227,7 @@ function tick(dt){
  if(a>Sen.duration){special=null;p.slashPose=0;p.inv=0}
  }else if(!seat&&p.hp)ctrl.update(dt)
  updateBlade(dt)
- if(stick?.id===-2&&!companion.active){
+ if(stick?.id===-2&&(!companion.active||rakshaMap.has(area))){
   if(field.speedScale&&Math.hypot(p.x-ox,p.z-oz)<.001)target=null
   stick=null
  }

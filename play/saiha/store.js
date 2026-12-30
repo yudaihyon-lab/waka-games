@@ -30,7 +30,7 @@ const storeRoom=(()=>{
  const chest={key:'cache',x:553,z:416,height:84}
  function action(dt){
   found=Math.max(0,found-dt)
-  if(p.z>490||Math.hypot(p.x-chest.x,(p.z-chest.z)*1.5)>180){found=0;return null}
+  if(companion.point.z>490||Math.hypot(companion.point.x-chest.x,(companion.point.z-chest.z)*1.5)>180){found=0;return null}
   return found?null:chest
  }
  function inspect(){

@@ -97,9 +97,13 @@ const oldWell=(()=>{
   setScene(name)
   return true
  }
+ function intro(){
+  if(area===18&&stage<2)return 'coat'
+  if(area===17&&stage===3)return 'unease'
+ }
  function arrive(){
-  if(area===18&&stage<2)return start('coat')
-  if(area===17&&stage===3)return start('unease',0)
+  const name=intro()
+  if(name)return start(name,name==='unease'?0:2)
   if(area===20){echoed=false;voice(.11)}
   return false
  }
@@ -135,21 +139,21 @@ const oldWell=(()=>{
  function walk(dt){
   if(area===17){
    if(reunion.trigger())return
-   if(p.x>1550){fadeTo(16,'fromWell');return}
-   if(p.x<122){fadeTo(25);return}
+   if(companion.point.x>1550){fadeTo(16,'fromWell');return}
+   if(companion.point.x<122){fadeTo(25);return}
    if(!stage){
-    if(westTalk.finished&&Math.abs(p.x-836)<250)start('peer',4)
+    if(westTalk.finished&&Math.abs(companion.point.x-836)<250)start('peer',4)
     return
    }
   }else if(area===18){
    if(stage<2){start('coat');return}
-   if(p.z<572){fadeTo(19);return}
+   if(companion.point.z<572){fadeTo(19);return}
   }else{
-   if(battleRoom()&&(companion.active||!p.hp||p.melee||p.dodge||special||crescent.active||slidePose))return
+   if(battleRoom()&&(companion.busy||!p.hp||p.melee||p.dodge||special||crescent.active||slidePose))return
    const index=route.indexOf(area),scale=sceneLights[area].scale??1
-   if(p.x>1550*scale){fadeTo(route[index-1],'backtrack');return}
-   if(area===20&&p.x<890&&!echoed){voice(.16);echoed=true}
-   if(area!==21&&p.x<122*scale){
+   if(companion.point.x>1550*scale){fadeTo(route[index-1],'backtrack');return}
+   if(area===20&&companion.point.x<890&&!echoed){voice(.16);echoed=true}
+   if(area!==21&&companion.point.x<122*scale){
     if(!battleRoom()||!monsters.some(e=>e.hp)){fadeTo(route[index+1]);return}
     if(!edge){
      const left=monsters.slice(1).filter(e=>e.hp).length
@@ -157,7 +161,7 @@ const oldWell=(()=>{
     }
     edge=true
    }else edge=false
-   if(area===21&&stage<3&&p.x<706)start('refusal')
+   if(area===21&&stage<3&&companion.point.x<706)start('refusal')
    return
   }
   outskirts.updateExit(dt)
@@ -167,5 +171,5 @@ const oldWell=(()=>{
   if(!Object.hasOwn(cues,scene))return false
   time+=dt;event();return true
  }
- return {update,arrive,door,hideBehind,cues,restore,save:()=>({stage,reunion:reunion.done,boundary:boundary.opened,steps:boundary.steps,routeTalk:boundary.save(),roadEnd:roadEnd.save()}),get sealed(){return stage>=3},get finished(){return stage>=4}}
+ return {update,intro,arrive,door,hideBehind,cues,restore,save:()=>({stage,reunion:reunion.done,boundary:boundary.opened,steps:boundary.steps,routeTalk:boundary.save(),roadEnd:roadEnd.save()}),get sealed(){return stage>=3},get finished(){return stage>=4}}
 })()

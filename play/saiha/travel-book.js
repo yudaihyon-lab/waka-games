@@ -26,7 +26,7 @@ const TravelBook=(()=>{
   const p=o.profile,actor=o.actor,shop=o.shop;
   MoonBoard.init(p);
   const {level,current,need}=Growth.progress(p);
-  let hero='saiha'
+  let hero=o.leader||'saiha'
   function board(){
    StarBoard.open(p,hero,o.joined,o.commit,who=>{hero=who;render()})
   }

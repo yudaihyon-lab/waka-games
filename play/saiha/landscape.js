@@ -107,7 +107,7 @@ const landscape=(()=>{
  }
  let last=-1,h=0,v=0
  function update(id,w,height,dt){
-  const x=Math.max(-1,Math.min(1,2*p.x/w-1)),y=Math.max(-1,Math.min(1,2*p.z/height-1))
+  const x=Math.max(-1,Math.min(1,2*companion.point.x/w-1)),y=Math.max(-1,Math.min(1,2*companion.point.z/height-1))
   const k=last===id?1-Math.exp(-6*dt):1
   last=id;h+=k*(x-h);v+=k*(y-v)
  }

@@ -48,7 +48,7 @@ const engineRoom=(()=>{
   }
  }
  function action(){
-  if(!fixed&&clearedBugs.has(47)&&t-enemy.died>1&&Math.hypot(p.x-seal.x,p.z-seal.z)<176)return seal
+  if(!fixed&&clearedBugs.has(47)&&t-enemy.died>1&&Math.hypot(companion.point.x-seal.x,companion.point.z-seal.z)<176)return seal
  }
  let silhouette
  function crocShadow(){

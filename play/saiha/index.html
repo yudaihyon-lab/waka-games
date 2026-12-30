@@ -73,7 +73,7 @@ body{background:#0d141b;user-select:none;-webkit-user-select:none;-webkit-touch-
 <link rel="stylesheet" href="prologue.css?v=mist1"><link rel="stylesheet" href="../../origami-hime/paper-girls-remake/travel-book.css">
 <link rel="stylesheet" href="../../origami-hime/paper-girls-remake/fish-book.css">
 <link rel="stylesheet" href="star-board.css?v=folio1">
-<link rel="stylesheet" href="folio.css?v=1">
+<link rel="stylesheet" href="folio.css?v=leader1">
 </head>
 <body>
 <main id="game">
@@ -81,13 +81,13 @@ body{background:#0d141b;user-select:none;-webkit-user-select:none;-webkit-touch-
 <canvas hidden id="crest" width="1400" height="280" aria-label="居合・一閃"></canvas>
 <div id="pad" aria-label="スライドして移動"><div id="base"><i></i></div></div><div id="actions"><button id="heal"><img src="../../origami-hime/paper-girls/assets/campaign/hp.webp" alt=""><small id="healText">回復</small></button><button id="slash" class="otsu-ready" aria-label="一閃（Iキー）"><span class="slash-icon">閃</span><small id="slashText">一閃</small></button><button id="jump">↑<small>跳ぶ</small></button><button id="dodge">↝<small>回避</small></button><button id="riseCut" class="storyOnly">B<small>斬り上げ</small></button><button id="attack">⚔<small>攻撃</small></button></div>
 <div id="bars" hidden><button id="saihaBar">サイハ<output></output><em class="swap"></em> <span></span><i><b></b></i><i id="fever"><b></b><em>FEVER</em></i></button><button id="rojiBar" hidden>ロジ<output></output><em class="swap"></em><i><b></b></i></button></div>
-<div id="stats" hidden></div><div id="tools"><button id="full">全画面</button><button id="journal" hidden>手帳</button><button id="saveGame" hidden>しおり</button><button id="help">操作</button></div>
+<div id="stats" hidden></div><div id="tools"><button id="swapLead" hidden>ロジに交代</button><button id="full">全画面</button><button id="journal" hidden>手帳</button><button id="saveGame" hidden>しおり</button><button id="help">操作</button></div>
 <div id="hint" hidden></div>
 <button id="loading">洞窟を読み込み中…</button>
 <aside id="info" hidden>
 <strong class="guideTitle">操作の手引き</strong>
 左側をスライドで移動。大きく倒すと走る。<br>
-<span class="trialOnly">攻撃は連打か長押しで三段斬り。0.4秒走ってから攻撃で滑り斬り。</span><span class="storyOnly">仲間のHP欄をタップ、または Q で交代。ロジは A で光鎖三連撃。<br>サイハはAで袈裟斬り、Bで斬り上げ。連打・長押しで連撃。<br>赤い点滅に合わせて回避し、攻撃で一撃反撃。<br>ジャスト回避で通常攻撃3回分のフィーバーゲージを獲得。攻撃を重ねると敵がブレイク。<br>2回攻撃して技をタップすると技の威力＋20％。<br>直接発動は技を長押しして印へ滑らせ、左スティックで狙って離す。<br>手帳で技をセット。再使用は10秒後。<br>通常攻撃を9回当てると8秒間フィーバー。2回の攻撃から連続で技を出せる。</span><span class="trialOnly"><br>跳んでから攻撃でジャンプ斬り。</span><br>
+<span class="trialOnly">攻撃は連打か長押しで三段斬り。0.4秒走ってから攻撃で滑り斬り。</span><span class="storyOnly">探索中は右上の交代ボタン、戦闘中は仲間のHP欄、または Q で交代。ロジは A で光鎖三連撃。<br>サイハはAで袈裟斬り、Bで斬り上げ。連打・長押しで連撃。<br>赤い点滅に合わせて回避し、攻撃で一撃反撃。<br>ジャスト回避で通常攻撃3回分のフィーバーゲージを獲得。攻撃を重ねると敵がブレイク。<br>2回攻撃して技をタップすると技の威力＋20％。<br>直接発動は技を長押しして印へ滑らせ、左スティックで狙って離す。<br>手帳で技をセット。再使用は10秒後。<br>通常攻撃を9回当てると8秒間フィーバー。2回の攻撃から連続で技を出せる。</span><span class="trialOnly"><br>跳んでから攻撃でジャンプ斬り。</span><br>
 <span class="trialOnly">一閃は長押しして「閃」へ滑らせ、方向を決めて離す。<br></span>
 
 キーボード　E 調べる　WASD・矢印で移動、Shift で走る<br>
@@ -133,9 +133,9 @@ body{background:#0d141b;user-select:none;-webkit-user-select:none;-webkit-touch-
 <script src="../../live-your-life/tests/saiha/skill.js"></script>
 <script src="runtime.js?v=folio1"></script>
 <script src="water.js?v=pace1"></script>
-<script src="landscape.js?v=engine1"></script>
+<script src="landscape.js?v=leader1"></script>
 <script src="waterways.js?v=engine1"></script>
-<script src="core.js?v=folio1"></script>
+<script src="core.js?v=leader1"></script>
 <script src="cutin.js?v=ink4"></script>
 
 <script src="../../live-your-life/scene-light.js?v=blade1"></script>
@@ -177,43 +177,43 @@ body{background:#0d141b;user-select:none;-webkit-user-select:none;-webkit-touch-
 <script src="../../origami-hime/paper-girls-remake/js/yama.js"></script>
 <script src="growth.js?v=folio1"></script>
 <script src="star-board.js?v=folio1"></script>
-<script src="travel-book.js?v=folio1"></script>
-<script src="journal.js?v=folio1"></script>
+<script src="travel-book.js?v=leader1"></script>
+<script src="journal.js?v=leader1"></script>
 <script src="fall.js?v=bubble2"></script>
 <script src="../../live-your-life/townsfolk.js?v=sluice2"></script>
 <script src="../../live-your-life/overhear.js?v=west1"></script>
 <script src="../../live-your-life/merchant.js"></script>
-<script src="road.js?v=depth2"></script>
-<script src="seam.js?v=join1"></script>
-<script src="outskirts.js?v=rose1"></script>
+<script src="road.js?v=leader1"></script>
+<script src="seam.js?v=leader1"></script>
+<script src="outskirts.js?v=leader1"></script>
 <script src="../../live-your-life/tests/roji/rig-v7.js"></script>
 <script src="../../live-your-life/tests/roji/rig-v9.js?v=roji-step1"></script>
 <script src="../../live-your-life/tests/roji/side-v9.js"></script>
 <script src="../../live-your-life/tests/roji/directions-v9.js?v=port2"></script>
 <script src="roji-music.js"></script>
-<script src="walking-talk.js?v=mist1"></script>
+<script src="walking-talk.js?v=leader1"></script>
 <script src="../../live-your-life/tests/roji/attack.js?v=light2"></script>
-<script src="companion.js?v=folio1"></script>
+<script src="companion.js?v=leader2"></script>
 <script src="commission.js?v=notice1"></script>
-<script src="west.js?v=river1"></script>
-<script src="road-end.js?v=spring1"></script>
+<script src="west.js?v=leader1"></script>
+<script src="road-end.js?v=leader1"></script>
 <script src="mist.js?v=mist1"></script>
-<script src="meadow.js?v=homes1"></script>
-<script src="boundary.js?v=mist1"></script>
-<script src="reunion.js?v=mist1"></script>
-<script src="well.js?v=mist1"></script>
+<script src="meadow.js?v=leader1"></script>
+<script src="boundary.js?v=leader1"></script>
+<script src="reunion.js?v=leader1"></script>
+<script src="well.js?v=leader2"></script>
 <script src="railway.js?v=steam1"></script>
 <script src="../../live-your-life/street-props.js?v=homes1"></script>
-<script src="raksha.js?v=homes1"></script>
-<script src="polakino.js?v=pieno1"></script>
+<script src="raksha.js?v=leader1"></script>
+<script src="polakino.js?v=leader1"></script>
 <script src="canals-art.js?v=engine1"></script>
-<script src="cistern.js?v=engine1"></script>
-<script src="store.js?v=1"></script>
+<script src="cistern.js?v=leader1"></script>
+<script src="store.js?v=leader1"></script>
 <script src="crocodile.js?v=sluice2"></script>
-<script src="engine.js?v=sluice2"></script>
-<script src="canals.js?v=sluice2"></script>
+<script src="engine.js?v=leader1"></script>
+<script src="canals.js?v=leader1"></script>
 <script src="rustle.js?v=1"></script>
-<script src="prologue.js?v=folio1"></script>
+<script src="prologue.js?v=leader2"></script>
 <script src="../../live-your-life/frame-budget.js"></script>
-<script src="frame.js?v=folio1"></script>
+<script src="frame.js?v=leader1"></script>
 </body></html>

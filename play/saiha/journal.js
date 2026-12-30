@@ -29,13 +29,13 @@ function journalSnapshot(){
  return {...profile,mp:p.mp}
 }
 $('journal').onclick=()=>{
- if(trial||scene!=='walk'||paused||!p.hp)return
+ if(trial||scene!=='walk'||paused||!companion.actor.hp)return
  paused=true;resetInput()
  const done=()=>{paused=false;resetInput();resetPacing()}
  try{
   if(oldWell.sealed)profile.wellStars=true
   TravelBook.open({combat:crescent,profile,actor:p,battle:battleRoom(),attack:atk,
-   joined:commission.accepted,roji:companion.roji,
+   leader:companion.key,joined:commission.accepted,roji:companion.roji,
    wellNote:oldWell.sealed,sluiceNote:canals.note(),
    crystals:[bladeTaken?'刃':'',stopTaken?'止':'',westBridge.opened?'固':'',oldWell.sealed?'守':''].join('')||'―',
    preview:ctx=>actor(1,0,0,0,0,0,0,0,ctx,null),
@@ -47,7 +47,7 @@ $('journal').onclick=()=>{
      p.heal--;recoverParty(20);return true
     }
     const item=TravelGear.remedies[key]
-    if(!item||!profile[key]||!p.hp)return false
+    if(!item||!profile[key]||!companion.actor.hp)return false
     if(item.mp){
      if(!Ink.recover(p,Growth.progress(profile).level,profile))return false
     }else if(companion.actor.hp>0&&companion.actor.hp<companion.actor.maxHp)recoverParty(item.hp)
@@ -80,13 +80,14 @@ const experience=(()=>{
  }
  function collectAll(){if(beads.length){gain(beads.length);beads.length=0}}
  function update(dt){
+  const lead=companion.point
   for(let i=beads.length-1;i>=0;i--){
    const b=beads[i]
    if(b.landed&&(b.delay-=dt)<=0){
     const u=Math.min(1,-b.delay/.39),q=ease(u)
     b.origin??={x:b.x,z:b.z}
-    b.x=mix(b.origin.x,p.x,q);b.z=mix(b.origin.z,p.z,q)
-    b.h=(75+p.h)*q+55*S(pi*u);b.roll+=dt*17
+    b.x=mix(b.origin.x,lead.x,q);b.z=mix(b.origin.z,lead.z,q)
+    b.h=(75+(lead.h||0))*q+55*S(pi*u);b.roll+=dt*17
     if(u===1){gain(1);beads.splice(i,1);sample('poko',0,0,.35,1,.18)}
     continue
    }

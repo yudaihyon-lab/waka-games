@@ -16,13 +16,13 @@ const westBridge=(()=>{
   caveRooms[16].field=fieldFor(opened)
  }
  function walk(){
-  if(p.x>1550){fadeTo(10,'fromWest');return}
-  if(!opened&&p.x<1150){
+  if(companion.point.x>1550){fadeTo(10,'fromWest');return}
+  if(!opened&&companion.point.x<1150){
    Object.assign(p,{speed:0,aimX:-1,aimZ:0,dir:-1})
    faceDir=2;poseId=0;armed=false;carrySword.reset()
    setScene('bridge')
   }
-  if(opened&&p.x<122)fadeTo(17)
+  if(opened&&companion.point.x<122)fadeTo(17)
  }
  function update(a){
   wordReach=ease((a-2)/.54)*(1-ease((a-4.4)/.6))+ease((a-9.2)/.5)*(1-ease((a-10)/.6))

@@ -24,8 +24,8 @@ const cistern=(()=>{
  function action(){
   if(change)return null
   winch.z=deck()+62
-  if(p.x>=1300&&Math.hypot(p.x-shore.x,(p.z-shore.z)*1.3)<206)return shore
-  if(p.x<=365&&p.z>=deck()+76&&onDeck(p.x,p.z,deck()))return winch
+  if(companion.point.x>=1300&&Math.hypot(companion.point.x-shore.x,(companion.point.z-shore.z)*1.3)<206)return shore
+  if(companion.point.x<=365&&companion.point.z>=deck()+76&&onDeck(companion.point.x,companion.point.z,deck()))return winch
   return null
  }
  function turn(handle){
@@ -51,7 +51,7 @@ const cistern=(()=>{
   if(change){
    const m=change
    // Give the follower time to finish boarding before leaving the stone.
-   const r=companion.roji
+   const r=companion.active?p:companion.roji
    if(companion.depth!==null&&(m.ride?!onDeck(r.x,r.z,deck()):!landing(r.x,r.z)))return
    m.elapsed+=dt
    const u=Math.min(1,m.elapsed/2.15),old=deck()

@@ -23,7 +23,7 @@ const highway=(()=>{
    }
    return
   }
-  if(scene!=='walk'||talk.hidden||!voice.inReach(p,merchant))return
+  if(scene!=='walk'||talk.hidden||!voice.inReach(companion.point,merchant))return
   const dir=p.x<=merchant.x?1:-1
   Object.assign(p,{dir,aimX:dir,aimZ:0,speed:0})
   faceDir=dir===1?6:2
@@ -42,7 +42,7 @@ const highway=(()=>{
   const down=Array.from(navigator.getGamepads?.()||[]).some(pad=>pad?.buttons[0]?.pressed)
   if(down&&!held)interact()
   held=down
-  if(scene==='walk')voice.update(p,dt)
+  if(scene==='walk')voice.update(companion.point,dt)
   else if(stepAside){
    const stride=Math.min(stepAside,dt*320)
    p.x-=p.dir*stride
@@ -64,13 +64,13 @@ const highway=(()=>{
   g.fillStyle=shade
   g.fillRect(-1,-1,2,2)
   g.restore()
-  if(p.x>merchant.x&&(dialogue.active||voice.inReach(p,merchant)))g.scale(-1,1)
+  if(p.x>merchant.x&&(dialogue.active||voice.inReach(companion.point,merchant)))g.scale(-1,1)
   draw(g,'porter',time,.33,.37)
   g.restore()
  }
  function foreground(){
   const corner=(scene==='walk'||dialogue.active)&&voice.paint(g,1672,dialogue.current)
-  talk.hidden=!corner||(!dialogue.active&&!voice.inReach(p,merchant))
+  talk.hidden=!corner||(!dialogue.active&&!voice.inReach(companion.point,merchant))
   if(talk.hidden)return
   talk.style.left=(corner.x*view.scale-panX)+'px'
   talk.style.top=(corner.y*view.scale-panY)+'px'

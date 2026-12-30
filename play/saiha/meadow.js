@@ -45,9 +45,9 @@ const meadow=(()=>{
   if(area===section)man.z=ground(man.x)
  }
  function walk(dt){
-  if(area===32&&p.x<90){fadeTo(33);return}
-  if(area===33&&p.x<160){fadeTo(34,'hillView');return}
-  if(p.x>width-92){
+  if(area===32&&companion.point.x<90){fadeTo(33);return}
+  if(area===33&&companion.point.x<160){fadeTo(34,'hillView');return}
+  if(companion.point.x>width-92){
    if(area===34){fadeTo(33,'fromHill');return}
    if(area===33)fadeTo(32,'fromCanal')
    else fadeTo(25,'returnMist')

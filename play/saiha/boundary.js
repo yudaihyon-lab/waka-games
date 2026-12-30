@@ -77,20 +77,20 @@ const boundary=(()=>{
   if(document.hidden)return
   path.tick(dt)
   if(path.steps<count){
-   if(path.steps<14||p.x-man.x<340||man.x!==-origin-stride*path.steps)cross(dt,man)
+   if(path.steps<14||companion.point.x-man.x<340||man.x!==-origin-stride*path.steps)cross(dt,man)
    else Zufuru.advance(man,dt,false)
   }
   else{man.dir=6;Zufuru.advance(man,dt,false)}
   if(line<0){
-   if(p.x>935)return
+   if(companion.point.x>935)return
    line=0
   }
-  if(!talk[line]||p.x>1120)return
+  if(!talk[line]||companion.point.x>1120)return
   age+=dt
   if(age>=talk[line][2]){age=0;line++}
  }
  function bubble(ctx,roji,man){
-  if(talk[line]&&p.x<=1120)westTalk.balloon(ctx,roji,talk[line],age,man)
+  if(talk[line]&&companion.point.x<=1120)westTalk.balloon(ctx,roji,talk[line],age,man)
  }
  let surface
  function ground(ctx){

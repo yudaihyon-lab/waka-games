@@ -24,9 +24,9 @@ const reunion=(()=>{
   else if(done)land(3.4)
  }
  function trigger(){
-  const right=p.x>previousX
-  previousX=p.x
-  if(done||!oldWell.finished||!commission.accepted||!right||p.x<925)return false
+  const right=companion.point.x>previousX
+  previousX=companion.point.x
+  if(done||!oldWell.finished||!commission.accepted||!right||companion.point.x<925)return false
   origin={x:p.x,z:p.z}
   buddy={x:companion.roji.x,z:companion.roji.z}
   beat=0

@@ -157,7 +157,7 @@ const rakshaMap=(()=>{
   g.fillStyle='#22152b66';g.beginPath();g.ellipse(x,y,16,5,0,0,Math.PI*2);g.fill()
   // These two diagonal scabbards extend into the adjacent 100px cell.
   // Shift the source and destination together to preserve the foot anchor.
-  const row=person.dir+(person===buddy?8:0)
+  const row=person.dir+((person===buddy)!==companion.active?8:0)
   const offset=row===1?6:row===5?-6:0
   const start=frame*100+offset
   const left=Math.max(0,start),right=Math.min(party.width,start+100)
@@ -235,7 +235,19 @@ const rakshaMap=(()=>{
   }
  }
 
- return {id,has,resume,townArrival,assets,prime,volume,reset,leave,update,draw,save:()=>commission.accepted?{mapTrail:trail,mapDir:buddy.dir}:{}}
+ function reverse(){
+  // The first and last points are the two actual feet. Reuse the route through bends.
+  const {x,y}=buddy.at
+  // An arrival trail can start beyond the exit. Don't immediately leave on swap.
+  if(!field.valid(x,y)||(area===wheat?y>923:x>1465&&y<515||y<95&&x>840||atMete(x,y)))return
+  trail.reverse()
+  const old={...hero}
+  Object.assign(hero,buddy)
+  Object.assign(buddy,old)
+  p.x=hero.at.x;p.z=hero.at.y;faceDir=hero.dir
+  moved=followed=false
+ }
+ return {reverse,id,has,resume,townArrival,assets,prime,volume,reset,leave,update,draw,save:()=>commission.accepted?{mapTrail:trail,mapDir:buddy.dir}:{}}
 })()
 
 const industry=(()=>{
@@ -258,14 +270,14 @@ const industry=(()=>{
   [lamp(353,740,272),bench(493,741,211),bench(1216,737,211),lamp(1355,735,272)])
  function update(){
   if(area===28){
-   if(p.x<82*plaza)fadeTo(26,'fromIndustry')
-   else if(p.z<664*plaza&&p.x>950*plaza&&p.x<1073*plaza)fadeTo(29)
+   if(companion.point.x<82*plaza)fadeTo(26,'fromIndustry')
+   else if(companion.point.z<664*plaza&&companion.point.x>950*plaza&&companion.point.x<1073*plaza)fadeTo(29)
   }else if(area===29){
    outskirts.updateExit()
-   if(p.z>865*s&&p.x<200*s)fadeTo(28,'fromLane')
-   else if(p.x>1580*s&&p.z<290*s)fadeTo(30)
+   if(companion.point.z>865*s&&companion.point.x<200*s)fadeTo(28,'fromLane')
+   else if(companion.point.x>1580*s&&companion.point.z<290*s)fadeTo(30)
   }else{
-   const x=p.x/towerScale,z=p.z/towerScale
+   const x=companion.point.x/towerScale,z=companion.point.z/towerScale
    if(x>95&&x<289&&z>843)fadeTo(29,'fromTower')
   }
  }

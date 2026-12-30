@@ -25,12 +25,16 @@ function frame(ms){
  if(!trial&&fan.active&&!crescent.available())fan.cancel()
  if(paused||scene==='title'){lastT=ms;resetPacing();return}
  const dt=(fan.active?SkillFan.rate:duel.rate())*Math.min(.05,(ms-lastT)/1000);lastT=ms
- if(scene==='walk'){tick(dt);if(!trial&&!crescent.frozen)experience.update(dt)}
+ if(scene==='walk')tick(dt)
  if(!crescent.frozen){advanceStory(dt)
  if(!rakshaMap.has(area))companion.update(dt)
  if(stick?.id===-2)stick=null}
- if(!trial&&scene==='walk'&&!crescent.frozen)rustle.update()
+ if(!trial&&scene==='walk'&&!crescent.frozen){experience.update(dt);rustle.update()}
  if(scene==='loadingArea')return
+ const swap=$('swapLead')
+ swap.hidden=!companion.available||battleRoom()&&monsters.some(e=>e.hp)
+ const label=companion.active?'サイハに交代':'ロジに交代'
+ if(swap.textContent!==label)swap.textContent=label
  const paced=!trial
  if(!crescent.frozen)cameraSeconds+=dt
  if(paced&&!budget.due(ms))return
@@ -48,7 +52,7 @@ function frame(ms){
  }
  const quality=paced?budget.quality:null
  const x=p.x,y=p.z
- if(area!==35&&area!==44&&area!==46&&area!==47&&!canals.has(area))updateCamera(companion.actor.x,companion.actor.z,cameraSeconds)
+ if(area!==35&&area!==44&&area!==46&&area!==47&&!canals.has(area))updateCamera(companion.point.x,companion.point.z,cameraSeconds)
  if(!trial){
   sceneryTime+=cameraSeconds
   const map=sceneLights[area]
@@ -204,7 +208,8 @@ function frame(ms){
  if(area===1)g.drawImage(foreground(),-22-20*landscape.x,384,1716,557)
  if(crescent.active)crescent.title()
  $('stats').hidden=seat||duel.hud()
- const value=p.hp?'HP  '+p.hp+' / '+p.maxHp+'　回復 '+p.heal:'倒れた　タップで再開'
+ const lead=companion.actor
+ const value=lead.hp?'HP  '+lead.hp+' / '+lead.maxHp+'　回復 '+p.heal:'倒れた　タップで再開'
  if($('stats').textContent!==value)$('stats').textContent=value
  $("stats").style.pointerEvents=companion.actor.hp?'none':'auto'
  updateButtons();window.ready=true
@@ -214,9 +219,10 @@ for(const id of ['saihaBar','rojiBar']){
  $(id).onclick=()=>{if(companion.active===(id==='saihaBar'))companion.swap()}
 }
 addEventListener('keydown',e=>{
- if(e.code==='KeyQ'&&!e.repeat&&companion.present&&!paused){e.preventDefault();companion.swap()}
+ if(e.code==='KeyQ'&&!e.repeat&&companion.available&&!paused){e.preventDefault();companion.swap()}
 })
 function restart(){location.reload()}
+$('swapLead').onclick=companion.swap
 $('stats').onclick=restart
 $('help').onclick=menu
 addEventListener('keydown',e=>{target=null;if(e.code==='KeyR')restart();if(e.code==='KeyE'&&mask.isPointInPath(water,p.x,p.z))waves.push({born:t,u:p.x,v:p.z})},true)

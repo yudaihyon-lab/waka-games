@@ -15,16 +15,16 @@ const roadEnd=(()=>{
   age=0
  }
  function update(dt){
-  if(p.x>1550*scale){fadeTo(17,'fromEnd');return}
-  if(boundary.opened&&p.x< -1980){fadeTo(32,"throughMist");return}
+  if(companion.point.x>1550*scale){fadeTo(17,'fromEnd');return}
+  if(boundary.opened&&companion.point.x< -1980){fadeTo(32,"throughMist");return}
   if(boundary.opened){boundary.walk(dt,reunion.traveler);return}
-  if(reunion.done&&!boundary.opened&&p.x<1110){
+  if(reunion.done&&!boundary.opened&&companion.point.x<1110){
    reunion.resume()
    return
   }
   if(!westTalk.finished||document.hidden||index===lines.length)return
   if(index<0){
-   if(p.x>880*scale)return
+   if(companion.point.x>880*scale)return
    index=0
   }
   age+=dt

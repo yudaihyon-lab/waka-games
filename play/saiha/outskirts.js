@@ -41,15 +41,15 @@ const outskirts=(()=>{
  let held=false
  function currentAccess(){
   const access=caveRooms[area]?.access
-  if(Array.isArray(access))return access.find(a=>Math.abs(p.x-a.x)<132&&Math.abs(p.z-a.z)<135)
+  if(Array.isArray(access))return access.find(a=>Math.abs(companion.point.x-a.x)<132&&Math.abs(companion.point.z-a.z)<135)
   return access
  }
  function nearExit(){
   if(scene!=='walk')return false
   const access=currentAccess()
-  if(access)return Math.abs(p.x-access.x)<132
-  if(area===14)return p.x>=worker.x-110
-  return area===13&&progress===2&&!commission.accepted&&Math.abs(p.x-1450)<83&&p.z<775
+  if(access)return Math.abs(companion.point.x-access.x)<132
+  if(area===14)return companion.point.x>=worker.x-110
+  return area===13&&progress===2&&!commission.accepted&&Math.abs(companion.point.x-1450)<83&&companion.point.z<775
  }
  function useExit(){
   if(paused||exit.hidden||!nearExit())return
@@ -88,7 +88,7 @@ const outskirts=(()=>{
   if(nearExit())return
   const source=upstairs?rumor:voice
   const npc=upstairs?elder:offer
-  const speaker=source.update(p,dt)
+  const speaker=source.update(companion.point,dt)
   if(shift){
    shift=Math.min(1,shift+dt/.84)
    const u=ease(shift)
@@ -103,14 +103,14 @@ const outskirts=(()=>{
   }
   if(progress!==(upstairs?0:1))return
   if(speaker!==npc){heard=0;return}
-  if(!source.inReach(p,npc))return
+  if(!source.inReach(companion.point,npc))return
   heard+=dt
   if(heard<(upstairs?5:3.6))return
   if(upstairs){
    reset(1)
   }else{
    // Wait until the path to the wall is clear before yielding the doorway.
-   if(p.z<735&&p.x<1410){voice=createOverhear([offer]);heard=0;return}
+   if(companion.point.z<735&&companion.point.x<1410){voice=createOverhear([offer]);heard=0;return}
    shift=.001
    voice.close()
    p.speed=poseId=0
