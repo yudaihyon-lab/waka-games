@@ -88,3 +88,10 @@
 .roster .tile{width:98%}
 #bio{font-size:13px;line-height:1.45;margin:8px 0}
 @media(max-width:370px){.clubs button{font-size:10px}}
+#gallery{display:block;margin:0 auto 14px;background:#453593;border:1px solid #ffea96;color:#fff4ba}
+#expose,#chooseMine{background:#ffc961;color:#422050}
+.wall{display:grid;grid-template-columns:1fr 1fr;gap:16px 10px;margin:12px 0}
+.wall div{min-width:0}
+.wall button.card{--w:100%;margin:0;animation:none;border-width:2px}
+.proof button.card:disabled{--w:min(40vw,20svh);opacity:1}
+#sharedSky{color:#ffe592}

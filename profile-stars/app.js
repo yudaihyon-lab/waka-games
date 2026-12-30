@@ -193,8 +193,8 @@ function celebrate(i,remote=false){
  if(!remote||!modal.open||$('#turn'))burst(Array.from(reactions[i])[0])
  if($('#reply'))$('#reply').textContent=(connected?skyCount:stars)%10?'星座に星がともったよ！':'星座がかんせい！ 次の空へ ✦'
 }
-function view(){
- const c=list()[pos]
+function view(exhibit){
+ const c=exhibit?.gallery?exhibit:list()[pos]
  const matches=new Set()
  for(const mine of album.filter(m=>!c.mine&&m.mine)){
   c.a.forEach((v,i)=>{if(i&&i<25&&v&&norm(v)&&norm(v)===norm(mine.a[i]))matches.add(v)})
@@ -204,9 +204,9 @@ function view(){
  <p id="common">${matches.size?'いっしょだね！ '+esc([...matches].join('・')):'タップすると、よろこぶよ'}</p>
  <div id="reactions">${reactions.map(r=>'<button>'+r+'</button>').join('')}</div>
  <div id="progress"></div><p id="reply" role="status">${connected?'へやのみんなで星座をつくろう':'リアクションで星座をつくろう'}</p>
- ${c.mine?'<button id="give">こうかん</button><button id="edit">つくりなおす</button>':''}
+ ${c.gallery?galleryControls(c):c.mine?'<button id="expose">みんなに見せる</button><button id="give">こうかん</button><button id="edit">つくりなおす</button>':''}
  ${c.live?'<button id="keep">手元に保存</button>':''}
- ${c.demo?'':'<button id="remove">しまう</button>'}`)
+ ${c.demo||c.gallery?'':'<button id="remove">しまう</button>'}`)
  drawSky()
  let back=false
  function bind(){
@@ -235,8 +235,9 @@ function view(){
   $('#flip').textContent=back?'↻　おもてを見る':'↻　うらを見る'
  }
  $('#reactions').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{
-  celebrate(i)
-  if(connected)send({type:'star',i})
+  if(c.gallery)galleryReaction(c,i)
+  else celebrate(i)
+  if(!c.gallery&&connected)send({type:'star',i})
   if(i===1){
    const pair=document.createElement('div')
    pair.className='pair'
@@ -244,12 +245,14 @@ function view(){
    modal.append(pair);setTimeout(()=>pair.remove(),1300)
   }
  })
+ if(c.gallery)bindGallery(c)
  if(c.mine){
+  $("#expose").onclick=()=>enterGallery(()=>prepareExhibit(c))
   $('#give').onclick=()=>share(c)
   $('#edit').onclick=()=>editor(c)
  }
  if(c.live)$('#keep').onclick=()=>receive(c)
- if(!c.demo)$('#remove').onclick=()=>{
+ if(!c.demo&&!c.gallery)$('#remove').onclick=()=>{
   openBox('展示からはずす？','<p>この画面からカードが消えるよ</p><button id="yes">はずす</button><button id="no">やめる</button>')
   $('#no').onclick=view
   $('#yes').onclick=()=>{

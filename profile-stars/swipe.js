@@ -31,6 +31,7 @@ modal.addEventListener('touchend',e=>{
  touchOrigin=null
  if(Math.abs(dx)>Math.max(75,Math.abs(dy)*1.8)){
   if(e.cancelable)e.preventDefault()
+  if($("#galleryBack")){browseGallery(dx>0?-1:1);return}
   move(dx>0?-1:1);view()
  }
 },{passive:false})

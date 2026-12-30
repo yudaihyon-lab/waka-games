@@ -13,7 +13,7 @@ function buttons(target,items,current,choose,html=x=>esc(x)){
  target.append(group)
  return group
 }
-function editor(original=null,q=0){
+function editor(original=null,q=0,publishEdit=null){
  let c=original?structuredClone(clean(original)):blank()
  let club=original?clubFor(c.icon):0
  let tab=0,category=0,sticker=13,unlocked=false
@@ -23,6 +23,7 @@ function editor(original=null,q=0){
  <button id="random">⚄ おまかせ</button><button id="done" class="gold">展示する！</button>
  <p id="notice" role="status"></p></div>
  <div class="tools"><div id="tabs"></div><div id="options"></div></div></div>`,true)
+ if(publishEdit)$("#done").textContent="公開内容を確認"
  const opts=$('#options'),note=$('#notice')
  const owner=()=>c.a[0].trim()==='こはる'&&unlocked
  function check(){
@@ -174,10 +175,11 @@ function editor(original=null,q=0){
  $('#done').onclick=()=>{
   c.a=c.a.map(s=>s.trim())
   if(!clean(c)){preview();return}
+  if(original&&publishEdit){publishEdit(c);return}
   c.mine=true
   if(original){unpublish(original);album[album.indexOf(original)]=c}
   else album.unshift(c)
-  pos=album.indexOf(c);save();show();modal.close()
+  pos=album.indexOf(c);save();show();if(publishEdit){publishEdit(c);return}modal.close()
   const wrap=document.createElement('div')
   wrap.className='pack'
   wrap.innerHTML='<b>✦ STAR PACK ✦</b>'
