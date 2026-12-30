@@ -1,4 +1,4 @@
-import {dress,milkPattern} from './millinery.js?v=cream1'
+import {dress,milkPattern} from './millinery.js?v=berrycrown1'
 import {festival,dressAura,animateEggs} from './festival.js'
 import { paintShell } from './design.js'
 import { arm, gunName, effects } from './kits.js?v=kitten2'
@@ -12,7 +12,7 @@ import {
   odds,
   eligible, coinRewards, koCoins,
   vip, retiredCatId, monkeyId, lockedItem,
-} from './collection.js?v=cream1'
+} from './collection.js?v=berrycrown1'
 const $ = (id) => document.getElementById(id)
 const key = 'piyo-wardrobe-1'
 export function atelier({
@@ -329,7 +329,7 @@ export function atelier({
         const icon=b.querySelector('i'),j=(i-1)%12
         icon.textContent=i?'':'−'
         icon.className='hatIcon'
-        icon.style.cssText=i?'background-image:url('+(i===25?'cream-crown':'hats')+'.png);background-size:'+(i===25?'contain':'400% 300%')+';background-position:'+(i===25?'center':j%4*100/3+'% '+Math.floor(j/4)*50+'%')+(i>12&&i<25?';filter:hue-rotate(-120deg)':''):''
+        icon.style.cssText=i?'background-image:url('+(i===25?'berry-crown':'hats')+'.png);background-size:'+(i===25?'contain':'400% 300%')+';background-position:'+(i===25?'center':j%4*100/3+'% '+Math.floor(j/4)*50+'%')+(i>12&&i<25?';filter:hue-rotate(-120deg)':''):''
       }
       if (k===1) {
         b.querySelector('i').textContent = ''

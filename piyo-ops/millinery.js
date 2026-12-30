@@ -45,7 +45,7 @@ export async function loadHats(){
 function surface(i,alt){
  const key=i+(alt?14:0)
  if(!styles.has(key)){
-  const path=['hats','cream-crown'][Math.max(0,i-11)]
+  const path=['hats','berry-crown'][Math.max(0,i-11)]
   textures??=new Map()
   if(!textures.has(path)){
    const t=loader.load(path+'.png',()=>window.dispatchEvent(new Event('hatloaded')))
