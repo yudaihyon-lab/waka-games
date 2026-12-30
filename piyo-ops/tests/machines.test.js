@@ -49,12 +49,22 @@ test('replaying before impact discards the old grenade',()=>{
 })
 
 import {duckDrop,drawMachine,inventory,upgrade} from '../machines.js'
+test('duck rolls per kill at 3%, with no extra reward on a miss',()=>{
+ const d=inventory({levels:[1,0,0,0,0,0,2],slot:6})
+ const before=structuredClone(d)
+ assert.equal(duckDrop(d,()=>0.03),null)
+ assert.deepEqual(d,before)
+ assert.equal(duckDrop(d,()=>0.02999),7)
+ assert.equal(d.levels[6],2)
+ assert.equal(d.levels[7],1)
+ assert.equal(d.gears,before.gears)
+})
 test('old saves retain items and cannot draw hard rewards from the normal pool',()=>{
  const d=inventory({levels:[3,2,1,1,1,1],map:4,slot:1,gears:40})
  assert.equal(d.hard,false)
  assert.equal(d.levels.length,11)
  assert(!drawMachine(d))
- for(let i=6;i<11;i++)assert.equal(duckDrop(d),i)
+ for(let i=6;i<11;i++)assert.equal(duckDrop(d,()=>0),i)
  assert.equal(d.slot,1)
  assert.equal(duckDrop(d),-1)
  assert.equal(d.gears,45)

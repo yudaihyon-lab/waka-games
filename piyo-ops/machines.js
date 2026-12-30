@@ -26,10 +26,13 @@ export function drawMachine(data){
  data.levels[data.slot]=1
  return true
 }
-export function duckDrop(data){
+const duckChance = 0.03
+export function duckDrop(data,random=Math.random){
  const id=data.levels.findIndex((lv,i)=>i>=6&&!lv)
- if(id>=0)data.levels[id]=1
- else data.gears+=5
+ if(id>=0){
+  if(random()>=duckChance)return null
+  data.levels[id]=1
+ }else data.gears+=5
  return id
 }
 export function upgrade(data){
@@ -73,7 +76,7 @@ export function garage($,launch){
   $('spin').textContent=all?'通常機コンプ':'通常ガチャ ⚙10'
   $('boost').disabled=lv>=3||gears<6*lv
   $('boost').textContent=lv===3?'強化 MAX':'強化　⚙ '+6*lv
-  $('noticeZ').textContent=local?note||((elite||data.hard)?'デカアヒル1体で限定機を1機入手！ 全機入手後は⚙5。':'1体倒すと⚙1、各ウェーブ突破でさらに⚙3。ガチャは重複なし！'):'保存できません。この間だけ有効です'
+  $('noticeZ').textContent=local?note||((elite||data.hard)?`デカアヒル1体につき限定機 ${duckChance*100}％。全機入手後は⚙＋5。`:'1体倒すと⚙1、各ウェーブ突破でさらに⚙3。ガチャは重複なし！'):'保存できません。この間だけ有効です'
  }
  dialog.onclick=e=>{
   const b=e.target.closest('button')
@@ -91,7 +94,9 @@ export function garage($,launch){
   if(note)$('rack').querySelector('[aria-pressed=true]')?.animate([{transform:'scale(.86)',filter:'brightness(3)'},{transform:'scale(1)'}],{duration:450})
  }
  return {data,drop(){
-  const id=duckDrop(data);save()
+  const id=duckDrop(data)
+  if(id===null)return null
+  save()
   elite=true
   return id<0?'⚙ +5':machines[id][0]
  },add(n){data.gears+=n;save()},open(result=''){

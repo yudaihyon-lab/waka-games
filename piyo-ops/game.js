@@ -1,5 +1,5 @@
 import {skillPreview} from './skill-preview.js?v=hard1'
-import {garage,support} from './machines.js?v=hard1'
+import {garage,support} from './machines.js?v=duck3'
 import {buildWorld,worlds} from './worlds.js'
 import {navigation,zombieModel,duckModel} from './zombies.js?v=hard1'
 import {incinerate,tickFire} from './dragon.js'
@@ -886,9 +886,11 @@ function damageEnemy(victim,amount){
      if(zombies){
       if(victim.duck){
        const prize=hangar.drop()
-       drops.push(prize)
-       if(prize==='⚙ +5')scrap+=5
-       $('reward').textContent='♛ デカアヒル撃破　'+prize
+       if(prize){
+        drops.push(prize)
+        if(prize==='⚙ +5')scrap+=5
+        $('reward').textContent='♛ デカアヒル撃破　'+prize
+       }
       }
       const gears=enemies.length?1:4
       scrap+=gears;hangar.add(gears)
