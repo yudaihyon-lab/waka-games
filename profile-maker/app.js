@@ -365,7 +365,7 @@ async function checkSecret() {
   if (!value) { ownerUnlocked = false; refreshColorLocks(); return; }
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
   const hex = [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
-  ownerUnlocked = hex === "ecabdfe6f4926b7445bfdc5c426f44d42fc48e271982557a021ffb49a9f04da2";
+  ownerUnlocked = hex === "64b1f69929a577faac5946fe1ca06305341e422ff0f375a65ebb3f301c5faf6c";
   els.secretHint.textContent = ownerUnlocked ? "やった！こはる専用が使えるよ🎀" : "合うとピンクとお菓子柄が使えるよ";
   refreshColorLocks(); renderPreview();
 }
