@@ -256,3 +256,24 @@ body{background:radial-gradient(circle at 12% 8%,#ffe9c9 0 120px,transparent 121
 .profile-card{box-shadow:0 18px 38px #8a6a5233,6px 6px 0 #00000014}
 
 .pattern-hyou::before{background-size:200px 200px;opacity:.95}
+
+/* pattern level-up */
+.profile-card::before{text-shadow:0 2px 0 #ffffff88}
+.pattern-hiragana::before{font-size:23px;color:#ffffff;opacity:.55}
+.pattern-hoshi::before{font-size:27px;opacity:.6}
+.pattern-hana::before{font-size:29px;opacity:.6}
+.pattern-heart::before{font-size:27px;opacity:.55}
+.pattern-sakura::before{font-size:29px;opacity:.75}
+.pattern-yuki::before{font-size:29px;opacity:.7}
+.pattern-onpu::before{font-size:31px;opacity:.6}
+.pattern-okashi::before{font-size:31px;opacity:.85}
+.pattern-kirakira::before{font-size:29px}
+.pattern-mizutama::before{background-image:radial-gradient(circle,#ffffff 0 9px,transparent 10px),radial-gradient(circle,#ffffff88 0 5px,transparent 6px);background-size:44px 44px,44px 44px;background-position:0 0,22px 22px;opacity:.55}
+.pattern-check::before{background:repeating-linear-gradient(0deg,#ffffff66 0 18px,transparent 18px 36px),repeating-linear-gradient(90deg,#ffffff66 0 18px,transparent 18px 36px)}
+.pattern-shimashima::before{background:repeating-linear-gradient(45deg,#ffffff55 0 18px,transparent 18px 36px)}
+.pattern-niji::before{background:repeating-linear-gradient(115deg,#ffb8c977 0 30px,#ffd98a77 30px 60px,#b8e6a077 60px 90px,#a8d8f077 90px 120px,#c9b8f277 120px 150px)}
+.card-icon{animation:icon-float 2.6s ease-in-out infinite}
+@keyframes icon-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.icons .choice:hover .animal-sprite{transform:scale(1.12) rotate(-3deg)}
+.animal-sprite{transition:transform .18s ease}
+@media (prefers-reduced-motion:reduce){.card-icon{animation:none}}
