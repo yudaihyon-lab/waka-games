@@ -75,7 +75,7 @@
 .glints{mask-image:linear-gradient(90deg,#000 7%,transparent 24% 76%,black 93%),linear-gradient(black,transparent 13%)}
 .s3 g:nth-child(3n){filter:drop-shadow(0 0 1px #fff)}
 @media(max-width:350px){header button{padding:9px 5px}h1{font-size:18px}}
-.club{background-size:500% 400%}
+.seal:not(.diecut){line-height:1.1}
 .club0{background-image:url(art/club0.webp)}
 .club1{background-image:url(art/club1.webp)}
 .club2{background-image:url(art/club2.webp)}

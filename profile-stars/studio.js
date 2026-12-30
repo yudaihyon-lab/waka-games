@@ -42,12 +42,11 @@ function editor(original=null,q=0){
      el.setPointerCapture(e.pointerId)
      const rect=shown.getBoundingClientRect()
      const item=c.stickers[i]
-     const [,x,y]=item
-     const clamp=n=>Math.max(5,Math.min(95,Math.round(n)))
+     const [x,y]=stickerPosition(...item)
      el.onpointermove=move=>{
       if(move.pointerId!==e.pointerId)return
-      item[1]=clamp(x+100*(move.clientX-e.clientX)/rect.width)
-      item[2]=clamp(y+100*(move.clientY-e.clientY)/rect.height)
+      const pos=stickerPosition(item[0],x+100*(move.clientX-e.clientX)/rect.width,y+100*(move.clientY-e.clientY)/rect.height)
+      item[1]=pos[0];item[2]=pos[1]
       el.style.left=item[1]+'%'
       el.style.top=item[2]+'%'
      }
@@ -67,8 +66,8 @@ function editor(original=null,q=0){
   $('#preview button').onclick=e=>{
    if(tab!==5){rock(e.currentTarget);return}
    const rect=e.currentTarget.getBoundingClientRect()
-   const pct=n=>Math.min(95,Math.max(5,Math.round(n*100)))
-   if(c.stickers.length<16)c.stickers.push([sticker,pct((e.clientX-rect.left)/rect.width),pct((e.clientY-rect.top)/rect.height)])
+   const pos=stickerPosition(sticker,100*(e.clientX-rect.left)/rect.width,100*(e.clientY-rect.top)/rect.height)
+   if(c.stickers.length<16)c.stickers.push([sticker,...pos])
    else{note.textContent='シールは16まいまで。ひとつもどしてね';return}
    preview()
    $('#options p').textContent='タップで貼って、指で動かそう ・ '+c.stickers.length+' / 16'

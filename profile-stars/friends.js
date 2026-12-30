@@ -89,5 +89,5 @@ function friendArt(id){
  if(id<48)return animalHtml(ICONS[id])
  if(id<firstClubId)return tile('friends',id-48)
  const i=id-firstClubId
- return `<span class="tile club club${Math.floor(i/20)}" style="background-position:${i%5*25}% ${Math.floor(i%20/5)*100/3}%"></span>`
+ return tile("club"+Math.floor(i/20),i%20)
 }

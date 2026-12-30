@@ -1,5 +1,3 @@
-// Sheet coordinates are expressed in natural grid cells. The tiny insets keep
-// neighbouring stickers out of view when a browser rounds fractional pixels.
 const cast=[
  ['ルルモ','月のまくらでお昼寝する雲のこいぬ'],
  ['ベリモ','いちごの耳で春の音をきくうさぎ'],
@@ -30,9 +28,32 @@ const collections={
 }
 const seals=['',...collections['マーク'],...Object.values(collections).slice(0,-1).flat()]
 function tile(sheet,i){
- const w=sheet==='stickers'?6:4,h=sheet==='stickers'?6:3
- const x=i%w,y=Math.floor(i/w)
- return `<span class="tile ${sheet}" style="background-size:${w*104}% ${h*104}%;background-position:${(x*104+2)/(w*104-100)*100}% ${(y*104+2)/(h*104-100)*100}%"></span>`
+ if(sheet==='hats'){
+  const x=i%4,y=Math.floor(i/4)
+  return `<span class="tile hats" style="background-size:416% 312%;background-position:${(x*104+2)/316*100}% ${(y*104+2)/212*100}%"></span>`
+ }
+ // Fit the artwork into its own square, even where it crosses a grid line.
+ // Mask neighbours in the corners of tightly packed sheets.
+ const [w,h,rects]=frames[sheet]
+ const [x,y,size,points]=rects[i]
+ const pct=n=>(n/size*100).toFixed(3)+'%'
+ let mask=''
+ if(points){
+  const vertices=[]
+  for(let j=0;j<points.length;j+=2)vertices.push(pct(points[j])+' '+pct(points[j+1]))
+  mask='clip-path:polygon('+vertices.join(',')+')'
+ }
+ return `<span class="tile ${sheet}" style="background-size:${pct(w)} ${pct(h)};background-position:${100*x/(w-size)}% ${100*y/(h-size)}%;${mask}"></span>`
+}
+function stickerPosition(id,x,y){
+ // Keep the rotated sticker inside the rounded card, including legacy placements.
+ const large=id>=13&&id<=60
+ const clamp=(n,min)=>Math.max(min,Math.min(100-min,Math.round(n)))
+ return [clamp(x,large?15:10),clamp(y,large?11:8)]
+}
+function stickerMarkup([id,x,y]){
+ const [left,top]=stickerPosition(id,x,y)
+ return `<span class="seal ${id>=13&&id<=60?'diecut':''}" style="left:${left}%;top:${top}%">${stickerArt(id)}</span>`
 }
 function stickerArt(id){
  return id<13||id>60?seals[id]:id<25?tile('room',id-13):tile('stickers',id-25)

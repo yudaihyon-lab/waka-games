@@ -150,7 +150,7 @@ function card(c,side=0){
  <span class="portrait">${pet(c)}</span>
  <span class="info"><strong>${esc(c.a[0])}</strong>
  ${first.map(([q,v])=>`<span class="line"><small>${q}</small><b>${esc(v)}</b></span>`).join('')||'<span class="line">✦ よろしくね！ ✦</span>'}
- </span>${c.stickers.map(([id,x,y])=>`<span class="seal ${id>=13&&id<=60?"diecut":""}" style="left:${x}%;top:${y}%">${stickerArt(id)}</span>`).join('')}
+ </span>${c.stickers.map(stickerMarkup).join("")}
  </button>`
 }
 function show(){

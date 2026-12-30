@@ -3,9 +3,11 @@ const ICONS = ["🐹", "🐰", "🐱", "🐶", "🦊", "🐻", "🐼", "🐸", "
 
 function animalHtml(icon) {
   const index = Math.max(0, ICONS.indexOf(icon));
+  // Keep pointed ears and the flamingo crest inside the rounded frame.
+  const radius = ({4:41,21:35,27:43,30:41,33:47,40:42,41:45,47:47})[index] ?? 48;
   const x = (index % 6) * 20;
   const y = Math.floor(index / 6) * (100 / 7);
-  return `<span class="animal-sprite" style="background-position:${x}% ${y}%"></span>`;
+  return `<span class="animal-sprite" style="border-radius:${radius}%;background-position:${x}% ${y}%"></span>`;
 }
 const COLORS = [
   { id: "sakura", label: "さくら（こはる専用）", card: "#ffd9e2", deep: "#e56b8c", ownerOnly: true },
