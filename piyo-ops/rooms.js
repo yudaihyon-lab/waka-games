@@ -70,6 +70,8 @@ export class Hub {
       match,
       deadUntil: 0,
       killer: 0,
+      knockoutKit: 0,
+      melee: 0,
       pitch: 0,
       load: 0,
       wear: p.wear || [0, 0],
@@ -142,7 +144,7 @@ export class Hub {
         wear:
           Array.isArray(m.wear) &&
           m.wear.length === 2 &&
-          m.wear.every((x) => Number.isInteger(x) && x >= 0 && x <= 15)
+          m.wear.every((x) => Number.isInteger(x) && x >= 0 && x <= 17)
             ? m.wear
             : p.wear,
         load: m.load >= 0 && m.load <= 1.5 ? Number(m.load) : 0,
@@ -160,6 +162,41 @@ export class Hub {
     } else if (!p.match && m.type === 'size' && sizes.includes(m.size)) {
       const r = this.rooms[padAt(p.xyz)]
       if (r && r.ids[0] === id && !r.limit) r.limit = m.size
+    } else if (
+      p.match &&
+      m.type === 'slash' &&
+      now >= p.melee &&
+      now >= p.fire
+    ) {
+      p.melee = now + 455
+      p.fire = now + 400
+      const start = new Vector3(...p.xyz)
+      start.y += 1.1 * p.low
+      const forward = new Vector3(-Math.sin(p.yaw), 0, -Math.cos(p.yaw))
+      let nearest = 2.35,
+        victim
+      for (const key of p.match.ids) {
+        const q = this.clients.get(key)
+        if (q === p) continue
+        q.send({ type: 'slash', by: id })
+        if (!q.hp || now < q.shield) continue
+        const delta = new Vector3(...q.xyz)
+        delta.y += 1.06 * q.low
+        delta.sub(start)
+        const distance = delta.length()
+        if (distance > nearest || delta.dot(forward) < 0.52 * distance) continue
+        const ray = new Ray(start, delta.normalize()),
+          hit = new Vector3()
+        if (
+          cover.some(
+            (b) => ray.intersectBox(b, hit) && start.distanceTo(hit) < distance,
+          )
+        )
+          continue
+        nearest = distance
+        victim = q
+      }
+      if (victim) this.damage(p, victim, 50, now)
     } else if (p.match && m.type === 'fire' && vector(m.dir) && now >= p.fire) {
       const d = new Vector3(...m.dir)
       if (Math.abs(d.length() - 1) > 0.01) return
@@ -191,15 +228,17 @@ export class Hub {
           distance = start.distanceTo(point)
         }
       }
-      if (victim) {
-        p.send({ type: 'hit', ko: victim.hp <= 25 })
-        victim.hp -= 25
-        if (victim.hp <= 0) {
-          p.kills++
-          victim.deadUntil = now + 5000
-          victim.killer = id
-        }
-      }
+      if (victim) this.damage(p, victim, 25, now)
+    }
+  }
+  damage(p, victim, damage, now) {
+    p.send({ type: 'hit', ko: victim.hp <= damage })
+    victim.hp = Math.max(0, victim.hp - damage)
+    if (!victim.hp) {
+      p.kills++
+      victim.deadUntil = now + 5000
+      victim.killer = p.id
+      victim.knockoutKit = p.wear[1]
     }
   }
   finish(match, result, now) {
@@ -258,6 +297,7 @@ export class Hub {
       match,
       deadUntil,
       killer,
+      knockoutKit,
       wear,
       pitch,
       load,
@@ -272,6 +312,7 @@ export class Hub {
         life,
         kills,
         killer,
+        knockoutKit,
         wear,
         pitch,
         load,

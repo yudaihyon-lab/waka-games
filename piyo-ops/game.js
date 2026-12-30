@@ -1,6 +1,8 @@
-import {atelier} from './atelier.js'
-import {connect} from './transport.js?v=drop1'
-import {pads,sizes,padAt,containers,dividers} from './rooms.js'
+import {swing,particleKit,gunName} from './kits.js'
+import {sets} from './collection.js?v=fest2'
+import {atelier} from './atelier.js?v=fest2'
+import {connect} from './transport.js?v=fest2'
+import {pads,sizes,padAt,containers,dividers} from './rooms.js?v=fest2'
 import * as T from './three.module.min.js'
 const $=s=>document.getElementById(s),V=T.Vector3,{sin,cos,PI}=Math,rand=(a,b)=>a+Math.random()*(b-a),clamp=T.MathUtils.clamp
 const canvas=document.querySelector('canvas'),r=new T.WebGLRenderer({canvas,antialias:true}),scene=new T.Scene,cam=new T.PerspectiveCamera(60,1,.035,110)
@@ -477,12 +479,15 @@ quill.quadraticCurveTo(.065,-.104,.025,-.14)
 quill.lineTo(.003,-.22)
 const featherGeo=new T.ShapeGeometry(quill,6)
 const featherMats=[0xfffaf2,0xffca33,0xffec96].map(color=>new T.MeshBasicMaterial({color,side:T.DoubleSide,toneMapped:false}))
-function featherBurst(center){
+function featherBurst(center,id=shop.wear[1]){
+ const {geo,mats}=particleKit(id)
  for(let i=0;i<28;i++){
   const a=i*2.4,s=rand(2.8,8)
-  const f=new T.Mesh(featherGeo,featherMats[i%3])
+  const f=i<5?new T.Mesh(featherGeo,featherMats[i%3]):new T.Mesh(geo,mats[i%3])
   f.position.copy(center)
   f.v=new V(sin(a)*s,rand(1.6,7),cos(a)*s)
+  if([5,12,15].includes(id))f.v.set(7*sin(a),2,7*cos(a))
+  if([9,10,11].includes(id))f.v.set(sin(a)*3,rand(4,11),cos(a)*3)
   f.life=rand(.92,1.42);f.twist=rand(2,7);f.size=rand(.6,1.25)
   f.rotation.set(a,a*.3,a*.6)
   scene.add(f);fx.push(f)
@@ -490,6 +495,12 @@ function featherBurst(center){
 }
 function celebrate(){
  const tag=$('koBanner')
+ const [,base,accent,symbol]=sets[shop.wear[1]]
+ tag.style.color='#'+accent
+ Array.from(tag.children).forEach((el,j)=>{
+  el.textContent=j%3===0&&symbol?symbol:'✦'
+  el.style.color='#'+(j%2?base:accent)
+ })
  tag.getAnimations({subtree:true}).forEach(a=>a.cancel())
  tag.animate([
   {opacity:0,transform:'scale(.4) rotate(-12deg)'},
@@ -554,7 +565,14 @@ function spectate(id){
  $('view').hidden=!!id;under.visible=!id
  $('hurt').style.opacity=0;pointer.hidden=true
 }
-const shop=atelier({chick,rifle,carried,sand,steel,black,scene,stop:controlsOff})
+const shop=atelier({chick,rifle,carried,sand,steel,black,scene,stop:controlsOff,pop:()=>{
+ if(!ac)return
+ sound(.39,4700,.18)
+ const osc=ac.createOscillator(),level=ac.createGain(),t=ac.currentTime
+ osc.frequency.setValueAtTime(170,t);osc.frequency.exponentialRampToValueAtTime(940,t+.097)
+ level.gain.setValueAtTime(.17,t);level.gain.exponentialRampToValueAtTime(.0001,t+.16)
+ osc.connect(level).connect(ac.destination);osc.start();osc.stop(t+.18)
+ }})
 function layout(){
  $('openShop').hidden=!inSquare()
  if(!inSquare())shop.close()
@@ -562,7 +580,7 @@ function layout(){
  square.visible=inSquare();yard.visible=!square.visible
  sun.shadow.needsUpdate=true
  carried.visible=!inSquare()
- for(const id of ['fire','hp','ammo','ads','aim'])$(id).hidden=inSquare()
+ for(const id of ['knife','fire','hp','ammo','ads','aim'])$(id).hidden=inSquare()
  $('roomActions').hidden=true
  $('pause').textContent=online?'退出':'Ⅱ'
  $('net').hidden=!online
@@ -583,6 +601,7 @@ function waiting(){
 }
 function receive(m){
  if(!online)return
+ if(m.type==='slash'){const o=others.get(m.by);if(o)o.slice=.4;return}
  if(m.type==='beam'&&stage==='fight'){shoot(new V(...m.from),new V(...m.dir),true)
  const o=others.get(m.by);if(o)o.burst=.12
  const [level,pan]=spatial(new V(...m.from),42)
@@ -601,7 +620,7 @@ function receive(m){
  stage=next;controlsOff();reset()
  if(inSquare())fps=false
  layout()
-  }else{ammo=30;reloadTime=vy=slide=zoom=hit=blast=0;lowPose=chick.scale.y=1;crouch=aiming=false;controlsOff()}
+  }else{slice=slashDelay=0;ammo=30;reloadTime=vy=slide=zoom=hit=blast=0;lowPose=chick.scale.y=1;crouch=aiming=false;controlsOff()}
  chick.rotation.y=me.yaw+PI
  life=me.life;pos.fromArray(me.xyz);yaw=me.yaw;pitch=inSquare()?-.145:-.035
  }
@@ -620,7 +639,7 @@ function receive(m){
  o.add(o.avatar);enemies.push(o);others.set(p.id,o)
  o.tag=document.createElement('b');o.tag.className='name';o.tag.textContent='PIYO '+p.id;document.body.append(o.tag)
  }
- if(o.alive&&p.hp===0&&o.life===p.life)featherBurst(o.position)
+ if(o.alive&&p.hp===0&&o.life===p.life)featherBurst(o.position,p.knockoutKit||0)
  const wear=p.wear||[0,0]
  if(o.styleId!==wear.join('-')){shop.apply(o.avatar,wear);o.styleId=wear.join('-')}
  o.alive=p.hp>0;o.visible=o.sh.visible=o.alive
@@ -657,6 +676,7 @@ function networkTick(dt){
  const now=performance.now()
  if(life&&now-lastSent>=45){send({type:'move',wear:shop.wear,xyz:pos.toArray(),yaw:inSquare()?chick.rotation.y-PI:yaw,pitch,load:reloadTime,low:lowPose});lastSent=now}
  for(const o of others.values()){
+ o.slice=Math.max(0,(o.slice||0)-dt);swing(o.weapon,o.slice)
  o.burst=Math.max(0,o.burst-dt)
  o.weapon.rotation.x=o.pitch-.95*o.burst+.5*sin(PI*o.load/1.48)
  const stride=Math.min(1,o.position.distanceTo(o.goal)*5)
@@ -715,6 +735,7 @@ function spawn(x,z){
 }
 function remove(o,a){o.removeFromParent();o.sh?.removeFromParent();a.splice(a.indexOf(o),1)}
 function reset(){
+ slice=slashDelay=0;swing(rifle,0);swing(carried,0)
  $('koBanner').getAnimations({subtree:true}).forEach(a=>a.cancel())
  running=false;chick.travel=0;slide=slideDelay=0;crouch=false;lowPose=chick.scale.y=1;momentum.set(0,0,0)
  for(let a of [shots,enemies,fx])while(a.length)remove(a[0],a)
@@ -725,7 +746,7 @@ function reset(){
  hud()
 }
 function reload(){
- if(!watch&&!inSquare()&&!reloadTime&&state==='play'){reloadTime=1.48;playSample('reload.mp3',.74);hud()}
+ if(!watch&&!slice&&!inSquare()&&!reloadTime&&state==='play'){reloadTime=1.48;playSample('reload.mp3',.74);hud()}
 }
 // Secondary touches do not always dispatch click when the joystick is held.
 function bindPress(id,fn){
@@ -749,6 +770,40 @@ function shoot(p,d,enemy){
  o.p=p.clone();o.offset=enemy?new V():flash.position.clone().sub(p);o.v=d.multiplyScalar(enemy&&!online?14:94);o.enemy=enemy;o.life=2.5
  if(enemy){o.material=hostile;o.scale.set(.074,.074,.56)}
 }
+function damageDrone(victim,amount){
+    confirmHit(victim.hp<=amount)
+    if((victim.hp-=amount)<=0){
+     featherBurst(victim.position);remove(victim,enemies);score++
+     if(score<8){
+      const sites=[[0,-16],[9,0],[-8,0],[3,-5],[-3,10],[8,12],[-6,-12],[0,1]]
+      const options=sites.filter(([x,z])=>Math.hypot(x-pos.x,z-pos.z)>6)
+      spawn(...options[Math.floor(Math.random()*options.length)])
+     }
+    }
+ hud()
+}
+let slice=0,slashDelay=0
+function slash(){
+ if(watch||shop.open||state!=='play'||inSquare()||reloadTime>0||slashDelay>0||cool>0||online&&stage!=='fight')return
+ slice=.4;slashDelay=.5;cool=.43;aiming=false
+ sound(.19,1350,.16)
+ if(online){
+  send({type:'move',xyz:pos.toArray(),yaw,pitch,low:lowPose,wear:shop.wear})
+  send({type:'slash'})
+  return
+ }
+ const start=pos.clone();start.y+=1.1*lowPose
+ const forward=new V(-sin(yaw),0,-cos(yaw))
+ let target,nearest=2.35
+ for(const e of enemies){
+  const d=e.position.clone().sub(start),distance=d.length()
+  if(distance<=nearest&&d.dot(forward)>=.52*distance&&barrier(start,d.normalize(),distance)>=distance){
+   nearest=distance;target=e
+  }
+ }
+ if(target)damageDrone(target,2)
+}
+bindPress('knife',slash)
 function fireGun(){
  const d=cam.getWorldDirection(new V),eye=cam.position
  let dist=barrier(eye,d,60)
@@ -797,15 +852,7 @@ function combat(dt){
    if(victim===chick){
     if(immune<=0){hp=Math.max(0,hp-12);immune=.42;sound(.6,650,.36)}
    }else if(victim){
-    confirmHit(victim.hp===1)
-    if(--victim.hp<=0){
-     featherBurst(victim.position);remove(victim,enemies);score++
-     if(score<8){
-      const sites=[[0,-16],[9,0],[-8,0],[3,-5],[-3,10],[8,12],[-6,-12],[0,1]]
-      const options=sites.filter(([x,z])=>Math.hypot(x-pos.x,z-pos.z)>6)
-      spawn(...options[Math.floor(Math.random()*options.length)])
-     }
-    }
+    damageDrone(victim,1)
    }
    hud();remove(o,shots)
   }else if((o.life-=dt)<0)remove(o,shots)
@@ -847,6 +894,7 @@ function follow(dt){
 function update(dt){
  if(watch)return follow(dt)
 
+ slice=Math.max(0,slice-dt);slashDelay-=dt;swing(rifle,slice);swing(carried,slice)
  elapsed+=dt;immune-=dt;hit-=dt;blast-=dt;cool=Math.max(-.012,cool-dt)
  if(reloadTime>0&&(reloadTime-=dt)<=0){ammo=30;reloadTime=0;hud()}
  zoom+=((aiming&&!reloadTime?1:0)-zoom)*(1-Math.exp(-15*dt))
@@ -878,7 +926,7 @@ function update(dt){
   cam.position.addScaledVector(off,dist);cam.position.y=Math.max(.32,cam.position.y);chick.visible=dist>1.2
  }
  const load=sin(PI*reloadTime/1.48)
- rifle.position.set((portrait?.12:.215)*(1-zoom),-.272+.077*zoom-.19*load+.012*speed*cos(phase)*(1-zoom),-.60+recoil*.073)
+ rifle.position.set((portrait?.12:.215)*(1-zoom),-.272+(gunName(shop.wear[1])==='ロング'?.009:.077)*zoom-.19*load+.012*speed*cos(phase)*(1-zoom),-.60+recoil*.073)
  rifle.rotation.set(.127*recoil-.43*load,.24*load,.99*load)
  carried.rotation.x=-.12*recoil+.54*load
  cam.updateMatrixWorld()
@@ -945,6 +993,7 @@ window.onkeydown=e=>{
  if(shop.open)return
  keys.add(e.code)
  if(e.repeat)return
+ if(e.code==='KeyE')slash()
  if(e.code==='KeyC'||e.code==='ControlLeft')duck()
  if(e.code==='KeyR'&&!inSquare())reload()
  if(e.code==='KeyQ'&&!watch&&!inSquare())toggleAim()

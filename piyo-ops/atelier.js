@@ -1,5 +1,16 @@
+import { paintShell } from './design.js'
+import { arm, gunName, effects } from './kits.js'
 import * as T from './three.module.min.js'
-import { sets, tier, ranks, fresh, draw, odds } from './collection.js'
+import {
+  sets,
+  tier,
+  ranks,
+  fresh,
+  draw,
+  odds,
+  eligible,
+  vip,
+} from './collection.js?v=fest2'
 const $ = (id) => document.getElementById(id)
 const key = 'piyo-wardrobe-1'
 export function atelier({
@@ -11,6 +22,7 @@ export function atelier({
   black,
   scene,
   stop,
+  pop,
 }) {
   let data = fresh(),
     local = true
@@ -20,6 +32,13 @@ export function atelier({
   } catch {
     local = false
   }
+  // Keep old inventory and exclude locked VIP items from active loadouts.
+  data.owned[1] = sets.map((_, i) => i)
+  if (!data.vip)
+    for (const [slot, i] of data.wear.entries())
+      if (i === vip) data.wear[slot] = 0
+  carried.name = 'weaponRoot'
+  rifle.name = 'weaponRoot'
   const originals = new Map(),
     cache = new Map()
   function mark(root) {
@@ -57,21 +76,7 @@ export function atelier({
     grad.addColorStop(1, '#' + (i === 14 ? 'ff77bb' : base))
     g.fillStyle = grad
     g.fillRect(0, 0, 512, 256)
-    g.fillStyle = '#' + accent
-    g.textAlign = 'center'
-    g.textBaseline = 'middle'
-    for (let j = 0; j < 3; j++)
-      for (let n = 0; n < 8; n++) {
-        const x = 22 + n * 64 + 18 * (j % 2),
-          y = 40 + j * 80
-        g.font =
-          'bold ' +
-          (i === 7 ? 52 + ((j + n) % 3) * 14 : i === 8 ? 68 : 40) +
-          'px sans-serif'
-        g.fillText(symbol, x, y)
-      }
-    g.fillRect(0, 228, 512, 6)
-    g.fillRect(0, 240, 512, 3)
+    paintShell(g, i, base, accent, symbol)
     const tex = new T.CanvasTexture(c)
     tex.colorSpace = T.SRGBColorSpace
     tex.wrapS = T.RepeatWrapping
@@ -99,6 +104,9 @@ export function atelier({
     return m
   }
   function apply(root, wear) {
+    const kit = root.getObjectByName('weaponRoot')
+    if (kit && root !== model) arm(kit, wear[1], root === weapon)
+
     root.traverse((o) => {
       const role = o.userData.role
       if (role)
@@ -112,7 +120,6 @@ export function atelier({
     apply(chick, data.wear)
     apply(rifle, data.wear)
   }
-  equip()
   let k = 0,
     chosen = 0,
     won = [],
@@ -123,6 +130,7 @@ export function atelier({
     weapon,
     toast
   const hue = ['#c4d6e1', '#89ebc0', '#6dc5ff', '#d7a0ff', '#ffc952']
+  equip()
   function renderModel() {
     if (!renderer) {
       renderer = new T.WebGLRenderer({
@@ -146,8 +154,8 @@ export function atelier({
       model.children[chick.children.indexOf(carried)].visible = false
       weapon = carried.clone()
       weapon.rotation.set(-0.16, 1.32, -0.21, 'YXZ')
-      weapon.scale.setScalar(1.89)
-      weapon.position.set(0.59, 0.13, 0)
+      weapon.scale.setScalar(1.64)
+      weapon.position.set(0.56, 0.38, 0)
       preview.add(model, weapon)
     }
     model.visible = !k
@@ -177,13 +185,20 @@ export function atelier({
     return new Date().toDateString()
   }
   function paint() {
-    const owned = data.owned[k],
+    const locked = chosen === vip && !data.vip
+    const owned = data.owned[k].filter((i) => i !== vip || data.vip),
       has = owned.includes(chosen),
-      left = sets.length - owned.length
+      left = eligible.filter((i) => !owned.includes(i)).length
+    $('vipForm').hidden = !locked
+    $('wear').hidden = locked
+    $('one').parentNode.hidden = !!k
+    $('tasks').hidden = !!k
     $('catalog').replaceChildren()
     $('eggTab').classList.toggle('active', !k)
     $('gunTab').classList.toggle('active', !!k)
-    $('count').textContent = owned.length - 1 + ' / 15'
+    $('count').textContent = k
+      ? 'FREE'
+      : eligible.length - left + ' / ' + eligible.length
     $('daily').disabled = data.day === today()
     $('daily').textContent = $('daily').disabled
       ? '本日受取済み'
@@ -195,7 +210,12 @@ export function atelier({
       (5 - (data.kills % 5)) +
       ' KO'
     $('titleItem').textContent = !chosen && k ? 'デザート' : sets[chosen][0]
-    $('grade').textContent = ranks[tier(chosen)]
+    $('grade').textContent =
+      chosen === vip
+        ? 'VIP'
+        : k
+          ? gunName(chosen) + ' ＋ ナイフ'
+          : ranks[tier(chosen)]
     $('showcase').style.setProperty('--tone', hue[tier(chosen)])
     $('wear').disabled = !has || data.wear[k] === chosen
     $('wear').textContent = !has
@@ -212,6 +232,11 @@ export function atelier({
         : data.coins < 100
           ? 'KOや対戦完走でコイン獲得'
           : '重複なし • 未入手品を選ぶと次の排出率を表示'
+    if (k)
+      $('report').textContent =
+        gunName(chosen) + ' ＋ ナイフ　•　撃破演出 「' + effects[chosen] + '」'
+    if (locked)
+      $('report').textContent = 'VIP専用 • 合言葉で殻と武器をまとめて解放'
     for (const [i, [name, main, accent, symbol]] of sets.entries()) {
       const b = document.createElement('button')
       b.style.setProperty('--tone', hue[tier(i)])
@@ -234,8 +259,31 @@ export function atelier({
             ? 'NEW'
             : owned.includes(i)
               ? '✓'
-              : odds(data, k, i).toFixed(1) + '%') +
+              : i === vip
+                ? 'VIP'
+                : odds(data, k, i).toFixed(1) + '%') +
         '</small>'
+      if (i && !k) {
+        const icon = b.querySelector('i')
+        icon.textContent = ''
+        const tex = pattern(i)
+        if (!tex.userData.thumb) tex.userData.thumb = tex.image.toDataURL()
+        icon.style.backgroundImage = 'url(' + tex.userData.thumb + ')'
+        icon.style.backgroundSize = '230% 100%'
+        icon.style.backgroundPosition = 'center'
+      }
+      if (k) {
+        b.querySelector('i').textContent = ''
+        b.querySelector('i').style.background =
+          'linear-gradient(110deg,' +
+          bg +
+          ' 58%,#' +
+          accent +
+          ' 59% 75%,' +
+          bg +
+          ' 76%)'
+        b.title = gunName(i) + ' ＋ ナイフ'
+      }
       b.onclick = () => {
         chosen = i
         paint()
@@ -250,24 +298,97 @@ export function atelier({
     won = []
     paint()
   }
+  const unlock = $('vipForm')
+  unlock.onsubmit = async (e) => {
+    e.preventDefault()
+    const code = $('pass').value
+    $('pass').value = ''
+    const bytes = await crypto.subtle.digest(
+      'SHA-256',
+      new TextEncoder().encode('piyo-berry/v1/' + code),
+    )
+    const digest = Array.from(new Uint8Array(bytes), (v) =>
+      v.toString(16).padStart(2, '0'),
+    ).join('')
+    if (
+      digest !==
+      '887c4a2b5cc67d9b53fd70c28ac9295038571117b668dbbe17f927096d969a16'
+    ) {
+      $('report').textContent = '合言葉が違います'
+      return
+    }
+    data.vip = true
+    data.owned.forEach((a) => {
+      if (!a.includes(vip)) a.push(vip)
+    })
+    save()
+    paint()
+    $('report').textContent = 'VIP！ いちごミルクの殻と武器セットを解放'
+  }
+  let rolling = false
+  function hatch() {
+    const screen = $('hatch')
+    screen.hidden = false
+    screen.replaceChildren()
+    const egg = document.createElement('div')
+    egg.className = 'surprise'
+    egg.innerHTML = '<i></i><i></i>'
+    screen.append(egg)
+    for (let j = 0; j < 46; j++) {
+      const star = document.createElement('b')
+      star.textContent = ['✦', '●', '♥', '✧', '★'][j % 5]
+      star.style.color = ['#ffee7a', '#ff7997', '#9ffaff', '#cda4ff'][j % 4]
+      screen.append(star)
+      const angle = j * 2.4,
+        r = 85 + Math.random() * 210
+      star.animate(
+        [
+          { opacity: 1, transform: 'scale(.1)' },
+          { opacity: 1, offset: 0.55 },
+          {
+            opacity: 0,
+            transform:
+              'translate(' +
+              Math.cos(angle) * r +
+              'px,' +
+              Math.sin(angle) * r +
+              'px) rotate(360deg) scale(1.5)',
+          },
+        ],
+        { duration: 690 + Math.random() * 230, delay: 665 },
+      )
+    }
+    setTimeout(() => {
+      pop()
+      paint()
+      const title = document.createElement('strong')
+      title.textContent = won.length > 1 ? '5 GET!!' : 'GET!!'
+      screen.append(title)
+      screen.style.background = 'transparent'
+      $('displayModel').animate(
+        [
+          { transform: 'scale(.1) rotate(-20deg)' },
+          { transform: 'scale(1.18)', offset: 0.65 },
+          { transform: 'none' },
+        ],
+        { duration: 580 },
+      )
+      setTimeout(() => {
+        screen.hidden = true
+        screen.style.background = ''
+        rolling = false
+      }, 920)
+    }, 695)
+  }
   function roll(n) {
+    if (rolling || k) return
     const result = draw(data, k, n)
     if (!result.length) return
+    rolling = true
     won = result
     chosen = won.reduce((a, b) => (tier(a) > tier(b) ? a : b))
     save()
-    paint()
-    $('displayModel').animate(
-      [
-        { transform: 'scale(.15) rotate(-24deg)', opacity: 0.2 },
-        { transform: 'scale(1.14) rotate(5deg)', offset: 0.7 },
-        { transform: 'none' },
-      ],
-      { duration: 520 },
-    )
-    $('grade').animate([{ filter: 'brightness(3)' }, { filter: 'none' }], {
-      duration: 800,
-    })
+    hatch()
   }
   $('one').onclick = () => roll(1)
   $('five').onclick = () => roll(5)
@@ -294,7 +415,10 @@ export function atelier({
     select(k)
   }
   $('closeShop').onclick = () => $('store').close()
-  $('store').onclose = stop
+  $('store').onclose = () => {
+    stop()
+    $('pass').value = ''
+  }
   save()
   return {
     get wear() {
