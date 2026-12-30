@@ -203,3 +203,18 @@ input[type="text"].invalid{border-color:#e56b6f;box-shadow:0 0 0 4px #e56b6f2b}
 .icons .choice svg{width:46px;height:46px;display:block}
 .card-icon{display:grid;place-items:center}
 .card-icon svg{width:82%;height:82%;display:block}
+
+/* more patterns + gentle motion */
+.pattern-sakura::before{content:"🌸 🌸 🌸 🌸 🌸 🌸 🌸 🌸 🌸 🌸 🌸 🌸 🌸 🌸";font-size:24px;letter-spacing:.5em;line-height:2.1;padding:8px;opacity:.55}
+.pattern-yuki::before{content:"❄ ❅ ❄ ❅ ❄ ❅ ❄ ❅ ❄ ❅ ❄ ❅ ❄ ❅ ❄ ❅";font-size:24px;letter-spacing:.5em;line-height:2.1;color:#ffffff;padding:8px}
+.pattern-onpu::before{content:"♪ ♫ ♪ ♬ ♪ ♫ ♪ ♬ ♪ ♫ ♪ ♬ ♪ ♫";font-size:26px;letter-spacing:.5em;line-height:2;color:#ffffff;padding:8px}
+.pattern-kumo::before{background:radial-gradient(ellipse 70px 30px at 22% 26%,#ffffff 0 60%,transparent 62%),radial-gradient(ellipse 90px 36px at 76% 20%,#ffffff 0 60%,transparent 62%),radial-gradient(ellipse 80px 32px at 62% 78%,#ffffff 0 60%,transparent 62%),radial-gradient(ellipse 60px 26px at 18% 84%,#ffffff 0 60%,transparent 62%);opacity:.6}
+.pattern-niji::before{background:repeating-linear-gradient(115deg,#ffb8c955 0 26px,#ffd98a55 26px 52px,#b8e6a055 52px 78px,#a8d8f055 78px 104px,#c9b8f255 104px 130px);opacity:.8}
+.pattern-shimashima::before{background:repeating-linear-gradient(45deg,#ffffff44 0 16px,transparent 16px 32px)}
+.pattern-nikukyu::before{content:"🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾";font-size:24px;letter-spacing:.55em;line-height:2.2;padding:8px;opacity:.5}
+.pattern-kirakira::before{content:"✨ ⭐ ✨ ⭐ ✨ ⭐ ✨ ⭐ ✨ ⭐ ✨ ⭐ ✨ ⭐";font-size:24px;letter-spacing:.5em;line-height:2.1;padding:8px;opacity:.75;animation:kirakira 1.6s ease-in-out infinite alternate}
+@keyframes kirakira{from{opacity:.35}to{opacity:.9}}
+.profile-card[class*="pattern-"]::before{animation:pattern-drift 14s linear infinite alternate}
+.pattern-kirakira::before{animation:kirakira 1.6s ease-in-out infinite alternate,pattern-drift 14s linear infinite alternate}
+@keyframes pattern-drift{from{transform:translate(0,0)}to{transform:translate(-14px,10px)}}
+@media (prefers-reduced-motion:reduce){.profile-card::before{animation:none!important}}

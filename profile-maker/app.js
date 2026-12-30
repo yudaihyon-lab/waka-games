@@ -125,7 +125,15 @@ const PATTERNS = [
   { id: "hana", label: "おはな" },
   { id: "mizutama", label: "みずたま" },
   { id: "heart", label: "ハート" },
-  { id: "check", label: "チェック" }
+  { id: "check", label: "チェック" },
+  { id: "sakura", label: "さくら" },
+  { id: "yuki", label: "ゆき" },
+  { id: "onpu", label: "おんぷ" },
+  { id: "kumo", label: "くも" },
+  { id: "niji", label: "にじ" },
+  { id: "shimashima", label: "しましま" },
+  { id: "nikukyu", label: "にくきゅう" },
+  { id: "kirakira", label: "きらきら" }
 ];
 const FAVORITES = ["音楽", "ゲーム", "映画", "本", "スポーツ", "料理", "動物", "旅行", "お絵描き", "ダンス", "お菓子", "アイス", "パン", "お花", "星", "海", "山", "電車", "ロボット", "魔法", "歌", "ピアノ", "サッカー", "プール", "キャンプ", "宇宙", "恐竜", "プリンセス", "ヒーロー", "お昼寝"];
 
