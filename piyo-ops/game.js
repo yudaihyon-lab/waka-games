@@ -1,4 +1,4 @@
-import {airfield} from './airfield.js?v=port1'
+import {airfield} from './airfield.js?v=promenade1'
 import {swing,particleKit,gunName} from './kits.js'
 import {sets} from './collection.js?v=fest2'
 import {atelier} from './atelier.js?v=fest2'

@@ -1,4 +1,5 @@
-import {harbor} from './harbor.js'
+import {harborKit} from './promenade.js'
+import {harbor} from './harbor.js?v=promenade1'
 import {buildDepot} from './hangar.js'
 import {royalDispenser} from './royal.js?v=1'
 import * as T from './three.module.min.js'
@@ -215,19 +216,8 @@ export function airfield({square,node,mesh,cube,egg,plane,batch,loader,road,road
  block(-14.36,2.9,.34,4.9,2.45)
  royalDispenser({parent:fixed,node,mesh,loader,bulb,egg,flare})
  block(6.28,6.34,2.1,2.1,4.25)
- for(const s of [-1,1]){
-  const bench=node(fixed,s*6.7,0,10.2)
-  block(s*6.7,10.2,3,.85,1.46)
-  for(const a of [-1,1])cube(bench,iron,a*1.2,.38,0,.2,.76,.79)
-  for(let i=0;i<4;i++)cube(bench,i%2?0x835034:0x955636,0,.79,i*.21-.31,3,.15,.194)
-  for(let i=0;i<2;i++)cube(bench,0x955636,0,1+i*.27,.39,3,.245,.14)
-  for(const a of [-1,1]){
-   cube(bench,iron,a*1.2,.84,.49,.112,1.2,.1)
-   cube(bench,iron,a*1.2,.93,-.32,.1,.43,.1)
-   cube(bench,brass,a*1.2,1.16,.04,.125,.089,.87)
-   for(const y of [1,1.27])egg(bench,brass,a*1.2,y,.32,.067,.067,.035)
-  }
- }
+ const kit=harborKit({loader,fixed,mesh,node,block,brass,iron,dark,bulb,glow,plane})
+ for(const s of [-1,1])kit.bench(s*6.7,10.2)
 
  const tower=node(fixed,16,0,-16)
  drum(tower,0x968577,0,5,0,1.62,10)
@@ -254,13 +244,13 @@ export function airfield({square,node,mesh,cube,egg,plane,batch,loader,road,road
  }
 
  for(const s of [-1,1]){
-  block(8.83*s,9,.9,1.61,1.32)
+  block(8.83*s,9,.9,1.91,1.42)
   for(let j=0;j<4;j++)depot.box(fixed,s*(12.4+j%2*1.26),.61+1.2*Math.floor(j/2),10.8,1.21)
   block(s*13,10.8,2.54,1.24,2.45)
  }
  const sky=loader.load('bay.jpg');sky.colorSpace=T.SRGBColorSpace
  const tide={value:0}
- const updateHarbor=harbor({square,fixed,node,mesh,cube,plane,bar,drum,ring,iron,brass,bulb,white,red,dark,glow,sky,roadN,tide,batch,depot})
+ const updateHarbor=harbor({kit,square,fixed,node,mesh,cube,plane,bar,drum,ring,iron,brass,bulb,white,red,dark,glow,sky,roadN,tide,batch,depot})
  batch(fixed)
  for(const m of fixed.children)if(m.material?.isMeshBasicMaterial||m.material?.transparent)m.castShadow=false
  const dome=mesh(square,new T.SphereGeometry(78,48,24),new T.MeshBasicMaterial({map:sky,side:T.BackSide,toneMapped:false,fog:false}),0,0,0,1,1,1)

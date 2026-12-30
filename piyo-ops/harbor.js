@@ -21,7 +21,7 @@ const bounds=[
  [24,2,773,335],[804,1,1522,334],[81,345,690,666],[780,422,1517,639],
  [2,677,766,1007],[776,677,1533,1004]
 ]
-export function harbor({square,fixed,node,mesh,cube,plane,bar,drum,ring,iron,brass,bulb,white,red,dark,glow,sky,roadN,tide,batch,depot}){
+export function harbor({kit,square,fixed,node,mesh,cube,plane,bar,drum,ring,iron,brass,bulb,white,red,dark,glow,sky,roadN,tide,batch,depot}){
  const coast=node(square)
  const post=new T.CylinderGeometry(1,1,1,10)
  const timber=(p,color,x,y,z,r,h)=>mesh(p,post,color,x,y,z,r,h,r)
@@ -127,11 +127,10 @@ export function harbor({square,fixed,node,mesh,cube,plane,bar,drum,ring,iron,bra
  vessel(9,25,-1,6,3)
  // Angled pairs of flower beds ensure the planting has volume from both sides.
  for(const s of [-1,1]){
-  for(let j=0;j<3;j++){
-   const z=9.45-j*.37
-   timber(fixed,iron,s*8.83,.44,z,.41,.87)
-   timber(fixed,brass,s*8.83,.83,z,.43,.075)
-   sprite(plants,j%2?10:11,s*8.83,.83,z,1.62,flowers,j*1.16)
+  for(let j=0;j<2;j++){
+   const x=8.83*s,z=9.5-j
+   kit.planter(fixed,x,z)
+   for(let i=0;i<3;i++)sprite(plants,j+10,x,.88,z,1.47,flowers,j*.53+i*1.047)
   }
   for(let j=0;j<5;j++){
    const x=s*(3.6+2.3*j)
@@ -174,7 +173,7 @@ export function harbor({square,fixed,node,mesh,cube,plane,bar,drum,ring,iron,bra
   dock.rotation.y=yaw
   const length=count*2
   cube(dock,iron,0,-.27,length/2,2.46,.41,length)
-  for(let j=0;j<count*5;j++)cube(dock,j%3?wood:0x754932,0,0,j*.4+.2,2.65,.17,.385)
+  for(let j=0;j<count*5;j++)kit.board(dock,j,0,0,j*.4+.2,2.65,.17,.385)
   for(const s of [-1,1])for(let j=0;j<=count;j++){
    const a=1.26*s,k=j*2
    timber(dock,wood,a,-.22,k,.15,1.66)
@@ -200,17 +199,17 @@ export function harbor({square,fixed,node,mesh,cube,plane,bar,drum,ring,iron,bra
   cube(fixed,iron,s*15.7,-.8,0,.5,1.32,25.9)
   for(let i=0;i<3;i++){
    const x=s*(2.16+i*5.95)
-   timber(fixed,iron,x,.84,12.7,.104,1.42)
-   timber(fixed,brass,x,1.46,12.7,.17,.12)
-   timber(fixed,bulb,x,1.73,12.7,.143,.43)
-   timber(fixed,iron,x,1.99,12.7,.204,.11)
+   kit.lantern(fixed,x,12.7)
    mesh(fixed,plane,mist,x,1.73,12.51,1.65,1.65,1).rotation.y=PI
   }
-  const life=node(fixed,s*3,.79,12.48)
-  ring(life,red,0,0,0,.39,.102).rotation.x=PI/2
+  const life=node(fixed,s*3,.94,12.404)
+  ring(life,red,0,0,0,.39,.102).rotation.x=0
+  ring(life,brass,0,0,0,.521,.018).rotation.x=0
+  for(const a of [-1,1])bar(life,iron,[a*.18,.29,0],[a*.18,.06,.244],.047)
   for(let j=0;j<4;j++){
    const a=j*PI/2+.7
-   cube(life,white,.39*cos(a),.39*sin(a),0,.2,.17,.206).rotation.z=a
+   timber(life,white,.39*cos(a),.39*sin(a),0,.11,.182).rotation.z=a
+   bar(life,white,[.45*cos(a),.45*sin(a),0],[.53*cos(a),.53*sin(a),0],.029)
   }
  }
  cube(fixed,iron,0,-.8,12.65,31.66,1.32,.55)
