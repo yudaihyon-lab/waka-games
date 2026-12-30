@@ -1,7 +1,7 @@
 import {swing,particleKit,gunName} from './kits.js'
 import {sets} from './collection.js?v=fest2'
 import {atelier} from './atelier.js?v=fest2'
-import {connect} from './transport.js?v=fest2'
+import {connect} from './transport.js?v=tokyo1'
 import {pads,sizes,padAt,containers,dividers} from './rooms.js?v=fest2'
 import * as T from './three.module.min.js'
 const $=s=>document.getElementById(s),V=T.Vector3,{sin,cos,PI}=Math,rand=(a,b)=>a+Math.random()*(b-a),clamp=T.MathUtils.clamp
@@ -592,11 +592,15 @@ function leave(){
  online=false;stage='';life=0
  layout();menu('intro');pointer.hidden=true
 }
-function waiting(){
+function waiting(attempt=0){
+ if(attempt && inSquare() && !life){
+  $('netmsg').textContent='広場に再接続中（'+attempt+'回目）　移動・着せ替えはできます'
+  return
+ }
  life=0;stage='lobby'
  for(const id of others.keys())removePlayer(id)
  reset();fps=false;layout();pos.set(0,0,8);pitch=-.14
- $('netmsg').textContent='広場に接続中…'
+ $('netmsg').textContent=attempt?'広場に再接続中…':'広場に接続中…'
  $('score').textContent='PIYO OPS'
 }
 function receive(m){

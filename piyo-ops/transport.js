@@ -1,10 +1,13 @@
 import { Hub } from './rooms.js?v=fest2'
 // Same protocol on a dedicated server and the static Pages fallback.
 export function connect(receive, waiting) {
+  const hosted = location.hostname === 'yudaihyon-lab.github.io'
+  const direct = hosted || document.documentElement.dataset.mode === 'socket'
+  let failures = 0
   let stopped = false,
     cleanup,
     write
-  function start() {
+  async function start() {
     let closed = false,
       seen = Date.now(),
       sock,
@@ -14,11 +17,12 @@ export function connect(receive, waiting) {
     const deliver = (m) => {
       if (!closed) {
         seen = Date.now()
+        failures = 0
         receive(m)
       }
     }
     const timer = setInterval(() => {
-      if (Date.now() - seen > 13000) retry()
+      if (Date.now() - seen > (direct ? 6000 : 13000)) retry()
     }, 1000)
     cleanup = () => {
       closed = true
@@ -31,26 +35,31 @@ export function connect(receive, waiting) {
     function retry() {
       if (closed || stopped) return
       cleanup()
-      waiting()
+      waiting(++failures)
       setTimeout(
         () => {
           if (!stopped) start()
         },
-        1000 + Math.random() * 1200,
+        (direct ? Math.min(8000, 350 * 2 ** Math.min(5, failures - 1)) : 1000) +
+          Math.random() * (direct ? 250 : 1200),
       )
     }
-    if (document.documentElement.dataset.mode === 'socket') {
+    if (direct) {
       sock = new WebSocket(
-        (location.protocol === 'https:' ? 'wss://' : 'ws://') +
-          location.host +
-          '/arena',
+        hosted ? 'wss://tk2-230-24730.vs.sakura.ne.jp/arena' :
+          (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/arena',
       )
       sock.onmessage = (e) => deliver(JSON.parse(e.data))
       sock.onclose = retry
       write = (m) => {
-        if (sock.readyState === 1) sock.send(JSON.stringify(m))
+        if (sock.readyState === 1 && (m.type !== 'move' || sock.bufferedAmount < 8192))
+          sock.send(JSON.stringify(m))
       }
       return
+    }
+    if (!window.Peer) {
+      try { await import('./peerjs.min.js') } catch { retry(); return }
+      if (closed || stopped) return
     }
     const key = 'waka-piyo-v4-' + location.hostname.replace(/[^a-z0-9]/gi, '')
     function join() {
