@@ -12,7 +12,7 @@ const LIMITS = { name: 20, favorite: 30, message: 60 };
 const LOCAL_STORAGE_KEY = "waka-profile-maker-profiles-v1";
 const GALLERY_LIMIT = 100;
 
-const ICONS = ["🐹", "🐰", "🐱", "🐶", "🦊", "🐻", "🐼", "🐸", "🐥", "🦜", "🐢", "🦄", "🐷", "🐮", "🐵", "🦁", "🐯", "🐨", "🦋", "🐬", "🐳", "🦩", "🐧", "🦔", "🐙", "🦀", "🐠", "🦉", "🐺", "🦝", "🐴", "🦒", "🐘", "🦛", "🐊", "🦖"];
+const ICONS = ["🐹", "🐰", "🐱", "🐶", "🦊", "🐻", "🐼", "🐸", "🐥", "🦜", "🐢", "🦄", "🐷", "🐮", "🐵", "🦁", "🐯", "🐨", "🦋", "🐬", "🐳", "🦩", "🐧", "🦔", "🐙", "🦀", "🐠", "🦉", "🐺", "🦝", "🐴", "🦒", "🐘", "🦛", "🐊", "🦖", "🐲", "🦈", "🦕", "🦅", "🦇", "🦂", "🕷️", "🐍", "🦎", "🦍", "🦏", "🦓"];
 
 /* 動物アイコン：絵文字じゃなく、まるくて可愛いイラスト風SVGで描く */
 const ANIMAL_STYLE = {
@@ -98,7 +98,7 @@ function animalSvg(icon) {
 function animalHtml(icon) {
   const index = Math.max(0, ICONS.indexOf(icon));
   const x = (index % 6) * 20;
-  const y = Math.floor(index / 6) * 20;
+  const y = Math.floor(index / 6) * (100 / 7);
   return `<span class="animal-sprite" style="background-position:${x}% ${y}%"></span>`;
 }
 const COLORS = [
