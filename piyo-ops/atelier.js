@@ -1,4 +1,4 @@
-import {dress,dressMilk,milkPattern} from './millinery.js?v=milk3d1'
+import {dress,milkPattern} from './millinery.js?v=sprinkles1'
 import {festival,dressAura,animateEggs} from './festival.js'
 import { paintShell } from './design.js'
 import { arm, gunName, effects } from './kits.js?v=kitten2'
@@ -119,10 +119,7 @@ export function atelier({
     const skin=wear[0]===retiredCatId?vip:wear[0]
     const avatar=skin===monkeyId?monkeyId:0
     if(root.name!=="weaponRoot") dressAura(root,avatar?0:skin)
-    if(root.name!=="weaponRoot"){
-      dress(root,avatar,wear[2])
-      dressMilk(root,skin===vip)
-    }
+    if(root.name!=="weaponRoot")dress(root,avatar,wear[2])
     const kit = root.getObjectByName('weaponRoot')
     if (kit && root !== model) arm(kit, wear[1], root === weapon)
 
@@ -317,7 +314,7 @@ export function atelier({
       } else if (i && !k) {
         const icon = b.querySelector('i')
         icon.textContent = ''
-        const tex = i===vip ? milkPattern(true) : pattern(i)
+        const tex = pattern(i)
         if (!tex.userData.thumb) {
           const small=document.createElement('canvas')
           small.width=96;small.height=48
