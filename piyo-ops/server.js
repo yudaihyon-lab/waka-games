@@ -3,10 +3,13 @@ import { readFile } from 'node:fs/promises'
 import { WebSocketServer } from 'ws'
 import { Hub } from './rooms.js'
 const mime = {
+  css: 'text/css',
   html: 'text/html; charset=utf-8',
   js: 'text/javascript',
   jpg: 'image/jpeg',
   png: 'image/png',
+  wav: 'audio/wav',
+  mp3: 'audio/mpeg',
   bin: 'application/octet-stream',
   json: 'application/json',
 }
@@ -14,7 +17,7 @@ const server = http.createServer(async (req, res) => {
   const path =
     req.url.split('?')[0].replace(/^\/(piyo-ops\/)?/, '') || 'index.html'
   const type = mime[path.split('.').pop()]
-  if (!type || !/^[-.\w]+$/.test(path) || /^(server|package)/.test(path))
+  if (!type || (!/^[-.\w]+$/.test(path) && !/^audio\/sfx\/(shot-[a-f]\.wav|(reload|physical-impacts|waraji-steps)\.mp3)$/.test(path)) || /^(server|package)/.test(path))
     return res.writeHead(404).end()
   try {
     let file = await readFile(new URL(path, import.meta.url))

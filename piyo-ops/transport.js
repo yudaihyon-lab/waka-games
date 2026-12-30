@@ -1,4 +1,4 @@
-import { Hub } from './rooms.js'
+import { Hub } from './rooms.js?v=drop1'
 // Same protocol on a dedicated server and the static Pages fallback.
 export function connect(receive, waiting) {
   let stopped = false,

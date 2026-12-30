@@ -67,3 +67,23 @@ test('knockout, spectate, respawn, final score, return', () => {
   h.tick(198800)
   assert.equal(last[2].match, 0)
 })
+test('hit markers are only sent on confirmed hits and distinguish the knockout', () => {
+  const { h, input, last } = game()
+  h.tick(11300)
+  input(1, { type: 'fire', dir: [0, 0, -1] }, 11500)
+  assert.equal(last[1].type, 'world')
+  for (let i = 0; i < 4; i++) {
+    input(1, { type: 'fire', dir: [0, 0, -1] }, 13000 + i * 110)
+    assert.deepEqual(last[1], { type: 'hit', ko: i === 3 })
+  }
+})
+test('cosmetics propagate to other clients and survive transfer, rejecting invalid IDs', () => {
+  const { h, input, last } = game()
+  const move = { type: 'move', xyz: [-2, 0, -3], yaw: 0 }
+  input(1, { ...move, wear: [15, 7] }, 1500)
+  h.tick(1600)
+  assert.deepEqual(last[2].players[0].wear, [15, 7])
+  input(1, { ...move, wear: [900, 'abc'] }, 2000)
+  h.tick(11300)
+  assert.deepEqual(last[2].players[0].wear, [15, 7])
+})
