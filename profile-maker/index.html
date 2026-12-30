@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#fdf6e3">
 <title>プロフィールメーカー | WAKA ゲーム工房</title>
 <meta name="description" content="名前・アイコン・色・好きなもの・一言を選んで、自分のプロフィールカードを作ってみんなに見せよう。">
-<link rel="stylesheet" href="style.css?v=17">
+<link rel="stylesheet" href="style.css?v=18">
 </head>
 <body>
 <div id="loginGate" class="login-gate" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
@@ -38,6 +38,13 @@
           <span id="nameError" class="error" role="alert" hidden>名前を入れてね</span>
           <span id="nameCount" class="count">0 / 20</span>
         </div>
+      </div>
+
+      <div class="field" id="secretField" hidden>
+        <label for="secretInput">こはる専用のひみつのあいことば</label>
+        <input id="secretInput" type="password" maxlength="30" autocomplete="off"
+               placeholder="ひらがなで入れてね">
+        <div class="field-meta"><span id="secretHint" class="count">合うとピンクとお菓子柄が使えるよ</span></div>
       </div>
 
       <fieldset class="field">
@@ -95,6 +102,6 @@
 </main>
 
 <script src="config.js"></script>
-<script src="app.js?v=12"></script>
+<script src="app.js?v=18"></script>
 </body>
 </html>

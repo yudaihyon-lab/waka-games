@@ -174,6 +174,9 @@ const useSupabase = Boolean(supabaseUrl && supabaseAnonKey);
 
 const els = {
   name: document.getElementById("nameInput"),
+  secret: document.getElementById("secretInput"),
+  secretField: document.getElementById("secretField"),
+  secretHint: document.getElementById("secretHint"),
   nameCount: document.getElementById("nameCount"),
   nameError: document.getElementById("nameError"),
   iconChoices: document.getElementById("iconChoices"),
@@ -355,8 +358,20 @@ function buildChoices() {
 }
 
 /* さくら（ピンク）はこはる専用：名前が「こはる」のときだけ選べる */
+let ownerUnlocked = false;
+async function checkSecret() {
+  const value = els.secret.value.trim();
+  if (!value) { ownerUnlocked = false; refreshColorLocks(); return; }
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  const hex = [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  ownerUnlocked = hex === "ecabdfe6f4926b7445bfdc5c426f44d42fc48e271982557a021ffb49a9f04da2";
+  els.secretHint.textContent = ownerUnlocked ? "やった！こはる専用が使えるよ🎀" : "合うとピンクとお菓子柄が使えるよ";
+  refreshColorLocks(); renderPreview();
+}
 function refreshColorLocks() {
-  const isOwner = els.name.value.trim() === "こはる";
+  const isKoharu = els.name.value.trim() === "こはる";
+  els.secretField.hidden = !isKoharu;
+  const isOwner = isKoharu && ownerUnlocked;
   els.colorChoices.querySelectorAll(".choice").forEach((button) => {
     const color = colorById(button.dataset.colorId);
     const locked = Boolean(color.ownerOnly) && !isOwner;
@@ -550,6 +565,7 @@ function bindInputs() {
       renderPreview();
     });
   });
+  els.secret.addEventListener("input", checkSecret);
   els.saveButton.addEventListener("click", handleSave);
 }
 
