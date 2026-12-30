@@ -12,22 +12,28 @@ const LIMITS = { name: 20, favorite: 30, message: 60 };
 const LOCAL_STORAGE_KEY = "waka-profile-maker-profiles-v1";
 const GALLERY_LIMIT = 100;
 
-const ICONS = ["🐹", "🐰", "🐱", "🐶", "🦊", "🐻", "🐼", "🐸", "🐥", "🦉", "🐢", "🦄"];
+const ICONS = ["🐹", "🐰", "🐱", "🐶", "🦊", "🐻", "🐼", "🐸", "🐥", "🦉", "🐢", "🦄", "🐷", "🐮", "🐵", "🦁", "🐯", "🐨", "🦋", "🐬", "🐳", "🦩", "🐧", "🦔"];
 const COLORS = [
-  { id: "sakura", label: "さくら", card: "#ffd9e2", deep: "#e56b8c" },
+  { id: "sakura", label: "さくら（こはる専用）", card: "#ffd9e2", deep: "#e56b8c", ownerOnly: true },
   { id: "peach", label: "もも", card: "#ffe0c7", deep: "#ef8f4c" },
   { id: "lemon", label: "レモン", card: "#fff3b8", deep: "#d9a514" },
   { id: "matcha", label: "まっちゃ", card: "#d8ecc4", deep: "#6d9c4f" },
   { id: "mint", label: "ミント", card: "#c9efe2", deep: "#2f9e7e" },
   { id: "sky", label: "そら", card: "#cfe6fb", deep: "#4a86c5" },
   { id: "lavender", label: "ラベンダー", card: "#e4dcfb", deep: "#7d63c7" },
-  { id: "milktea", label: "ミルクティー", card: "#f0e0cc", deep: "#a9763f" }
+  { id: "milktea", label: "ミルクティー", card: "#f0e0cc", deep: "#a9763f" },
+  { id: "umi", label: "うみ", card: "#bcd8f5", deep: "#3a6ea5" },
+  { id: "wakaba", label: "わかば", card: "#cdeac0", deep: "#5d9248" },
+  { id: "yuzu", label: "ゆず", card: "#ffe9a8", deep: "#c79400" },
+  { id: "grape", label: "ぶどう", card: "#d9c7f2", deep: "#7a4fa3" },
+  { id: "choco", label: "チョコ", card: "#e3cbb8", deep: "#8a5a3b" },
+  { id: "sora2", label: "ゆうやけ", card: "#ffd3b3", deep: "#e07b39" }
 ];
-const FAVORITES = ["音楽", "ゲーム", "映画", "本", "スポーツ", "料理", "動物", "旅行", "お絵描き", "ダンス"];
+const FAVORITES = ["音楽", "ゲーム", "映画", "本", "スポーツ", "料理", "動物", "旅行", "お絵描き", "ダンス", "お菓子", "アイス", "パン", "お花", "星", "海", "山", "電車", "ロボット", "魔法"];
 
 const state = {
   icon: ICONS[0],
-  color: COLORS[0],
+  color: COLORS.find((c) => c.id === "sky"),
   favoriteChip: FAVORITES[0]
 };
 
@@ -180,6 +186,7 @@ function buildChoices() {
       }
     });
     button.style.background = color.card;
+    button.dataset.colorId = color.id;
     button.setAttribute("aria-label", `色：${color.label}`);
     els.colorChoices.appendChild(button);
   });
@@ -197,6 +204,24 @@ function buildChoices() {
       }
     }));
   });
+}
+
+/* さくら（ピンク）はこはる専用：名前が「こはる」のときだけ選べる */
+function refreshColorLocks() {
+  const isOwner = els.name.value.trim() === "こはる";
+  els.colorChoices.querySelectorAll(".choice").forEach((button) => {
+    const color = colorById(button.dataset.colorId);
+    const locked = Boolean(color.ownerOnly) && !isOwner;
+    button.disabled = locked;
+    button.classList.toggle("locked", locked);
+    button.title = locked ? "こはる専用の色だよ" : color.label;
+  });
+  if (!isOwner && state.color.ownerOnly) {
+    state.color = COLORS.find((c) => c.id === "sky");
+    els.colorChoices.querySelectorAll(".choice").forEach((button) => {
+      button.setAttribute("aria-pressed", button.dataset.colorId === state.color.id ? "true" : "false");
+    });
+  }
 }
 
 /* ---------- storage: localStorage ---------- */
@@ -359,6 +384,7 @@ function bindInputs() {
           button.setAttribute("aria-pressed", "false");
         });
       }
+      refreshColorLocks();
       renderPreview();
     });
   });
@@ -371,5 +397,6 @@ els.modeNote.textContent = useSupabase
 
 buildChoices();
 bindInputs();
+refreshColorLocks();
 renderPreview();
 refreshGallery();
