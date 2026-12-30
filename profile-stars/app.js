@@ -103,7 +103,7 @@ function legacy(id){
 const demos=['0000200','1213451','2324522','3141133'].map((id,i)=>({
  ...legacy(id),demo:true,icon:[60,100,81,119][i],foil:[1,6,3,2][i],stickers:[],color:[40,38,36,39][i],pat:[3,18,4,27][i],hat:[0,0,0,0][i]
 }))
-let album=[],pos=0,stars=0,visitors=[],skyCount=0
+let album=[],pos=0,stars=0
 const storageKey='waka.stars.dx'
 function shuffle(arr){
  for(let i=arr.length-1;i>0;i--){
@@ -125,7 +125,7 @@ function save(){
  try{localStorage.setItem(storageKey,JSON.stringify({album,stars}))}
  catch{$('.small').textContent='保存できなかったよ。ブラウザの空き容量をたしかめてね'}
 }
-const list=()=>[...album,...visitors,...demos]
+const list=()=>[...album,...demos]
 function paint(i){
  const c=COLORS[i]
  return 'linear-gradient(145deg,'+(c.gradient||[c.card,c.deep,c.card].join(','))+')'
@@ -159,11 +159,11 @@ function show(){
  $('#ring').innerHTML=[-1,1,0].map(i=>card(all[(pos+i+n)%n],i)).join('')
  $('#ring').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>i===2?view():move(i?1:-1))
  const c=all[pos]
- $('#dots').textContent=(c.demo?'おてほん':c.mine?'じぶんのカード':c.live?'へやのカード':'もらったカード')+'　'+(pos+1)+' / '+n
+ $('#dots').textContent=(c.demo?'おてほん':c.mine?'じぶんのカード':'もらったカード')+'　'+(pos+1)+' / '+n
 }
 function move(d){pos+=d;show();rock($('#ring .card:last-child'))}
 function drawSky(){
- const count=connected?skyCount:stars
+ const count=stars
  const stage=Math.max(0,Math.floor((count-1)/10))%3
  const pts=[[[6,35],[20,10],[32,44],[50,16],[63,42],[79,10],[94,34],[71,76],[50,93],[28,77],[6,35]],
  [[50,26],[72,6],[92,13],[96,42],[80,67],[50,96],[20,67],[4,42],[8,13],[28,6],[50,26]],
@@ -186,12 +186,11 @@ function burst(symbol='✦'){
  }
 }
 const reactions=['♥ いいね！','🙌 わたしも！','✨ すてき！','♫ たのしそう！','🌈 いっしょだ！','🎉 すごい！']
-function celebrate(i,remote=false){
- if(connected)skyCount++
- if(!connected){stars++;save()}
+function celebrate(i){
+ stars++;save()
  drawSky()
- if(!remote||!modal.open||$('#turn'))burst(Array.from(reactions[i])[0])
- if($('#reply'))$('#reply').textContent=(connected?skyCount:stars)%10?'星座に星がともったよ！':'星座がかんせい！ 次の空へ ✦'
+ burst(Array.from(reactions[i])[0])
+ if($('#reply'))$('#reply').textContent=stars%10?'星座に星がともったよ！':'星座がかんせい！ 次の空へ ✦'
 }
 function view(exhibit){
  const c=exhibit?.gallery?exhibit:list()[pos]
@@ -203,9 +202,8 @@ function view(exhibit){
  <div id="turn">${card(c)}</div>${c.icon>=48?'<p class="story">'+cast[c.icon-48].join(' ・ ')+'</p>':''}<button id="flip">↻　うらを見る</button>
  <p id="common">${matches.size?'いっしょだね！ '+esc([...matches].join('・')):'タップすると、よろこぶよ'}</p>
  <div id="reactions">${reactions.map(r=>'<button>'+r+'</button>').join('')}</div>
- <div id="progress"></div><p id="reply" role="status">${connected?'へやのみんなで星座をつくろう':'リアクションで星座をつくろう'}</p>
- ${c.gallery?galleryControls(c):c.mine?'<button id="expose">みんなに見せる</button><button id="give">こうかん</button><button id="edit">つくりなおす</button>':''}
- ${c.live?'<button id="keep">手元に保存</button>':''}
+ <div id="progress"></div><p id="reply" role="status">リアクションで星座をつくろう</p>
+ ${c.gallery?galleryControls(c):c.mine?'<button id="expose">展示室に送る</button><button id="give">こうかん</button><button id="edit">つくりなおす</button>':''}
  ${c.demo||c.gallery?'':'<button id="remove">しまう</button>'}`)
  drawSky()
  let back=false
@@ -237,7 +235,6 @@ function view(exhibit){
  $('#reactions').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{
   if(c.gallery)galleryReaction(c,i)
   else celebrate(i)
-  if(!c.gallery&&connected)send({type:'star',i})
   if(i===1){
    const pair=document.createElement('div')
    pair.className='pair'
@@ -247,17 +244,15 @@ function view(exhibit){
  })
  if(c.gallery)bindGallery(c)
  if(c.mine){
-  $("#expose").onclick=()=>enterGallery(()=>prepareExhibit(c))
+  $("#expose").onclick=()=>prepareExhibit(c)
   $('#give').onclick=()=>share(c)
   $('#edit').onclick=()=>editor(c)
  }
- if(c.live)$('#keep').onclick=()=>receive(c)
  if(!c.demo&&!c.gallery)$('#remove').onclick=()=>{
-  openBox('展示からはずす？','<p>この画面からカードが消えるよ</p><button id="yes">はずす</button><button id="no">やめる</button>')
+  openBox('手元のカードを消す？','<p>展示室のカードは残るよ</p><button id="yes">はずす</button><button id="no">やめる</button>')
   $('#no').onclick=view
   $('#yes').onclick=()=>{
-   if(c.live){hiddenIds.add(c.live);visitors=visitors.filter(v=>v!==c)}
-   else{unpublish(c);album=album.filter(v=>v!==c);save()}
+   album=album.filter(v=>v!==c);save()
    modal.close();show()
   }
  }
@@ -266,5 +261,5 @@ $('#constellation').onclick=()=>{
  openBox($('#sky').title,'<div id="map"></div><div id="progress"></div><p>リアクションで星が光るよ！<br>おうかん、ハート、おほしさまの順に線をつなごう。</p><p id="total"></p>')
  drawSky()
  $('#map').innerHTML=$('#sky').innerHTML
- $('#total').textContent=(connected?'このへや':'このブラウザ')+'で完成した星座　'+Math.floor((connected?skyCount:stars)/10)+'こ'
+ $('#total').textContent='このブラウザ'+'で完成した星座　'+Math.floor(stars/10)+'こ'
 }

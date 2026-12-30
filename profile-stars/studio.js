@@ -20,7 +20,7 @@ function editor(original=null,q=0,publishEdit=null){
  if(!original){c.icon=firstClubId;c.a[0]=choices[2][pick(10)];c.pat=3}
  openBox('カード工房',`
  <div class="studio"><div class="work"><div id="preview"></div>
- <button id="random">⚄ おまかせ</button><button id="done" class="gold">展示する！</button>
+ <button id="random">⚄ おまかせ</button><button id="done" class="gold">${publishEdit?'展示を確認':'保存する'}</button>
  <p id="notice" role="status"></p></div>
  <div class="tools"><div id="tabs"></div><div id="options"></div></div></div>`,true)
  if(publishEdit)$("#done").textContent="公開内容を確認"
@@ -177,7 +177,7 @@ function editor(original=null,q=0,publishEdit=null){
   if(!clean(c)){preview();return}
   if(original&&publishEdit){publishEdit(c);return}
   c.mine=true
-  if(original){unpublish(original);album[album.indexOf(original)]=c}
+  if(original){album[album.indexOf(original)]=c}
   else album.unshift(c)
   pos=album.indexOf(c);save();show();if(publishEdit){publishEdit(c);return}modal.close()
   const wrap=document.createElement('div')

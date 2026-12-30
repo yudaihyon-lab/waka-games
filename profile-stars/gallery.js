@@ -34,19 +34,33 @@ async function loadGallery(){
  exhibits=shuffle(cards.map(unpackExhibit).filter(Boolean))
  totalSparks=sky
 }
-function enterGallery(next=galleryGrid){
- if(galleryPass)return next()
- openBox('みんなの展示室','<p>元のプロフィールメーカーと同じ<br>あいことばを入れてね</p><input type="password" aria-label="展示室のあいことば" maxlength="64"><button id="goGallery">入る</button><p id="gStatus" role="status"></p>')
- const input=$('dialog input'),btn=$('#goGallery'),status=$('#gStatus')
+function startGame(){
+ openBox('ほしぞらプロフィール DX','<p>あいことばを入れてね</p><input type="password" autocomplete="off" aria-label="あいことば" maxlength="64"><button class="gold" id="unlock">はじめる</button><p role="status" id="gStatus"></p><a href="../">ゲーム一覧にもどる</a>')
+ $('.close').remove()
+ modal.setAttribute('closedby','none')
+ modal.oncancel=e=>e.preventDefault()
+ const input=$('dialog input'),btn=$('#unlock'),status=$('#gStatus')
  btn.onclick=async()=>{
-  btn.disabled=true;status.textContent='たしかめているよ…'
-  galleryPass=input.value.trim().toLowerCase()
-  try{
-   await loadGallery()
-   if(btn.isConnected&&modal.open)next()
-  }catch{
-   galleryPass='';btn.disabled=false;status.textContent='あいことばと通信をたしかめてね'
+  const pass=input.value.trim().toLowerCase()
+  if(!crypto.subtle){status.textContent='HTTPSで開いてね';return}
+  btn.disabled=true
+  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(pass))
+  if(Array.from(new Uint8Array(bytes),v=>v.toString(16).padStart(2,'0')).join('')!==gateHash){
+   status.textContent='あいことばをたしかめてね'
+   btn.disabled=false
+   input.select()
+   return
   }
+  galleryPass=pass
+  modal.removeAttribute('closedby')
+  modal.oncancel=null
+  modal.close()
+  modal.replaceChildren()
+  for(const el of document.querySelectorAll('header,main')){
+   el.inert=false
+   el.style.visibility=''
+  }
+  drawSky();show()
  }
  input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)btn.click()}
  input.focus()
@@ -57,9 +71,8 @@ function skyLabel(){
 }
 function galleryGrid(){
  openBox('みんなの展示室',`<p id="sharedSky">${skyLabel()}</p>
- <button id="chooseMine">みんなに見せる</button><button id="reloadGallery">更新</button>
- <div class="wall"></div><p id="gStatus" role="status">${exhibits.length?'カードをタップしてね':'まだ展示はないよ。最初の１枚をかざろう！'}</p>
- <button id="lockGallery">展示室を出る</button>`)
+ <button id="reloadGallery">更新</button>
+ <div class="wall"></div><p id="gStatus" role="status">${exhibits.length?'カードをタップしてね':'まだ展示はないよ。ホームでじぶんのカードを選んで送ってね。'}</p>`)
  const wall=$('.wall')
  // Build thumbnails in batches for large galleries.
  let offset=0
@@ -77,31 +90,21 @@ function galleryGrid(){
   }
  }
  more()
- $('#lockGallery').onclick=()=>{galleryPass='';exhibits=[];modal.close()}
- $('#chooseMine').onclick=()=>{
-  openBox('かざるカードをえらんでね','<div class="wall"></div><button id="newPiece">新しくつくる</button><button id="wallBack">もどる</button>')
-  for(const c of album.filter(m=>m.mine)){
-   $('.wall').insertAdjacentHTML('beforeend','<div>'+card(c)+'</div>')
-   $('.wall').lastElementChild.firstElementChild.onclick=()=>prepareExhibit(c)
-  }
-  $('#newPiece').onclick=()=>editor(null,0,c=>prepareExhibit(c))
-  $('#wallBack').onclick=galleryGrid
- }
  $('#reloadGallery').onclick=()=>refreshGallery()
 }
 async function refreshGallery(){
  openBox('みんなの展示室','<p id="gStatus">星を集めているよ…</p>')
  const status=$('#gStatus')
  try{await loadGallery();if(status.isConnected&&modal.open)galleryGrid()}
- catch{status.textContent='読みこめなかったよ。もう一度開いてね';galleryPass=''}
+ catch{status.textContent='読みこめなかったよ。もう一度開いてね'}
 }
 function prepareExhibit(c,id=null){
  const data=packExhibit(c),preview=unpackExhibit({design:data})
- openBox('みんなに見せる？',`<div class="proof">${card(preview)}</div>
+ openBox('展示する内容を確認',`<div class="proof">${card(preview)}</div>
  <p>あいことばを知る人がいつでも見られるよ。<br>候補にない名前は「ほしのこ」になるよ。<br>候補にない答えは送らないよ。</p>
  <div class="fields"></div>
  <p>編集・削除はこのブラウザだけ。<br>ブラウザのデータを消す前に展示をはずしてね。</p>
- <button class="gold" id="postPiece">${id?'展示を更新する':'みんなに見せる'}</button><p id="gStatus" role="status"></p>`)
+ <button class="gold" id="postPiece">${id?'展示を更新する':'展示室に送る'}</button><p id="gStatus" role="status"></p>`)
  $('.proof button').disabled=true
  preview.a.forEach((v,i)=>{
   if(!v||!data[i+5])return
@@ -155,4 +158,5 @@ async function galleryReaction(c,i){
   reply.textContent=totalSparks%10?'みんなの星が光ったよ！':'星座が完成したよ！'
  }catch{reply.textContent='展示室を更新してね'}
 }
-$('#gallery').onclick=()=>galleryPass?refreshGallery():enterGallery()
+$('#gallery').onclick=refreshGallery
+startGame()
