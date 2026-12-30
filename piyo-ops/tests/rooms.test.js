@@ -87,3 +87,29 @@ test('cosmetics propagate to other clients and survive transfer, rejecting inval
   h.tick(11300)
   assert.deepEqual(last[2].players[0].wear, [15, 7])
 })
+test('knife only hits in front and in range, respects cover, cooldown and KO effect', () => {
+  const { h, input } = game()
+  h.tick(11300)
+  const a = h.clients.get(1),
+    b = h.clients.get(2)
+  const strike = (t) => input(1, { type: 'slash' }, t)
+  a.wear = [16, 17]
+  strike(13000)
+  assert.equal(b.hp, 100)
+  b.xyz = [0, 0, 10]
+  strike(13600)
+  assert.equal(b.hp, 100)
+  a.xyz = [-4, 0, 3.1]
+  b.xyz = [-4, 0, 0.9]
+  strike(14200)
+  assert.equal(b.hp, 100)
+  a.xyz = [0, 0, 3]
+  b.xyz = [0, 0, 1]
+  strike(14800)
+  strike(14900)
+  assert.equal(b.hp, 50)
+  strike(15300)
+  assert.equal(b.hp, 0)
+  assert.equal(a.kills, 1)
+  assert.equal(b.knockoutKit, 17)
+})

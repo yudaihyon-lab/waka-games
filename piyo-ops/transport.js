@@ -1,4 +1,4 @@
-import { Hub } from './rooms.js?v=drop1'
+import { Hub } from './rooms.js?v=fest2'
 // Same protocol on a dedicated server and the static Pages fallback.
 export function connect(receive, waiting) {
   let stopped = false,
@@ -52,7 +52,7 @@ export function connect(receive, waiting) {
       }
       return
     }
-    const key = 'waka-piyo-v3-' + location.hostname.replace(/[^a-z0-9]/gi, '')
+    const key = 'waka-piyo-v4-' + location.hostname.replace(/[^a-z0-9]/gi, '')
     function join() {
       peer = new Peer()
       peer.on('error', retry)
