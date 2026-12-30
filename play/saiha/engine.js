@@ -4,7 +4,7 @@ const engineRoom=(()=>{
  const room=caveRooms[47]={...caveSection(47,1,floor),spawn:[230,817],bug:[1130,456]}
  room.field.scale=.27
  let sheet,age=0,release=0,fixed=false,angle=0,slip=0,burst=0,shadow=0
- const assets=()=>[sheet??=galleryImage('polakino/cogs.webp'),crocodile.asset()]
+ const assets=()=>[sheet??=galleryImage('polakino/cogs.webp'),crocodile.asset(),...crocodile.angleAssets()]
  const seal={key:'release',x:1170,z:440,height:96}
  function restore(open){
   fixed=!!open;release=fixed?5:0;angle=slip=age=burst=shadow=0
