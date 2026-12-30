@@ -250,8 +250,9 @@ const crocodile=(()=>{
  function forward(e,x,z){
   return e.dir?(x*sign(e)+z*e.dir)*Math.SQRT1_2:x*sign(e)
  }
+ const maxHp=1200
  function spawn(e){
-  Object.assign(e,{kind:'croc',hp:400,alerted:true,right:false,age:0,phase:'emerge',
+  Object.assign(e,{kind:'croc',hp:maxHp,alerted:true,right:false,age:0,phase:'emerge',
    ax:-1,az:0,move:null,dir:1,steps:0,prints:[],opening:true,tailReady:0,rage:false,spark:-10,land:-10})
  }
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -361,7 +362,7 @@ const crocodile=(()=>{
   if(e.broken||crescent.lift()>0){
    e.wind=0;phase(e,'rest');return
   }
-  if(!e.rage&&e.hp<=200){
+  if(!e.rage&&e.hp<=maxHp/2){
    e.rage=true;e.wind=0;phase(e,'roar');impact(e,.12);tone(117,266,.55,.09);return
   }
   const prey=e.opening?companion.actor:companion.focus(e)

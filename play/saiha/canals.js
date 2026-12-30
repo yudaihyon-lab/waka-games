@@ -269,7 +269,7 @@ const canals=(()=>{
   if(id==='grind'||id==='restart'){
    faceDir=r.dir=4
    delay=id==='grind'?1.32:4.55
-   if(id==='restart'){sample('glint',0,0,1.4,1,.34);hint('《解》')}
+   if(id==='restart'){sample('glint',0,0,1.4,1,.34)}
    return
   }
   if(id==='strand'){faceDir=2;r.dir=2;office.hum(ac);delay=3.5;return}
@@ -367,6 +367,7 @@ const canals=(()=>{
   held=down
   if(isTalk()){
    time+=dt;age+=dt
+   if(kind==='restart')wordReach=ease(age/.44)*(1-ease((age-1.6)/.52))
    if(delay>0){
     delay=Math.max(0,delay-dt)
     if(leaving)leaving+=dt
@@ -450,6 +451,7 @@ const canals=(()=>{
   }
  }
  function overlay(){
+  if(area===47&&isTalk()&&kind==='restart'&&age<1.78)unravel.draw(age)
   if(area===46&&scene==='walk')storeRoom.drawChest()
   if(area===43){
    if(scene==='walk'&&talkTime&&p.hp&&!(enemy.hp&&enemy.alerted))

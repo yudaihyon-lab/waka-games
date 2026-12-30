@@ -68,7 +68,7 @@ const engineRoom=(()=>{
   c.drawImage(stage,0,0,1672,941)
   waterways.draw(c,47,1672,941,time,every)
   const open=ease(clamp((release-2)/1.8,0,1))
-  const fade=ease(clamp(release/1.5,0,1))
+  const fade=ease(clamp((release-.38)/1.65,0,1))
   if(open>.7)waterways.draw(c,'engineFall',1672,941,time,every)
   c.drawImage(sheet,961,365,400,620,1326,-42-211*open,250,462)
   function gear(x,y,r,a){
@@ -78,7 +78,7 @@ const engineRoom=(()=>{
   }
   function crystal(x,y,w,h){
    c.save();c.globalAlpha=1-fade
-   c.drawImage(sheet,849,12,637,339,x,y-h-fade*54,w,h)
+   c.drawImage(sheet,849,12,637,339,x,y-h,w,h)
    c.restore()
   }
   if(!fixed)crystal(834,405,523,378)
@@ -94,10 +94,14 @@ const engineRoom=(()=>{
     c.drawImage(crocShadow(),-90,-50,180,95)
     c.restore()
    }
-   if(release||burst){
+   if(release){
+    c.save();c.translate(848,72)
+    unravel.threads(c,release-.38,725,365)
+    c.restore()
+   }else if(burst){
     c.save();c.fillStyle='#edfaff'
     for(let i=0;i<110;i++){
-     const a=(release?release/1.9:1-burst/.55)-i%9*.03
+     const a=(1-burst/.55)-i%9*.03
      if(a<=0||a>=1)continue
      c.globalAlpha=Math.sin(a*Math.PI)
      c.fillRect(951+i*119%550+Math.sin(i+a*6)*60*a,406-i*71%96-a*(115+i%7*26),4,5)
