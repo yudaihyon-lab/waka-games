@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fdf6e3">
+<title>プロフィールメーカー | WAKA ゲーム工房</title>
+<meta name="description" content="名前・アイコン・色・好きなもの・一言を選んで、自分のプロフィールカードを作ってみんなに見せよう。">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="page">
+  <header class="hero">
+    <p class="hero-kicker">WAKA ゲーム工房</p>
+    <h1>プロフィールメーカー</h1>
+    <p class="hero-sub">選んで、作って、みんなに見せよう。<br>きみのカードはどんな色になるかな？</p>
+  </header>
+
+  <section class="layout" aria-label="プロフィール作成">
+    <div class="panel maker">
+      <h2 class="panel-title"><span class="step">1</span> えらんで作ろう</h2>
+
+      <div class="field">
+        <label for="nameInput">名前 <span class="required">必須</span></label>
+        <input id="nameInput" type="text" maxlength="20" autocomplete="off"
+               placeholder="例：おもち" aria-describedby="nameCount nameError">
+        <div class="field-meta">
+          <span id="nameError" class="error" role="alert" hidden>名前を入れてね</span>
+          <span id="nameCount" class="count">0 / 20</span>
+        </div>
+      </div>
+
+      <fieldset class="field">
+        <legend>アイコン</legend>
+        <div id="iconChoices" class="choices icons" role="group" aria-label="アイコンを選ぶ"></div>
+      </fieldset>
+
+      <fieldset class="field">
+        <legend>カードの色</legend>
+        <div id="colorChoices" class="choices colors" role="group" aria-label="色を選ぶ"></div>
+      </fieldset>
+
+      <fieldset class="field">
+        <legend>好きなもの</legend>
+        <div id="favoriteChoices" class="choices chips" role="group" aria-label="好きなものを選ぶ"></div>
+        <label class="sub-label" for="favoriteInput">じぶんで書いてもOK</label>
+        <input id="favoriteInput" type="text" maxlength="30" autocomplete="off"
+               placeholder="例：ひまわりの種" aria-describedby="favoriteCount">
+        <div class="field-meta"><span></span><span id="favoriteCount" class="count">0 / 30</span></div>
+      </fieldset>
+
+      <div class="field">
+        <label for="messageInput">一言</label>
+        <input id="messageInput" type="text" maxlength="60" autocomplete="off"
+               placeholder="例：よろしくね！" aria-describedby="messageCount">
+        <div class="field-meta"><span></span><span id="messageCount" class="count">0 / 60</span></div>
+      </div>
+
+      <button id="saveButton" class="save-button" type="button">みんなに見せる</button>
+      <p id="saveStatus" class="save-status" role="status" aria-live="polite"></p>
+      <p id="modeNote" class="mode-note"></p>
+    </div>
+
+    <div class="panel preview-panel">
+      <h2 class="panel-title"><span class="step">2</span> できあがり</h2>
+      <div id="previewCard" class="profile-card" aria-label="プロフィールカードのプレビュー"></div>
+      <p class="preview-note">選ぶたびにカードが変わるよ</p>
+    </div>
+  </section>
+
+  <section class="gallery-section" aria-label="みんなのプロフィール">
+    <h2 class="gallery-title">みんなのプロフィール</h2>
+    <p id="galleryStatus" class="gallery-status" role="status" aria-live="polite">読み込み中…</p>
+    <div id="gallery" class="gallery"></div>
+  </section>
+
+  <footer class="footer">
+    <a href="../index.html">← WAKA ゲーム工房にもどる</a>
+  </footer>
+</main>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

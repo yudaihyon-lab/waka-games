@@ -1,0 +1,375 @@
+"use strict";
+
+/* ============================================================
+   プロフィールメーカー
+   - 選択肢を選ぶたびにカードのプレビューが変わる
+   - config.js に Supabase の設定があれば REST API で共有保存
+   - 未設定なら localStorage に保存（この端末だけ）
+   ユーザー入力はすべて textContent で描画する（XSS対策）。
+   ============================================================ */
+
+const LIMITS = { name: 20, favorite: 30, message: 60 };
+const LOCAL_STORAGE_KEY = "waka-profile-maker-profiles-v1";
+const GALLERY_LIMIT = 100;
+
+const ICONS = ["🐹", "🐰", "🐱", "🐶", "🦊", "🐻", "🐼", "🐸", "🐥", "🦉", "🐢", "🦄"];
+const COLORS = [
+  { id: "sakura", label: "さくら", card: "#ffd9e2", deep: "#e56b8c" },
+  { id: "peach", label: "もも", card: "#ffe0c7", deep: "#ef8f4c" },
+  { id: "lemon", label: "レモン", card: "#fff3b8", deep: "#d9a514" },
+  { id: "matcha", label: "まっちゃ", card: "#d8ecc4", deep: "#6d9c4f" },
+  { id: "mint", label: "ミント", card: "#c9efe2", deep: "#2f9e7e" },
+  { id: "sky", label: "そら", card: "#cfe6fb", deep: "#4a86c5" },
+  { id: "lavender", label: "ラベンダー", card: "#e4dcfb", deep: "#7d63c7" },
+  { id: "milktea", label: "ミルクティー", card: "#f0e0cc", deep: "#a9763f" }
+];
+const FAVORITES = ["音楽", "ゲーム", "映画", "本", "スポーツ", "料理", "動物", "旅行", "お絵描き", "ダンス"];
+
+const state = {
+  icon: ICONS[0],
+  color: COLORS[0],
+  favoriteChip: FAVORITES[0]
+};
+
+const config = window.PROFILE_MAKER_CONFIG || {};
+const supabaseUrl = String(config.supabaseUrl || "").trim().replace(/\/+$/, "");
+const supabaseAnonKey = String(config.supabaseAnonKey || "").trim();
+const useSupabase = Boolean(supabaseUrl && supabaseAnonKey);
+
+const els = {
+  name: document.getElementById("nameInput"),
+  nameCount: document.getElementById("nameCount"),
+  nameError: document.getElementById("nameError"),
+  iconChoices: document.getElementById("iconChoices"),
+  colorChoices: document.getElementById("colorChoices"),
+  favoriteChoices: document.getElementById("favoriteChoices"),
+  favorite: document.getElementById("favoriteInput"),
+  favoriteCount: document.getElementById("favoriteCount"),
+  message: document.getElementById("messageInput"),
+  messageCount: document.getElementById("messageCount"),
+  saveButton: document.getElementById("saveButton"),
+  saveStatus: document.getElementById("saveStatus"),
+  modeNote: document.getElementById("modeNote"),
+  preview: document.getElementById("previewCard"),
+  gallery: document.getElementById("gallery"),
+  galleryStatus: document.getElementById("galleryStatus")
+};
+
+/* ---------- helpers ---------- */
+
+function currentFavorite() {
+  const custom = els.favorite.value.trim();
+  return (custom || state.favoriteChip || "").slice(0, LIMITS.favorite);
+}
+
+function currentProfile() {
+  return {
+    name: els.name.value.trim().slice(0, LIMITS.name),
+    icon: state.icon,
+    color: state.color.id,
+    favorite: currentFavorite(),
+    message: els.message.value.trim().slice(0, LIMITS.message)
+  };
+}
+
+function colorById(id) {
+  return COLORS.find((c) => c.id === id) || COLORS[0];
+}
+
+function formatDate(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleDateString("ja-JP", { year: "numeric", month: "numeric", day: "numeric" });
+}
+
+/* カードDOMを作る。ユーザー入力は textContent のみで入れる。 */
+function buildCard(profile, { placeholderName = false } = {}) {
+  const color = colorById(profile.color);
+  const card = document.createElement("article");
+  card.className = "profile-card";
+  card.style.setProperty("--card", color.card);
+  card.style.setProperty("--card-deep", color.deep);
+
+  const icon = document.createElement("div");
+  icon.className = "card-icon";
+  icon.setAttribute("aria-hidden", "true");
+  icon.textContent = ICONS.includes(profile.icon) ? profile.icon : "🐹";
+  card.appendChild(icon);
+
+  const name = document.createElement("h3");
+  name.className = "card-name" + (placeholderName && !profile.name ? " placeholder" : "");
+  name.textContent = profile.name || "なまえ";
+  card.appendChild(name);
+
+  if (profile.favorite) {
+    const favorite = document.createElement("p");
+    favorite.className = "card-favorite";
+    favorite.textContent = profile.favorite;
+    card.appendChild(favorite);
+  }
+
+  if (profile.message) {
+    const message = document.createElement("p");
+    message.className = "card-message";
+    message.textContent = profile.message;
+    card.appendChild(message);
+  }
+
+  if (profile.created_at) {
+    const date = document.createElement("p");
+    date.className = "card-date";
+    date.textContent = formatDate(profile.created_at);
+    card.appendChild(date);
+  }
+
+  return card;
+}
+
+function renderPreview() {
+  els.preview.replaceWith(buildCard(currentProfile(), { placeholderName: true }));
+  els.preview = document.querySelector(".preview-panel .profile-card");
+  els.preview.id = "previewCard";
+}
+
+function updateCount(input, countEl, limit) {
+  countEl.textContent = `${input.value.length} / ${limit}`;
+}
+
+/* ---------- choice buttons ---------- */
+
+function makeChoiceButton({ label, pressed, onSelect, title }) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "choice";
+  button.textContent = label;
+  if (title) button.title = title;
+  button.setAttribute("aria-pressed", pressed ? "true" : "false");
+  button.addEventListener("click", () => onSelect(button));
+  return button;
+}
+
+function selectInGroup(container, selectedButton) {
+  container.querySelectorAll(".choice").forEach((button) => {
+    button.setAttribute("aria-pressed", button === selectedButton ? "true" : "false");
+  });
+}
+
+function buildChoices() {
+  ICONS.forEach((icon) => {
+    els.iconChoices.appendChild(makeChoiceButton({
+      label: icon,
+      pressed: icon === state.icon,
+      title: "アイコン",
+      onSelect: (button) => {
+        state.icon = icon;
+        selectInGroup(els.iconChoices, button);
+        renderPreview();
+      }
+    }));
+  });
+
+  COLORS.forEach((color) => {
+    const button = makeChoiceButton({
+      label: "",
+      pressed: color.id === state.color.id,
+      title: color.label,
+      onSelect: (btn) => {
+        state.color = color;
+        selectInGroup(els.colorChoices, btn);
+        renderPreview();
+      }
+    });
+    button.style.background = color.card;
+    button.setAttribute("aria-label", `色：${color.label}`);
+    els.colorChoices.appendChild(button);
+  });
+
+  FAVORITES.forEach((favorite) => {
+    els.favoriteChoices.appendChild(makeChoiceButton({
+      label: favorite,
+      pressed: favorite === state.favoriteChip,
+      onSelect: (button) => {
+        state.favoriteChip = favorite;
+        els.favorite.value = "";
+        updateCount(els.favorite, els.favoriteCount, LIMITS.favorite);
+        selectInGroup(els.favoriteChoices, button);
+        renderPreview();
+      }
+    }));
+  });
+}
+
+/* ---------- storage: localStorage ---------- */
+
+function loadLocalProfiles() {
+  try {
+    const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveLocalProfile(profile) {
+  const profiles = loadLocalProfiles();
+  const saved = {
+    ...profile,
+    id: (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()),
+    created_at: new Date().toISOString()
+  };
+  profiles.unshift(saved);
+  localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(profiles.slice(0, GALLERY_LIMIT)));
+  return saved;
+}
+
+/* ---------- storage: Supabase REST ---------- */
+
+function supabaseHeaders(extra = {}) {
+  return {
+    apikey: supabaseAnonKey,
+    Authorization: `Bearer ${supabaseAnonKey}`,
+    ...extra
+  };
+}
+
+async function loadSupabaseProfiles() {
+  const url = `${supabaseUrl}/rest/v1/profiles?select=id,name,icon,color,favorite,message,created_at&order=created_at.desc&limit=${GALLERY_LIMIT}`;
+  const response = await fetch(url, { headers: supabaseHeaders() });
+  if (!response.ok) throw new Error(`読み込みに失敗しました (${response.status})`);
+  const data = await response.json();
+  return Array.isArray(data) ? data : [];
+}
+
+async function saveSupabaseProfile(profile) {
+  const response = await fetch(`${supabaseUrl}/rest/v1/profiles`, {
+    method: "POST",
+    headers: supabaseHeaders({
+      "Content-Type": "application/json",
+      Prefer: "return=representation"
+    }),
+    body: JSON.stringify(profile)
+  });
+  if (!response.ok) throw new Error(`保存に失敗しました (${response.status})`);
+  const data = await response.json();
+  return Array.isArray(data) && data[0] ? data[0] : profile;
+}
+
+/* ---------- gallery ---------- */
+
+function renderGallery(profiles) {
+  els.gallery.replaceChildren();
+  if (!profiles.length) {
+    const empty = document.createElement("div");
+    empty.className = "empty-card";
+    empty.textContent = "まだプロフィールがないよ。最初のカードを作ってみよう！";
+    els.gallery.appendChild(empty);
+    return;
+  }
+  profiles.forEach((profile) => {
+    els.gallery.appendChild(buildCard({
+      name: String(profile.name || "").slice(0, LIMITS.name),
+      icon: profile.icon,
+      color: profile.color,
+      favorite: String(profile.favorite || "").slice(0, LIMITS.favorite),
+      message: String(profile.message || "").slice(0, LIMITS.message),
+      created_at: profile.created_at
+    }));
+  });
+}
+
+async function refreshGallery() {
+  els.galleryStatus.textContent = "読み込み中…";
+  try {
+    const profiles = useSupabase ? await loadSupabaseProfiles() : loadLocalProfiles();
+    renderGallery(profiles);
+    els.galleryStatus.textContent = profiles.length
+      ? `${profiles.length}人のプロフィールがあるよ`
+      : "";
+  } catch (error) {
+    console.error(error);
+    els.gallery.replaceChildren();
+    els.galleryStatus.textContent = "みんなのプロフィールを読み込めなかったよ。時間をおいて再読み込みしてね。";
+  }
+}
+
+/* ---------- save ---------- */
+
+function setSaveStatus(text, isError = false) {
+  els.saveStatus.textContent = text;
+  els.saveStatus.classList.toggle("error-text", isError);
+}
+
+async function handleSave() {
+  const profile = currentProfile();
+
+  if (!profile.name) {
+    els.nameError.hidden = false;
+    els.name.classList.add("invalid", "shake");
+    els.name.focus();
+    setTimeout(() => els.name.classList.remove("shake"), 700);
+    return;
+  }
+  els.nameError.hidden = true;
+  els.name.classList.remove("invalid");
+
+  els.saveButton.disabled = true;
+  els.saveButton.textContent = "保存中…";
+  setSaveStatus("");
+
+  try {
+    if (useSupabase) {
+      await saveSupabaseProfile(profile);
+      setSaveStatus("みんなに見せたよ！下の一覧にも出てくるよ 🎉");
+    } else {
+      saveLocalProfile(profile);
+      setSaveStatus("この端末に保存したよ 🎉");
+    }
+    await refreshGallery();
+    document.querySelector(".gallery-section").scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (error) {
+    console.error(error);
+    setSaveStatus("保存できなかったよ。もう一度ためしてね。", true);
+  } finally {
+    els.saveButton.disabled = false;
+    els.saveButton.textContent = "みんなに見せる";
+  }
+}
+
+/* ---------- init ---------- */
+
+function bindInputs() {
+  const bindings = [
+    [els.name, els.nameCount, LIMITS.name],
+    [els.favorite, els.favoriteCount, LIMITS.favorite],
+    [els.message, els.messageCount, LIMITS.message]
+  ];
+  bindings.forEach(([input, countEl, limit]) => {
+    updateCount(input, countEl, limit);
+    input.addEventListener("input", () => {
+      if (input.value.length > limit) input.value = input.value.slice(0, limit);
+      updateCount(input, countEl, limit);
+      if (input === els.name && input.value.trim()) {
+        els.nameError.hidden = true;
+        els.name.classList.remove("invalid");
+      }
+      if (input === els.favorite && input.value.trim()) {
+        // 自由入力が優先されるので、チップの選択表示を外す
+        els.favoriteChoices.querySelectorAll(".choice").forEach((button) => {
+          button.setAttribute("aria-pressed", "false");
+        });
+      }
+      renderPreview();
+    });
+  });
+  els.saveButton.addEventListener("click", handleSave);
+}
+
+els.modeNote.textContent = useSupabase
+  ? "保存すると、みんなのプロフィール一覧に表示されます。"
+  : "※ いまはお試しモード：保存はこの端末の中だけです（Supabase未設定）。";
+
+buildChoices();
+bindInputs();
+renderPreview();
+refreshGallery();

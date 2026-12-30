@@ -28,6 +28,7 @@ p{font-size:15px;color:#d2ded0;margin:0;line-height:1.6}
 .play{display:flex;justify-content:center;align-items:center;gap:8px;min-height:48px;background:#e9d8a0;border-radius:11px;color:#24392c;font-size:16px;font-weight:800;margin-top:7px;box-shadow:0 3px 0 #af9c60}
 .train .play{background:#b9d7dc;box-shadow:0 3px 0 #72999e}
 .train{background:#29454b}
+.profile{background:#4a3550}.profile .play{background:#f6c9d8;box-shadow:0 3px 0 #c98ba3}.profile .image{display:grid;place-items:center;background:radial-gradient(circle at 30% 20%,#ffe9f2 0%,transparent 55%),linear-gradient(135deg,#f6c9d8,#b79ced);font-size:clamp(64px,12vw,96px)}
 @media(max-width:620px){main{padding-top:28px}header{margin-bottom:24px}.games{grid-template-columns:1fr;gap:18px}.details{padding:19px;gap:9px}.image{aspect-ratio:16/9}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -36,6 +37,10 @@ p{font-size:15px;color:#d2ded0;margin:0;line-height:1.6}
 <main>
 <header><div class="mark" aria-hidden="true"></div><h1>WAKA ゲーム工房</h1></header>
 <section class="games" aria-label="ゲームを選ぶ">
+<a class="game profile" href="profile-maker/index.html">
+<div class="image" aria-hidden="true">🐹</div>
+<div class="details"><h2>プロフィールメーカー</h2><p>名前・アイコン・色・好きなもの・一言を選んで、自分のプロフィールカードを作ろう。みんなのカードも見られるよ。</p><span class="play">作ってみる</span></div>
+</a>
 <a class="game" href="origami-hime/origami-room/?v=flight6">
 <div class="image"><img src="origami-hime/origami-room/moonstreet.png" alt="月明かりの下、パン屋の窓に灯りがともる城下町"></div>
 <div class="details"><h2>おりがみ姫</h2><p>月見城を抜け出したアッシュと、夜の城下町へ。木の剣を手に、初めての冒険に出よう。</p><span class="play">プレイする</span></div>
