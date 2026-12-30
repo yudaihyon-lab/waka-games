@@ -163,7 +163,9 @@ input[type="text"].invalid{border-color:#e56b6f;box-shadow:0 0 0 4px #e56b6f2b}
   .page{padding-bottom:96px}
   .save-button{position:sticky;bottom:14px;z-index:10}
   .layout{grid-template-columns:1fr}
-  .preview-panel{order:-1} /* スマホではカードを先に見せる */
+  .preview-panel{order:1} /* スマホでは選ぶところを先に見せる */
+  .profile-card{padding:22px 16px 18px}
+  .card-icon{width:72px;height:72px;font-size:40px}
   .gallery{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:13px}
   .gallery .card-icon{width:62px;height:62px;font-size:35px}
   .gallery .card-name{font-size:18px}
