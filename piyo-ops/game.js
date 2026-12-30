@@ -144,7 +144,7 @@ for(const s of [-1,1]){
   for(let z=-17;z<19;z+=4)panel(x,.008,z,.116,.014,3.35,0xcf9746)
  }
  for(let k=-2;k<=2;k++){
-  const h=rand(6,12),x=k*11,z=s*26
+  const h=9+2*sin(k*7+s),x=k*11,z=s*26
   panel(x,h/2,z,10,h,8,metal)
   for(let j=-4;j<5;j++){
    panel(x+j,h-2,z-s*4.02,.91,1.52,.055,j%4?0x334555:0x99784c)
@@ -342,9 +342,159 @@ function sound(vol,f,life){
   n.connect(filter).connect(gain).connect(ac.destination);n.start(t+delay);n.stop(t+delay+life)
  }
 }
+
+let online=false,host=false,peer=null,link=null,foe=null,stage='',round=0,scores=[0,0],health=[100,100],lastSent=0,deadline=0,lastPacket=0,invite='',token='',generation=0
+const incoming=location.hash.slice(1),validKey=x=>/^[a-z0-9]{8}$/.test(x)
+function notice(t){$('netmsg').textContent=t}
+function send(data){if(link?.open)link.send(data)}
+function stopNet(){
+ generation++
+ const p=peer;peer=link=null;p?.destroy()
+ if(foe){remove(foe,enemies);foe=null}
+ $('copy').hidden=true;$('roomActions').hidden=false
+ $('again').hidden=true;stage='lobby'
+}
+function lobby(msg='自由に歩いて、友達との部屋を作ろう'){
+ stopNet();online=true;reset();menu('play')
+ $('net').hidden=false;$('lobby').hidden=true;$('pause').textContent='退出'
+ $('score').hidden=true;$('fire').hidden=true;$('ammo').hidden=true;$('ads').hidden=true
+ notice(msg)
+}
+function leave(){
+ stopNet();online=false;$('net').hidden=true;$('lobby').hidden=false;$('pause').textContent='Ⅱ'
+ for(const id of ['score','fire','ammo','ads'])$(id).hidden=false
+ history.replaceState(null,'',location.pathname+location.search);menu('intro')
+}
+function beginRound(n,points){
+ round=n;scores=points;health=[100,100];stage='count';reset()
+ pos.z=host?6:-6;yaw=host?0:PI
+ foe=node(scene,0,1.1,-pos.z);foe.sh=shadow(0,-pos.z,2.5,1.65)
+ const other=chick.clone();other.visible=true;other.position.set(0,-1.1,0);other.rotation.set(0,0,0);foe.add(other)
+ foe.goal=foe.position.clone();foe.rotation.y=host?0:PI;foe.turn=foe.rotation.y;foe.frames=[];enemies.push(foe)
+ $('roomActions').hidden=true;$('copy').hidden=true;$('again').hidden=true
+ $('score').hidden=false;$('fire').hidden=false;$('ammo').hidden=false;$('ads').hidden=false
+ deadline=performance.now()+3000;hud();notice('3')
+}
+function applyHealth(h,points){
+ if(h[host?0:1]<hp){immune=.36;sound(.55,750,.35)}
+ health=h;scores=points;hp=h[host?0:1];hud()
+ if(Math.min(...h)>0)return
+ stage='break';controlsOff();deadline=performance.now()+2400
+ const done=Math.max(...scores)>=3
+ notice((hp?'勝利！':'敗北…')+(done?'　試合終了':'　次のラウンドへ'))
+ if(done){stage='end';$('again').textContent='再戦する';$('again').hidden=!host;if(!host)notice((hp?'勝利！':'敗北…')+'　相手の再戦開始を待っています')}
+}
+function damage(i){
+ if(!host||stage!=='fight')return
+ health[i]=Math.max(0,health[i]-20)
+ if(!health[i])scores[1-i]++
+ send(['hp',round,health,scores]);applyHealth(health,scores)
+}
+function nextRound(fresh=false){
+ const points=fresh?[0,0]:scores
+ send(['start',round+1,points]);beginRound(round+1,points)
+}
+const vec=a=>Array.isArray(a)&&a.length===3&&a.every(x=>Number.isFinite(x)&&Math.abs(x)<50)
+const pair=a=>Array.isArray(a)&&a.length===2&&a.every(x=>Number.isInteger(x)&&x>=0&&x<=100)
+function receive(data){
+ if(!Array.isArray(data))return
+ const [kind,id,a,b]=data;lastPacket=performance.now()
+ if(kind==='start'&&!host&&id===round+1&&pair(a)){beginRound(id,a);return}
+ if(!foe||round!==id)return
+ if(kind==='pos'&&vec(a)&&Number.isFinite(b)){
+  const q=foe.frames,now=performance.now()
+  q.push({t:now,p:new V(a[0],a[1]+1.1,a[2]),angle:b+PI})
+  if(q.length>6)q.shift()
+ }
+ if(kind==='bang'&&vec(a)&&vec(b)&&stage==='fight'){
+  shoot(new V().fromArray(a),new V().fromArray(b).normalize(),true);sound(.23,3900,.28)
+ }
+ if(kind==='hit'&&host)damage(0)
+ if(kind==='hp'&&!host&&pair(a)&&pair(b))applyHealth(a,b)
+}
+function connect(key){
+ if(!window.Peer){notice('通信機能を読み込めません。再読み込みしてください');return}
+ stopNet();host=!key;round=0;stage='connecting';$('roomActions').hidden=true
+ const nonce=generation
+ token=key||Array.from(crypto.getRandomValues(new Uint8Array(8)),x=>(x%36).toString(36)).join('')
+ const id='piyoops-v1-'+token
+ notice('通信を準備中…')
+ function fail(){if(generation===nonce)lobby('接続できませんでした。部屋番号や回線を確認して再試行してください')}
+ function attach(c){
+  if(generation!==nonce||link){c.on('open',()=>c.close());return}
+  link=c
+  c.on('open',()=>{
+   if(generation!==nonce)return
+   lastPacket=performance.now();stage='ready';$('copy').hidden=true;$('again').hidden=!host;$('again').textContent='対戦スタート'
+   notice(host?'友達が参加しました！':'参加しました。部屋主の開始待ちです')
+  })
+  c.on('data',data=>{if(generation===nonce)receive(data)})
+  c.on('close',()=>{if(generation===nonce)lobby('通信が切れました。ロビーに戻りました')})
+  c.on('error',fail)
+  setTimeout(()=>{if(!c.open&&link===c)fail()},20000)
+ }
+ peer=host?new Peer(id):new Peer()
+ peer.on('error',e=>{if(!link?.open)fail()})
+ peer.on('connection',c=>{if(host)attach(c);else c.close()})
+ peer.on('open',()=>{
+  if(generation!==nonce)return
+  if(host){
+   invite=location.origin+location.pathname+'#'+token
+   stage='waiting';notice('部屋 '+token+'　参加待ち');$('copy').hidden=false
+  }else{notice('部屋に接続中…');attach(peer.connect(id,{reliable:true}))}
+ })
+ setTimeout(()=>{if(stage==='connecting'&&generation===nonce&&!link?.open)fail()},22000)
+}
+function networkTick(dt){
+ const now=performance.now()
+ if(!foe)return
+ if(now-lastPacket>18000){lobby('接続が途切れました。再度お試しください');return}
+ if(stage==='count'){
+  notice(String(Math.ceil((deadline-now)/1000)))
+  if(now>=deadline){stage='fight';notice('')}
+ }
+ if(stage==='break'&&host&&now>=deadline)nextRound()
+ if(now-lastSent>48&&!(link?.dataChannel?.bufferedAmount>1024)){
+  lastSent=now;send(['pos',round,pos.toArray(),yaw])
+ }
+ // Short interpolation window absorbs irregular packet delivery.
+ const q=foe.frames,at=now-66
+ while(q.length>1&&q[1].t<=at)q.shift()
+ if(q.length){
+  const a=q[0],b=q[1]||a,k=clamp((at-a.t)/Math.max(1,b.t-a.t),0,1)
+  foe.goal.lerpVectors(a.p,b.p,k)
+  foe.turn=a.angle+Math.atan2(sin(b.angle-a.angle),cos(b.angle-a.angle))*k
+ }
+ const turn=foe.turn-foe.rotation.y
+ foe.rotation.y+=Math.atan2(sin(turn),cos(turn))*(1-Math.exp(-32*dt))
+ const moving=foe.position.distanceTo(foe.goal)
+ foe.position.lerp(foe.goal,1-Math.exp(-34*dt))
+ foe.children[0].position.y=-1.1+Math.min(.066,moving)*Math.abs(sin(time*14))
+ foe.sh.position.set(foe.position.x,.018,foe.position.z)
+}
+$('lobby').onclick=()=>{
+ if(!ac&&window.AudioContext)ac=new AudioContext()
+ ac?.resume();lobby()
+ if(validKey(location.hash.slice(1)))connect(location.hash.slice(1))
+}
+$('make').onclick=()=>connect('')
+$('join').onclick=()=>{
+ const k=prompt('友達の部屋番号（英数字8文字）')?.trim().toLowerCase()
+ if(validKey(k))connect(k)
+ else if(k)notice('番号は半角英数字8文字です')
+}
+$('copy').onclick=async()=>{
+ try{await navigator.clipboard.writeText(invite);notice('リンクをコピーしました　'+token)}
+ catch{prompt('このリンクを友達に送ってね',invite)}
+}
+$('again').onclick=()=>nextRound(true)
+if(validKey(incoming))$('lobby').textContent='招待された部屋に入る'
+
+
 function hud(){
  $('ammo').textContent=reloadTime?'装填中':String(ammo).padStart(2,'0')+' / 30'
  $('hp').textContent='✚  '+hp
+ if(online){$('score').textContent=scores[host?0:1]+'  :  '+scores[host?1:0]+'　3本先取';return}
  $('score').textContent='撃墜   '+score+' / 10'
 }
 function spawn(x,z){
@@ -356,6 +506,7 @@ function reset(){
  for(let a of [shots,enemies,fx])while(a.length)remove(a[0],a)
  pos.set(0,0,6);hp=100;ammo=30;aiming=false
  yaw=pitch=score=vy=elapsed=cool=immune=reloadTime=recoil=zoom=blast=hit=0
+ if(online)return
  for(const [x,z] of [[0,-3],[-3,-8],[5,-5]])spawn(x,z)
  hud()
 }
@@ -371,8 +522,9 @@ function particle(p,v,isCase=false){
  fx.push(o);scene.add(o)
 }
 function shoot(p,d,enemy){
+ if(online&&!enemy)send(['bang',round,p.toArray(),d.toArray()])
  const o=beam.clone();scene.add(o);shots.push(o)
- o.p=p.clone();o.offset=enemy?new V():flash.position.clone().sub(p);o.v=d.multiplyScalar(enemy?14:94);o.enemy=enemy;o.life=2.5
+ o.p=p.clone();o.offset=enemy?new V():flash.position.clone().sub(p);o.v=d.multiplyScalar(enemy&&!online?14:94);o.enemy=enemy;o.life=2.5
  if(enemy){o.material=hostile;o.scale.set(.074,.074,.56)}
 }
 function fireGun(){
@@ -386,7 +538,7 @@ function fireGun(){
  const origin=fps?eye.clone():pos.clone().add(new V(0,1.34,0))
  const dir=target.sub(origin).normalize(),spread=.006-.005*zoom
  dir.x+=rand(-spread,spread);dir.y+=rand(-spread,spread)
-
+ 
  const model=fps?rifle:carried
  flash.position.copy(model.localToWorld(new V(0,0,-1.14)))
  shoot(origin,dir.normalize(),false);plume.position.copy(flash.position);plume.quaternion.copy(cam.quaternion)
@@ -397,7 +549,7 @@ function fireGun(){
 }
 function combat(dt){
  const center=pos.clone().add(new V(0,1.32,0))
- for(let e of enemies){
+ if(!online)for(let e of enemies){
   const p=e.position,v=center.clone().sub(p),l=v.length(),d=v.normalize()
   e.lookAt(center);e.rotation.z=.09*sin(time*3+e.phase)
   const side=sin(time*1.54+e.phase)*.81,step=l>6?1.65:l<3?-1:0
@@ -412,7 +564,7 @@ function combat(dt){
  for(const o of [...shots]){
   const d=o.v.clone().normalize(),len=o.v.length()*dt
   let distance=barrier(o.p,d,len),victim=null
-  for(let e of o.enemy?[chick]:enemies){
+  for(let e of o.enemy?(online?[]:[chick]):enemies){
    sphere.set(o.enemy?center:e.position,o.enemy?.61:.69)
    if(ray.intersectSphere(sphere,point)&&o.p.distanceTo(point)<=distance){distance=o.p.distanceTo(point);victim=e}
   }
@@ -424,7 +576,8 @@ function combat(dt){
     if(immune<=0){hp=Math.max(0,hp-12);immune=.42;sound(.6,650,.36)}
    }else if(victim){
     hit=.16
-    if(--victim.hp<=0){
+    if(online){if(host)damage(1);else send(["hit",round])}
+    else if(--victim.hp<=0){
      remove(victim,enemies);score++;sound(.48,730,.55)
      if(score<8){
       const sites=[[0,-16],[9,0],[-8,0],[3,-5],[-3,10],[8,12],[-6,-12],[0,1]]
@@ -441,9 +594,10 @@ function combat(dt){
   if(o.spin){o.rotation.z+=dt*19;o.rotation.x+=dt*12}
   if((o.life-=dt)<0||o.position.y<0)remove(o,fx)
  }
- if(!hp||score===10)menu(hp?'win':'lose')
+ if(!online&&(!hp||score===10))menu(hp?'win':'lose')
 }
 function update(dt){
+ if(online)networkTick(dt)
  elapsed+=dt;immune-=dt;hit-=dt;blast-=dt;cool=Math.max(-.012,cool-dt)
  if(reloadTime>0&&(reloadTime-=dt)<=0){ammo=30;reloadTime=0;sound(.3,4100,.17);hud()}
  zoom+=((aiming&&!reloadTime?1:0)-zoom)*(1-Math.exp(-15*dt))
@@ -470,8 +624,8 @@ function update(dt){
  rifle.rotation.set(.127*recoil-.43*load,.24*load,.99*load)
  carried.rotation.x=-.12*recoil+.54*load
  cam.updateMatrixWorld()
- if((fire||key('KeyF'))&&!reloadTime&&cool<=0)fireGun()
- combat(dt);bearing()
+ if((!online||stage==="fight")&&(fire||key('KeyF'))&&!reloadTime&&cool<=0)fireGun()
+ combat(dt);if(!online||foe)bearing();else pointer.hidden=true
  $('hurt').style.opacity=Math.max(0,immune*2)
  $('aim').style.opacity=zoom>.93&&fps?0:1
  $('hit').hidden=hit<=0
@@ -483,7 +637,7 @@ function controlsOff(){
  $('knob').style.transform='none';$('stick').style.cssText=''
 }
 function menu(s){
- controlsOff();state=s;resize()
+ controlsOff();state=s;resize();$('lobby').hidden=s==='pause'||online
  const play=s==='play';$('play').hidden=!play;$('menu').hidden=play;$('pause').hidden=!play
  $('go').textContent=s==='pause'?'つづける':s==='intro'?'出撃する　 ❯':'もういちど  ▶'
  $('label').textContent=s==='win'?'MISSION COMPLETE':s==='lose'?'MISSION FAILED':s==='pause'?'PAUSED':'07   /   INDUSTRIAL DEPOT'
@@ -491,7 +645,7 @@ function menu(s){
  if(!play){for(const o of [...enemies,...shots,...fx]){o.visible=false;if(o.sh)o.sh.visible=false}}
  else for(const o of [...enemies,...shots,...fx]){o.visible=true;if(o.sh)o.sh.visible=true}
 }
-$('go').disabled=false;menu('intro')
+$('lobby').disabled=false;$('go').disabled=false;menu('intro')
 $('go').onclick=()=>{
  if(!ac&&window.AudioContext)ac=new AudioContext()
  ac?.resume()
@@ -499,7 +653,7 @@ $('go').onclick=()=>{
  menu('play')
 }
 $('view').onclick=()=>{fps=!fps;$('view').textContent=fps?'一人称 ⇄':'三人称 ⇄'}
-$('pause').onclick=()=>menu('pause')
+$('pause').onclick=()=>online?leave():menu('pause')
 $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{}}
 if(!document.fullscreenEnabled)$('full').hidden=true
 function jump(){if(state==='play'&&pos.y===0){vy=7}}
@@ -533,12 +687,18 @@ window.onkeydown=e=>{
  if(e.code==='KeyQ')$('ads').click()
  if(e.code==='Space'){e.preventDefault();jump()}
  if(e.code==='KeyV')$('view').click()
- if(e.code==='Escape'&&state==='play')menu('pause')
+ if(e.code==='Escape'&&state==='play')online?leave():menu('pause')
 }
 window.onkeyup=e=>keys.delete(e.code)
-window.onblur=()=>{if(state==='play')menu('pause')}
+window.onblur=()=>{if(online)controlsOff();else if(state==='play')menu('pause')}
 const key=k=>+keys.has(k)
+let slowFrames=0
 function frame(ms){
+ if(online&&ms-last>36)slowFrames++
+ else slowFrames=Math.max(0,slowFrames-1)
+ if(slowFrames>=35&&r.getPixelRatio()>.84){
+  r.setPixelRatio(Math.max(.84,r.getPixelRatio()*.82));slowFrames=0
+ }
  const dt=Math.min(.05,(ms-last)/1000);last=ms;time+=dt
  const oldPos=pos.clone(),oldYaw=chick.rotation.y;const playing=state==='play'
  rifle.visible=playing&&fps;chick.visible=!rifle.visible
@@ -572,3 +732,5 @@ function frame(ms){
  r.render(scene,cam);if(!playing){pos.copy(oldPos);chick.rotation.y=oldYaw}requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)
+
+
