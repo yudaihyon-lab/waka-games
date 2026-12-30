@@ -75,3 +75,16 @@
 .glints{mask-image:linear-gradient(90deg,#000 7%,transparent 24% 76%,black 93%),linear-gradient(black,transparent 13%)}
 .s3 g:nth-child(3n){filter:drop-shadow(0 0 1px #fff)}
 @media(max-width:350px){header button{padding:9px 5px}h1{font-size:18px}}
+.club{background-size:500% 400%}
+.club0{background-image:url(art/club0.webp)}
+.club1{background-image:url(art/club1.webp)}
+.club2{background-image:url(art/club2.webp)}
+.club3{background-image:url(art/club3.webp)}
+#options .clubs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.clubs button{padding:9px 0;font-size:12px;border-radius:11px}
+.clubs button:nth-child(n+5):nth-child(-n+8):not([aria-pressed=true]){background:#463876;color:#a5ecff}
+#options .roster{grid-template-columns:repeat(5,minmax(0,1fr))}
+#options .roster button{font-size:clamp(10px,2.65vw,12px)}
+.roster .tile{width:98%}
+#bio{font-size:13px;line-height:1.45;margin:8px 0}
+@media(max-width:370px){.clubs button{font-size:10px}}

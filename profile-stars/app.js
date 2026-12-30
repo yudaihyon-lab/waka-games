@@ -101,7 +101,7 @@ function legacy(id){
  return c
 }
 const demos=['0000200','1213451','2324522','3141133'].map((id,i)=>({
- ...legacy(id),demo:true,icon:[48,54,49,51][i],foil:[1,6,3,2][i],stickers:[],color:[40,38,36,39][i],pat:[3,18,4,27][i],hat:[0,1,0,10][i]
+ ...legacy(id),demo:true,icon:[60,100,81,119][i],foil:[1,6,3,2][i],stickers:[],color:[40,38,36,39][i],pat:[3,18,4,27][i],hat:[0,0,0,0][i]
 }))
 let album=[],pos=0,stars=0,visitors=[],skyCount=0
 const storageKey='waka.stars.dx'
@@ -131,7 +131,7 @@ function paint(i){
  return 'linear-gradient(145deg,'+(c.gradient||[c.card,c.deep,c.card].join(','))+')'
 }
 function pet(c){
- if(c.icon>=48)return `<span class="pet friend species${c.icon%4}" style="--delay:-${c.icon*.37}s">${tile('friends',c.icon-48)}${headwear(c)}</span>`
+ if(c.icon>=48)return `<span class="pet friend species${c.icon%4}" style="--delay:-${c.icon*.37}s">${friendArt(c.icon)}${headwear(c)}</span>`
  const sprite=animalHtml(ICONS[c.icon])
  const tail={2:'#ffaf5c',3:'#ca7c42',4:'#ef8039',16:'#f69231',24:'#fc9385',28:'#85839d',29:'#977b67',31:'#ffb748',35:'#91cd7a',36:'#ff6932',38:'#6dcc84',43:'#69c778'}[c.icon]
  return `<span class="pet ${c.icon>=36?"cool":""} species${c.icon%4}" style="--lid:${["#ffeed8","#fff5ed","#ffcf8f","#cfa072","#f89a57","#cf9a6c","#352b2b","#9be684","#ffe274","#7acf9d","#a5d773","#ffeafd"][c.icon]||"#f9dfbb"};--delay:-${c.icon*.37}s">

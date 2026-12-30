@@ -15,8 +15,9 @@ function buttons(target,items,current,choose,html=x=>esc(x)){
 }
 function editor(original=null,q=0){
  let c=original?structuredClone(clean(original)):blank()
+ let club=original?clubFor(c.icon):0
  let tab=0,category=0,sticker=13,unlocked=false
- if(!original){c.a[0]=choices[2][pick(10)];c.pat=3}
+ if(!original){c.icon=firstClubId;c.a[0]=choices[2][pick(10)];c.pat=3}
  openBox('カード工房',`
  <div class="studio"><div class="work"><div id="preview"></div>
  <button id="random">⚄ おまかせ</button><button id="done" class="gold">展示する！</button>
@@ -125,10 +126,13 @@ function editor(original=null,q=0){
   }
   if(tab===0)ask()
   if(tab===1){
-   opts.innerHTML='<p>'+(cast[c.icon-48]?.join(' ・ ')||'ほしぞらのなかま')+'</p>'
-   buttons(opts,cast.map(x=>x[0]),c.icon-48,i=>choose('icon',i+48),(label,i)=>tile('friends',i)+label).classList.add('specials')
-   opts.insertAdjacentHTML('beforeend','<p>いつものどうぶつ</p>')
-   buttons(opts,names,c.icon,i=>choose('icon',i),(label,i)=>animalHtml(ICONS[i])+label).classList.add('animals')
+   buttons(opts,clubs,club,i=>{club=i;draw()}).classList.add('clubs')
+   const first=club===9?0:club===8?48:firstClubId+club*10
+   const labels=club===9?names:cast.slice(first-48,first-48+(club===8?12:10)).map(x=>x[0])
+   opts.insertAdjacentHTML('beforeend','<p id="bio" role="status"></p>')
+   $('#bio').textContent=clubFor(c.icon)===club?(cast[c.icon-48]?.join(' ・ ')||names[c.icon]):'好きな子をタップしてね'
+   buttons(opts,labels,c.icon-first,i=>choose('icon',first+i),(label,i)=>friendArt(first+i)+label)
+    .classList.add(club===9?'animals':'specials','roster')
   }
   if(tab===2||tab===3){
    const color=tab===2,key=color?'color':'pat',data=color?COLORS:PATTERNS
@@ -164,7 +168,7 @@ function editor(original=null,q=0){
   }
  }
  $('#random').onclick=()=>{
-  c.icon=pick(60);c.hat=pick(hats.length);c.foil=pick(finishes.length);c.color=1+pick(COLORS.length-1)
+  c.icon=pick(48+cast.length);club=clubFor(c.icon);c.hat=pick(hats.length);c.foil=pick(finishes.length);c.color=1+pick(COLORS.length-1)
   c.pat=pick(29);if(c.pat>=17)c.pat++
   draw()
  }
