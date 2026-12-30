@@ -115,7 +115,16 @@ const COLORS = [
   { id: "mori", label: "もり", card: "#c8e6c9", deep: "#3e7d44" },
   { id: "yozora", label: "よぞら", card: "#c5cbe8", deep: "#4a5590" },
   { id: "shiro", label: "しろ", card: "#ffffff", deep: "#b08968" },
-  { id: "soda", label: "ソーダ", card: "#c9f2f0", deep: "#2a9d8f" }
+  { id: "soda", label: "ソーダ", card: "#c9f2f0", deep: "#2a9d8f" },
+  { id: "kuro", label: "くろ", card: "#4a4038", deep: "#241d18", dark: true },
+  { id: "haiiro", label: "はいいろ", card: "#e3e6ea", deep: "#7a8494" },
+  { id: "aka", label: "あか", card: "#ffc9b8", deep: "#d94f30" },
+  { id: "ao", label: "あお", card: "#bcd8fb", deep: "#2f6fd0" },
+  { id: "midori", label: "みどり", card: "#bfe8c0", deep: "#2f9e44" },
+  { id: "kiiro", label: "きいろ", card: "#fff0a6", deep: "#d9a400" },
+  { id: "kon", label: "こんいろ", card: "#3a4a7a", deep: "#1f2a4d", dark: true },
+  { id: "gin", label: "ぎんいろ", card: "#eef1f4", deep: "#8a94a6" },
+  { id: "kin", label: "きんいろ", card: "#ffe9a8", deep: "#c79400" }
 ];
 const PATTERNS = [
   { id: "none", label: "なし" },
@@ -134,7 +143,8 @@ const PATTERNS = [
   { id: "shimashima", label: "しましま" },
   { id: "nikukyu", label: "にくきゅう" },
   { id: "kirakira", label: "きらきら" },
-  { id: "hyou", label: "ひょう柄" }
+  { id: "hyou", label: "ひょう柄" },
+  { id: "okashi", label: "お菓子（こはる専用）", ownerOnly: true }
 ];
 const FAVORITES = ["音楽", "ゲーム", "映画", "本", "スポーツ", "料理", "動物", "旅行", "お絵描き", "ダンス", "お菓子", "アイス", "パン", "お花", "星", "海", "山", "電車", "ロボット", "魔法", "歌", "ピアノ", "サッカー", "プール", "キャンプ", "宇宙", "恐竜", "プリンセス", "ヒーロー", "お昼寝"];
 
@@ -204,7 +214,7 @@ function buildCard(profile, { placeholderName = false } = {}) {
   const color = colorById(colorId);
   const pattern = profile.pattern || patternId || "none";
   const card = document.createElement("article");
-  card.className = "profile-card" + (PATTERNS.some((pt) => pt.id === pattern) && pattern !== "none" ? ` pattern-${pattern}` : "");
+  card.className = "profile-card" + (PATTERNS.some((pt) => pt.id === pattern) && pattern !== "none" ? ` pattern-${pattern}` : "") + (color.dark ? " dark-card" : "");
   card.style.setProperty("--card", color.card);
   card.style.setProperty("--card-deep", color.deep);
 
@@ -304,7 +314,7 @@ function buildChoices() {
   });
 
   PATTERNS.forEach((pattern) => {
-    els.patternChoices.appendChild(makeChoiceButton({
+    const patternButton = makeChoiceButton({
       label: pattern.label,
       pressed: pattern.id === state.pattern.id,
       onSelect: (button) => {
@@ -312,7 +322,9 @@ function buildChoices() {
         selectInGroup(els.patternChoices, button);
         renderPreview();
       }
-    }));
+    });
+    patternButton.dataset.patternId = pattern.id;
+    els.patternChoices.appendChild(patternButton);
   });
 
   FAVORITES.forEach((favorite) => {
@@ -340,6 +352,19 @@ function refreshColorLocks() {
     button.classList.toggle("locked", locked);
     button.title = locked ? "こはる専用の色だよ" : color.label;
   });
+  els.patternChoices.querySelectorAll(".choice").forEach((button) => {
+    const pattern = PATTERNS.find((pt) => pt.id === button.dataset.patternId);
+    const locked = Boolean(pattern && pattern.ownerOnly) && !isOwner;
+    button.disabled = locked;
+    button.classList.toggle("locked", locked);
+    button.title = locked ? "こはる専用の柄だよ" : (pattern ? pattern.label : "");
+  });
+  if (!isOwner && state.pattern.ownerOnly) {
+    state.pattern = PATTERNS[0];
+    els.patternChoices.querySelectorAll(".choice").forEach((button) => {
+      button.setAttribute("aria-pressed", button.dataset.patternId === state.pattern.id ? "true" : "false");
+    });
+  }
   if (!isOwner && state.color.ownerOnly) {
     state.color = COLORS.find((c) => c.id === "sky");
     els.colorChoices.querySelectorAll(".choice").forEach((button) => {
