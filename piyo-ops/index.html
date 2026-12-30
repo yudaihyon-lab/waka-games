@@ -59,12 +59,24 @@ h1{font-size:15vw}#go{position:fixed;bottom:9%}#score{top:68px}#ads{bottom:21%}#
 #ads.on{outline:2px solid #ffdb8d}
 #koBanner{pointer-events:none;position:absolute;left:50%;top:32%;translate:-50% -50%;opacity:0;font:italic 1000 clamp(24px,6.4vmin,50px)/1 Arial,sans-serif;letter-spacing:-.035em;color:#fff6a4;-webkit-text-stroke:4px #502221;paint-order:stroke fill;text-shadow:0 3px #ff9032,0 5px #60281c,0 7px 14px #31100688}
 #koBanner span{position:absolute;opacity:0;color:#ffe358;font-size:.73em;-webkit-text-stroke:1px #fff9c1;text-shadow:0 1px 9px #fb8600}
-</style>
+</style><link rel="stylesheet" href="./atelier.css">
 <canvas></canvas>
 <section id="menu"><div id="label">DEPOT 07</div><h1>PIYO <span>OPS</span></h1><div id="msg">貨物ヤード</div><button id="go" disabled>読み込み中…</button><button id="lobby" disabled>オンライン対戦　›</button></section>
 <div id="play" hidden><div id="hurt"></div><div id="hp"></div><div id="score" class="pill"></div><i id="aim"></i><div id="stick"><div id="knob"></div></div><button id="duck" aria-label="しゃがみ・スライディング">⇣</button><button id="hop" aria-label="ジャンプ">↑</button><i id="hit" hidden>×</i><strong id="koBanner">KNOCKOUT!</strong><button id="ads" aria-label="照準">◎</button><button id="ammo" aria-label="リロード"></button><button id="fire" aria-label="射撃"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="13"/><path d="M20 1v10m0 18v10M1 20h10m18 0h10"/><circle cx="20" cy="20" r="2"/></svg></button><div id="tips"></div></div>
 <div class="side"><button id="view">一人称 ⇄</button><button id="full" aria-label="全画面">⛶</button><button id="pause" hidden>Ⅱ</button></div>
 <div id="net" hidden><div id="netmsg"></div><div id="roomActions" hidden></div></div>
-<script src="./peerjs.min.js"></script><script type=module src="./game.js?v=sfx1"></script></html>
+<button id="openShop" hidden>✦ ガチャ <b id="bank"></b></button>
+<div id="reward" hidden></div>
+<dialog id="store">
+<header><strong>PIYO <em>DROP</em></strong><b id="wallet"></b><button id="daily"></button><button id="closeShop" aria-label="閉じる">×</button></header>
+<div id="shelf">
+<div id="showcase"><b id="grade"></b><canvas id="displayModel"></canvas><div id="titleItem"></div><button id="wear"></button></div>
+<div id="shelfRight"><nav><button id="eggTab">たまご</button><button id="gunTab">武器</button><b id="count"></b></nav>
+<div id="catalog"></div>
+<div id="report" aria-live="polite"></div>
+<footer><button id="one">1 回　◈ 100</button><button id="five">5 連　◈ 500</button></footer>
+<div id="tasks"></div><div id="storageNote" hidden>保存できません。今回のみ有効です。</div></div>
+</div></dialog>
+<script src="./peerjs.min.js"></script><script type=module src="./game.js?v=drop1"></script></html>
 
 

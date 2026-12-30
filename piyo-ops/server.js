@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { WebSocketServer } from 'ws'
 import { Hub } from './rooms.js'
 const mime = {
+  css: 'text/css',
   html: 'text/html; charset=utf-8',
   js: 'text/javascript',
   jpg: 'image/jpeg',

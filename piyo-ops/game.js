@@ -1,4 +1,5 @@
-import {connect} from './transport.js?v=sfx1'
+import {atelier} from './atelier.js'
+import {connect} from './transport.js?v=drop1'
 import {pads,sizes,padAt,containers,dividers} from './rooms.js'
 import * as T from './three.module.min.js'
 const $=s=>document.getElementById(s),V=T.Vector3,{sin,cos,PI}=Math,rand=(a,b)=>a+Math.random()*(b-a),clamp=T.MathUtils.clamp
@@ -29,6 +30,11 @@ function unpack(n,parent){
   const g=new T.BufferGeometry,N=n.count,o=n.offset
   g.setAttribute('position',new T.BufferAttribute(new Float32Array(data,o,N*3),3))
   g.setAttribute('normal',new T.BufferAttribute(new Float32Array(data,o+12*N,N*3),3))
+  if(n.color==='fff3f1'||n.color==='ffd5ba'){
+   const a=g.attributes.position,uv=[]
+   for(let j=0;j<a.count;j++)uv.push(Math.atan2(a.getX(j),a.getZ(j))/(2*Math.PI)+.5,(a.getY(j)-.08)*1.45)
+   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+  }
   if(n.fur){
    // Keep the glints and cheek patches free of stray fibres.
    if(n.count===55500){
@@ -50,6 +56,8 @@ function unpack(n,parent){
    shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>', '#ifdef DOUBLE_SIDED\nnormal *= faceDirection;\n#endif\n#include <normal_fragment_maps>')
   }
  }
+ if(n.color==='fff3f1')obj.name='shell'
+ if(n.color==='ffd5ba')obj.name='rim'
  parent.add(obj);obj.position.fromArray(n.p);obj.scale.fromArray(n.s);obj.quaternion.fromArray(n.q)
  if(n.tag!='part'){parts[n.tag]=obj;obj.name=n.tag}
  n.children.forEach(c=>unpack(c,obj));return obj
@@ -504,7 +512,7 @@ for(let i=0;i<12;i++){
  $('koBanner').append(star)
 }
 function confirmHit(ko){
- if(ko)celebrate()
+ if(ko){celebrate();shop.ko(online)}
  hit=ko?.43:.22
  const marker=$('hit')
  marker.hidden=false
@@ -546,7 +554,10 @@ function spectate(id){
  $('view').hidden=!!id;under.visible=!id
  $('hurt').style.opacity=0;pointer.hidden=true
 }
+const shop=atelier({chick,rifle,carried,sand,steel,black,scene,stop:controlsOff})
 function layout(){
+ $('openShop').hidden=!inSquare()
+ if(!inSquare())shop.close()
  spectate(0)
  square.visible=inSquare();yard.visible=!square.visible
  sun.shadow.needsUpdate=true
@@ -596,7 +607,7 @@ function receive(m){
  }
  if(hp>me.hp){immune=.35;sound(.5,650,.3)}
  hp=me.hp;score=me.kills
- if(m.result)stage='result'
+ if(m.result&&stage!=='result'){if(m.left===0)shop.complete();stage='result'}
  const target=m.result?-1:me.killer
  if(watch!==target)spectate(target)
  for(const id of others.keys())if(!m.players.some(p=>p.id===id))removePlayer(id)
@@ -610,6 +621,8 @@ function receive(m){
  o.tag=document.createElement('b');o.tag.className='name';o.tag.textContent='PIYO '+p.id;document.body.append(o.tag)
  }
  if(o.alive&&p.hp===0&&o.life===p.life)featherBurst(o.position)
+ const wear=p.wear||[0,0]
+ if(o.styleId!==wear.join('-')){shop.apply(o.avatar,wear);o.styleId=wear.join('-')}
  o.alive=p.hp>0;o.visible=o.sh.visible=o.alive
  if(p.load>0&&!o.load&&o.life===p.life){
  const [level,pan]=spatial(o.position,14)
@@ -642,7 +655,7 @@ function receive(m){
 }
 function networkTick(dt){
  const now=performance.now()
- if(life&&now-lastSent>=45){send({type:'move',xyz:pos.toArray(),yaw:inSquare()?chick.rotation.y-PI:yaw,pitch,load:reloadTime,low:lowPose});lastSent=now}
+ if(life&&now-lastSent>=45){send({type:'move',wear:shop.wear,xyz:pos.toArray(),yaw:inSquare()?chick.rotation.y-PI:yaw,pitch,load:reloadTime,low:lowPose});lastSent=now}
  for(const o of others.values()){
  o.burst=Math.max(0,o.burst-dt)
  o.weapon.rotation.x=o.pitch-.95*o.burst+.5*sin(PI*o.load/1.48)
@@ -882,6 +895,8 @@ function controlsOff(){
  $('knob').style.transform='none';$('stick').style.cssText=''
 }
 function menu(s){
+ $('openShop').hidden=s==='pause'||s==='play'&&!inSquare()
+ if(s==='win')shop.complete()
  controlsOff();state=s;resize();$('lobby').hidden=s==='pause'||online
  const play=s==='play';$('play').hidden=!play;$('menu').hidden=play;$('pause').hidden=!play
  $('go').textContent=s==='pause'?'つづける':s==='intro'?'出撃する　 ❯':'もういちど  ▶'
@@ -906,7 +921,7 @@ $('hop').onpointerdown=jump
 $('fire').onpointerdown=e=>{fire=true;look.set(e.pointerId,[e.clientX,e.clientY,true]);e.currentTarget.setPointerCapture(e.pointerId)}
 window.addEventListener('pointerdown',e=>{
 
- if(watch||state!=='play'||e.target.closest('button'))return
+ if(shop.open||watch||state!=='play'||e.target.closest('button'))return
  const x=e.clientX,y=e.clientY
  if(e.pointerType!=='mouse'&&x<innerWidth*.42&&stick===null){
   stick={x,y,id:e.pointerId}
@@ -927,6 +942,7 @@ window.onpointerup=window.onpointercancel=e=>{
  look.delete(e.pointerId);fire=[...look.values()].some(a=>a[2])
 }
 window.onkeydown=e=>{
+ if(shop.open)return
  keys.add(e.code)
  if(e.repeat)return
  if(e.code==='KeyC'||e.code==='ControlLeft')duck()

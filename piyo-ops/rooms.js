@@ -72,6 +72,7 @@ export class Hub {
       killer: 0,
       pitch: 0,
       load: 0,
+      wear: p.wear || [0, 0],
       xyz: [x, 0, z],
       yaw: match ? Math.atan2(x, z) : 0,
       low: 1,
@@ -138,6 +139,12 @@ export class Hub {
         xyz: m.xyz,
         yaw: m.yaw,
         pitch: Math.abs(m.pitch) <= 1 ? Number(m.pitch) : 0,
+        wear:
+          Array.isArray(m.wear) &&
+          m.wear.length === 2 &&
+          m.wear.every((x) => Number.isInteger(x) && x >= 0 && x <= 15)
+            ? m.wear
+            : p.wear,
         load: m.load >= 0 && m.load <= 1.5 ? Number(m.load) : 0,
         low: [0.5, 0.67, 1].includes(m.low) ? m.low : 1,
         moved: now,
@@ -251,25 +258,25 @@ export class Hub {
       match,
       deadUntil,
       killer,
+      wear,
       pitch,
       load,
     } of this.clients.values()) {
       if (!groups.has(match)) groups.set(match, [])
-      groups
-        .get(match)
-        .push({
-          id,
-          xyz,
-          yaw,
-          low,
-          hp,
-          life,
-          kills,
-          killer,
-          pitch,
-          load,
-          wait: Math.max(0, Math.ceil((deadUntil - now) / 1000)),
-        })
+      groups.get(match).push({
+        id,
+        xyz,
+        yaw,
+        low,
+        hp,
+        life,
+        kills,
+        killer,
+        wear,
+        pitch,
+        load,
+        wait: Math.max(0, Math.ceil((deadUntil - now) / 1000)),
+      })
     }
     const rooms = this.rooms.map((r) => ({
       ...r,
