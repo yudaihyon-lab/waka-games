@@ -1,4 +1,4 @@
-import { Hub } from './rooms.js?v=dragon1'
+import { Hub } from './rooms.js?v=kitten2'
 // Same protocol on a dedicated server and the static Pages fallback.
 export function connect(receive, waiting) {
   const hosted = location.hostname === 'yudaihyon-lab.github.io'

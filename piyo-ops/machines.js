@@ -17,14 +17,20 @@ export const machines=[
 export const maxLevel=26
 export const upgradeCost=lv=>10+2*(lv-1)+4*Math.max(0,lv-13)
 export function inventory(raw={}){
- // Old levels shortened cooldowns by 20 percentage points per upgrade.
- const levels=machines.map((_,i)=>{
-  const lv=Math.max(i?0:1,raw?.levels?.[i]|0)
-  if(!lv||raw?.levelVersion===2)return Math.min(maxLevel,lv)
-  return 1+10*(Math.min(3,lv)-1)
- })
- return {...config(raw),levelVersion:2,levels,hard:raw?.hard===true,gears:Number.isSafeInteger(raw?.gears)&&raw.gears>=0?raw.gears:10,
+ // Preserve the stored level number for both original and expanded saves.
+ const levels=machines.map((_,i)=>Math.min(maxLevel,Math.max(i?0:1,raw?.levels?.[i]|0)))
+ return {...config(raw),gearRebalance:raw?.gearRebalance===true,levelVersion:2,levels,hard:raw?.hard===true,gears:Number.isSafeInteger(raw?.gears)&&raw.gears>=0?raw.gears:10,
   slot:levels[raw?.slot]?Number(raw.slot):0,map:worlds[raw?.map]?Number(raw.map):1}
+}
+// Apply once per saved inventory, not once per upgraded machine.
+export function rebalance(data){
+ if(data.gearRebalance)return 0
+ data.gearRebalance=true
+ if(!data.levels.some(lv=>lv>1))return 0
+ const credit=Array.from({length:maxLevel-1},(_,i)=>upgradeCost(i+1)).reduce((a,b)=>a+b,0)
+ data.levels=data.levels.map(lv=>lv?1:0)
+ data.gears+=credit
+ return credit
 }
 export function drawMachine(data){
  const pool=data.levels.slice(0,6).flatMap((lv,i)=>lv?[]:[i])
@@ -35,9 +41,9 @@ export function drawMachine(data){
  return true
 }
 const duckChance = 0.03
-export function duckDrop(data,random=Math.random){
+export function duckDrop(data,random=Math.random,hard=data.hard){
  const id=data.levels.findIndex((lv,i)=>i>=6&&!lv)
- if((id>=0||data.hard)&&random()>=duckChance)return null
+ if((id>=0||hard)&&random()>=duckChance)return null
  if(id>=0)data.levels[id]=1
  else data.gears+=5
  return id
@@ -59,7 +65,19 @@ export function garage($,launch,reveal){
  const key='piyo-machines-v1',dialog=$('garage')
  let raw,local=true
  try{raw=JSON.parse(localStorage.getItem(key))}catch{local=false}
- const data=inventory(raw)
+ let data=inventory(raw)
+ const credit=rebalance(data)
+ if(local&&raw&&!raw.gearRebalance){
+  try{localStorage.setItem(key,JSON.stringify(data))}
+  catch{local=false;data=inventory(raw)}
+ }
+ if(credit&&local){
+  const notice=$('gearNews')
+  $('gearAmount').textContent='⚙ ＋'+credit.toLocaleString('ja-JP')
+  $('gearBalance').textContent='現在の歯車　'+data.gears.toLocaleString('ja-JP')+' 個'
+  if($('dropNews').open)$('dropNews').addEventListener('close',()=>notice.showModal(),{once:true})
+  else notice.showModal()
+ }
  let elite=data.slot>=6
  function save(){
   try{localStorage.setItem(key,JSON.stringify(data))}catch{local=false}
@@ -134,8 +152,8 @@ export function garage($,launch,reveal){
  equip(id){
   if(!data.levels[id])return
   data.slot=id;elite=id>=6;save()
- },drop(){
-  const id=duckDrop(data)
+ },drop(hard=data.hard){
+  const id=duckDrop(data,Math.random,hard)
   if(id===null)return null
   save()
   elite=true
@@ -147,7 +165,7 @@ export function garage($,launch,reveal){
 }
 export function period(slot,lv){return +([1.25,4,3.4,5,6,5,1.45,3.2,3.6,4.4,4.8][slot]*(1-.02*(lv-1))).toFixed(2)}
 
-export function support({T,scene,node,cube,egg,tube,barrier,blocked,damageEnemy,enemies,sound,heal}){
+export function support({T,scene,node,cube,egg,tube,barrier,blocked,damageEnemy,enemies,sound,heal,pull}){
  const V=T.Vector3,root=node(scene),bot=node(root),effects=[]
  const colors=machines.map(m=>new T.MeshBasicMaterial({color:m[2]}))
  const ring=new T.TorusGeometry(1,.045,6,32)
@@ -327,6 +345,7 @@ export function support({T,scene,node,cube,egg,tube,barrier,blocked,damageEnemy,
     pulse(center,9)
     for(const e of near(center,9)){line(p,e.position);e.chill=2.6;damageEnemy(e,1)}
    }else{
+    pull?.(q)
     const hole=egg(root,0x170f27,q.x,q.y,q.z,1,1,1)
     pulse(q,5)
     for(let i=0;i<3;i++){

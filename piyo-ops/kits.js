@@ -1,6 +1,6 @@
 import * as T from './three.module.min.js'
 import { paintShell } from './design.js'
-import { weapons as sets, dragonId } from './collection.js?v=dragon1'
+import { weapons as sets, dragonId } from './collection.js?v=kitten2'
 export const effects = [
   '閃光',
   '泡しぶき',
@@ -32,7 +32,7 @@ const shapes = [
 ]
 export const kitName = (i) =>
   [0, 1, 2, 3, 4, 5, 5, 3, 2, 4, 3, 4, 1, 5, 2, 0, 1, 2, 5][i]
-export const gunName = (i) => shapes[kitName(i)]
+export const gunName = (i) => i===2 ? 'キャンディツイン' : shapes[kitName(i)]
 const cache = new Map()
 function build(i) {
   const [, base, accent] = sets[i],
@@ -151,6 +151,48 @@ function build(i) {
     tube(edge, 0, -0.87, 0.139, 0.12)
     tube(dark, 0, -0.94, 0.095, 0.05)
     orb(edge, 0, -0.19, -0.14, 0.12)
+  } else if(i===2){
+    const icing=mat(0xfff8ef,.06), jam=mat(0xff6487,.12), mint=mat(0x60c988,.1)
+    const biscuit=mat(0xe9913c,.12),chocolate=mat(0x702b36,.2)
+    edge.color.set(0xffa9ca);dark.color.set(0xea8cae)
+    const pastry=(m,x,y,z,w,h,l)=>{
+      const p=orb(m,x,y,z,1);p.scale.set(w,h,l);return p
+    }
+    // Spiral candy sticks and a dipped wafer magazine.
+    for(const s of [-1,1]){
+      const x=s*.084
+      tube(icing,0,-.571,.076,.694,x)
+      const path=Array.from({length:81},(_,j)=>new T.Vector3(x+.075*Math.cos(j*.37),.075*Math.sin(j*.37),-.29-j*.0074))
+      add(gun,new T.TubeGeometry(new T.CatmullRomCurve3(path),80,.019,6),edge,0,0,0)
+      tube(jam,0,-.926,.102,.086,x)
+      tube(icing,0,-.963,.091,.036,x)
+      tube(chocolate,0,-.985,.059,.016,x)
+    }
+    box(body,-.015,-.242,.308,.208,.288)
+    box(icing,.057,-.226,.321,.041,.31)
+    box(jam,-.068,-.226,.315,.029,.314)
+    box(biscuit,-.221,-.185,.134,.258,.157).rotation.x=.18
+    for(let j=0;j<5;j++)box(chocolate,-.14-j*.043,-.167-j*.008,.138,.011,.157).rotation.x=.18
+    tube(body,.175,.014,.088,.263)
+    tube(icing,.175,.013,.094,.048)
+    tube(jam,.175,-.111,.097,.042)
+    tube(chocolate,.175,.151,.072,.016)
+    for(const s of [-1,1]){
+      // Mint leaves, a glossy strawberry and whipped cream scallops.
+      for(let j=0;j<5;j++)pastry(icing,s*.147,.064,-.352+j*.062,.03,j%2?.048:.071,.04)
+      const fruit=pastry(jam,s*.103,.148,-.27,.091,.136,.103)
+      fruit.rotation.x=.38
+      for(let j=-1;j<=1;j++)pastry(mint,s*.108,.264,-.234+.046*j,.052,.023,.062).rotation.x=j*.34
+      for(let j=-1;j<=1;j++)pastry(icing,s*.192,.147+j*.028,-.27+j*.044,.007,.015,.009)
+      // Peppermint medallion with a raised spiral on both faces.
+      const disk=(m,r,x)=>add(gun,new T.CylinderGeometry(r,r,.03,32),m,s*x,0,.035).rotateZ(Math.PI/2)
+      disk(biscuit,.151,.114);disk(icing,.136,.133)
+      const swirl=Array.from({length:72},(_,j)=>new T.Vector3(s*.152,Math.cos(j*.21)*j*.00172,.035+Math.sin(j*.21)*j*.00172))
+      add(gun,new T.TubeGeometry(new T.CatmullRomCurve3(swirl),72,.015,6),jam,0,0,0)
+    }
+    box(body,0,.305,.172,.15,.192)
+    box(icing,0,.397,.184,.158,.036)
+    box(edge,0,.438,.196,.197,.06)
   } else if (kind === 2) {
     for (let s of [-1, 1]) {
       tube(body, 0, -0.54, 0.081, 0.7, s * 0.086)
@@ -193,7 +235,7 @@ function build(i) {
     tube(edge, 0.17, -0.33, 0.089, 0.1)
     box(body, -0.16, -0.08, 0.115, 0.22, 0.19).rotation.x = 0.23
   }
-  if(i!==dragonId) for (let n = 0; n < (i % 3) + 1; n++)
+  if(i!==dragonId&&i!==2) for (let n = 0; n < (i % 3) + 1; n++)
     box(edge, -0.065, -0.37 - n * 0.09, 0.19, 0.028, 0.035)
   if (i === 6 || i === 14 || i === 17)
     for (let j = 0; j < 3; j++)

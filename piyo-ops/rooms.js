@@ -103,6 +103,7 @@ export class Hub {
       r.ids.splice(i, 1)
       r.end = 0
       if (!r.ids.length) r.limit = 0
+      if (r.coop && i===0) { r.limit=0; delete r.coop }
     }
   }
   drop(id) {
@@ -110,12 +111,37 @@ export class Hub {
     if (!p) return
     this.exit(p)
     this.clients.delete(id)
+    if(p.team){
+      const mate=this.clients.get(p.team.mate)
+      if(mate)mate.send({type:'duoEnd'})
+    }
     if (p.match) p.match.ids = p.match.ids.filter((i) => i !== id)
   }
   input(id, m, now = Date.now()) {
     const p = this.clients.get(id)
     if (!p || !m || m.life !== p.life) return
     p.seen = now
+    if(p.team){
+      if(m.type!=='duo'||!Array.isArray(m.packet)||!m.packet.every(Number.isFinite))return
+      const [event,...a]=m.packet
+      if(a.some(n=>Math.abs(n)>1e7))return
+      const valid=event===0&&a.length===8&&a[0]>=-20&&a[0]<=20&&a[2]>=-20&&a[2]<=20
+        ||event===1&&!p.team.host&&a.length===5&&Number.isInteger(a[0])&&a[4]>=0&&a[4]<=3&&a[1]>=1&&a[1]<=8
+        ||p.team.host&&(
+          event===2&&a.length>=3&&(a.length-3)%10===0&&a.length<=113&&a[0]>=0&&a[0]<=100
+          ||event===3&&a.length===4
+          ||event===4&&a.length===7
+          ||event===5&&a.length===2&&a[0]>=0&&a[0]<=100&&a[1]>=0
+          ||event===6&&a.length===2)
+        ||!p.team.host&&event===8&&a.length===1&&[-1,0,1,2,3,4].includes(a[0])
+        ||!p.team.host&&event===9&&a.length===3&&a.every(v=>Math.abs(v)<=22)
+        ||!p.team.host&&event===7&&a.length===1&&a[0]>0&&a[0]<=18
+      if(!valid)return
+      if(!p.packetAt||now-p.packetAt>=1000){p.packetAt=now;p.packetCount=0}
+      if(++p.packetCount>160)return
+      this.clients.get(p.team.mate)?.send({type:'duo',packet:m.packet})
+      return
+    }
     if (p.deadUntil || (p.match && now >= p.match.until) || p.match?.result)
       return
     if (m.type === 'move' && vector(m.xyz) && Number.isFinite(m.yaw)) {
@@ -144,7 +170,7 @@ export class Hub {
         wear:
           Array.isArray(m.wear) &&
           m.wear.length === 2 &&
-          m.wear.every((x,slot) => Number.isInteger(x) && x >= 0 && x <= (slot ? 18 : 41))
+          m.wear.every((x,slot) => Number.isInteger(x) && x >= 0 && x <= (slot ? 18 : 42))
             ? m.wear
             : p.wear,
         load: m.load >= 0 && m.load <= 1.5 ? Number(m.load) : 0,
@@ -156,8 +182,14 @@ export class Hub {
           r = this.rooms[i]
         if (!r?.ids.includes(id)) {
           this.exit(p)
-          if (r && r.ids.length < (r.limit || 1)) r.ids.push(id)
+          if (r && (!r.coop||m.duoReady===true) && r.ids.length < (r.limit || 1)) r.ids.push(id)
         }
+      }
+    } else if (!p.match && m.type==='coop'){
+      const r=this.rooms[padAt(p.xyz)]
+      if(r?.ids[0]===id&&!r.limit&&Number.isInteger(m.map)&&m.map>=0&&m.map<=4&&[0,3,10].includes(m.limit)){
+        r.limit=2
+        r.coop={map:m.map,limit:m.limit,hard:!!m.hard}
       }
     } else if (!p.match && m.type === 'size' && sizes.includes(m.size)) {
       const r = this.rooms[padAt(p.xyz)]
@@ -252,6 +284,16 @@ export class Hub {
       if (!r.limit || r.ids.length !== r.limit) continue
       if (!r.end) r.end = now + 10000
       if (now < r.end) continue
+      if(r.coop){
+        for(const [i,id] of r.ids.entries()){
+          const p=this.clients.get(id),mate=this.clients.get(r.ids[1-i])
+          p.team={mate:mate.id,host:i===0}
+          p.send({type:'duoStart',...p.team,...r.coop,wear:mate.wear})
+        }
+        delete r.coop
+        Object.assign(r,{ids:[],limit:0,end:0})
+        continue
+      }
       const match = { id: ++this.serial, until: now + 180000, ids: r.ids }
       for (const id of r.ids) this.place(this.clients.get(id), match, now)
       Object.assign(r, { ids: [], limit: 0, end: 0 })
@@ -294,7 +336,7 @@ export class Hub {
       hp,
       life,
       kills,
-      match,
+      match,team,
       deadUntil,
       killer,
       knockoutKit,
@@ -302,6 +344,7 @@ export class Hub {
       pitch,
       load,
     } of this.clients.values()) {
+      if(team)continue
       if (!groups.has(match)) groups.set(match, [])
       groups.get(match).push({
         id,
@@ -324,7 +367,7 @@ export class Hub {
       seconds: Math.max(0, Math.ceil((r.end - now) / 1000)),
     }))
     for (const p of this.clients.values())
-      p.send({
+      if(!p.team)p.send({
         type: 'world',
         me: p.id,
         left: p.match

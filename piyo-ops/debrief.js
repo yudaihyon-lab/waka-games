@@ -1,7 +1,7 @@
 import {prizes} from './survival.js'
-import {details as abilities} from './skill-preview.js?v=lategear1'
+import {details as abilities} from './skill-preview.js?v=kitten2'
 import * as T from './three.module.min.js'
-import {machines,period,maxLevel,upgradeCost} from './machines.js?v=lategear1'
+import {machines,period,maxLevel,upgradeCost} from './machines.js?v=kitten2'
 import {worlds} from './worlds.js'
 
 // Use the game's renderer and shared meshes, keeping the original pose untouched.
@@ -116,7 +116,7 @@ export function debrief({renderer,chick,hangar,buddy,audio,back,retry}){
   const details=!earned&&!scrap&&!names.length?['今回は報酬なし','敵を1体倒すと歯車1個とコインを獲得できます。']:names.length?['★ 新規獲得　'+names.join('・'),'装備　'+machines[data.slot][0]+' ・ '+(prizes[data.equipped]?.[1]||'特殊装備なし')]:
     [win?'獲得した報酬':'敗北しても報酬は持ち帰れます','歯車は機体の入手・強化に、コインはたまごガチャに使えます。']
   const actions=[['出撃準備へ',()=>close(back)]]
-  actions.push([win?'もう一度':'再挑戦',()=>close(retry)])
+  actions.push([info.coop?'広場へ':win?'もう一度':'再挑戦',()=>close(retry)])
   if(names.length)actions.push(['獲得品を見る',()=>review(0)])
   function review(n){
    const next=()=>n+1<names.length?review(n+1):result(round)
@@ -125,7 +125,7 @@ export function debrief({renderer,chick,hangar,buddy,audio,back,retry}){
   }
   show(win?'victory':'defeat',win?'#ffd35e':'#ff8872',chick,win?'★   ★   ★':'RETRY',
     '最大 '+topCombo+' COMBO　・　頭部命中 '+heads,
-    (hard?'HARD':'NORMAL')+'　/　'+(limit||'∞')+' WAVE　/　'+worlds[data.map][0],
+    (hard?'HARD':'NORMAL')+'　/　'+(limit||'∞')+' WAVE　/　'+worlds[info.map??data.map][0],
     win?'ALL CLEAR!':'DEFEAT', (win?'全'+limit+'ウェーブ突破！':'ウェーブ '+wave+' で力尽きた')+'　'+score+' KO　'+clock,
     [['⚙ 歯車','+'+scrap],['◈ コイン','+'+earned]],details,actions)
  }

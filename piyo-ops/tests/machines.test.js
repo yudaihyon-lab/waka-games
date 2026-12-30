@@ -48,14 +48,14 @@ test('replaying before impact discards the old grenade',()=>{
  assert(g.advance(15).hits.every(n=>!n))
 })
 
-import {duckDrop,drawMachine,inventory,upgrade} from '../machines.js'
+import {rebalance,duckDrop,drawMachine,inventory,upgrade} from '../machines.js'
 test('duck rolls per kill at 3%, with no extra reward on a miss',()=>{
  const d=inventory({levels:[1,0,0,0,0,0,2],slot:6})
  const before=structuredClone(d)
  assert.equal(duckDrop(d,()=>0.03),null)
  assert.deepEqual(d,before)
  assert.equal(duckDrop(d,()=>0.02999),7)
- assert.equal(d.levels[6],11)
+ assert.equal(d.levels[6],2)
  assert.equal(d.levels[7],1)
  assert.equal(d.gears,before.gears)
 })
@@ -63,7 +63,7 @@ test('old saves retain items and cannot draw hard rewards from the normal pool',
  const d=inventory({levels:[3,2,1,1,1,1],map:4,slot:1,gears:40})
  assert.equal(d.hard,false)
  assert.equal(d.levels.length,11)
- assert.deepEqual(d.levels.slice(0,3),[21,11,1])
+ assert.deepEqual(d.levels.slice(0,3),[3,2,1])
  assert(!drawMachine(d))
  for(let i=6;i<11;i++)assert.equal(duckDrop(d,()=>0),i)
  assert.equal(d.slot,1)
@@ -94,4 +94,24 @@ test('hard completion bonus uses the same 3% roll, normal unchanged',()=>{
  d.hard=false
  assert.equal(duckDrop(d,()=>.99),-1)
  assert.equal(d.gears,10)
+})
+
+test('refund exactly one full upgrade across all levels and only once',()=>{
+ for(const raw of [{levels:[3,2,0,1]}, {levelVersion:2,levels:[26,18,0,1]}]){
+  const d=inventory({...raw,gears:50,slot:1})
+  assert.equal(rebalance(d),1162)
+  assert.deepEqual(d.levels.slice(0,4),[1,1,0,1])
+  assert.equal(d.slot,1)
+  assert.equal(d.gears,1212)
+  d.levels[1]=26
+  const saved=inventory(JSON.parse(JSON.stringify(d)))
+  assert.equal(rebalance(saved),0)
+  assert.deepEqual(saved,d)
+ }
+ for(const raw of [null,{levels:[1,1,0]}]){
+  const d=inventory(raw)
+  assert.equal(rebalance(d),0)
+  d.levels[0]=2
+  assert.equal(rebalance(inventory(d)),0)
+ }
 })

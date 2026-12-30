@@ -1,6 +1,6 @@
 import {festival,dressAura,animateEggs} from './festival.js'
 import { paintShell } from './design.js'
-import { arm, gunName, effects } from './kits.js?v=dragon1'
+import { arm, gunName, effects } from './kits.js?v=kitten2'
 import * as T from './three.module.min.js'
 import {
   sets, weapons, dragonId,
@@ -10,8 +10,8 @@ import {
   draw,
   odds,
   eligible, coinRewards, koCoins,
-  vip, monkeyId, lockedItem,
-} from './collection.js?v=balance1'
+  vip, catId, monkeyId, lockedItem,
+} from './collection.js?v=kitten2'
 const $ = (id) => document.getElementById(id)
 const key = 'piyo-wardrobe-1'
 export function atelier({
@@ -34,6 +34,7 @@ export function atelier({
     local = false
   }
   // Keep old inventory and exclude locked VIP items from active loadouts.
+  if(!data.catVip)data.owned[0]=data.owned[0].filter(id=>id!==catId)
   data.owned[1] = weapons.map((_, i) => i)
   for (const [slot, i] of data.wear.entries())
     if (lockedItem(data,slot,i)) data.wear[slot] = 0
@@ -111,17 +112,18 @@ export function atelier({
     return m
   }
   function apply(root, wear) {
-    if(root.name!=="weaponRoot") dressAura(root,wear[0])
+    const avatar=[monkeyId,catId].includes(wear[0])?wear[0]:0
+    if(root.name!=="weaponRoot") dressAura(root,avatar?0:wear[0])
     const kit = root.getObjectByName('weaponRoot')
     if (kit && root !== model) arm(kit, wear[1], root === weapon)
 
     root.traverse((o) => {
-      if (o.userData.monkey !== undefined) o.visible = o.userData.monkey === (wear[0] === monkeyId)
+      if (o.userData.avatarId !== undefined) o.visible = o.userData.avatarId === avatar
       const role = o.userData.role
       if (role)
         o.material = finish(
           role,
-          wear[role === 'rim' || role === 'shell' ? 0 : 1],
+          role === 'rim' || role === 'shell' ? (avatar ? 0 : wear[0]) : wear[1],
         )
     })
   }
@@ -172,7 +174,7 @@ export function atelier({
     weapon.visible = !!k
     apply(k ? weapon : model, [chosen, chosen])
     if (!k) {
-      model.position.y = chosen === monkeyId ? -1.06 : -0.98
+      model.position.y = [monkeyId,catId].includes(chosen) ? -1.06 : -0.98
       for (const s of [0, 1]) model.getObjectByName("eye" + s).scale.y = 1
     }
     renderer.render(preview, camera)
@@ -200,7 +202,7 @@ export function atelier({
   }
   function paint() {
     const catalog = k ? weapons : sets
-    const monkey = !k && chosen === monkeyId
+    const monkey = !k && chosen === monkeyId, cat = !k && chosen === catId
     const locked = lockedItem(data,k,chosen)
     $('pass').inputMode = monkey ? 'text' : 'numeric'
     $('pass').value = ''
@@ -230,7 +232,7 @@ export function atelier({
       ' KO'
     $('titleItem').textContent = !chosen && k ? 'デザート' : catalog[chosen][0]
     $('grade').textContent =
-      chosen === vip || monkey
+      chosen === vip || monkey || cat
         ? 'VIP'
         : k
           ? gunName(chosen) + ' ＋ ナイフ'
@@ -256,7 +258,7 @@ export function atelier({
       $('report').textContent =
         gunName(chosen) + ' ＋ ナイフ　•　撃破演出 「' + effects[chosen] + '」'
     if (locked)
-      $('report').textContent = monkey ? 'VIP専用 • 合言葉でももざると柄パンツを解放' : 'VIP専用 • 合言葉で殻と武器をまとめて解放'
+      $('report').textContent = cat ? 'VIP専用 • 合言葉でしろねこを解放' : monkey ? 'VIP専用 • 合言葉でももざると柄パンツを解放' : 'VIP専用 • 合言葉で殻と武器をまとめて解放'
     for (const [i, [name, main, accent, symbol]] of catalog.entries()) {
       const b = document.createElement('button')
       b.style.setProperty('--tone', hue[tier(i)])
@@ -283,7 +285,9 @@ export function atelier({
                 ? 'VIP'
                 : odds(data, k, i).toFixed(1) + '%') +
         '</small>'
-      if (i === monkeyId && !k) {
+      if (i === catId && !k) {
+        b.querySelector('i').textContent='🐱'
+      } else if (i === monkeyId && !k) {
         b.querySelector('i').style.background = '#573423'
       } else if (i && !k) {
         const icon = b.querySelector('i')
@@ -335,25 +339,28 @@ export function atelier({
   unlock.onsubmit = async (e) => {
     e.preventDefault()
     if(!lockedItem(data,k,chosen))return
-    const monkey = !k && chosen === monkeyId
-    const code = monkey ? $('pass').value.normalize('NFKC').trim() : $('pass').value
+    const monkey = !k && chosen === monkeyId, cat = !k && chosen === catId
+    const code = monkey || cat ? $('pass').value.normalize('NFKC').trim() : $('pass').value
     $('pass').value = ''
     const bytes = await crypto.subtle.digest(
       'SHA-256',
-      new TextEncoder().encode((monkey ? 'piyo-monkey/v1/' : 'piyo-berry/v1/') + code),
+      new TextEncoder().encode((cat ? 'piyo-cat/v1/' : monkey ? 'piyo-monkey/v1/' : 'piyo-berry/v1/') + code),
     )
     const digest = Array.from(new Uint8Array(bytes), (v) =>
       v.toString(16).padStart(2, '0'),
     ).join('')
-    if (!lockedItem(data,k,chosen) || monkey !== (!k && chosen === monkeyId)) return
-    const expected = monkey
+    if (!lockedItem(data,k,chosen) || cat !== (!k && chosen === catId) || monkey !== (!k && chosen === monkeyId)) return
+    const expected = cat ? 'e30add568838eb57f846f268456c971d36c2c9ff0a5d36059bee4bc066aacd7f' : monkey
       ? '47f20711d963988c7fddf534e482b8c058f612d5808d83ca05a2636679f80c75'
       : '887c4a2b5cc67d9b53fd70c28ac9295038571117b668dbbe17f927096d969a16'
     if (digest !== expected) {
       $('report').textContent = '合言葉が違います'
       return
     }
-    if(monkey){
+    if(cat){
+      data.catVip=true
+      if(!data.owned[0].includes(catId))data.owned[0].push(catId)
+    }else if(monkey){
       data.monkeyVip=true
       if(!data.owned[0].includes(monkeyId))data.owned[0].push(monkeyId)
     }else{
@@ -362,7 +369,7 @@ export function atelier({
     }
     save()
     paint()
-    $('report').textContent = monkey ? 'ももざると柄パンツを解放しました！' : 'VIP！ いちごミルクの殻と武器セットを解放'
+    $('report').textContent = cat ? 'しろねこを解放しました！' : monkey ? 'ももざると柄パンツを解放しました！' : 'VIP！ いちごミルクの殻と武器セットを解放'
   }
   let rolling = false
   function hatch() {

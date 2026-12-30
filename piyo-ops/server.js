@@ -10,6 +10,7 @@ const mime = {
   png: 'image/png',
   wav: 'audio/wav',
   mp3: 'audio/mpeg',
+  glb: 'model/gltf-binary',
   bin: 'application/octet-stream',
   json: 'application/json',
 }

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { coinRewards, koCoins, fresh, draw, odds, sets, eligible, vip, monkeyId, lockedItem, weapons, dragonId } from '../collection.js'
+import { coinRewards, koCoins, fresh, draw, odds, sets, eligible, vip, catId, monkeyId, lockedItem, weapons, dragonId } from '../collection.js'
 
 test('duplicates within and across packs cost the full price, without duplicate inventory',()=>{
   const s=fresh()
@@ -19,6 +19,7 @@ test('fixed odds after completion, excluding VIP and default',()=>{
   assert.equal(rates[vip],0)
   assert.equal(rates[monkeyId],0)
   assert.equal(rates[0],0)
+  assert.equal(rates[42],0)
   assert.ok(Math.abs(rates.reduce((a,b)=>a+b)-100)<1e-6)
   s.owned[0].push(...eligible)
   assert.deepEqual(draw(s,0,5,()=>.99999),Array(5).fill(41))
@@ -58,4 +59,14 @@ test('one tenth income, including partial coins and bonus milestones',()=>{
  s.coins=100.5
  draw(s,0,1)
  assert.equal(s.coins,.5)
+})
+
+test('white kitten uses a separate VIP flag and never drops',()=>{
+ const data={...fresh(),monkeyVip:true,vip:true}
+ assert.equal(eligible.includes(catId),false)
+ assert.equal(lockedItem(data,0,catId),true)
+ data.catVip=true
+ assert.equal(lockedItem(data,0,catId),false)
+ assert.equal(lockedItem({catVip:true},0,monkeyId),true)
+ assert.equal(lockedItem({catVip:true},1,vip),true)
 })

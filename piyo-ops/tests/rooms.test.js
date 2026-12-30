@@ -80,14 +80,14 @@ test('hit markers are only sent on confirmed hits and distinguish the knockout',
 test('cosmetics propagate to other clients and survive transfer, rejecting invalid IDs', () => {
   const { h, input, last } = game()
   const move = { type: 'move', xyz: [-2, 0, -3], yaw: 0 }
-  input(1, { ...move, wear: [41, 18] }, 1500)
+  input(1, { ...move, wear: [42, 18] }, 1500)
   h.tick(1600)
-  assert.deepEqual(last[2].players[0].wear, [41, 18])
+  assert.deepEqual(last[2].players[0].wear, [42, 18])
   input(1, { ...move, wear: [16, 19] }, 2000)
-  input(1, { ...move, wear: [42, 0] }, 2150)
+  input(1, { ...move, wear: [43, 0] }, 2150)
   input(1, { ...move, wear: [900, 'abc'] }, 2300)
   h.tick(11300)
-  assert.deepEqual(last[2].players[0].wear, [41, 18])
+  assert.deepEqual(last[2].players[0].wear, [42, 18])
 })
 test('knife only hits in front and in range, respects cover, cooldown and KO effect', () => {
   const { h, input } = game()
@@ -114,4 +114,28 @@ test('knife only hits in front and in range, respects cover, cooldown and KO eff
   assert.equal(b.hp, 0)
   assert.equal(a.kills, 1)
   assert.equal(b.knockoutKit, 18)
+})
+
+test('coop pad pairs two compatible players and isolates their combat',()=>{
+ const h=new Hub(),logs=[[],[],[],[]]
+ const input=(id,msg,now=1000)=>h.input(id,{...msg,life:h.clients.get(id).life},now)
+ for(let id=1;id<=3;id++)h.add(id,m=>logs[id].push(m),0)
+ const move={type:'move',xyz:[-2,0,-3],yaw:0,wear:[42,2]}
+ input(1,move)
+ input(1,{type:'coop',map:2,limit:3,hard:true})
+ input(3,move)
+ input(2,{...move,duoReady:true})
+ h.tick(1300);h.tick(11300)
+ assert.deepEqual(logs[2].at(-1),{type:'duoStart',mate:1,host:false,map:2,limit:3,hard:true,wear:[42,2]})
+ assert.equal(logs[1].at(-1).host,true)
+ assert.deepEqual(logs[3].at(-1).players.map(p=>p.id),[3])
+ const msg={type:'duo',packet:[1,3,2,1,0,0]}
+ input(2,msg,11400)
+ assert.deepEqual(logs[1].at(-1),msg)
+ const count=logs[1].length
+ input(2,{type:'duo',packet:[5,100,25]},11401)
+ input(3,msg,11402)
+ assert.equal(logs[1].length,count)
+ h.drop(1)
+ assert.equal(logs[2].at(-1).type,'duoEnd')
 })

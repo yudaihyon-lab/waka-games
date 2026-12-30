@@ -46,13 +46,15 @@ test('level cap, saved loadout, and cooldown reduction',()=>{
  assert.deepEqual(inventory(JSON.parse(JSON.stringify(d))),d)
 })
 
-test('old saves keep cooldowns, gear and selection, migration is idempotent',()=>{
- const d=inventory({levels:[1,2,3],slot:1,gears:29})
- assert.deepEqual(d.levels.slice(0,4),[1,11,21,0])
- assert.equal(period(1,d.levels[1]),3.2)
- assert.equal(period(2,d.levels[2]),2.04)
+test('legacy levels stay 1–3 and expanded levels including max are untouched',()=>{
+ const d=inventory({levels:[1,2,3],slot:1,gears:11})
+ assert.deepEqual(d.levels.slice(0,4),[1,2,3,0])
+ assert.equal(period(1,d.levels[1]),3.92)
+ assert.equal(period(2,d.levels[2]),3.26)
  assert.equal(upgrade(d),false)
- assert.equal(d.gears,29)
+ assert.equal(d.gears,11)
+ const expanded=inventory({levelVersion:2,levels:[26,25,21,11,3,2,1,0]})
+ assert.deepEqual(expanded.levels.slice(0,8),[26,25,21,11,3,2,1,0])
  assert.deepEqual(inventory(d),d)
 })
 
