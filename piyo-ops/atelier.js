@@ -1,3 +1,4 @@
+import {monkeyId} from './monkey.js'
 import { paintShell } from './design.js'
 import { arm, gunName, effects } from './kits.js'
 import * as T from './three.module.min.js'
@@ -108,6 +109,7 @@ export function atelier({
     if (kit && root !== model) arm(kit, wear[1], root === weapon)
 
     root.traverse((o) => {
+      if (o.userData.monkey !== undefined) o.visible = o.userData.monkey === (wear[0] === monkeyId)
       const role = o.userData.role
       if (role)
         o.material = finish(
@@ -161,6 +163,10 @@ export function atelier({
     model.visible = !k
     weapon.visible = !!k
     apply(k ? weapon : model, [chosen, chosen])
+    if (!k) {
+      model.position.y = chosen === monkeyId ? -1.06 : -0.98
+      for (const s of [0, 1]) model.getObjectByName("eye" + s).scale.y = 1
+    }
     renderer.render(preview, camera)
   }
   function save() {
@@ -263,7 +269,9 @@ export function atelier({
                 ? 'VIP'
                 : odds(data, k, i).toFixed(1) + '%') +
         '</small>'
-      if (i && !k) {
+      if (i === monkeyId && !k) {
+        b.querySelector('i').style.background = '#573423'
+      } else if (i && !k) {
         const icon = b.querySelector('i')
         icon.textContent = ''
         const tex = pattern(i)

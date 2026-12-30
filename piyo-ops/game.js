@@ -1,7 +1,8 @@
+import {buildMonkey,poseMonkey} from './monkey.js'
 import {airfield} from './airfield.js?v=promenade1'
 import {swing,particleKit,gunName} from './kits.js'
 import {sets} from './collection.js?v=fest2'
-import {atelier} from './atelier.js?v=fest2'
+import {atelier} from './atelier.js?v=monkey1'
 import {connect} from './transport.js?v=tokyo1'
 import {pads,sizes,padAt,containers,dividers} from './rooms.js?v=fest2'
 import * as T from './three.module.min.js'
@@ -66,6 +67,7 @@ function unpack(n,parent){
  n.children.forEach(c=>unpack(c,obj));return obj
 }
 const chick=unpack(rig,scene),pos=chick.position
+buildMonkey(parts)
 const patch=document.createElement('canvas');patch.width=patch.height=128
 let ctx=patch.getContext('2d'),grad=ctx.createRadialGradient(64,64,0,64,64,64)
 grad.addColorStop(0,'rgba(60,43,49,.52)');grad.addColorStop(.56,'rgba(66,54,57,.22)');grad.addColorStop(1,'rgba(57,39,30,0)')
@@ -677,6 +679,7 @@ function networkTick(dt){
  o.rig.body.position.y=.023*sin(time*3)+stride*.075*Math.abs(sin(cycle))
  o.rig.body.rotation.x=o.avatar.scale.y===.5?-.43:.14*stride
  o.rig.head.rotation.x=-.28*o.pitch
+ poseMonkey(o.rig,time,stride)
  const before=o.position.clone()
  o.position.lerp(o.goal,1-Math.exp(-25*dt))
  footstep(o,before,o.position,o.avatar.scale.y,o.alive&&o.goal.y-1.06*o.avatar.scale.y<.02)
@@ -1026,6 +1029,7 @@ function frame(ms){
   foot.position.z=.103+cos(phase+i*PI)*speed*.15
   foot.rotation.x=-step*.44*speed
  }
+ poseMonkey(parts,time,speed)
  dust.position.x=sin(time*.34)
  plume.visible=state==='play'&&blast>0;flash.intensity=plume.visible?4:0
  const nearby=square.visible&&playing&&!shop.open&&plaza.shopAt(pos)
