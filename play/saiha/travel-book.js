@@ -7,12 +7,29 @@ const TravelBook=(()=>{
  const weapon=n=>asset(n===1?campaign+'sword.webp':'art/weapons/weapon-'+n+'.webp');
  const picture=src=>'<img alt="" src="'+src+'">';
  const token=n=>'<i class="token" style="background-position:'+n%4*100/3+'% '+Math.floor(n/4)*100/3+'%"></i>';
- const choices=['装備','道具','技','魚','ペット','育成盤'];
+ const inkPaths={
+  crescent:'M15 2a10 10 0 1 0 7 14A9 9 0 0 1 15 2ZM18 4v7m-3-3h6',
+  sou:'M2 16 17 2l-5 8-10 6ZM7 22 22 8l-5 8-10 6Z',
+  senka:'M12 9C4-1 20-1 12 9ZM15 12C25 4 25 20 15 12ZM12 15C20 25 4 25 12 15ZM9 12C-1 20-1 4 9 12ZM6 6l12 12M6 18 18 6',
+  ground:'M2 20h20M4 16l6-7 1 4 9-10-4 9 5-2-6 6Z',
+
+  stats:'M3 20h18M5 17V9h3v8m3 0V3h3v14m3 0v-5h3v5',
+  board:'M12 1l2.2 8.8L23 12l-8.8 2.2L12 23l-2.2-8.8L1 12l8.8-2.2ZM6 6a8.5 8.5 0 0 1 12 0M6 18a8.5 8.5 0 0 0 12 0',
+  blade:'M3 21l6-6m-4-3 7 7m-5-5L17 4l5-2-2 5-10 10M3 19l2 2',
+  armor:'M12 2 3 6l1 8 3 5 5 3 5-3 3-5 1-8ZM12 6l5 2-.7 5-1.8 3.5L12 18l-2.5-1.5L7.7 13 7 8ZM12 6v12',
+  bag:'M8 6V4q0-2 4-2t4 2v2M4 6h16l2 6-10 3-10-3ZM4 13v7h16v-7M11 13h2v4h-2Z',
+  save:'M6 2h12v20l-6-5-6 5ZM12 5v8M9 9h6'
+ }
+ const quill=id=>'<svg class="quill" viewBox="0 0 24 24" aria-hidden="true"><path d="'+inkPaths[id]+'"/></svg>'
  const {weapons,armors,mats,remedies}=TravelGear;
  function open(o){
   const p=o.profile,actor=o.actor,shop=o.shop;
   MoonBoard.init(p);
-  const level=1+Math.floor((p.xp||0)/150);
+  const {level,current,need}=Growth.progress(p);
+  let hero='saiha'
+  function board(){
+   StarBoard.open(p,hero,o.joined,o.commit,who=>{hero=who;render()})
+  }
   const dialog=document.createElement('dialog');
   dialog.className='travel';
   const find=q=>dialog.querySelector(q);
@@ -76,27 +93,65 @@ const TravelBook=(()=>{
     (o.wellNote?'<div class="panel">未解決　《旧井戸地下の結晶扉》<br>解いても、すぐ戻る。</div>':''),
     '<div class="title">聞き込み</div>'+clues.map(line=>'<div class="panel">'+line+'</div>').join('')]
   }
+  function switchHero(){
+   const keys=Object.keys(Growth.heroes).slice(0,o.joined?undefined:1)
+   return tabs(keys.map(k=>Growth.heroes[k]),keys.indexOf(hero),i=>{hero=keys[i];offset=0;render()})
+  }
+  function status(){
+   const unit=hero==='roji'?o.roji:actor
+   const {initial,growth,stars,gear,total}=Growth.breakdown(p,hero)
+   const state=Growth.build(p,hero),next=Growth.auto(p,1)
+   const rows={hp:'最大HP',atk:'攻撃',def:'防御',tech:'技補正'}
+   const table=Object.entries(rows).map(([k,label])=>{
+    const fmt=n=>n+(k==='tech'?'%':'')
+    return '<tr><th>'+label+'</th><td>'+fmt(initial[k])+'</td>'+
+     [growth,stars,gear].map(part=>'<td>'+(part[k]?'+'+fmt(part[k]):'·')+'</td>').join('')+
+     '<td>'+fmt(total[k])+'</td></tr>'
+   }).join('')
+   const gains=Object.keys(rows).filter(k=>next[k]>growth[k]).map(k=>rows[k]+'＋'+(next[k]-growth[k])).join('　')
+   const left=head('ステータス')+switchHero()+
+    `<div class="statLevel"><b>Lv. ${level}</b> HP　${unit.hp} / ${total.hp}<progress max="${total.hp}" value="${unit.hp}"></progress></div>
+     <table class="statTable"><thead><tr><th>能力</th><th>基礎</th><th>成長</th><th>盤</th><th>装備</th><th>合計</th></tr></thead><tbody>${table}</tbody></table>
+     <div class="panel">次のレベルまで ${need-current} EXP<progress max="${need}" value="${current}"></progress><div>${gains}　${Growth.pointsPerLevel} Pt</div></div>`
+   const battle=Growth.combat(p,hero)
+   const learned=Growth.nodes.filter(n=>state.traits.has(n.trait))
+   const pages=Math.ceil(learned.length/4)
+   offset=Math.max(0,Math.min(offset,pages-1))
+   const entries=learned.slice(offset*4,offset*4+4).map(n=>
+    `<div class="starEntry"><b>${n.title}</b><small>${n.type}</small><div>${Growth.description(n,state)}</div></div>`).join('')
+   const pager=pages>1?'<div class="pager">'+button('◀',()=>{offset--;render(-1)},'',!offset)+(offset+1)+' / '+pages+button('▶',()=>{offset++;render(1)},'',offset===pages-1)+'</div>':''
+   return [left,headRight('星の力　'+learned.length)+
+    `<div class="combatLine"><span>会心率 <b>${Math.round(100*battle.chance)}%</b></span><span>会心 <b>${battle.multiplier}倍</b></span><span>回避無敵 <b>${battle.invincible.toFixed(2)}秒</b></span></div>`+
+    '<div class="starEntries">'+(entries||'<div class="panel">育成盤で大きな星を解放すると<br>ここに技や特性が記されます。</div>')+'</div>'+pager+
+    primary('育成盤へ　'+state.points+' Pt',board)]
+  }
   function home(){
-   const s=sailStats(p),stats=p.stats||{},a=TravelGear.charm(p);
-   const max=sail?s.maxHp:100+Math.min(60,(level-1)*4)+(p.moonBoard.bonus.hp||0);
-   const hp=actor?(sail?actor.sailHp:actor.hp):max;
-   const exp=sail?s.exp:(p.xp||0)%150;
-   const atk=o.attack();
-   const def=sail?s.defense:armors[p.armor].def+Math.floor((stats.guard||0)/3)+a.def+(p.moonBoard.bonus.def||0);
-   const portrait=journalPortrait();
-   const left=head('冒険の手帳')+heroes()+
-    `<div class="profile">${picture(portrait)}<div><strong>Lv. ${sail?s.level:level}</strong>
-    <div>HP　${hp??max} / ${max}</div><progress max="${max}" value="${hp??max}"></progress>
-    ${sail?'':'<div>インク　'+(actor?.mp??Ink.capacity(level,p))+'/'+Ink.capacity(level,p)+'</div>'}
-    <div>攻撃　${atk}</div><div>防御　${def}</div></div></div>
-    <div class="panel">経験値　${exp} / 150 <progress max="150" value="${exp}"></progress>
-    ${sail?'':'<div>力 '+(stats.power||0)+'　守り '+(stats.guard||0)+'　精神 '+((stats.spirit||0)+(p.moonBoard.bonus.spirit||0))+'　俊敏 '+(stats.agility||0)+'</div>'}</div>`+
-    '<div style="display:flex;gap:.3em">'+(actor?button('回復 '+actor.heal+'　結晶 '+o.crystals,()=>go('items'),'sub'):'')+
-    (o.sluiceNote?button('水門の記録',()=>go('sluice'),'sub'):'')+
-    (o.cloud&&!o.cloud.linked?button('雲に登録',()=>o.cloud.show(),'sub'):'')+'</div>';
-   return [left+(!o.sluiceNote&&o.wellNote?'<div class="panel">未解決　《旧井戸地下の結晶扉》<br>解いても、すぐ戻る。</div>':''),'<div class="title">メニュー <span>◆ '+p.lint+' リント</span></div>'+
-    choices.map((v,i)=>row(i===5?'<b class="coin">☽</b>':token(i),v,i===5?MoonBoard.points(p,sail)+' Pt':'›',()=>i===5?MoonBoard.open(o,sail,preview,render):i===3?FishBook.open(p,o.commit):go(['gear','items','skills','','pet'][i]))).join('')+
-    primary(o.bookmark?(o.cloud?.linked?'端末と雲にしおりを挟む':'しおりを挟む'):'確認用シーン',mark,!o.bookmark)]
+   const roji=hero==='roji',unit=roji?o.roji:actor
+   const stats=Growth.status(p,hero),state=Growth.build(p,hero)
+   const portrait=roji?office.speaker:unknownGirl
+   const gauge=(value,max,kind)=>`<div class="gauge ${kind}"><i style="width:${100*Math.min(1,value/max)}%"></i></div>`
+   const left=`<div class="folio">LIVE YOUR LIFE　 /　Ⅰ</div>`+switchHero()+
+    `<div class="dossier">
+      <div class="portrait"><img alt="" src="${portrait.art}" style="${portrait.crop}"></div>
+      <div class="vitals"><strong><small>Lv.</small> ${level}</strong>
+       <div class="life">HP <b>${unit.hp}</b> / ${stats.hp}</div>${gauge(unit.hp,stats.hp,unit.hp<=stats.hp*.3?'danger':'')}
+       <div>攻撃 <b>${stats.atk}</b></div><div>防御 <b>${stats.def}</b></div><div>技補正 <b>+${stats.tech}%</b></div>
+      </div>
+     </div>
+     <div class="xpLine">EXP　${current} / ${need}<span>次のレベルまで　${need-current}</span></div>
+     ${gauge(current,need,'xp')}
+     <div class="fieldNote">結晶　${o.crystals} ${o.sluiceNote?button('水門の記録　›',()=>go('sluice')):o.wellNote?'<span>未解決　旧井戸の結晶扉</span>':''}</div>`
+   const link=(key,name,info,action)=>button(quill(key)+'<b>'+name+'</b><span>'+info+'</span><i>›</i>',action,'indexLink')
+   const who=roji?'サイハの':''
+   return [left,`<div class="folioTitle">旅の手帳<span>${p.lint} リント</span></div>`+
+    link('stats','ステータス','星の力　'+state.traits.size,()=>go('status'))+
+    link('board','育成盤',state.points+' Pt',board)+
+    link('blade',who+'技',Object.values(p.combatSlots).filter(Boolean).length+' / 4',()=>go('skills'))+
+    link('armor',who+'装備',p.rank===1?'サイハの剣':weapons[p.rank].name,()=>go('gear'))+
+    link('bag','道具','支給品　'+actor.heal,()=>go('items'))+
+    '<div class="archives">'+button('魚図鑑',()=>FishBook.open(p,o.commit))+button('ペット',()=>go('pet'))+
+    (o.cloud&&!o.cloud.linked?button('雲に登録',()=>o.cloud.show()):'')+'</div>'+
+    primary(quill('save')+(o.cloud?.linked?'端末と雲にしおりを挟む':'しおりを挟む'),mark,!o.bookmark)]
   }
   function gear(){
    const model=TravelGear.gear(p,sail,tab,shop);
@@ -111,9 +166,11 @@ const TravelBook=(()=>{
    const fitting=tab===1||sail||(!tab&&index===1);
    const display=fitting?'<canvas class="fit" width="460" height="400"></canvas>':art(index);
    const left=head(shop?'ミーナの鍛冶屋':'装備')+heroes()+'<div class="showcase">'+display+'</div><strong>'+w.name+'</strong>';
-   const compare=(key,label)=>label+' '+now[key]+' → <b class="'+(w[key]<now[key]?'loss':'gain')+'">'+w[key]+'</b>';
+   const preview=n=>Growth.status({...p,[model.key]:n},'saiha')
+   const before=sail?now:preview(current),after=sail?w:preview(index)
+   const compare=(key,label)=>label+' '+before[key]+' → <b class="'+(after[key]<before[key]?'loss':'gain')+'">'+after[key]+'</b>';
    const diff=tab===2?compare('atk','攻撃')+'　'+compare('def','防御'):tab?compare('def','防御'):compare('atk','攻撃');
-   const stats='<div class="panel">'+diff+(w.desc?'<div>'+w.desc+'</div>':'')+(!tab&&!sail?'<div>速度 '+Math.round(w.speed*100)+'%　間合い '+Math.round(w.range*100)+'%</div>':'')+'</div>';
+   const stats='<div class="panel">'+diff+(w.desc?'<div>'+w.desc+'</div>':'')+(!sail?'<div>装備後の合計値</div>':'')+'</div>';
    const cost=crafted?'':'<div class="price">◆ '+w.cost+' リント　'+Object.entries(w.mat).map(([k,v])=>'<span class="'+((p[k]||0)<v?'loss':'gain')+'">'+mats[k]+' '+(p[k]||0)+'/'+v+'</span>').join('　')+'</div>';
    const stones=!sail&&!tab&&crafted?socketed(p,index):null;
    const sockets=stones?button('魔石　'+Array.from({length:slotCount(index)},(_,i)=>'<b class="gem">'+(stones[i]?.id||'＋')+'</b>').join(''),()=>{slots=!slots;render()},'socket'):'';
@@ -130,7 +187,7 @@ const TravelBook=(()=>{
    }
    const labels=sail?['武器','防具']:['武器','防具','アクセサリー'];
    const right=tabs(labels,tab,n=>go('gear',n))+
-    list(ids,n=>row(art(n),itemAt(n).name,n===current?'装備中':!owned(n)?'◆ '+catalog[n].cost:tab===2?'':catalog[n][tab?'def':'atk'],()=>{index=n;render()},index===n))+
+    list(ids,n=>row(art(n),itemAt(n).name,n===current?'装備中':!owned(n)?'◆ '+catalog[n].cost:tab===2?'':(sail?catalog[n]:(preview(n)))[tab?'def':'atk'],()=>{index=n;render()},index===n))+
     (shop?'<div class="wallet">所持　'+p.lint+' リント</div>':'')+
     primary(current===index?'装備中':!crafted?'製作して装備':tab===2&&!index?'外す':'装備する',()=>{
      if(model.wear(index)){o.commit();o.paid?.();render();toast(w.name+'　装備を変更しました')}
@@ -164,10 +221,10 @@ const TravelBook=(()=>{
       if(o.use(k)){o.commit();render();toast(names[k]+' を使った')}
      },!can)
     }else if(item){
-     const max=actor?.maxHp,other=sailStats(p).maxHp;
+     const recipient=companion.actor,max=recipient.maxHp;
      const hp=(n,m)=>n+' → '+Math.min(m,n+item.hp);
-     left+='<div class="panel">HPを'+item.hp+'回復'+(o.battle?'<div>サイハ　'+hp(actor.hp,max)+'</div>'+(o.partner?'<div>セイル　'+hp(actor.sailHp,other)+'</div>':''):'')+'</div>';
-     const can=o.battle&&actor.hp>0&&(actor.hp<max||o.partner&&actor.sailHp<other);
+     left+='<div class="panel">HPを'+item.hp+'回復'+(o.battle?'<div>'+(recipient===actor?'サイハ':'ロジ')+'　'+hp(recipient.hp,max)+'</div>':'')+'</div>';
+     const can=o.battle&&recipient.hp>0&&recipient.hp<max;
      action=primary(!o.battle?'戦闘中に使えます':can?'使う':'回復の必要なし',()=>{
       if(o.use(k)){o.commit();render();toast(names[k]+' を使った')}
      },!can)
@@ -196,10 +253,10 @@ const TravelBook=(()=>{
      o.commit();render()
     }
     const desc=skill==='ground'?'刀を振り下ろし、地を走る斬撃で前方の敵を貫く。':skill==='senka'?'花びらとともに一回転し、周囲の敵を吹き飛ばす。':skill==='sou'?'青い残像を引き、踏み込みと返しで二度斬る。':'宙返りで斬り上げ、間合いを取る。'
-    return [head('技')+Object.keys(names).map(id=>row(token(2),names[id],slotOf(id)||'未セット',()=>{index=id;render()},id===skill)).join('')+
+    return [head('技')+Object.keys(names).map(id=>row(quill(id),names[id],slotOf(id)||'未セット',()=>{index=id;render()},id===skill)).join('')+
      '<div class="panel">'+desc+'<br>再使用　10秒</div>',
-     headRight('攻撃の組み合わせ')+list(pairs,pair=>row('<b>'+pair+'</b>',names[slots[pair]]||'空き',pair===slotOf(skill)?'外す':slots[pair]?'変更':'セット',()=>assign(pair),pair===slotOf(skill)))+
-     '<div class="panel">左の技を選び、右の枠にセット。</div>']
+     headRight('攻撃の組み合わせ')+list(pairs,pair=>row('<b>'+pair+'</b>',names[slots[pair]]||'空き',pair===slotOf(skill)?'外す':slots[pair]&&slotOf(skill)?'交換':slots[pair]?'変更':'セット',()=>assign(pair),pair===slotOf(skill)))+
+     '<div class="panel">左で技を選び、右で入れ替え。</div>']
    }
    if(sail){
     const m=SailBreaker;
@@ -280,7 +337,7 @@ const TravelBook=(()=>{
    old.inert=next.inert=true;
    old.classList.add('outgoing');
    dialog.append(old);
-   const timing={duration:380,easing:'ease-in-out',fill:'both'};
+   const timing={duration:245,easing:'ease-in-out',fill:'both'};
    function rotate(leaf,from,to){
     const angle=d=>'perspective(150cqw) rotateY('+d+'deg)';
     return leaf.animate([{transform:angle(from)},{transform:angle(to)}],timing)
@@ -295,8 +352,8 @@ const TravelBook=(()=>{
   function render(direction=0){
    const old=find('.leaves');
    cancelAnimationFrame(frame);actions=[];
-   const [left,right]=({home,gear,items,skills,pet,sluice})[page]();
-   dialog.innerHTML='<div class="leaves"><div class="leaf">'+left+'</div><div class="leaf">'+right+'</div>'+
+   const [left,right]=({home,status,gear,items,skills,pet,sluice})[page]();
+   dialog.innerHTML='<div class="leaves spread-'+page+'"><div class="leaf">'+left+'</div><div class="leaf">'+right+'</div>'+
     button('×',()=>dialog.close(),'round exit')+'<div role="status" class="feedback"></div></div>';
    find('.exit').setAttribute('aria-label','閉じる');
    find('.title .round')?.setAttribute('aria-label','戻る');

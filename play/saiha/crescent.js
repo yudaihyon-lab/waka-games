@@ -116,7 +116,7 @@ const crescent=(()=>{
    p.cutX=dx;p.cutZ=dz
   }
   // Only combo requests omit the explicit aim supplied by the fan.
-  const power=atk()*(dir===null?1.2:1)
+  const power=Growth.skillPower(profile,'saiha')*(dir===null?1.2:1)
   move={id,power,route,range,start:t-launch,wait:fever()?.075:hold,fast:fever(),x:p.x,z:p.z,dx,dz,sign:Math.abs(dx)>.1?Math.sign(dx):p.dir,hit:false,path:[]}
   if(route)move.sign=route.sign
   p.slashPose=duration;p.chain=p.combo=p.tapQueue=0

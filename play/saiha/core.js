@@ -20,7 +20,7 @@ const p={x:466,z:636,dir:1,aimX:1,aimZ:0,h:0,kx:0,kz:0,maxHp:100,hp:100,heal:3,i
 let enemy={kind:'bat',x:1230,z:615,r:33,hp:95,vx:0,vz:0,wind:0,hit:0,cd:.85}
 const monsters=[enemy]
 const ashCombos=[null,{duration:.52,hit:.185},{duration:.49,hit:.169},{duration:.55,hit:.206}]
-const atk=()=>trial?28:journalAttack(),def=()=>trial?0:journalDefense(),equipped=()=>({range:1.14,speed:trial?1:currentSwing?.counter?1.28:2.56*.85}),carrySword=PaperGirlsRig.swordCarry(),sx=x=>x,sy=y=>y,style=()=>({color:'#43e7ff',light:'#efffff'}),vulnerable=e=>e.hp>0,strikeCore=()=>false
+const atk=()=>trial?28:journalAttack(),equipped=()=>({range:1.14,speed:trial?1:currentSwing?.counter?1.28:2.56*.85}),carrySword=PaperGirlsRig.swordCarry(),sx=x=>x,sy=y=>y,style=()=>({color:'#43e7ff',light:'#efffff'}),vulnerable=e=>e.hp>0,strikeCore=()=>false
 function canHeal(){const a=companion.actor;return a.hp>0&&p.heal>0&&a.hp<a.maxHp}
 function recoverParty(n){const a=companion.actor;a.hp=Math.min(a.maxHp,a.hp+n)}
 const hud=()=>{},evadeLight=()=>play('swing'),hurtSound=()=>play('hit'),exploreVault=()=>{},changingScene=false
@@ -42,6 +42,62 @@ function damage(e,n,heavy,moon=false,ally=false){
   clearedBugs.add(area)
  }
  experience.burst(e)
+}
+// Resolve a whole swing together so hitting a crowd only grants one heal/charge.
+function starStrike(hero,step,targets,power,heavy){
+ const ally=hero==='roji',unit=ally?companion.roji:p,other=ally?p:companion.roji
+ const fx=Growth.strike(profile,hero,step,companion.present&&other.hp>0,crescent.fever())
+ const origin=targets[0]
+ const rate=(fx.nova ? .65 : 0)+(fx.bolt ? .55 : 0)+(fx.flare ? .35 : 0)
+ const extra=rate?Math.round(Growth.skillPower(profile,hero)*rate):0
+ function light(a,color,radius,shape){
+  contacts.push({x:a.x,z:a.z,h:58,dir:1,combo:step,time:t,star:{color,radius,shape}})
+ }
+ function restore(a,n){
+  if(n&&a.hp>0&&a.hp<a.maxHp){
+   a.hp=Math.min(a.maxHp,a.hp+n)
+   light(a,'#66ffc2',65,'heal')
+  }
+ }
+ for(const e of targets){
+  damage(e,Math.round(power*fx.scale),heavy,ally,ally)
+  if(fx.crit)light(e,'#ffce60',90,'cut')
+  if(fx.echo||fx.flare||fx.bolt)light(e,fx.bolt?'#c994ff':'#9cfdff',110,fx.bolt?'bolt':'cut')
+  if(fx.echo&&e.hp)damage(e,Math.ceil(power*.30),false,true,ally)
+  if(extra&&e.hp)damage(e,extra,false,true,ally)
+ }
+ if(fx.wave||fx.nova){
+  const radius=fx.nova?182:133
+  light(origin,fx.nova?'#ffb450':'#7aeaff',radius,'wave')
+  for(const e of monsters){
+   if(!e.hp||targets.includes(e)||Math.hypot(e.x-origin.x,(e.z-origin.z)/.55)>radius||!companion.clear(origin,e))continue
+   damage(e,Math.round((fx.wave?power*.4:0)+extra),false,true,ally)
+  }
+ }
+ if(fx.charge)crescent.charge()
+ restore(unit,fx.heal);restore(other,fx.bloom)
+}
+function drawStarHit(mark){
+ const {color,radius,shape}=mark.star
+ const u=sat((t-mark.time)/.24),r=radius*(1-(1-u)**3)
+ g.save()
+ g.translate(mark.x,mark.z-(shape==='wave'?12:58))
+ g.globalCompositeOperation='lighter';g.globalAlpha=1-u
+ g.shadowColor=color;g.shadowBlur=13;g.strokeStyle=color;g.lineWidth=6*(1-u)+1
+ g.beginPath()
+ if(shape==='bolt'){
+  g.moveTo(42,-180);g.lineTo(-12,-65);g.lineTo(17,-77);g.lineTo(-6,18)
+ }else if(shape==='cut'){
+  g.moveTo(-r,r*.61);g.lineTo(r,-r*.61)
+ }else{
+  if(shape==='heal')g.translate(0,30-75*u)
+  g.ellipse(0,0,r,r*.55,0,0,2*pi)
+  for(let i=0;i<12;i++){
+   const a=i*pi/6,x=r*Math.cos(a),z=r*.55*Math.sin(a)
+   g.moveTo(x,z);g.lineTo(x*1.12,z*1.12-(shape==='heal'?19:0))
+  }
+ }
+ g.stroke();g.lineWidth=1.5;g.strokeStyle='#fff';g.stroke();g.restore()
 }
 function unlock(){
  if(!window.AudioContext&&!window.webkitAudioContext){seat=false;return}

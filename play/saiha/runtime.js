@@ -894,7 +894,7 @@ function hurt(n,fromX,fromZ,shot){
   tone(340,1690,.42,.07,'triangle');
   return true
  }
- p.hitAt=t;p.hp=Math.max(0,p.hp-Math.max(1,n-def()));p.inv=.78;p.melee=0;p.tapQueue=0;p.comboQueued=false;p.chain=0;p.charge=null;combo=0;comboTime=0;let dx=p.x-fromX,dz=p.z-fromZ,dist=Math.max(1,Math.hypot(dx,dz));p.kx=dx/dist*440;p.kz=dz/dist*280;shake=9;flash=.12;hurtSound();return true}
+ p.hitAt=t;p.hp=Math.max(0,p.hp-(trial?Math.max(1,n):Growth.incoming(profile,'saiha',n,p,companion.present&&companion.roji.hp>0)));p.inv=.78;p.melee=0;p.tapQueue=0;p.comboQueued=false;p.chain=0;p.charge=null;combo=0;comboTime=0;let dx=p.x-fromX,dz=p.z-fromZ,dist=Math.max(1,Math.hypot(dx,dz));p.kx=dx/dist*440;p.kz=dz/dist*280;shake=9;flash=.12;hurtSound();return true}
 function heldCut(){if(companion.active)return null;return !trial&&(input.rise||keys.has('KeyK'))?'B':input.attack||keys.has('KeyJ')?'A':null}
 function beginAttack(fresh=false,key=duel.buffered()||heldCut()||'A',support=false){if(companion.active&&!support)return companion.command(key);if(!duel.allow(fresh))return;if(p.dodge||input.dodge)duel.queue(key);if(interior?.vault?.area?.peaceful)return;if(woods.live())return woods.strike();
  if(paused||mode!=='battle'||run?.done||p.hp<=0||p.dodge||p.dash||p.charge||p.slashPose>0)return;
@@ -914,6 +914,7 @@ function contact(e){
 }
 function drawContacts(){
  for(const mark of contacts){
+  if(mark.star)continue
   SwordImpact.draw(c,sx(mark.x),sy(mark.z)-mark.h,mark,t-mark.time,style())
  }
 }
@@ -927,6 +928,7 @@ function swordFeedback(count){
  flash=Math.max(flash,p.combo===3?.13:.055)
 }
 function meleeHit(){
+ const struck=[]
  let hits=0;
  const heavy=p.combo===3,reach=SwordImpact.reach(p.combo,equipped().range);
  if(strikeCore(a=>{
@@ -937,7 +939,12 @@ function meleeHit(){
  for(const e of monsters){
   if(!vulnerable(e)||!SwordImpact.touches(p,angleViews&&p.cutZ?AshAngles.relative(p,e):e,reach))continue;
   hits++;contact(e);
-  damage(e,Math.round(atk()*(heavy?1.55:p.combo===2?1.08:1)),heavy)
+  struck.push(e)
+ }
+ if(struck.length){
+  const power=atk()*(heavy?1.55:p.combo===2?1.08:1)
+  if(trial||currentSwing?.counter)for(const e of struck)damage(e,Math.round(power),heavy)
+  else starStrike('saiha',p.combo,struck,power,heavy)
  }
  const st=style(),impact=contacts.at(-1);if(hits&&impact)for(let j=0;j<7;j++)particles.push({x:impact.x,z:impact.z,h:impact.h,vx:p.meleeDir*rand(75,205),vz:rand(-65,65),vy:rand(25,110),a:rand(-3,3),spin:rand(-10,10),size:rand(3,7),color:j%2?st.color:st.light,life:rand(.18,.4)});
  if(hits){swordFeedback(hits)}else duel.missed()
@@ -954,7 +961,7 @@ function update(dt){const floor=interior.vault;const motion=movement(),ix=p.hp>0
  }
  if(Math.abs(ix)>.1&&!p.melee&&!p.dash&&!p.slashPose&&p.charge?.kind!=='slash')p.dir=ix>0?1:-1;
  if(mode==='battle'){
- if(input.dodge){const d=input.dodge;input.dodge=false;if(!p.dodge&&!p.dash&&p.charge?.kind!=='slash'&&!(p.dodgeCd>0)&&duel.roll()){p.rollAt=t;p.dodge=.22;p.dodgeCd=Math.max(.32,duel.dodgeDelay-profile.stats.agility*.008);p.inv=Math.max(p.inv,trial?.42:.27);p.dx=d.x;p.dz=d.z;if(angleViews){AshAngles.face(p,d.x,d.z)}if(Math.abs(d.x)>.08)p.dir=d.x>0?1:-1;p.melee=0;p.tapQueue=0;p.comboQueued=false;play('swing')}}
+ if(input.dodge){const d=input.dodge;input.dodge=false;if(!p.dodge&&!p.dash&&p.charge?.kind!=='slash'&&!(p.dodgeCd>0)&&duel.roll()){p.rollAt=t;p.dodge=.22;p.dodgeCd=Math.max(.32,duel.dodgeDelay-profile.stats.agility*.008);p.inv=Math.max(p.inv,trial?.42:Growth.combat(profile,"saiha").invincible);p.dx=d.x;p.dz=d.z;if(angleViews){AshAngles.face(p,d.x,d.z)}if(Math.abs(d.x)>.08)p.dir=d.x>0?1:-1;p.melee=0;p.tapQueue=0;p.comboQueued=false;play('swing')}}
  p.dodgeCd=Math.max(0,(p.dodgeCd||0)-dt);
  if(input.jump&&p.melee)input.jump=false;if(input.jump){const d=input.jump;input.jump=false;if(!p.h&&!p.jumpCd){p.vy=535;p.h=1;p.jumpCd=.85;p.airX=d.x;p.airZ=d.z;play('swing')}}
  p.jumpCd=Math.max(0,p.jumpCd-dt);p.land=Math.max(0,p.land-dt);

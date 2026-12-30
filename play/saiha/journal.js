@@ -1,15 +1,16 @@
 // Keep the book in the current run. Only the player's bookmark writes to storage.
-function journalMax(book){
- return 100+Math.min(60,Math.floor((book?.xp||0)/150)*4)+(book?.moonBoard?.bonus?.hp||0)
-}
-function journalAttack(){
- return TravelGear.weapons[profile.rank].atk+8+profile.stats.power+TravelGear.charm(profile).atk+gemAttack(profile)+(profile.moonBoard.bonus.atk||0)
-}
-function journalDefense(){
- return TravelGear.armors[profile.armor].def+Math.floor(profile.stats.guard/3)+TravelGear.charm(profile).def+(profile.moonBoard.bonus.def||0)
+function journalMax(book){return Growth.max(book)}
+function journalAttack(){return Growth.status(profile,'saiha').atk}
+function syncGrowth(){
+ for(const [hero,unit] of [['saiha',p],['roji',companion.roji]]){
+  const max=Growth.max(profile,hero)
+  if(unit.hp>0)unit.hp=Math.max(1,Math.min(max,unit.hp+max-unit.maxHp))
+  unit.maxHp=max
+ }
 }
 function restoreJournal(book){
- Object.assign(profile,{xp:0,stats:{agility:0,guard:0,power:0,spirit:0},otsuLearned:false},book,{growthVersion:1,economy:2})
+ for(const k of Object.keys(profile))delete profile[k]
+ Object.assign(profile,{xp:0,stars:{},stats:{agility:0,guard:0,power:0,spirit:0},otsuLearned:false},book,{growthVersion:1,economy:2})
  const saved=book?.combatSlots
  profile.combatSlots=saved&&typeof saved==='object'?{...saved}:{AA:'crescent'}
  if(!book?.souUnlocked&&!Object.values(profile.combatSlots).includes('sou')&&!profile.combatSlots.AB)profile.combatSlots.AB='sou'
@@ -21,47 +22,24 @@ function restoreJournal(book){
  TravelGear.prepare(profile)
  Sou.preload(profile.rank)
  MoonBoard.init(profile)
- p.maxHp=journalMax(profile)
- p.mp=book?.mp??Ink.capacity(1+Math.floor(profile.xp/150),profile)
+ syncGrowth()
+ p.mp=book?.mp??Ink.capacity(Growth.progress(profile).level,profile)
 }
 function journalSnapshot(){
- return {...profile,xp:profile.xp+experience.pending,mp:p.mp}
-}
-// The shared board redraws its original hero label on return from each branch.
-let boardObserver
-function journalBoardTitle(open){
- boardObserver?.disconnect()
- if(!open)return
- const title=document.querySelector('.moonBoard header strong')
- if(!title)return
- const label=()=>{if(title.textContent.startsWith('アッシュ'))title.textContent='サイハ　月の基本盤'}
- label()
- boardObserver=new MutationObserver(label)
- boardObserver.observe(title,{childList:true})
-}
-let portraitURL
-function journalPortrait(){
- if(!portraitURL){
-  const tile=document.createElement('canvas')
-  tile.width=230;tile.height=220
-  const ctx=tile.getContext('2d')
-  ctx.translate(119,323);ctx.scale(.44,.44)
-  actor(1,0,0,0,0,0,0,0,ctx,null)
-  portraitURL=tile.toDataURL()
- }
- return portraitURL
+ return {...profile,mp:p.mp}
 }
 $('journal').onclick=()=>{
  if(trial||scene!=='walk'||paused||!p.hp)return
  paused=true;resetInput()
  const done=()=>{paused=false;resetInput();resetPacing()}
  try{
+  if(oldWell.sealed)profile.wellStars=true
   TravelBook.open({combat:crescent,profile,actor:p,battle:battleRoom(),attack:atk,
-   boardMusic:journalBoardTitle,
+   joined:commission.accepted,roji:companion.roji,
    wellNote:oldWell.sealed,sluiceNote:canals.note(),
    crystals:[bladeTaken?'刃':'',stopTaken?'止':'',westBridge.opened?'固':'',oldWell.sealed?'守':''].join('')||'―',
    preview:ctx=>actor(1,0,0,0,0,0,0,0,ctx,null),
-   commit:()=>{Sou.preload(profile.rank);p.maxHp=journalMax(profile)},
+   commit:()=>{Sou.preload(profile.rank);syncGrowth()},
    bookmark:()=>saveGame(true),done,
    use:key=>{
     if(key==='ration'){
@@ -71,7 +49,7 @@ $('journal').onclick=()=>{
     const item=TravelGear.remedies[key]
     if(!item||!profile[key]||!p.hp)return false
     if(item.mp){
-     if(!Ink.recover(p,1+Math.floor(profile.xp/150),profile))return false
+     if(!Ink.recover(p,Growth.progress(profile).level,profile))return false
     }else if(companion.actor.hp>0&&companion.actor.hp<companion.actor.maxHp)recoverParty(item.hp)
     else return false
     profile[key]--;return true
@@ -92,10 +70,13 @@ const experience=(()=>{
   }
  }
  function gain(n){
-  const max=p.maxHp
+  const prev=Growth.progress(profile).level
   profile.xp+=n
-  p.maxHp=journalMax(profile)
-  if(p.hp>0)p.hp+=p.maxHp-max
+  const level=Growth.progress(profile).level
+  if(level===prev)return
+  syncGrowth()
+  tone(580,1160,.34,.055)
+  hint('Lv. '+level+'　育成盤 ＋'+(level-prev)*Growth.pointsPerLevel+' Pt')
  }
  function collectAll(){if(beads.length){gain(beads.length);beads.length=0}}
  function update(dt){
@@ -139,5 +120,5 @@ const experience=(()=>{
   }
   ctx.restore()
  }
- return {burst,update,draw,collectAll,get pending(){return beads.length}}
+ return {burst,update,draw,collectAll}
 })()

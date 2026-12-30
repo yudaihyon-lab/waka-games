@@ -1,0 +1,85 @@
+.travel .starPortrait{position:relative;width:19cqw;height:18cqw;overflow:hidden;mask-image:radial-gradient(ellipse 65% 65%,black 54%,transparent 90%)}
+.travel .starPortrait img{position:absolute;height:auto;max-width:none;mask-image:none}
+.starBoard{--gold:#f3d494;--cyan:#8ffbff;position:fixed;inset:0;margin:0;padding:0;border:none;width:100vw;height:100dvh;max-width:none;max-height:none;background:#070e1f;color:#ffefd4;overflow:hidden;font:600 clamp(12px,3.55dvh,21px)/1.4 'Yu Mincho',serif;touch-action:none;user-select:none}
+.starBoard[open]{display:grid;grid-template-columns:1fr clamp(222px,32vw,470px);grid-template-rows:clamp(46px,13dvh,78px) 1fr}
+.starBoard *{box-sizing:border-box}
+.starBoard button{position:static;cursor:pointer;color:inherit;font:inherit;padding:.32em .9em;background:linear-gradient(#1e3249,#0c1728);border:1px solid #bb9a62;border-radius:.32em;touch-action:manipulation;margin:0;width:auto;height:auto;text-shadow:0 1px 2px #0008}
+.starBoard button:focus-visible{outline:2px solid white}
+.starBoard header,.starBoard nav,.starBoard .summary>div{display:flex;align-items:center;gap:.55em}
+.starBoard header{grid-column:1/-1;z-index:2;padding:0 max(2vw,env(safe-area-inset-right)) 0 max(2vw,env(safe-area-inset-left));border-bottom:1px solid #be9e63;background:linear-gradient(105deg,#101e34,#070b17 70%,#252336);box-shadow:0 3px 20px #0009}
+.starBoard header strong{letter-spacing:.22em;color:var(--gold);font-size:1.26em;margin-right:1em}
+.starBoard header button[aria-pressed=true]{color:#fff4ce;border-color:#ffedaa;background:linear-gradient(#7e623b,#3e2b19);box-shadow:inset 0 0 12px #ffb83644,0 0 12px #ffc86b33}
+.starBoard .balance{margin-left:auto;color:var(--gold);font-size:1.4em;font-variant-numeric:tabular-nums}
+.starBoard .balance:before{content:'✦';padding-right:.35em;text-shadow:0 0 12px orange}
+.starBoard .dismiss{border-radius:50%;font:normal 1.55em/1 sans-serif;padding:0;width:1.6em;height:1.6em;margin-left:.6em}
+.starBoard .sky{position:relative;overflow:hidden;min-width:0;min-height:0;isolation:isolate;touch-action:none;background:#070c1b}
+.sky .chart{position:absolute;transform-origin:0 0;width:0;height:0}
+.sky .cosmos{position:absolute;inset:-615px -984px;background:url(layers/star-chart.webp) center/cover;pointer-events:none}
+.sky .threads{position:absolute;left:-500px;top:-350px;width:1000px;height:700px;overflow:visible}
+.threads path{fill:none;stroke:#677383;stroke-width:2;opacity:.66}
+.threads .possible{stroke:#ffe0a4;stroke-width:2.5;opacity:.92;filter:drop-shadow(0 0 5px #ffc234)}
+.threads .live{stroke:#fff8be;stroke-width:4;opacity:1;filter:drop-shadow(0 0 3px orange) drop-shadow(0 0 8px #ffd25e)}
+.starBoard .jewel{position:absolute;display:grid;place-items:center;width:68px;height:68px;transform:translate(-50%,-50%);border:none;border-radius:50%;padding:4px;touch-action:none;background:linear-gradient(150deg,#fffbd3,#b17934 28%,#382007 52%,#d19d58 75%,#fffbd1);box-shadow:0 5px 6px #000a,inset 0 0 0 2px #ffecc578}
+.jewel i{position:relative;width:100%;height:100%;display:grid;place-items:center;border:3px solid #241929;border-radius:50%;background:radial-gradient(ellipse 49% 23% at 37% 17%,#fff9,transparent),radial-gradient(circle at 50% 100%,var(--gem),transparent 65%),repeating-conic-gradient(from 15deg,#0004 0 30deg,#fff1 30deg 60deg),color-mix(in srgb,var(--gem) 38%,#030e21);box-shadow:inset 0 0 0 1px var(--gem),inset 0 0 9px #000}
+.jewel svg{width:68%;height:68%;stroke:#fffce2;fill:#fff2;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round;filter:drop-shadow(0 2px 2px #030514)}
+.jewel span{position:absolute;top:calc(100% + 3px);font-size:13px;line-height:1.35;white-space:nowrap;color:#fff7de;background:#060c1deb;border-radius:12px;padding:0 7px;box-shadow:0 0 5px #0007}
+.jewel.sealed{filter:saturate(.45) brightness(.68)}
+.jewel.ready{box-shadow:0 0 18px color-mix(in srgb,var(--gem) 65%,transparent),0 0 3px white}
+.jewel.lit{box-shadow:0 0 5px white,0 0 18px var(--gem),0 0 36px var(--gem)}
+.jewel.lit i{border-color:#fff1bf;box-shadow:inset 0 0 17px var(--gem)}
+.jewel.lit:after{content:'✓';position:absolute;right:-3px;top:-2px;width:20px;border-radius:50%;background:#ffebad;color:#463515;font:700 14px/20px sans-serif}
+.jewel.chosen:before{content:'';position:absolute;inset:-8px;border:2px solid #fff3a8;border-radius:50%;box-shadow:0 0 9px #ffd982,inset 0 0 8px #ffe597;animation:starlit 2s infinite alternate}
+.jewel.chosen{z-index:2;filter:none}
+.jewel.chosen span{top:calc(100% + 9px)}
+.jewel[data-id="0"]{width:80px;height:80px}
+.jewel em{position:absolute;pointer-events:none;background:white;width:4px;height:7px;box-shadow:0 0 5px white,0 0 11px var(--gem);border-radius:50%}
+.far .jewel span,.jewel.sealed:not(.chosen) span{display:none}
+.jewel u{position:absolute;inset:0;border-radius:50%;opacity:0;border:2px solid #fffde7;box-shadow:0 0 8px var(--gem),inset 0 0 8px var(--gem);pointer-events:none}
+.starBoard .effect small{color:#c5d6e7;font-size:.79em}
+.sky .lens{position:absolute;bottom:7px;left:10px;z-index:3;gap:4px}
+.sky .lens button{background:#09182deb;padding:.35em .75em;min-height:34px;min-width:36px;box-shadow:0 2px 8px #0009}
+.starBoard aside{display:flex;flex-direction:column;justify-content:space-between;min-height:0;overflow:auto;padding:1em 1.12em;gap:.55em;border-left:1px solid #bd9b66;background:linear-gradient(160deg,#172941,#091123 50%,#172335);box-shadow:-5px 0 20px #03061399;z-index:1}
+.starBoard .summary>div{justify-content:space-between;color:var(--gold)}
+.starBoard .summary b{font-size:1.16em}
+.starBoard progress{display:block;width:100%;height:.57em;margin:.4em 0 .65em;accent-color:#60e6ee}
+.starBoard table{width:100%;font-size:.94em;line-height:1.65;border-collapse:collapse;text-align:right;font-variant-numeric:tabular-nums}
+.starBoard :is(td,th):first-child{text-align:left}
+.starBoard th{font-size:.87em;color:#b2c8dd;border-bottom:1px solid #63809b88}
+.starBoard td:nth-child(3){color:var(--cyan)}
+.starBoard td:last-child{color:var(--gold)}
+.starBoard .highlight{background:#e8c8801c}
+.starBoard .effect{padding:.6em 0;text-align:center;border-top:1px solid #997b49;border-bottom:1px solid #997b49;background:linear-gradient(90deg,transparent,#ffffff0a,transparent)}
+.starBoard .effect strong{color:var(--gem);font-size:1.08em}
+.starBoard .release{width:100%;min-height:2.7em;color:#362004;border:1px solid #fff3c3;background:linear-gradient(#fff5c9,#dea858);box-shadow:0 0 12px #ffbb5533,inset 0 0 0 2px #89551b;text-shadow:none;font-weight:bold}
+.starBoard .release:disabled{color:#bdcbd8;background:#152039;border-color:#607286;box-shadow:none}
+@keyframes starlit{to{opacity:.62;transform:scale(1.07)}}
+@media(prefers-reduced-motion:reduce){.jewel.chosen:before{animation:none}}
+@media(max-aspect-ratio:1/1){
+ .starBoard[open]{grid-template-columns:100%;grid-template-rows:52px 1fr auto;font-size:13px}
+ .starBoard header strong{margin:0;letter-spacing:0}
+ .starBoard header button{padding:.45em .55em}
+ .starBoard aside{display:grid;grid-template-columns:54% 1fr;gap:.5em}
+ .starBoard .summary{grid-row:span 2}
+ .starBoard .effect{align-self:center}
+}
+.starBoard .jewel[hidden]{display:none}
+.starBoard .jewel.trait,.starBoard .jewel.link,.starBoard .jewel.skill{width:79px;height:79px;background:conic-gradient(#fff5ca,#8a5836,#fff1b8,#976328,#ffedb5,#966434,#fff5ca)}
+.starBoard .jewel.skill{width:94px;height:94px}
+.jewel.trait i,.jewel.skill i,.jewel.link i{outline:1px solid #fff7bd;outline-offset:5px}
+.jewel.trait i:before,.jewel.link i:before,.jewel.skill i:before{content:'';position:absolute;inset:-8%;border:2px solid #ffeaad;transform:rotate(45deg);clip-path:polygon(0 0,24% 0,24% 76%,76% 76%,76% 0,100% 0,100% 100%,0 100%)}
+.jewel.skill i:before{inset:-12%;border:4px double #fff1b3;filter:drop-shadow(0 0 7px var(--gem))}
+.jewel.skill.sealed,.jewel.link.sealed,.jewel.trait.sealed{filter:brightness(.87);box-shadow:0 0 20px color-mix(in srgb,var(--gem) 48%,transparent)}
+.jewel:is(.trait,.skill,.link) span{top:calc(100% + 15px);color:#ffe69e}
+.chart:not(.far) .jewel:is(.trait,.skill,.link).sealed span{display:block}
+.starBoard .effect div{font-size:.92em}
+.travel .statLevel{display:flex;align-items:center;justify-content:space-between;font-size:2.15cqw}
+.travel .statLevel b{font-size:2.8cqw;color:#7e2918}
+.travel .statTable{border-collapse:collapse;font-size:2cqw;line-height:1.94;font-variant-numeric:tabular-nums}
+.travel .statTable thead{background:#70351e;color:#fff2cc}
+.travel .statTable tbody tr{border-bottom:1px solid #bb8d5788}
+.travel .statTable td{color:#6f4e32}
+.travel .statTable td:last-child{color:#8c2217;background:#ffd99066;font-size:2.28cqw}
+.travel .starEntries{flex:1;display:flex;flex-direction:column;justify-content:center;gap:.6cqw}
+.travel .starEntry{text-align:left;border-left:.35cqw solid #b88546;padding:.5cqw 1cqw;background:linear-gradient(90deg,#fffbeb9e,transparent);font-size:1.84cqw}
+.travel .starEntry b{color:#832518;font-size:2.25cqw}
+.travel .starEntry small{margin-left:1.5cqw;color:#70502c}

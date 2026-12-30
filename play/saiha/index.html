@@ -72,7 +72,8 @@ body{background:#0d141b;user-select:none;-webkit-user-select:none;-webkit-touch-
 </style><link rel="stylesheet" href="../../live-your-life/dialogue.css?v=steady1">
 <link rel="stylesheet" href="prologue.css?v=mist1"><link rel="stylesheet" href="../../origami-hime/paper-girls-remake/travel-book.css">
 <link rel="stylesheet" href="../../origami-hime/paper-girls-remake/fish-book.css">
-<link rel="stylesheet" href="../../origami-hime/paper-girls-remake/moon-board.css">
+<link rel="stylesheet" href="star-board.css?v=folio1">
+<link rel="stylesheet" href="folio.css?v=1">
 </head>
 <body>
 <main id="game">
@@ -84,19 +85,28 @@ body{background:#0d141b;user-select:none;-webkit-user-select:none;-webkit-touch-
 <div id="hint" hidden></div>
 <button id="loading">洞窟を読み込み中…</button>
 <aside id="info" hidden>
+<strong class="guideTitle">操作の手引き</strong>
 左側をスライドで移動。大きく倒すと走る。<br>
-<span class="trialOnly">攻撃は連打か長押しで三段斬り。0.4秒走ってから攻撃で滑り斬り。</span><span class="storyOnly">共闘中は仲間のHP欄をタップ、またはQで交代。ロジはAで光鎖三連、回避と回復も可能。<br>サイハはAで袈裟斬り、Bで斬り上げ。連打・長押しで連撃。<br>赤い点滅に合わせて回避し、攻撃で一撃反撃。<br>ジャスト回避で通常攻撃3回分のフィーバーゲージを獲得。攻撃を重ねると敵がブレイク。<br>2回攻撃して技をタップすると技の威力＋20％。<br>直接発動は技を長押しして印へ滑らせ、左スティックで狙って離す。<br>手帳で技をセット。再使用は10秒後。<br>通常攻撃を9回当てると8秒間フィーバー。2回の攻撃から連続で技を出せる。</span><span class="trialOnly"><br>跳んでから攻撃でジャンプ斬り。</span><br>
+<span class="trialOnly">攻撃は連打か長押しで三段斬り。0.4秒走ってから攻撃で滑り斬り。</span><span class="storyOnly">仲間のHP欄をタップ、または Q で交代。ロジは A で光鎖三連撃。<br>サイハはAで袈裟斬り、Bで斬り上げ。連打・長押しで連撃。<br>赤い点滅に合わせて回避し、攻撃で一撃反撃。<br>ジャスト回避で通常攻撃3回分のフィーバーゲージを獲得。攻撃を重ねると敵がブレイク。<br>2回攻撃して技をタップすると技の威力＋20％。<br>直接発動は技を長押しして印へ滑らせ、左スティックで狙って離す。<br>手帳で技をセット。再使用は10秒後。<br>通常攻撃を9回当てると8秒間フィーバー。2回の攻撃から連続で技を出せる。</span><span class="trialOnly"><br>跳んでから攻撃でジャンプ斬り。</span><br>
 <span class="trialOnly">一閃は長押しして「閃」へ滑らせ、方向を決めて離す。<br></span>
-<span class="storyOnly">共闘中は仲間のHP欄か Q で交代。ロジは A（J）で光鎖三連撃。<br></span>
+
 キーボード　E 調べる　WASD・矢印で移動、Shift で走る<br>
 <span class="storyOnly">J A攻撃　K B攻撃</span><span class="trialOnly">J 攻撃</span>　Space 回避　L <span class="storyOnly">連撃技　I 長押し＋1〜4で技選択</span><span class="trialOnly">跳躍</span>　<span class="trialOnly">I 一閃</span>　H 回復<br>
 <button onclick="menu()">戻る</button> <button onclick="restart()">開始画面へ</button>
 </aside>
 <section id="titleScreen" hidden>
-<div><small>第 一 作</small><h1>LIVE YOUR LIFE <span>Ⅰ</span></h1>
+<div class="frontispiece">
+<svg class="compass" viewBox="-100 -100 200 200" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
+ <circle r="73"/><circle r="62" stroke-dasharray="1 5.49" stroke-width="5"/>
+ <path d="M0-98 10-15 58-58 15-10 98 0 15 10 58 58 10 15 0 98-10 15-58 58-15 10-98 0-15-10-58-58-10-15Z"/>
+ <path d="M0-97 0 97M-97 0H97"/><circle r="12" fill="currentColor"/>
+</svg>
+<h1>LIVE YOUR LIFE <span>Ⅰ</span></h1>
 <p>始まりの詩</p>
+<nav>
 <button id="newGame">はじめから</button>
 <button id="resume">つづきから</button>
+</nav>
 <small id="bookmarkInfo"></small></div></section>
 <div id="wordGet" hidden style="position:absolute;top:12%;left:50%;transform:translateX(-50%);z-index:12;text-align:center;color:white;text-shadow:0 1px 4px #001637,0 0 12px #66ddff;font: bold clamp(13px,3vh,24px) serif;letter-spacing:.24em;pointer-events:none">WORD GET<div style="font-size:2em">《刃》</div><small></small></div>
 <div id="joined" role="status" hidden>ロジが仲間になった</div>
@@ -121,11 +131,11 @@ body{background:#0d141b;user-select:none;-webkit-user-select:none;-webkit-touch-
 <script src="../../origami-hime/paper-girls-remake/js/fishing.js"></script>
 <script src="../../origami-hime/paper-girls-remake/js/skill-fan.js?v=four1"></script>
 <script src="../../live-your-life/tests/saiha/skill.js"></script>
-<script src="runtime.js?v=stride1"></script>
+<script src="runtime.js?v=folio1"></script>
 <script src="water.js?v=pace1"></script>
 <script src="landscape.js?v=engine1"></script>
 <script src="waterways.js?v=engine1"></script>
-<script src="core.js?v=rustle1"></script>
+<script src="core.js?v=folio1"></script>
 <script src="cutin.js?v=ink4"></script>
 
 <script src="../../live-your-life/scene-light.js?v=blade1"></script>
@@ -136,7 +146,7 @@ body{background:#0d141b;user-select:none;-webkit-user-select:none;-webkit-touch-
 <script src="sou.js?v=combo20"></script>
 <script src="senka.js?v=combo20"></script>
 <script src="ground-cut.js?v=combo20"></script>
-<script src="crescent.js?v=swap1"></script>
+<script src="crescent.js?v=growth1"></script>
 <script src="duel.js?v=croc1"></script>
 <script src="rats.js?v=rustle1"></script>
 <script src="gallery.js?v=rustle1"></script>
@@ -165,8 +175,10 @@ body{background:#0d141b;user-select:none;-webkit-user-select:none;-webkit-touch-
 <script src="../../origami-hime/paper-girls-remake/js/chiri.js"></script>
 <script src="../../origami-hime/paper-girls-remake/js/kaze.js"></script>
 <script src="../../origami-hime/paper-girls-remake/js/yama.js"></script>
-<script src="travel-book.js?v=sluice2"></script>
-<script src="journal.js?v=sluice2"></script>
+<script src="growth.js?v=folio1"></script>
+<script src="star-board.js?v=folio1"></script>
+<script src="travel-book.js?v=folio1"></script>
+<script src="journal.js?v=folio1"></script>
 <script src="fall.js?v=bubble2"></script>
 <script src="../../live-your-life/townsfolk.js?v=sluice2"></script>
 <script src="../../live-your-life/overhear.js?v=west1"></script>
@@ -181,7 +193,7 @@ body{background:#0d141b;user-select:none;-webkit-user-select:none;-webkit-touch-
 <script src="roji-music.js"></script>
 <script src="walking-talk.js?v=mist1"></script>
 <script src="../../live-your-life/tests/roji/attack.js?v=light2"></script>
-<script src="companion.js?v=lift1"></script>
+<script src="companion.js?v=folio1"></script>
 <script src="commission.js?v=notice1"></script>
 <script src="west.js?v=river1"></script>
 <script src="road-end.js?v=spring1"></script>
@@ -201,7 +213,7 @@ body{background:#0d141b;user-select:none;-webkit-user-select:none;-webkit-touch-
 <script src="engine.js?v=sluice2"></script>
 <script src="canals.js?v=sluice2"></script>
 <script src="rustle.js?v=1"></script>
-<script src="prologue.js?v=rustle1"></script>
+<script src="prologue.js?v=folio1"></script>
 <script src="../../live-your-life/frame-budget.js"></script>
-<script src="frame.js?v=rustle1"></script>
+<script src="frame.js?v=folio1"></script>
 </body></html>

@@ -54,7 +54,7 @@ const companion=(()=>{
   if(t<state.safeUntil)return true
   const dx=state.x-e.x,dz=(state.z-e.z)/.55,r=Math.hypot(dx,dz)||1
   attack=null;roll=null
-  state.hp=Math.max(0,state.hp-power)
+  state.hp=Math.max(0,state.hp-Growth.incoming(profile,'roji',power,state,p.hp>0))
   state.safeUntil=t+.78
   state.speed=0;state.run=false
   stagger={at:t,dx:dx/r,dz:dz/r}
@@ -88,7 +88,8 @@ const companion=(()=>{
  function begin(foe,automatic){
   state.speed=0;state.run=false
   if(foe)state.dir=heading(foe)
-  attack={start:t,power:atk(),next:0,points:[],swung:[],automatic,foe,locked:!!foe}
+  const stats=Growth.status(profile,'roji')
+  attack={start:t,power:stats.atk,next:0,points:[],swung:[],automatic,foe,locked:!!foe}
  }
  function command(key){
   if(!manual||!live()||paused||!state.hp||key!=='A'||attack||roll||t<readyAt)return
@@ -101,7 +102,7 @@ const companion=(()=>{
   const m=ctrl.playerInput(),r=Math.hypot(m.x,m.z)
   const a=state.dir*Math.PI/4
   roll={at:t,x:r>.12?m.x/r:Math.sin(a),z:r>.12?m.z/r:-Math.cos(a)}
-  state.safeUntil=Math.max(state.safeUntil,t+.27)
+  state.safeUntil=Math.max(state.safeUntil,t+Growth.combat(profile,'roji').invincible)
   state.rollUntil=t+duel.dodgeDelay
   attack=null;readyAt=t+.22;play('swing')
  }
@@ -191,7 +192,7 @@ const companion=(()=>{
    if(age<at)continue
    attack.next=i+1
    if(!target)continue
-   damage(enemy,Math.round(attack.power*[.32,.4,.6][i]),i===2,true,true)
+   starStrike('roji',i+1,[enemy],attack.power*[.32,.4,.6][i],i===2)
    sample('hit',0,0,.25,i===2?.81:1.22,.34)
    shake=Math.max(shake,i===2?5:2)
    if(i===2&&enemy.hp&&!enemy.broken){
@@ -340,7 +341,7 @@ const companion=(()=>{
  }
  // Translate the whole follower trail with a moving floor.
  function lift(dz){state.z+=dz;for(const point of route)point.z+=dz}
- return {lift,prepare,join,update,draw,conversation,restore,swap,focus,hit,command,evade,support,supportMotion,endBattle,
+ return {clear,lift,prepare,join,update,draw,conversation,restore,swap,focus,hit,command,evade,support,supportMotion,endBattle,
   get active(){return manual},get actor(){return leader()},get roji(){return state},
   get present(){return !!live()},get attacking(){return !!attack},get depth(){
   return commission.accepted&&rig&&room===area&&area>=10&&!trial?state.z:null

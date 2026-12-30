@@ -52,6 +52,7 @@ function saveGame(fromBook=false){
  const tell=msg=>{if(fromBook!==true)hint(msg);return msg}
  if(cistern.moving||scene!=='walk'||(paused&&fromBook!==true)||!p.hp||crescent.active||p.melee||special||p.h||p.dodge||monsters.some(e=>e.hp&&(area===2||e.alerted)))return tell('今はしおりを挟めません')
  try{
+  experience.collectAll()
   localStorage.setItem(bookmarkKey,JSON.stringify({area,pienoMan:meadow.save(),sluice:canals.save(),portSeen:polakino.seen,breadDone:polakino.done,plazaScale:area===28?sceneLights[28].scale:undefined,...(rakshaMap.has(area)?rakshaMap.save():{}),raksha:outskirts.save(),commission:commission.accepted,rojiHp:companion.roji.hp,westTalk:westTalk.save(),well:oldWell.save(),book:journalSnapshot(),ratPacks:rats.save(),bugs:[...clearedBugs],seen,x:p.x,z:p.z,hp:p.hp,heal:p.heal,face:faceDir,path:area===3?absence.save():undefined,valleySeen,gateOpen:stoneGate.opened,cleared:area>=2,crystals:oldWell.sealed?['刃','止','固','守']:westBridge.opened?['刃','止','固']:stopTaken?['刃','止']:bladeTaken?['刃']:[],drop:area===2?{x:enemy.x,z:enemy.z}:undefined}))
   return tell('しおりを挟んだ。'+areas[area]+'から再開')
  }catch{return tell('保存できませんでした')}
@@ -490,7 +491,10 @@ if(!trial){
  document.getElementById('game').classList.add('story')
  mark=readMark()
  $('resume').disabled=!mark
- $('bookmarkInfo').textContent=mark?(mark.area>=9?'':'ツギハギの洞窟　／　')+areas[mark.area]:'しおりはありません'
+ const continuing=mark&&!portStart&&!rojiStart
+ if(continuing)$('newGame').before($('resume'))
+ $('resume').hidden=!mark
+ $('bookmarkInfo').textContent=mark?'Lv. '+Growth.progress(mark.book).level+'　／　'+(mark.area>=9?'':'ツギハギの洞窟　・　')+areas[mark.area]:''
  if(portStart){
   $('newGame').textContent=pienoStart?'水源の草原から':'ポラキノ左岸から'
   $('newGame').onclick=()=>{

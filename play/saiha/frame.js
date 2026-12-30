@@ -170,7 +170,7 @@ function frame(ms){
 
 
  ctrl.drawContacts()
- if(!trial)for(const mark of contacts)crescent.burst(mark)
+ if(!trial)for(const mark of contacts)mark.star?drawStarHit(mark):crescent.burst(mark)
  if(!trial)experience.draw(g)
  for(const spark of particles){
   g.save()
