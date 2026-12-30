@@ -1,9 +1,13 @@
+import {skillPreview} from './skill-preview.js?v=hard1'
+import {garage,support} from './machines.js?v=hard1'
+import {buildWorld,worlds} from './worlds.js'
+import {navigation,zombieModel,duckModel} from './zombies.js?v=hard1'
 import {incinerate,tickFire} from './dragon.js'
 import {buildMonkey,poseMonkey} from './monkey.js'
 import {airfield} from './airfield.js?v=promenade1'
 import {swing,particleKit} from './kits.js?v=dragon1'
 import {weapons,dragonId} from './collection.js?v=dragon1'
-import {atelier} from './atelier.js?v=dragon1'
+import {atelier} from './atelier.js?v=duckrelease1'
 import {connect} from './transport.js?v=dragon1'
 import {pads,sizes,padAt,containers,dividers} from './rooms.js?v=dragon1'
 import * as T from './three.module.min.js'
@@ -128,7 +132,8 @@ function surface(map,n,color,roughness=.8,metalness=.03){
 const concrete=surface(cement,cementN,0xb5b6b5),metal=surface(rust,rustN,0x8d8278,.67,.38)
 const asphalt=surface(road,roadN,0xaaa7a4,.53,.09)
 road.repeat.set(9,9);roadN.repeat.set(9,9)
-const yard=node(scene),walls=[],up=new V(0,1,0)
+let walls=[]
+const yard=node(scene),up=new V(0,1,0)
 const colorSteel=0x41494b,orange=0xda832b
 function panel(x,y,z,w,h,d,m,solid=false,rot=0){
  const o=cube(yard,m,x,y,z,w,h,d);o.rotation.z=rot
@@ -368,7 +373,7 @@ function bearing(){
   const delta=Math.atan2(sin(a),cos(a))
   if(Math.abs(delta)<Math.abs(angle))angle=delta
  }
- pointer.hidden=visible
+ pointer.hidden=visible||!enemies.length
  pointer.style.left=angle>0?'90%':'10%';pointer.style.top='44%'
  pointer.style.transform='translate(-50%,-50%) scaleX('+(angle>0?1:-1)+')'
 }
@@ -496,7 +501,7 @@ for(let i=0;i<12;i++){
  $('koBanner').append(star)
 }
 function confirmHit(ko){
- if(ko){celebrate();shop.ko(online)}
+ if(ko){celebrate();const coins=shop.ko(online);if(zombies)earned+=coins}
  hit=ko?.43:.22
  const marker=$('hit')
  marker.hidden=false
@@ -556,7 +561,7 @@ function layout(){
  $('openShop').hidden=!inSquare()
  if(!inSquare())shop.close()
  spectate(0)
- square.visible=inSquare();yard.visible=!square.visible
+ square.visible=inSquare();setWorld(zombies?hangar.data.map:0)
  if(!square.visible)plaza.occupied.fill(false)
  document.body.classList.toggle('bay',square.visible)
  sun.position.set(-21,square.visible?12:19,-16)
@@ -567,6 +572,7 @@ function layout(){
  for(const id of ['knife','fire','hp','ammo','ads','aim'])$(id).hidden=inSquare()
  $('roomActions').hidden=true
  $('pause').textContent=online?'退出':'Ⅱ'
+ $('zombie').hidden=!inSquare()
  $('net').hidden=!online
  $('view').textContent=fps?'一人称 ⇄':'三人称 ⇄'
 }
@@ -696,7 +702,7 @@ function networkTick(dt){
  }
 }
 function enter(){
- online=true;waiting();menu('play')
+ zombies=false;online=true;waiting();menu('play')
  connection=connect(receive,waiting)
 }
 $('lobby').onclick=enter
@@ -713,10 +719,121 @@ function duck(){
  }else crouch=!crouch
 }
 $('duck').onpointerdown=duck
+let zombies=false,wave=0,earned=0,rest=0,route,zombieTypes
+let scrap=0,hard=false,drops=[],bigDuck
+function resultLine(title){
+ return (hard?'HARD　':'')+title+'　'+score+' KO　⚙ +'+scrap+'　◈ +'+earned+
+  (drops.length?'　獲得：'+drops.join('・'):'')
+}
+const maps=[{group:yard,walls}]
+const hangar=garage($,()=>{zombies=true;fps=false;launch()})
+const preview=skillPreview({T,node,cube,egg,tube,batch,glow,chick},hangar.data)
+$('inspect').onclick=()=>preview.open()
+const buddy=support({T,scene,node,cube,egg,tube,barrier,blocked,damageEnemy,enemies,sound,
+ heal:n=>{hp=Math.min(100,hp+n);hud()}})
+function setWorld(id){
+ if(!maps[id])maps[id]=buildWorld(id,{T,node,cube,mesh,plane,batch,scene,asphalt,metal,concrete})
+ maps.forEach(({group},i)=>group.visible=!inSquare()&&i===id)
+ if(walls!==maps[id].walls){walls=maps[id].walls;route=null}
+ sun.shadow.needsUpdate=true
+}
+function prep(result=''){
+ if(online)leave()
+ zombies=false;setWorld(0);menu('intro')
+ hard=false;hangar.open(result)
+}
+
+function startWave(){
+ wave++
+ if(!route){
+  route=navigation(blocked)
+  zombieTypes??=[false,true].map(g=>zombieModel({T,node,egg,cube,batch,glow},g))
+ }
+ const sites=[[0,-4],[4,-6],[-4,-10],[-8,0],[10,0],[-5,10],[0,13],[12,16],[-15,10],[6,-16],[-16,-9],[1,1]]
+ const available=sites.filter(([x,z])=>Math.hypot(x-pos.x,z-pos.z)>7&&!blocked(new V(x,.5,z),.72))
+ for(let z=-17;z<=17&&available.length<10;z+=4)for(let x=-17;x<=17;x+=4){
+  if(!blocked(new V(x,.5,z),.72)&&Math.hypot(x-pos.x,z-pos.z)>8&&available.every(([a,b])=>Math.hypot(a-x,b-z)>3))available.push([x,z])
+ }
+ if(wave>1)available.sort((a,b)=>Math.hypot(a[0]-pos.x,a[1]-pos.z)-Math.hypot(b[0]-pos.x,b[1]-pos.z))
+ if(hard){
+  bigDuck??=duckModel({T,node,egg,cube,batch,glow})
+  const front=available.findIndex(([x,z])=>!blocked(new V(x,.5,z),1.18))
+  if(front>0)available.unshift(...available.splice(front,1))
+ }
+ available.slice(0,(hard?5:3)+wave).forEach(([x,z],i)=>{
+  if(hard&&i===0){
+   const e=bigDuck.clone(),maxHp=8+4*wave
+   e.position.set(x,1.64,z)
+   Object.assign(e,{duck:true,gunner:true,hp:maxHp,maxHp,wait:2.25,phase:0,sh:shadow(x,z,2.8,2.2)})
+   scene.add(e);enemies.push(e);return
+  }
+  const gunner=i===1||i===4
+  const e=zombieTypes[+gunner].clone()
+  e.position.set(x,1.15,z)
+  Object.assign(e,{gunner,hp:(gunner?3:2)+(hard?1:0),wait:2+i*.36,phase:i*2,sh:shadow(x,z,1.5,1)})
+  scene.add(e);enemies.push(e)
+ })
+ $('waveInfo').textContent='WAVE 0'+wave+'   /   '+enemies.length+' 体　'+worlds[hangar.data.map][0]
+ $('waveInfo').animate([{opacity:1},{opacity:1,offset:.68},{opacity:0}],{duration:2100})
+ hud()
+}
+function zombieStep(e,center,dt){
+ const p=e.position, aim=center.clone().sub(p), dist=aim.length()
+ const clear=barrier(p,aim.normalize(),dist)>=dist
+ const walking=!clear||dist>(e.duck?5:e.gunner?10:1.15)
+ const goal=clear?center:route(p,pos)
+ const dir=new V(goal.x-p.x,0,goal.z-p.z).normalize()
+ e.rotation.y=Math.atan2(dir.x,dir.z)
+ const [body,left,right,warning]=e.children
+ if(walking){
+  const delta=dir.multiplyScalar(dt*(e.duck?1.8:e.gunner?1.6:1.65+wave*.35)*(hard?1.18:1))
+  for(const other of enemies){
+   if(e===other)continue
+   const gap=p.clone().sub(other.position),l=gap.length()
+   const space=e.duck||other.duck?1.7:1.18
+   if(l<space)delta.addScaledVector(gap.normalize(),dt*(space-l)*3)
+  }
+  for(const axis of ['x','z']){
+   const next=p.clone();next[axis]+=delta[axis]
+   next.y=.5
+   if(!blocked(next,e.duck?.83:.44))p[axis]=next[axis]
+  }
+  e.phase+=dt*9
+ }
+ e.sh.position.set(p.x,.018,p.z)
+ const step=walking?sin(e.phase):0
+ left.position.z=.09+.16*step;right.position.z=.09-.16*step
+ body.position.y=.06*Math.abs(step)+.024*sin(time*4)
+ body.rotation.z=.12*step;body.rotation.x=.13
+ e.wait-=dt
+ if(e.gunner){
+  if(!clear||dist>23){e.wait=Math.max(.82,e.wait);e.lock=null}
+  if(e.wait<=.8&&!e.lock)e.lock=center.clone()
+  warning.visible=!!e.lock
+  if(e.wait<=0){
+   const muzzle=warning.getWorldPosition(new V())
+   const direction=e.lock.sub(muzzle).normalize()
+   for(const angle of e.duck?[-.19,0,.19]:[0]){
+    shoot(muzzle,direction.clone().applyAxisAngle(up,angle),true,e.duck?22:12)
+   }
+   sound(e.duck?.33:.14,e.duck?460:1900,.24)
+   e.wait=(e.duck?2.9:3.5)-wave*.3;e.lock=null;warning.visible=false
+  }
+ }else if(clear&&dist<1.48&&e.wait<=0&&immune<=0){
+  hp=Math.max(0,hp-14);immune=.55;e.wait=1.35;sound(.45,360,.32);hud()
+ }
+}
 function hud(){
+ const boss=zombies&&hard&&enemies.find(e=>e.duck)
+ $('bossHP').hidden=!boss
+ if(boss){
+  $('bossHP').textContent='♛ デカアヒル　'+boss.hp+' / '+boss.maxHp
+  $('bossHP').style.setProperty('--life',100*boss.hp/boss.maxHp+'%')
+ }
  $('ammo').textContent=reloadTime?'装填中':'↻ '+String(ammo).padStart(2,'0')+' / 30'
  $('hp').textContent='✚  '+hp
  if(online){$('score').textContent=inSquare()?'PLAZA  /  '+playerCount+' 人':clock+'　'+score+' KO';return}
+ if(zombies){$('score').textContent='W'+wave+'/3　'+score+'/'+(hard?21:15)+' KO　⚙ '+scrap;return}
  $('score').textContent='撃墜   '+score+' / 10'
 }
 function spawn(x,z){
@@ -733,6 +850,7 @@ function reset(){
  pos.set(0,0,6);hp=100;ammo=30;aiming=false
  yaw=pitch=score=vy=elapsed=cool=immune=reloadTime=recoil=zoom=blast=hit=0
  if(online)return
+ if(zombies){hard=hangar.data.hard;drops=[];setWorld(hangar.data.map);buddy.reset(hangar.data);scrap=wave=earned=rest=0;startWave();return}
  for(const [x,z] of [[0,-3],[-3,-8],[5,-5]])spawn(x,z)
  hud()
 }
@@ -755,17 +873,33 @@ function particle(p,v,isCase=false){
  if(!isCase){o.scale.set(.019,.019,.119);o.lookAt(p.clone().add(v))}
  fx.push(o);scene.add(o)
 }
-function shoot(p,d,enemy){
+function shoot(p,d,enemy,damage=12){
  if(online&&!enemy)send({type:'fire',dir:d.toArray()})
  const o=beam.clone();scene.add(o);shots.push(o)
  o.p=p.clone();o.offset=enemy?new V():flash.position.clone().sub(p);o.v=d.multiplyScalar(enemy&&!online?14:94);o.enemy=enemy;o.life=2.5
- if(enemy){o.material=hostile;o.scale.set(.074,.074,.56)}
+ if(enemy){o.damage=damage;o.material=hostile;o.scale.set(.074,.074,.56);if(damage>12)o.scale.multiplyScalar(1.8)}
 }
-function damageDrone(victim,amount){
+function damageEnemy(victim,amount){
     confirmHit(victim.hp<=amount)
     if((victim.hp-=amount)<=0){
      featherBurst(victim);remove(victim,enemies);score++
-     if(score<8){
+     if(zombies){
+      if(victim.duck){
+       const prize=hangar.drop()
+       drops.push(prize)
+       if(prize==='⚙ +5')scrap+=5
+       $('reward').textContent='♛ デカアヒル撃破　'+prize
+      }
+      const gears=enemies.length?1:4
+      scrap+=gears;hangar.add(gears)
+     }
+     if(zombies&&!enemies.length){
+      $('waveInfo').textContent='WAVE '+wave+' 突破　⚙ ＋3'
+      $('waveInfo').animate([{opacity:1},{opacity:1,offset:.7},{opacity:0}],{duration:2000})
+      for(const o of [...shots])if(o.enemy)remove(o,shots)
+      if(wave<3){rest=2.5;hp=Math.min(100,hp+20);ammo=30;reloadTime=0}
+     }
+     if(!zombies&&score<8){
       const sites=[[0,-16],[9,0],[-8,0],[3,-5],[-3,10],[8,12],[-6,-12],[0,1]]
       const options=sites.filter(([x,z])=>Math.hypot(x-pos.x,z-pos.z)>6)
       spawn(...options[Math.floor(Math.random()*options.length)])
@@ -792,7 +926,7 @@ function slash(){
    nearest=distance;target=e
   }
  }
- if(target)damageDrone(target,2)
+ if(target)damageEnemy(target,2)
 }
 bindPress('knife',slash)
 function scoped(){return !inSquare()&&!watch&&zoom>.76}
@@ -802,7 +936,7 @@ function fireGun(){
  for(let e of enemies){
   if(!e.visible)continue
   const v=e.position.clone().sub(eye),l=v.dot(d)
-  if(l>0&&l<dist&&v.addScaledVector(d,-l).length()<.75)dist=l
+  if(l>0&&l<dist&&v.addScaledVector(d,-l).length()<(e.duck?1.15:.75))dist=l
  }
  const target=eye.clone().addScaledVector(d,dist)
  const origin=fps||scoped()?eye.clone():pos.clone().add(new V(0,1.4*lowPose,0))
@@ -819,7 +953,13 @@ function fireGun(){
 }
 function combat(dt){
  const center=pos.clone().add(new V(0,1.32*lowPose,0))
+ if(zombies&&rest>0&&(rest-=dt)<=0)startWave()
+ if(zombies)buddy.tick(dt,center,yaw,time,hp)
  if(!online)for(let e of enemies){
+  if(zombies){
+   if(e.chill>0)e.chill-=dt
+   zombieStep(e,center,e.chill>0?dt*.3:dt);continue
+  }
   const p=e.position,v=center.clone().sub(p),l=v.length(),d=v.normalize()
   e.lookAt(center);e.rotation.z=.09*sin(time*3+e.phase)
   const side=sin(time*1.54+e.phase)*.81,step=l>6?1.65:l<3?-1:0
@@ -835,7 +975,7 @@ function combat(dt){
   const d=o.v.clone().normalize(),len=o.v.length()*dt
   let distance=barrier(o.p,d,len),victim=null
   for(let e of online?[]:o.enemy?[chick]:enemies){
-   sphere.set(o.enemy?center:e.position,o.enemy?.61:.69)
+   sphere.set(o.enemy?center:e.position,o.enemy?.61:e.duck?1.15:.69)
    if(ray.intersectSphere(sphere,point)&&o.p.distanceTo(point)<=distance){distance=o.p.distanceTo(point);victim=e}
   }
   o.p.addScaledVector(d,distance);o.v.y-=dt*(o.enemy?.3:3)
@@ -843,9 +983,9 @@ function combat(dt){
   if(victim||distance<len||o.p.y<=0){
    for(let j=0;j<8;j++)particle(o.p,new V(rand(-3,3),rand(0,4),rand(-3,3)))
    if(victim===chick){
-    if(immune<=0){hp=Math.max(0,hp-12);immune=.42;sound(.6,650,.36)}
+    if(immune<=0){hp=Math.max(0,hp-o.damage);immune=.42;sound(.6,650,.36)}
    }else if(victim){
-    damageDrone(victim,1)
+    damageEnemy(victim,1)
    }
    hud();remove(o,shots)
   }else if((o.life-=dt)<0)remove(o,shots)
@@ -862,7 +1002,9 @@ function combat(dt){
   if(o.spin){o.rotation.z+=dt*19;o.rotation.x+=dt*12}
   if((o.life-=dt)<0||o.position.y<0)remove(o,fx)
  }
- if(!online&&(!hp||score===10))menu(hp?'win':'lose')
+ if(zombies&&(!hp||score===(hard?21:15))){
+  prep(resultLine(hp?'全ウェーブ突破！':'再挑戦しよう！'))
+ }else if(!online&&!zombies&&(!hp||score===10))menu(hp?'win':'lose')
 }
 function follow(dt){
  networkTick(dt);combat(dt)
@@ -925,7 +1067,7 @@ function update(dt){
  carried.rotation.x=-.12*recoil+.54*load
  cam.updateMatrixWorld()
  if((!online||stage==="fight")&&(fire||key('KeyF'))&&!reloadTime&&cool<=0)fireGun()
- if(online)networkTick(dt);combat(dt);if(!online)bearing();else pointer.hidden=true
+ if(online)networkTick(dt);combat(dt);if(!online&&state==='play')bearing();else pointer.hidden=true
  $('hurt').style.opacity=Math.max(0,immune*2)
  $('aim').style.opacity=scoped()?0:1
  $('hit').hidden=hit<=0
@@ -937,18 +1079,32 @@ function controlsOff(){
  $('knob').style.transform='none';$('stick').style.cssText=''
 }
 function menu(s){
+ buddy.root.visible=zombies&&s==='play'
+ if(s==='intro')setWorld(0)
+ if(!zombies)$('bossHP').hidden=true
  $('openShop').hidden=s==='pause'||s==='play'&&!inSquare()
- if(s==='win')shop.complete()
+ if(s==='win'&&!zombies)shop.complete()
  controlsOff();state=s;resize();$('lobby').hidden=s==='pause'||online
  const play=s==='play';$('play').hidden=!play;$('menu').hidden=play;$('pause').hidden=!play
- $('go').textContent=s==='pause'?'つづける':s==='intro'?'出撃する　 ❯':'もういちど  ▶'
- $('label').textContent=s==='win'?'MISSION COMPLETE':s==='lose'?'MISSION FAILED':s==='pause'?'PAUSED':'07   /   INDUSTRIAL DEPOT'
- $('msg').textContent=s==='win'?'全機撃墜　'+elapsed.toFixed(1)+' 秒':s==='lose'?score+' 機撃墜':'貨物ヤードの敵ドローンを10機撃墜せよ'
+ $('go').textContent=s==='pause'?'つづける':s==='intro'?'ドローン戦':'もういちど  ▶'
+ $('label').textContent=s==='win'?'MISSION COMPLETE':s==='lose'?'MISSION FAILED':s==='pause'?'PAUSED':'HOME   /   DEPOT 07'
+ $('msg').textContent=s==='win'?'全機撃墜　'+elapsed.toFixed(1)+' 秒':s==='lose'?score+' 機撃墜':s==='intro'?'遊びたいモードを選ぼう':'貨物ヤードの敵ドローンを10機撃墜せよ'
+ $('zMenu').hidden=s==='pause'
+ $('returnHome').hidden=s!=='pause'
+ if(zombies&&s==='pause'){
+  $('msg').textContent='WAVE '+wave+' / 3　'+score+' KO　獲得 ＋'+earned+' ◈'
+  $('msg').textContent+='　⚙ +'+scrap
+  $('returnHome').textContent='準備に戻る'
+ }else $('returnHome').textContent='メニューへ'
  if(!play){for(const o of [...enemies,...shots,...fx]){o.visible=false;if(o.sh)o.sh.visible=false}}
  else for(const o of [...enemies,...shots,...fx]){o.visible=true;if(o.sh)o.sh.visible=true}
 }
-$('lobby').disabled=false;$('go').disabled=false;menu('intro')
-$('go').onclick=()=>{
+$('zMenu').disabled=false;$('lobby').disabled=false;$('go').disabled=false;menu('intro')
+$('zombie').onclick=()=>prep()
+$('zMenu').onclick=()=>prep()
+$('returnHome').onclick=()=>{if(zombies)prep(resultLine('中断'));else menu('intro')}
+$('go').onclick=()=>{if(state!=='pause')zombies=false;launch()}
+function launch(){
  enableAudio()
  if(state!=='pause'){reset();layout()}
  menu('play')
@@ -984,7 +1140,7 @@ window.onpointerup=window.onpointercancel=e=>{
  look.delete(e.pointerId);fire=[...look.values()].some(a=>a[2])
 }
 window.onkeydown=e=>{
- if(shop.open)return
+ if(shop.open||$('garage').open)return
  keys.add(e.code)
  if(e.repeat)return
  if(e.code==='KeyE')slash()
@@ -1006,6 +1162,7 @@ function frame(ms){
   r.setPixelRatio(Math.max(.84,r.getPixelRatio()*.82));slowFrames=0
  }
  const dt=Math.min(.05,(ms-last)/1000);last=ms;time+=dt
+ if(preview.tick(dt)){requestAnimationFrame(frame);return}
  const oldPos=pos.clone(),oldYaw=chick.rotation.y;const playing=state==='play'
  rifle.visible=playing&&fps&&!inSquare();chick.visible=!(playing&&fps)
  let speed=0
@@ -1053,6 +1210,6 @@ function frame(ms){
  if(square.visible)plaza.animate(time,cam,dt)
  r.render(scene,cam);if(!playing){pos.copy(oldPos);chick.rotation.y=oldYaw}requestAnimationFrame(frame)
 }
-enter();requestAnimationFrame(frame)
+requestAnimationFrame(frame)
 
 

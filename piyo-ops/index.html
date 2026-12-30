@@ -65,10 +65,96 @@ h1{font-size:15vw}#go{position:fixed;bottom:9%}#score{top:68px}#ads{bottom:21%}#
 .bay #netmsg:not(:empty){font-size:12px;padding:4px 10px}
 #counter{position:fixed;top:23%;left:50%;transform:translateX(-50%);color:#271909;background:#ffcb59;border-radius:12px;padding:12px 19px;font-weight:800;z-index:4}
 @media(orientation:portrait){.bay #net{top:14%!important;bottom:auto}.bay #counter{top:25%}}
+#menu:not([hidden])~#reward{top:auto;bottom:3%}
+#zombie,#zMenu,#returnHome{background:#17282aef;color:#caff70;border:1px solid #acdf58;padding:11px 14px;border-radius:5px;font:bold 14px sans-serif}
+#zombie{position:absolute;top:calc(max(14px,env(safe-area-inset-top)) + 96px);left:14px;z-index:3;pointer-events:auto}
+#zombie small{color:#fff;font-size:10px}
+#waveInfo{position:absolute;left:50%;top:24%;transform:translateX(-50%);background:#14232cea;color:#caff70;padding:8px 20px;border-left:4px solid;white-space:nowrap;opacity:0;pointer-events:none}
+.modes{display:flex;flex-wrap:wrap;gap:9px;align-items:stretch;margin-top:4vh}
+.modes #go,.modes #lobby{position:static;margin:0;padding:12px 17px;font-size:14px}
+@media(orientation:portrait){.modes{position:absolute;bottom:9%;flex-direction:column;width:65%}body.bay #zombie{top:116px}}
+@media(max-height:440px){.modes{margin-top:8px}}
+#garage{width:min(640px,96vw);max-width:none;max-height:94dvh;padding:clamp(12px,3vmin,24px);color:#f6f9ff;background:linear-gradient(125deg,#203347,#0d1522 74%);border:1px solid #78909c;border-radius:18px;box-shadow:0 22px 90px #0009;overflow:auto;text-align:left;overscroll-behavior:contain}
+#garage,#garage *{touch-action:pan-y}
+#garage::backdrop{background:#06121fbc;backdrop-filter:blur(5px)}
+.deckTop,.launch,.upgrades{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.deckTop strong{font-size:clamp(16px,4vw,22px)}
+.deckTop em{font:700 13px sans-serif;color:#afc7d9}
+#gears{color:#ffcc57;font-size:18px}
+#garage p{font:600 13px/1.4 sans-serif;margin:10px 0;color:#c3d8e8}
+#garage #lastRun{color:#c9ff77}
+#maps,#rack{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+#rack{grid-template-columns:repeat(3,1fr)}
+#garage button{min-width:0;border:1px solid #526579;border-radius:9px;padding:10px 3px;background:#182637;color:white;font:bold 14px sans-serif}
+#garage button:hover:not(:disabled){filter:brightness(1.18)}
+#garage button:disabled{opacity:.56}
+#garage button[aria-pressed=true]{border-color:var(--t);box-shadow:inset 0 0 0 1px var(--t);background:color-mix(in srgb,var(--t) 15%,#111a28)}
+#maps button{font-size:clamp(10px,2.6vw,13px)}
+#rack small{display:block;font:700 11px monospace;color:var(--t)}
+#maps svg{display:block;fill:var(--t);stroke:none;width:100%;height:28px;margin-bottom:6px}
+#rack svg{display:block;color:var(--t);width:42px;height:26px;margin:0 auto 4px;fill:currentColor;stroke:none}
+#rack span{font-size:clamp(10px,3vw,14px)}
+#rack small{margin-top:4px}
+#garage .upgrades button{flex:1;color:#ffdb87}
+#garage #deploy{flex:1;background:#c1f567;color:#101d2b;font-size:16px}
+#garage #cancelZ{width:30%}
+@media(max-height:550px) and (orientation:landscape){
+ #garage{width:94vw;padding:9px 15px}
+ #rack{grid-template-columns:repeat(6,1fr)}
+ #garage p{font-size:11px;margin:4px 0}
+ #garage button{padding:5px 1px;font-size:12px}
+ #rack span{font-size:11px}
+ #rack svg{height:19px;margin-bottom:0}
+ #maps svg{display:inline-block;width:17px;height:17px;vertical-align:middle;margin:0 5px 0 0}
+ .deckTop strong{font-size:16px}
+}
+#skills{width:min(680px,96vw);padding:14px;border:1px solid #688297;border-radius:16px;background:#101e2d;color:white;max-height:96dvh;overflow:auto;overscroll-behavior:contain}
+#skills,#skills *{touch-action:pan-y}
+#skills::backdrop{background:#05121be8}
+#skills button,#garage #inspect{border:1px solid #536777;border-radius:8px;padding:8px 10px;font:bold 13px sans-serif;background:#213347;color:#f2f7fa}
+#garage #inspect{color:#99effc}
+.skillTop,.skillBottom{display:flex;justify-content:space-between;align-items:center}
+.skillTop button{font-size:18px!important}
+.skillTabs{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin:10px 0}
+#skills .skillTabs button{min-width:0;font-size:clamp(10px,1.7vw,12px);padding:7px 1px}
+#skills button[aria-pressed=true]{color:var(--t);border-color:var(--t);background:#0c1422}
+.skillTabs svg{display:block;stroke:none;color:var(--t);width:34px;height:22px;margin:0 auto 3px}
+.skillStage{position:relative;isolation:isolate;border-radius:10px;overflow:hidden;box-shadow:0 0 0 1px #394c60}
+#skills canvas{display:block;position:static;width:100%;height:auto;aspect-ratio:16/9}
+.skillName,.skillHit{position:absolute;color:var(--accent);font:bold clamp(12px,2.4vw,18px) sans-serif;background:#081321e6;border-radius:6px;padding:5px 10px}
+.skillName{top:4%;left:3%}.skillHit{bottom:4%;right:3%}.skillHit:empty{display:none}
+.skillDetail{font:600 14px/1.5 sans-serif;margin:12px 0;min-height:3em}
+.skillBottom span{color:#b9cde4;font-size:12px}
+@media(max-width:560px){.skillTabs{grid-template-columns:repeat(3,1fr)}}
+@media(orientation:landscape) and (max-height:520px){
+ #skills{width:95vw;padding:9px;max-width:900px}
+ #skills[open]{display:grid;grid-template-columns:53% 1fr;gap:6px 14px}
+ .skillStage{grid-column:1;grid-row:1/5;align-self:center}
+ .skillTabs{grid-template-columns:repeat(3,1fr);margin:0}
+ #skills .skillDetail{margin:0;font-size:12px}
+ .skillBottom span{font-size:10px}
+}
+#bossHP{position:absolute;left:50%;top:64px;transform:translateX(-50%);color:white;text-shadow:0 1px 3px black;font-size:13px;white-space:nowrap;border:1px solid #ff9f88;border-radius:6px;padding:5px 18px;background:linear-gradient(to right,#b33343 var(--life),#211a2deb var(--life))}
+.zChoice{display:flex;gap:6px;margin-bottom:8px;--t:#b9e8fb}
+#garage .zChoice button{flex:1;padding:7px 2px;font-size:13px}
+#garage #hardZ,#garage #eliteZ{--t:#ff9968;color:#ffd1a1}
+#garage:has(#hardZ[aria-pressed=true]) #deploy{background:#ffab68}
+#rack button{position:relative}
+#rack button:nth-child(n+7):not(:disabled){border-color:#ffb559}
+#skills .skillTabs button:nth-child(n+7){border-style:dashed}
+@media(orientation:portrait){#bossHP{top:108px}#garage #power{font-size:12px}}
+@media(orientation:landscape) and (max-height:550px){
+ #garage .zChoice{margin:3px 0}
+ #garage .zChoice button{padding:4px}
+ #bossHP{top:57px;font-size:11px}
+ #skills .skillTabs{grid-template-columns:repeat(3,1fr)}
+ #skills .skillTabs button{padding:3px 0}
+ #skills .skillTabs svg{display:none}
+}
 </style><link rel="stylesheet" href="./atelier.css?v=dragon1">
 <canvas></canvas>
-<section id="menu"><div id="label">DEPOT 07</div><h1>PIYO <span>OPS</span></h1><div id="msg">貨物ヤード</div><button id="go" disabled>読み込み中…</button><button id="lobby" disabled>オンライン対戦　›</button></section>
-<div id="play" hidden><div id="hurt"></div><div id="hp"></div><div id="score" class="pill"></div><div id="optic" hidden><i></i></div><i id="aim"></i><div id="stick"><div id="knob"></div></div><button id="knife" aria-label="ナイフ" title="ナイフ E"><svg viewBox="0 0 40 40"><path d="M13 23L26 10 36 5 32 16 18 28ZM11 20L21 30M6 32L14 25 17 28 10 35Z"/></svg></button><button id="duck" aria-label="しゃがみ・スライディング">⇣</button><button id="hop" aria-label="ジャンプ">↑</button><i id="hit" hidden>×</i><strong id="koBanner">KNOCKOUT!</strong><button id="ads" aria-label="照準">◎</button><button id="ammo" aria-label="リロード"></button><button id="fire" aria-label="射撃"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="13"/><path d="M20 1v10m0 18v10M1 20h10m18 0h10"/><circle cx="20" cy="20" r="2"/></svg></button><div id="tips"></div></div>
+<section id="menu"><div id="label">HOME / DEPOT 07</div><h1>PIYO <span>OPS</span></h1><div id="msg">遊びたいモードを選ぼう</div><div class="modes"><button id="go" disabled>読み込み中…</button><button id="lobby" disabled>オンライン広場　›</button><button id="zMenu" disabled>ゾンビキル</button><button id="returnHome" hidden>メニューへ</button></div></section>
+<div id="play" hidden><button id="zombie" hidden>☣ ゾンビキル <small>SOLO</small></button><div id="bossHP" hidden></div><div id="waveInfo"></div><div id="hurt"></div><div id="hp"></div><div id="score" class="pill"></div><div id="optic" hidden><i></i></div><i id="aim"></i><div id="stick"><div id="knob"></div></div><button id="knife" aria-label="ナイフ" title="ナイフ E"><svg viewBox="0 0 40 40"><path d="M13 23L26 10 36 5 32 16 18 28ZM11 20L21 30M6 32L14 25 17 28 10 35Z"/></svg></button><button id="duck" aria-label="しゃがみ・スライディング">⇣</button><button id="hop" aria-label="ジャンプ">↑</button><i id="hit" hidden>×</i><strong id="koBanner">KNOCKOUT!</strong><button id="ads" aria-label="照準">◎</button><button id="ammo" aria-label="リロード"></button><button id="fire" aria-label="射撃"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="13"/><path d="M20 1v10m0 18v10M1 20h10m18 0h10"/><circle cx="20" cy="20" r="2"/></svg></button><div id="tips"></div></div>
 <div class="side"><button id="view">一人称 ⇄</button><button id="full" aria-label="全画面">⛶</button><button id="pause" hidden>Ⅱ</button></div>
 <div id="net" hidden><div id="netmsg"></div><div id="roomActions" hidden></div></div>
 <button id="counter" hidden></button><button id="openShop" hidden>✦ 着せ替え <b id="bank"></b></button>
@@ -81,6 +167,19 @@ h1{font-size:15vw}#go{position:fixed;bottom:9%}#score{top:68px}#ads{bottom:21%}#
 <p>新しいたまご24種類と、武器セット「ブラックドラゴン」が登場！</p>
 <form method="dialog"><button>確認した</button></form>
 </dialog>
+<dialog id="garage" aria-label="ゾンビ戦の準備">
+ <div class="deckTop"><strong>☣　ゾンビキル <em> / 出撃準備</em></strong><b id="gears"></b></div>
+ <p id="lastRun"></p>
+ <div class="zChoice"><button id="normalZ">ノーマル</button><button id="hardZ">♛ ハード　デカアヒル</button></div>
+ <div id="maps"></div>
+ <p id="terrain"></p>
+ <div class="zChoice"><button id="baseZ">通常マシーン</button><button id="eliteZ">限定</button></div>
+ <div id="rack"></div>
+ <p id="power"></p>
+ <div class="upgrades"><button id="inspect">▶ 技を見る</button><button id="spin"></button><button id="boost"></button></div>
+ <p id="noticeZ" role="status"></p>
+ <div class="launch"><button id="cancelZ">メニュー</button><button id="deploy">出撃する　❯</button></div>
+</dialog>
 <dialog id="store">
 <header><strong>PIYO <em>DROP</em></strong><b id="wallet"></b><button id="daily"></button><button id="closeShop" aria-label="閉じる">×</button></header>
 <div id="shelf">
@@ -91,4 +190,4 @@ h1{font-size:15vw}#go{position:fixed;bottom:9%}#score{top:68px}#ads{bottom:21%}#
 <footer><button id="one">1 回　◈ 100</button><button id="five">5 連　◈ 500</button></footer>
 <div id="tasks"></div><div id="storageNote" hidden>保存できません。今回のみ有効です。</div></div>
 </div><div id="hatch" hidden></div></dialog>
-<script type=module src="./game.js?v=optic1"></script></html>
+<script type=module src="./game.js?v=duckrelease1"></script></html>

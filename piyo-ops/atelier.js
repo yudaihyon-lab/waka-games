@@ -470,10 +470,12 @@ export function atelier({
     apply,
     ko(pvp) {
       data.kills++
+      const coins = (pvp ? 35 : 15) + (data.kills % 5 === 0 ? 100 : 0)
       reward(
-        (pvp ? 35 : 15) + (data.kills % 5 === 0 ? 100 : 0),
+        coins,
         data.kills % 5 === 0 ? '5 KO ボーナス' : 'KO',
       )
+      return coins
     },
     complete() {
       reward(100, '試合完走')
