@@ -15,7 +15,7 @@ const GALLERY_LIMIT = 100;
 const ICONS = ["🐹", "🐰", "🐱", "🐶", "🦊", "🐻", "🐼", "🐸", "🐥", "🦜", "🐢", "🦄", "🐷", "🐮", "🐵", "🦁", "🐯", "🐨", "🦋", "🐬", "🐳", "🦩", "🐧", "🦔", "🐙", "🦀", "🐠", "🦉", "🐺", "🦝", "🐴", "🦒", "🐘", "🦛", "🐊", "🦖"];
 const COLORS = [
   { id: "sakura", label: "さくら（こはる専用）", card: "#ffd9e2", deep: "#e56b8c", ownerOnly: true },
-  { id: "peach", label: "もも", card: "#ffe0c7", deep: "#ef8f4c" },
+  { id: "peach", label: "みかん", card: "#ffe3ba", deep: "#e07b1f" },
   { id: "lemon", label: "レモン", card: "#fff3b8", deep: "#d9a514" },
   { id: "matcha", label: "まっちゃ", card: "#d8ecc4", deep: "#6d9c4f" },
   { id: "mint", label: "ミント", card: "#c9efe2", deep: "#2f9e7e" },
@@ -27,20 +27,31 @@ const COLORS = [
   { id: "yuzu", label: "ゆず", card: "#ffe9a8", deep: "#c79400" },
   { id: "grape", label: "ぶどう", card: "#d9c7f2", deep: "#7a4fa3" },
   { id: "choco", label: "チョコ", card: "#e3cbb8", deep: "#8a5a3b" },
-  { id: "sora2", label: "ゆうやけ", card: "#ffd3b3", deep: "#e07b39" },
+  { id: "sora2", label: "ゆうやけ", card: "#ffd9ae", deep: "#d96c1e" },
   { id: "aozora", label: "あおぞら", card: "#cfeeff", deep: "#2f8fc4" },
   { id: "himawari", label: "ひまわり", card: "#fff0a6", deep: "#d9a400" },
   { id: "mori", label: "もり", card: "#c8e6c9", deep: "#3e7d44" },
   { id: "yozora", label: "よぞら", card: "#c5cbe8", deep: "#4a5590" },
-  { id: "ichigo", label: "いちごミルク", card: "#ffe0e6", deep: "#d95d7a" },
+  { id: "shiro", label: "しろ", card: "#ffffff", deep: "#b08968" },
   { id: "soda", label: "ソーダ", card: "#c9f2f0", deep: "#2a9d8f" }
+];
+const PATTERNS = [
+  { id: "none", label: "なし" },
+  { id: "hiragana", label: "ひらがな" },
+  { id: "fuwafuwa", label: "ふわふわ" },
+  { id: "hoshi", label: "ほし" },
+  { id: "hana", label: "おはな" },
+  { id: "mizutama", label: "みずたま" },
+  { id: "heart", label: "ハート" },
+  { id: "check", label: "チェック" }
 ];
 const FAVORITES = ["音楽", "ゲーム", "映画", "本", "スポーツ", "料理", "動物", "旅行", "お絵描き", "ダンス", "お菓子", "アイス", "パン", "お花", "星", "海", "山", "電車", "ロボット", "魔法", "歌", "ピアノ", "サッカー", "プール", "キャンプ", "宇宙", "恐竜", "プリンセス", "ヒーロー", "お昼寝"];
 
 const state = {
   icon: ICONS[0],
   color: COLORS.find((c) => c.id === "sky"),
-  favoriteChip: FAVORITES[0]
+  favoriteChip: FAVORITES[0],
+  pattern: PATTERNS[0]
 };
 
 const config = window.PROFILE_MAKER_CONFIG || {};
@@ -54,6 +65,7 @@ const els = {
   nameError: document.getElementById("nameError"),
   iconChoices: document.getElementById("iconChoices"),
   colorChoices: document.getElementById("colorChoices"),
+  patternChoices: document.getElementById("patternChoices"),
   favoriteChoices: document.getElementById("favoriteChoices"),
   favorite: document.getElementById("favoriteInput"),
   favoriteCount: document.getElementById("favoriteCount"),
@@ -78,7 +90,8 @@ function currentProfile() {
   return {
     name: els.name.value.trim().slice(0, LIMITS.name),
     icon: state.icon,
-    color: state.color.id,
+    color: state.pattern.id === "none" ? state.color.id : `${state.color.id}+${state.pattern.id}`,
+    pattern: state.pattern.id,
     favorite: currentFavorite(),
     message: els.message.value.trim().slice(0, LIMITS.message)
   };
@@ -96,9 +109,11 @@ function formatDate(value) {
 
 /* カードDOMを作る。ユーザー入力は textContent のみで入れる。 */
 function buildCard(profile, { placeholderName = false } = {}) {
-  const color = colorById(profile.color);
+  const [colorId, patternId] = String(profile.color || "").split("+");
+  const color = colorById(colorId);
+  const pattern = profile.pattern || patternId || "none";
   const card = document.createElement("article");
-  card.className = "profile-card";
+  card.className = "profile-card" + (PATTERNS.some((pt) => pt.id === pattern) && pattern !== "none" ? ` pattern-${pattern}` : "");
   card.style.setProperty("--card", color.card);
   card.style.setProperty("--card-deep", color.deep);
 
@@ -195,6 +210,18 @@ function buildChoices() {
     button.dataset.colorId = color.id;
     button.setAttribute("aria-label", `色：${color.label}`);
     els.colorChoices.appendChild(button);
+  });
+
+  PATTERNS.forEach((pattern) => {
+    els.patternChoices.appendChild(makeChoiceButton({
+      label: pattern.label,
+      pressed: pattern.id === state.pattern.id,
+      onSelect: (button) => {
+        state.pattern = pattern;
+        selectInGroup(els.patternChoices, button);
+        renderPreview();
+      }
+    }));
   });
 
   FAVORITES.forEach((favorite) => {
@@ -333,6 +360,7 @@ function setSaveStatus(text, isError = false) {
 
 async function handleSave() {
   const profile = currentProfile();
+  delete profile.pattern;
 
   if (!profile.name) {
     els.nameError.hidden = false;

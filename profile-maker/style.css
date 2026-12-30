@@ -83,7 +83,8 @@ input[type="text"].invalid{border-color:#e56b6f;box-shadow:0 0 0 4px #e56b6f2b}
   border-color:#f4a259;background:#fff3df;
   box-shadow:2px 3px 0 #f0c48c;transform:rotate(-1.5deg) scale(1.05);
 }
-.icons .choice{width:52px;height:52px;font-size:27px;display:grid;place-items:center;padding:0}
+.icons .choice{width:56px;height:56px;font-size:30px;display:grid;place-items:center;padding:0;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffffff,#fff3df);box-shadow:0 3px 0 #ecd9b8}
+.icons .choice:hover{transform:translateY(-3px) scale(1.08) rotate(-3deg)}
 .colors .choice{width:46px;height:46px;border-radius:50%;padding:0;position:relative}
 .colors .choice[aria-pressed="true"]{border-color:#5b4632;box-shadow:0 0 0 3px #fff,0 0 0 6px #f4a259}
 .colors .choice.locked{opacity:.35;cursor:not-allowed;filter:grayscale(.4)}
@@ -173,3 +174,16 @@ input[type="text"].invalid{border-color:#e56b6f;box-shadow:0 0 0 4px #e56b6f2b}
 @media(prefers-reduced-motion:reduce){
   *{transition:none !important;animation:none !important}
 }
+
+/* ---------- card patterns ---------- */
+.profile-card::before{content:"";position:absolute;inset:0;opacity:.38;pointer-events:none;overflow:hidden}
+.profile-card>*{position:relative;z-index:1}
+.card-icon{position:relative}
+.card-icon::after{content:"✨";position:absolute;top:-10px;right:-12px;font-size:22px}
+.pattern-hiragana::before{content:"あいうえお かきくけこ さしすせそ たちつてと なにぬねの はひふへほ まみむめも やゆよ らりるれろ わをん あいうえお かきくけこ";font-size:19px;font-weight:800;letter-spacing:.35em;line-height:2.1;color:#ffffff;text-align:left;padding:8px}
+.pattern-fuwafuwa::before{background:radial-gradient(circle at 18% 24%,#ffffff 0 34px,transparent 52px),radial-gradient(circle at 78% 16%,#ffffff 0 26px,transparent 44px),radial-gradient(circle at 88% 72%,#ffffff 0 40px,transparent 60px),radial-gradient(circle at 28% 84%,#ffffff 0 30px,transparent 48px),radial-gradient(circle at 55% 48%,#ffffff 0 22px,transparent 38px);opacity:.55}
+.pattern-hoshi::before{content:"★ ☆ ★ ☆ ★ ☆ ★ ☆ ★ ☆ ★ ☆ ★ ☆ ★ ☆ ★ ☆ ★ ☆ ★ ☆ ★ ☆ ★ ☆ ★ ☆";font-size:22px;letter-spacing:.5em;line-height:2;color:#ffffff;padding:8px}
+.pattern-hana::before{content:"✿ ❀ ✿ ❀ ✿ ❀ ✿ ❀ ✿ ❀ ✿ ❀ ✿ ❀ ✿ ❀ ✿ ❀ ✿ ❀";font-size:24px;letter-spacing:.45em;line-height:2;color:#ffffff;padding:8px}
+.pattern-heart::before{content:"♥ ♡ ♥ ♡ ♥ ♡ ♥ ♡ ♥ ♡ ♥ ♡ ♥ ♡ ♥ ♡ ♥ ♡ ♥ ♡";font-size:22px;letter-spacing:.5em;line-height:2;color:#ffffff;padding:8px}
+.pattern-mizutama::before{background-image:radial-gradient(circle,#ffffff 0 7px,transparent 8px);background-size:38px 38px;opacity:.45}
+.pattern-check::before{background:repeating-linear-gradient(0deg,#ffffff55 0 14px,transparent 14px 28px),repeating-linear-gradient(90deg,#ffffff55 0 14px,transparent 14px 28px)}
