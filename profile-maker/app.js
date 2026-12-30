@@ -136,7 +136,8 @@ const COLORS = [
   { id: "chairo", label: "ちゃいろ", card: "#e8d3b8", deep: "#8a5a2b" },
   { id: "beju", label: "ベージュ", card: "#f2e8d8", deep: "#a98d68" },
   { id: "emerald", label: "エメラルド", card: "#b8ecd8", deep: "#0f9d76" },
-  { id: "navy2", label: "よるのそら", card: "#2e3a5c", deep: "#141c33", dark: true }
+  { id: "navy2", label: "よるのそら", card: "#2e3a5c", deep: "#141c33", dark: true },
+  { id: "koipink", label: "こいピンク", card: "#ff9ebb", deep: "#d6336c" }
 ];
 const PATTERNS = [
   { id: "none", label: "なし" },
