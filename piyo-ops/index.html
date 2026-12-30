@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#181b1c">
+<html lang="ja" data-mode="peer"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#181b1c">
 <link rel="icon" href="data:,"><title>PIYO OPS | DEPOT 07</title>
 <style>
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
@@ -41,12 +41,24 @@ h1{font-size:15vw}#go{position:fixed;bottom:9%}#score{top:68px}#ads{bottom:21%}#
 #netmsg:not(:empty){text-align:center;font-size:15px;background:#12191ecc;padding:6px 14px;color:#fff1bd;border-radius:4px}
 @media(orientation:portrait){#lobby{position:fixed;bottom:18%}#net{top:16%}}
 @media(orientation:landscape) and (max-height:390px){#go{margin-top:10px}#menu{padding:3vw}}
+#duck{pointer-events:auto;position:absolute;bottom:calc(8% + clamp(56px,14vmin,90px));right:calc(8% + clamp(84px,23vmin,145px));width:clamp(56px,14vmin,90px);aspect-ratio:1;border-radius:50%;background:#101c26ac;color:white;border:1px solid #fff8;font-size:26px}
+#duck.on{background:#c27f20}
+.name{position:fixed;transform:translate(-50%,-100%);pointer-events:none;color:white;background:#12212ed9;border-radius:8px;padding:4px 7px;font:700 12px sans-serif}
+#roomActions{display:flex;gap:5px}#roomActions button{padding:12px 16px}
+#net{top:10%}#netmsg:not(:empty){font-size:13px}
+@media(orientation:portrait){#net{top:15%}#score{left:12px;top:12px;transform:none;font-size:12px}#hp:not([hidden])+#score{top:59px}#duck{right:5%;bottom:31%}}
+@media(orientation:landscape) and (max-height:560px){#net{top:16%}#ammo{bottom:2%}}
+#play.watch > :not(#score){display:none!important}#netmsg{white-space:pre-line;line-height:1.45}#netmsg:not(:empty){border-left:3px solid #ffbe51}#roomActions{background:#102434cc;padding:6px}
+#net.live{top:auto;bottom:5%}#net.live #netmsg{background:#101b28ed;border-color:#ff6544}
+#net.results{top:50%;transform:translate(-50%,-50%)}#net.results #netmsg{background:#0e1d2af5;padding:14px 36px;font-size:clamp(13px,3.5vmin,19px);line-height:1.55}
+#net:not(.results):not(.live){top:max(65px,11%)}
+@media(orientation:portrait){#duck{right:calc(8% + clamp(84px,23vmin,145px));bottom:calc(9% + clamp(56px,14vmin,90px))}}
 </style>
 <canvas></canvas>
 <section id="menu"><div id="label">DEPOT 07</div><h1>PIYO <span>OPS</span></h1><div id="msg">貨物ヤード</div><button id="go" disabled>読み込み中…</button><button id="lobby" disabled>オンライン対戦　›</button></section>
-<div id="play" hidden><div id="hurt"></div><div id="hp"></div><div id="score" class="pill"></div><i id="aim"></i><div id="stick"><div id="knob"></div></div><button id="hop" aria-label="ジャンプ">↑</button><i id="hit" hidden>×</i><button id="ads" aria-label="照準">◎</button><button id="ammo" aria-label="リロード"></button><button id="fire" aria-label="射撃"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="13"/><path d="M20 1v10m0 18v10M1 20h10m18 0h10"/><circle cx="20" cy="20" r="2"/></svg></button><div id="tips"></div></div>
+<div id="play" hidden><div id="hurt"></div><div id="hp"></div><div id="score" class="pill"></div><i id="aim"></i><div id="stick"><div id="knob"></div></div><button id="duck" aria-label="しゃがみ・スライディング">⇣</button><button id="hop" aria-label="ジャンプ">↑</button><i id="hit" hidden>×</i><button id="ads" aria-label="照準">◎</button><button id="ammo" aria-label="リロード"></button><button id="fire" aria-label="射撃"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="13"/><path d="M20 1v10m0 18v10M1 20h10m18 0h10"/><circle cx="20" cy="20" r="2"/></svg></button><div id="tips"></div></div>
 <div class="side"><button id="view">一人称 ⇄</button><button id="full" aria-label="全画面">⛶</button><button id="pause" hidden>Ⅱ</button></div>
-<div id="net" hidden><div id="netmsg"></div><div id="roomActions"><button id="make">部屋を作る</button> <button id="join">番号で参加</button></div><button id="copy" hidden>招待リンクをコピー</button><button id="again" hidden>再戦する</button></div>
-<script src="./peerjs.min.js"></script><script type=module src="./game.js?v=duel2"></script></html>
+<div id="net" hidden><div id="netmsg"></div><div id="roomActions" hidden></div></div>
+<script src="./peerjs.min.js"></script><script type=module src="./game.js?v=plaza3"></script></html>
 
 

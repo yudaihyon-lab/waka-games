@@ -1,0 +1,69 @@
+import { Hub, sizes } from '../rooms.js'
+import test from 'node:test'
+import assert from 'node:assert/strict'
+function game(n = 2) {
+  const h = new Hub(),
+    last = {}
+  function input(id, msg, at) {
+    h.input(id, { ...msg, life: h.clients.get(id).life }, at)
+  }
+  for (let i = 1; i <= n; i++) {
+    h.add(i, (m) => (last[i] = m), 0)
+    input(i, { type: 'move', xyz: [-2, 0, -3], yaw: 0 }, 1000)
+    if (i === 1) input(i, { type: 'size', size: n }, 1100)
+  }
+  h.tick(1300)
+  return { h, last, input }
+}
+for (const n of sizes)
+  test(n + ' players transfer together after ten seconds', () => {
+    const { h, last } = game(n)
+    h.tick(11299)
+    assert.equal(last[1].match, 0)
+    h.tick(11300)
+    assert.equal(last[n].players.length, n)
+    assert.equal(last[1].match, 1)
+    assert.equal(last[1].left, 180)
+    assert.equal(h.rooms[1].ids.length, 0)
+  })
+test('exit cancels timer, next room runs independently', () => {
+  const { h, input, last } = game()
+  input(2, { type: 'move', xyz: [3, 0, -3], yaw: 0 }, 2000)
+  input(2, { type: 'size', size: 2 }, 2010)
+  h.tick(11300)
+  assert.equal(last[1].rooms[1].seconds, 0)
+  assert.equal(last[2].rooms[2].limit, 2)
+  h.drop(1)
+  assert.equal(h.rooms[1].limit, 0)
+})
+test('knockout, spectate, respawn, final score, return', () => {
+  const { h, input, last } = game()
+  h.tick(11300)
+  for (let j = 0; j < 4; j++)
+    input(1, { type: 'fire', dir: [0, 0, -1] }, 13000 + j * 110)
+  h.tick(13330)
+  const a = h.clients.get(1),
+    b = h.clients.get(2)
+  assert.equal(a.kills, 1)
+  assert.equal(b.hp, 0)
+  assert.equal(last[2].players[1].killer, 1)
+  assert.equal(last[2].players[1].wait, 5)
+  input(2, { type: 'fire', dir: [0, 0, 1] }, 15000)
+  assert.equal(a.hp, 100)
+  h.tick(18329)
+  assert.equal(b.hp, 0)
+  h.tick(18330)
+  assert.equal(b.hp, 100)
+  assert.equal(b.life, 3)
+  a.kills = 4
+  b.kills = 4
+  for (let t = 19000; t < 192000; t += 1000) {
+    for (const p of [a, b]) input(p.id, { type: 'move', xyz: p.xyz, yaw: 0 }, t)
+    h.tick(t)
+  }
+  assert.equal(last[1].left, 1)
+  h.tick(191300)
+  assert.match(last[1].result, /1位.*4 KO\n1位.*4 KO/)
+  h.tick(198800)
+  assert.equal(last[2].match, 0)
+})
