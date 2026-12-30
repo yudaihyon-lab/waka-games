@@ -48,7 +48,7 @@ const silhouettes=[
  'M5 4h10v12H5zM25 4h10v12H25zM5 24h10v12H5zM25 24h10v12H25zM16 18h8v4h-8z',
  'M3 3h13v13H3zM24 3h13v13H24zM3 24h13v13H3zM24 24h13v13H24zM19 1h2v38h-2zM1 19h38v2H1z'
 ]
-export function garage($,launch){
+export function garage($,launch,reveal){
  const key='piyo-machines-v1',dialog=$('garage')
  let raw,local=true
  try{raw=JSON.parse(localStorage.getItem(key))}catch{local=false}
@@ -91,14 +91,22 @@ export function garage($,launch){
   else if(b.id==='deploy'){dialog.close();launch();return}
   else if(b.id==='cancelZ'){dialog.close();return}
   save();paint(note)
+  if(note && reveal){
+   dialog.close()
+   reveal(data.slot,b.id==='boost')
+   return
+  }
   if(note)$('rack').querySelector('[aria-pressed=true]')?.animate([{transform:'scale(.86)',filter:'brightness(3)'},{transform:'scale(1)'}],{duration:450})
  }
- return {data,drop(){
+ return {data,equip(id){
+  if(!data.levels[id])return
+  data.slot=id;elite=id>=6;save()
+ },drop(){
   const id=duckDrop(data)
   if(id===null)return null
   save()
   elite=true
-  return id<0?'⚙ +5':machines[id][0]
+  return id
  },add(n){data.gears+=n;save()},open(result=''){
   $('lastRun').textContent=result||'マシーンを1機選んで出撃'
   paint();dialog.showModal();dialog.scrollTop=0
@@ -113,7 +121,16 @@ export function support({T,scene,node,cube,egg,tube,barrier,blocked,damageEnemy,
  const models=colors.map((m,i)=>{
   const o=node(bot),dark=0x253144
   egg(o,dark,0,0,0,.51,.44,.53)
-  egg(o,m,0,0,.24,.29,.14,.06)
+  const trim=i>=6?0xffb54c:0x91aac4
+  egg(o,trim,0,0,.203,.383,.222,.116)
+  egg(o,0x0c1524,0,0,.222,.363,.197,.108)
+  egg(o,m,0,0,.259,.255,.084,.046)
+  for(const side of [-1,1]){
+   cube(o,trim,.29*side,.045,0,.202,.048,.346)
+   tube(o,.29*side,-.063,0,.089,.07,dark)
+   cube(o,dark,.29*side,0,.17,.125,.105,.03)
+   cube(o,m,.29*side,.012,.188,.074,.022,.012)
+  }
   for(const s of [-1,1]){
    cube(o,0xe7e5d5,s*.29,.02,0,.19,.19,.33)
    tube(o,s*.29,-.095,0,.07,.09,m)
@@ -129,7 +146,13 @@ export function support({T,scene,node,cube,egg,tube,barrier,blocked,damageEnemy,
   if(i===5){const r=node(o,0,0,0,new T.Mesh(ring,m));r.scale.setScalar(.46);r.rotation.x=.5}
   if(i>=6){
    for(const s of [-1,1]){
-    if(i===6)tube(o,s*.28,.17,.16,.09,.72,m,'z')
+    if(i===6){
+     tube(o,s*.28,.17,.16,.099,.72,dark,'z')
+     for(const z of [-.13,.18,.46])tube(o,s*.28,.17,z,.106,.048,trim,'z')
+     tube(o,s*.28,.17,.52,.071,.012,m,'z')
+     tube(o,s*.28,.17,.53,.041,.012,0xffffff,'z')
+     cube(o,m,s*.28,.262,.09,.054,.018,.35)
+    }
     if(i===7)for(let n=0;n<2;n++)tube(o,s*.28,.15+n*.13,.03,.075,.39,m,'z')
     if(i===8)cube(o,m,s*.39,.19,0,.53,.18,.11).rotation.z=s*.62
     if(i===9)cube(o,m,s*.17,.25,0,.11,.58,.11).rotation.z=-s*.47
@@ -293,5 +316,5 @@ export function support({T,scene,node,cube,egg,tube,barrier,blocked,damageEnemy,
   sound(.05,850+slot*210,.09)
   timer=period(slot,lv)
  }
- return {root,reset,tick}
+ return {root,reset,tick,models}
 }

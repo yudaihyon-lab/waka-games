@@ -1,5 +1,6 @@
-import {skillPreview} from './skill-preview.js?v=hard1'
-import {garage,support} from './machines.js?v=duck3'
+import {debrief} from './debrief.js'
+import {skillPreview} from './skill-preview.js?v=debrief1'
+import {garage,support,machines} from './machines.js?v=debrief1'
 import {buildWorld,worlds} from './worlds.js'
 import {navigation,zombieModel,duckModel} from './zombies.js?v=hard1'
 import {incinerate,tickFire} from './dragon.js'
@@ -720,17 +721,20 @@ function duck(){
 }
 $('duck').onpointerdown=duck
 let zombies=false,wave=0,earned=0,rest=0,route,zombieTypes
-let scrap=0,hard=false,drops=[],bigDuck
+let scrap=0,hard=false,drops=[],bigDuck,finalTime=0
 function resultLine(title){
  return (hard?'HARD　':'')+title+'　'+score+' KO　⚙ +'+scrap+'　◈ +'+earned+
-  (drops.length?'　獲得：'+drops.join('・'):'')
+  (drops.length?'　獲得：'+drops.map(i=>machines[i][0]).join('・'):'')
 }
 const maps=[{group:yard,walls}]
-const hangar=garage($,()=>{zombies=true;fps=false;launch()})
+const hangar=garage($,()=>{zombies=true;fps=false;launch()},(id,boost)=>results.item(id,boost))
 const preview=skillPreview({T,node,cube,egg,tube,batch,glow,chick},hangar.data)
 $('inspect').onclick=()=>preview.open()
 const buddy=support({T,scene,node,cube,egg,tube,barrier,blocked,damageEnemy,enemies,sound,
  heal:n=>{hp=Math.min(100,hp+n);hud()}})
+const results=debrief({renderer:r,chick,hangar,buddy,audio:()=>ac,
+ back:()=>prep(resultLine(hp?'全ウェーブ突破！':'再挑戦しよう！')),
+ retry:()=>{fps=false;launch()}})
 function setWorld(id){
  if(!maps[id])maps[id]=buildWorld(id,{T,node,cube,mesh,plane,batch,scene,asphalt,metal,concrete})
  maps.forEach(({group},i)=>group.visible=!inSquare()&&i===id)
@@ -886,10 +890,10 @@ function damageEnemy(victim,amount){
      if(zombies){
       if(victim.duck){
        const prize=hangar.drop()
-       if(prize){
-        drops.push(prize)
-        if(prize==='⚙ +5')scrap+=5
-        $('reward').textContent='♛ デカアヒル撃破　'+prize
+       if(prize!==null){
+        if(prize<0)scrap+=5
+        else drops.push(prize)
+        $('reward').textContent=prize<0?'♛ デカアヒル撃破　⚙ +5':'★ 限定機獲得！　'+machines[prize][0]
        }
       }
       const gears=enemies.length?1:4
@@ -992,6 +996,17 @@ function combat(dt){
    hud();remove(o,shots)
   }else if((o.life-=dt)<0)remove(o,shots)
  }
+ tickDebris(dt)
+ if(zombies&&(!hp||score===(hard?21:15))){
+  controlsOff()
+  state='finishing';finalTime=0
+  $('play').hidden=$('pause').hidden=$('reward').hidden=true
+  document.querySelector('.side').hidden=true
+  for(const o of shots)o.visible=false
+  sound(.22,hp?950:240,.38)
+ }else if(!online&&!zombies&&(!hp||score===10))menu(hp?'win':'lose')
+}
+function tickDebris(dt){
  for(const o of [...fx]){
   if(o.twist){
    o.v.multiplyScalar(Math.exp(-3.3*dt))
@@ -1004,9 +1019,7 @@ function combat(dt){
   if(o.spin){o.rotation.z+=dt*19;o.rotation.x+=dt*12}
   if((o.life-=dt)<0||o.position.y<0)remove(o,fx)
  }
- if(zombies&&(!hp||score===(hard?21:15))){
-  prep(resultLine(hp?'全ウェーブ突破！':'再挑戦しよう！'))
- }else if(!online&&!zombies&&(!hp||score===10))menu(hp?'win':'lose')
+
 }
 function follow(dt){
  networkTick(dt);combat(dt)
@@ -1081,6 +1094,7 @@ function controlsOff(){
  $('knob').style.transform='none';$('stick').style.cssText=''
 }
 function menu(s){
+ document.querySelector('.side').hidden=false
  buddy.root.visible=zombies&&s==='play'
  if(s==='intro')setWorld(0)
  if(!zombies)$('bossHP').hidden=true
@@ -1142,7 +1156,7 @@ window.onpointerup=window.onpointercancel=e=>{
  look.delete(e.pointerId);fire=[...look.values()].some(a=>a[2])
 }
 window.onkeydown=e=>{
- if(shop.open||$('garage').open)return
+ if(shop.open||$('garage').open||$('debrief').open||state==='finishing')return
  keys.add(e.code)
  if(e.repeat)return
  if(e.code==='KeyE')slash()
@@ -1164,6 +1178,18 @@ function frame(ms){
   r.setPixelRatio(Math.max(.84,r.getPixelRatio()*.82));slowFrames=0
  }
  const dt=Math.min(.05,(ms-last)/1000);last=ms;time+=dt
+ if(results.tick(dt)){requestAnimationFrame(frame);return}
+ if(state==='finishing'){
+  finalTime+=dt
+  tickDebris(dt*.32);tickFire(dt*.32)
+  cam.fov=Math.max(30,cam.fov-6*dt);cam.updateProjectionMatrix()
+  r.render(scene,cam)
+  if(finalTime>.82){
+   state='result'
+   results.finish({win:hp>0,wave,score,hard,scrap,earned,elapsed,loot:drops.slice()})
+  }
+  requestAnimationFrame(frame);return
+ }
  if(preview.tick(dt)){requestAnimationFrame(frame);return}
  const oldPos=pos.clone(),oldYaw=chick.rotation.y;const playing=state==='play'
  rifle.visible=playing&&fps&&!inSquare();chick.visible=!(playing&&fps)

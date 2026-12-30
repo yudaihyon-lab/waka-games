@@ -1,7 +1,7 @@
-import {support,machines,period} from './machines.js?v=hard1'
+import {support,machines,period} from './machines.js?v=debrief1'
 import {zombieModel} from './zombies.js?v=hard1'
 
-const details=[
+export const details=[
  '近くの1体を自動で狙い、ビームで1ダメージずつ連射。',
  '手榴弾を投げ、着弾点から半径4以内の敵に2ダメージ。',
  '電撃が近くの敵へ連鎖。最大4体に1ダメージずつ。',
