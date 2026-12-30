@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { coinRewards, koCoins, fresh, draw, odds, sets, eligible, vip, catId, monkeyId, lockedItem, weapons, dragonId } from '../collection.js'
+import { wardrobe,hatPool,coinRewards, koCoins, fresh, draw, odds, sets, eligible, vip, catId, monkeyId, lockedItem, weapons, dragonId } from '../collection.js'
 
 test('duplicates within and across packs cost the full price, without duplicate inventory',()=>{
   const s=fresh()
@@ -69,4 +69,18 @@ test('white kitten uses a separate VIP flag and never drops',()=>{
  assert.equal(lockedItem(data,0,catId),false)
  assert.equal(lockedItem({catVip:true},0,monkeyId),true)
  assert.equal(lockedItem({catVip:true},1,vip),true)
+})
+
+test('hat draws preserve old loadouts and consume duplicates without VIP side effects',()=>{
+ const data=wardrobe({coins:600,owned:[[0,2],[0]],wear:[2,0]})
+ assert.deepEqual(data.wear,[2,0,0])
+ assert.equal(lockedItem(data,2,2),false)
+ assert.equal(hatPool.length,25)
+ assert.ok(Math.abs(hatPool.reduce((n,id)=>n+odds(data,2,id),0)-100)<1e-6)
+ assert.deepEqual(draw(data,2,5,()=>.999999),[25,25,25,25,25])
+ assert.deepEqual(draw(data,2,1,()=>0),[1])
+ assert.equal(data.coins,0)
+ assert.deepEqual(data.owned,[[0,2],[0],[0,25,1]])
+ data.wear[2]=25
+ assert.equal(wardrobe(data).wear[2],25)
 })

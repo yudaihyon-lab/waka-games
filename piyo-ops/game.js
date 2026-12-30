@@ -1,3 +1,4 @@
+import {loadHats,loadShell} from './millinery.js'
 import {crater,colossal,shockRing} from './titan.js?v=ready1'
 import {lineup,prizes,maxAmmo,hurt,creature} from './survival.js?v=titan1'
 import {debrief} from './debrief.js?v=titan1'
@@ -9,10 +10,10 @@ import {incinerate,tickFire} from './dragon.js'
 import {buildMonkey,poseMonkey} from './monkey.js?v=kitten2'
 import {airfield} from './airfield.js?v=promenade1'
 import {swing,particleKit} from './kits.js?v=kitten2'
-import {weapons,dragonId} from './collection.js?v=kitten2'
-import {atelier} from './atelier.js?v=kitten2'
-import {connect} from './transport.js?v=titan1'
-import {pads,sizes,padAt,containers,dividers} from './rooms.js?v=titan1'
+import {weapons,dragonId} from './collection.js?v=hats1'
+import {atelier} from './atelier.js?v=hats1'
+import {connect} from './transport.js?v=hats1'
+import {pads,sizes,padAt,containers,dividers} from './rooms.js?v=hats1'
 import * as T from './three.module.min.js'
 const $=s=>document.getElementById(s),V=T.Vector3,{sin,cos,PI}=Math,rand=(a,b)=>a+Math.random()*(b-a),clamp=T.MathUtils.clamp
 const canvas=document.querySelector('canvas'),r=new T.WebGLRenderer({canvas,antialias:true}),scene=new T.Scene,cam=new T.PerspectiveCamera(60,1,.035,110)
@@ -75,7 +76,7 @@ function unpack(n,parent){
  n.children.forEach(c=>unpack(c,obj));return obj
 }
 const chick=unpack(rig,scene),pos=chick.position
-await buildMonkey(parts)
+await Promise.all([buildMonkey(parts),loadHats(),loadShell(chick)])
 const patch=document.createElement('canvas');patch.width=patch.height=128
 let ctx=patch.getContext('2d'),grad=ctx.createRadialGradient(64,64,0,64,64,64)
 grad.addColorStop(0,'rgba(60,43,49,.52)');grad.addColorStop(.56,'rgba(66,54,57,.22)');grad.addColorStop(1,'rgba(57,39,30,0)')
@@ -817,7 +818,7 @@ function receive(m){
 }
 function networkTick(dt){
  const now=performance.now()
- if(!team&&life&&now-lastSent>=45){send({type:'move',duoReady:2,wear:shop.wear,xyz:pos.toArray(),yaw:inSquare()?chick.rotation.y-PI:yaw,pitch,load:reloadTime,low:lowPose});lastSent=now}
+ if(!team&&life&&now-lastSent>=45){send({type:'move',duoReady:2,wear:shop.wear.slice(0,2),hat:shop.wear[2],xyz:pos.toArray(),yaw:inSquare()?chick.rotation.y-PI:yaw,pitch,load:reloadTime,low:lowPose});lastSent=now}
  for(const o of others.values()){
  o.slice=Math.max(0,(o.slice||0)-dt);swing(o.weapon,o.slice)
  o.burst=Math.max(0,o.burst-dt)
@@ -1309,7 +1310,7 @@ function slash(){
  slice=.4;slashDelay=.5;cool=.43;aiming=false
  sound(.19,1350,.16)
  if(online){
-  send({type:'move',xyz:pos.toArray(),yaw,pitch,low:lowPose,wear:shop.wear})
+  send({type:'move',xyz:pos.toArray(),yaw,pitch,low:lowPose,wear:shop.wear.slice(0,2),hat:shop.wear[2]})
   send({type:'slash'})
   return
  }

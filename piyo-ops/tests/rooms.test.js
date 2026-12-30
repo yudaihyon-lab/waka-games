@@ -157,3 +157,13 @@ test('coop pad pairs two compatible players and isolates their combat',()=>{
  h.drop(1)
  assert.equal(logs[2].at(-1).type,'duoEnd')
 })
+
+test('headwear is optional and capped without changing gun IDs',()=>{
+ const {h,input,last}=game()
+ const move={type:'move',xyz:[-2,0,-3],yaw:0,wear:[42,2]}
+ for(const hat of [25,1,0,-1,26,2.5,undefined]){
+  input(1,{...move,hat},1800)
+  h.tick(1801)
+  assert.deepEqual(last[2].players[0].wear,[25,1].includes(hat)?[42,2,hat]:[42,2])
+ }
+})

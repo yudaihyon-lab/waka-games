@@ -1,9 +1,10 @@
+import {dress} from './millinery.js'
 import {festival,dressAura,animateEggs} from './festival.js'
 import { paintShell } from './design.js'
 import { arm, gunName, effects } from './kits.js?v=kitten2'
 import * as T from './three.module.min.js'
 import {
-  sets, weapons, dragonId,
+  sets, weapons, dragonId, hats,hatPool,wardrobe,
   tier,
   ranks,
   fresh,
@@ -11,7 +12,7 @@ import {
   odds,
   eligible, coinRewards, koCoins,
   vip, catId, monkeyId, lockedItem,
-} from './collection.js?v=kitten2'
+} from './collection.js?v=hats1'
 const $ = (id) => document.getElementById(id)
 const key = 'piyo-wardrobe-1'
 export function atelier({
@@ -29,10 +30,11 @@ export function atelier({
     local = true
   try {
     const d = JSON.parse(localStorage.getItem(key))
-    if (d?.owned?.length === 2) data = d
+    if (d?.owned?.length >= 2) data = d
   } catch {
     local = false
   }
+  wardrobe(data)
   // Keep old inventory and exclude locked VIP items from active loadouts.
   if(!data.catVip)data.owned[0]=data.owned[0].filter(id=>id!==catId)
   data.owned[1] = weapons.map((_, i) => i)
@@ -114,6 +116,7 @@ export function atelier({
   function apply(root, wear) {
     const avatar=[monkeyId,catId].includes(wear[0])?wear[0]:0
     if(root.name!=="weaponRoot") dressAura(root,avatar?0:wear[0])
+    if(root.name!=="weaponRoot")dress(root,avatar,wear[2])
     const kit = root.getObjectByName('weaponRoot')
     if (kit && root !== model) arm(kit, wear[1], root === weapon)
 
@@ -143,6 +146,19 @@ export function atelier({
     toast
   const hue = ['#c4d6e1', '#89ebc0', '#6dc5ff', '#d7a0ff', '#ffc952']
   equip()
+  const display=$('displayModel')
+  let drag=null
+  display.onpointerdown=e=>{
+    if(!model||k===1||rolling)return
+    drag={id:e.pointerId,x:e.clientX,angle:model.rotation.y}
+    display.setPointerCapture(e.pointerId)
+  }
+  display.onpointermove=e=>{
+    if(drag?.id!==e.pointerId)return
+    model.rotation.y=drag.angle+(e.clientX-drag.x)*Math.PI*2/display.clientWidth
+    renderer.render(preview,camera)
+  }
+  display.onlostpointercapture=()=>{drag=null}
   function renderModel() {
     if (!renderer) {
       renderer = new T.WebGLRenderer({
@@ -170,15 +186,19 @@ export function atelier({
       weapon.position.set(0.56, 0.38, 0)
       preview.add(model, weapon)
     }
-    model.visible = !k
-    weapon.visible = !!k
-    apply(k ? weapon : model, [chosen, chosen])
-    if (!k) {
-      model.position.y = [monkeyId,catId].includes(chosen) ? -1.06 : -0.98
+    model.visible = k!==1
+    weapon.visible = k===1
+    const outfit=data.wear.slice()
+    outfit[k]=chosen
+    apply(k===1 ? weapon : model,outfit)
+    if (k!==1) {
+      model.scale.setScalar(outfit[2]===25?.92:outfit[2]?.78:.96)
+      model.position.y = outfit[2]?-.99:-1.01
       for (const s of [0, 1]) model.getObjectByName("eye" + s).scale.y = 1
     }
     renderer.render(preview, camera)
   }
+  window.addEventListener('hatloaded',()=>{if(renderer&&$('store').open)renderer.render(preview,camera)})
   function save() {
     try {
       localStorage.setItem(key, JSON.stringify(data))
@@ -201,25 +221,26 @@ export function atelier({
     return new Date().toDateString()
   }
   function paint() {
-    const catalog = k ? weapons : sets
+    const catalog = [sets,weapons,hats][k], pool=k===2?hatPool:eligible
     const monkey = !k && chosen === monkeyId, cat = !k && chosen === catId
     const locked = lockedItem(data,k,chosen)
     $('pass').inputMode = monkey ? 'text' : 'numeric'
     $('pass').value = ''
     const owned = data.owned[k].filter((i) => !lockedItem(data,k,i)),
       has = owned.includes(chosen),
-      left = eligible.filter((i) => !owned.includes(i)).length
+      left = pool.filter((i) => !owned.includes(i)).length
     $('vipForm').hidden = !locked
     $('wear').hidden = locked
-    $('one').parentNode.hidden = !!k
-    $('tasks').hidden = !!k
+    $('one').parentNode.hidden = k===1
+    $('tasks').hidden = k===1
     const scroll=$('catalog').scrollTop
     $('catalog').replaceChildren()
     $('eggTab').classList.toggle('active', !k)
-    $('gunTab').classList.toggle('active', !!k)
-    $('count').textContent = k
+    $('gunTab').classList.toggle('active', k===1)
+    $('hatTab').classList.toggle('active', k===2)
+    $('count').textContent = k===1
       ? 'FREE'
-      : eligible.length - left + ' / ' + eligible.length
+      : pool.length - left + ' / ' + pool.length
     $('daily').disabled = data.day === today()
     $('daily').textContent = $('daily').disabled
       ? '本日受取済み'
@@ -230,14 +251,14 @@ export function atelier({
       ' KO　•　次の +'+coinRewards.streak+' ◈ まで ' +
       (5 - (data.kills % 5)) +
       ' KO'
-    $('titleItem').textContent = !chosen && k ? 'デザート' : catalog[chosen][0]
+    $('titleItem').textContent = !chosen && k===1 ? 'デザート' : catalog[chosen][0]
     $('grade').textContent =
-      chosen === vip || monkey || cat
+      k!==2 && (chosen === vip || monkey || cat)
         ? 'VIP'
-        : k
+        : k===1
           ? gunName(chosen) + ' ＋ ナイフ'
-          : ranks[tier(chosen)]
-    $('showcase').style.setProperty('--tone', hue[tier(chosen)])
+          : ranks[tier(chosen,k)]
+    $('showcase').style.setProperty('--tone', hue[tier(chosen,k)])
     $('wear').disabled = !has || data.wear[k] === chosen
     $('wear').textContent = !has
       ? '未入手　' + odds(data, k, chosen).toFixed(2) + '%'
@@ -253,15 +274,15 @@ export function atelier({
         : data.coins < 100
           ? 'KOや対戦完走でコイン獲得'
           : 'ダブりあり・還元なし　選択で排出率を確認'
-    if(!k && !results.length && eligible.includes(chosen)) $('report').textContent = odds(data,k,chosen).toFixed(2)+"%　ダブりあり・還元なし"
-    if (k)
+    if(k!==1 && !results.length && pool.includes(chosen)) $('report').textContent = odds(data,k,chosen).toFixed(2)+"%　ダブりあり・還元なし"
+    if (k===1)
       $('report').textContent =
         gunName(chosen) + ' ＋ ナイフ　•　撃破演出 「' + effects[chosen] + '」'
     if (locked)
       $('report').textContent = cat ? 'VIP専用 • 合言葉でしろねこを解放' : monkey ? 'VIP専用 • 合言葉でももざると柄パンツを解放' : 'VIP専用 • 合言葉で殻と武器をまとめて解放'
     for (const [i, [name, main, accent, symbol]] of catalog.entries()) {
       const b = document.createElement('button')
-      b.style.setProperty('--tone', hue[tier(i)])
+      b.style.setProperty('--tone', hue[tier(i,k)])
       b.className =
         (i === chosen ? 'chosen ' : '') + (owned.includes(i) ? 'got' : 'locked')
       const bg = i ? '#' + main : k ? '#bc9573' : '#fff4ef'
@@ -273,7 +294,7 @@ export function atelier({
         '">' +
         symbol +
         '</i><span>' +
-        (!i && k ? 'デザート' : name) +
+        (!i && k===1 ? 'デザート' : name) +
         '</span><small>' +
         (data.wear[k] === i
           ? '装備'
@@ -303,7 +324,13 @@ export function atelier({
         icon.style.backgroundSize = '230% 100%'
         icon.style.backgroundPosition = 'center'
       }
-      if (k) {
+      if(k===2){
+        const icon=b.querySelector('i'),j=(i-1)%12
+        icon.textContent=i?'':'−'
+        icon.className='hatIcon'
+        icon.style.cssText=i?'background-image:url('+(i===25?'sugar-three':'hats')+'.png);background-size:'+(i===25?'contain':'400% 300%')+';background-position:'+(i===25?'center':j%4*100/3+'% '+Math.floor(j/4)*50+'%')+(i>12&&i<25?';filter:hue-rotate(-120deg)':''):''
+      }
+      if (k===1) {
         b.querySelector('i').textContent = ''
         b.querySelector('i').style.background =
           'linear-gradient(110deg,' +
@@ -327,6 +354,8 @@ export function atelier({
     if(rolling) $('catalog .chosen')?.scrollIntoView({block:'nearest'})
   }
   function select(type) {
+    if(rolling)return
+    $('catalog').scrollTop=0
     k = type
     chosen = data.wear[k]
     won = []
@@ -365,7 +394,7 @@ export function atelier({
       if(!data.owned[0].includes(monkeyId))data.owned[0].push(monkeyId)
     }else{
       data.vip=true
-      data.owned.forEach(a=>{if(!a.includes(vip))a.push(vip)})
+      data.owned.slice(0,2).forEach(a=>{if(!a.includes(vip))a.push(vip)})
     }
     save()
     paint()
@@ -427,25 +456,27 @@ export function atelier({
     }, 695)
   }
   function roll(n) {
-    if (rolling || k) return
-    const seen=new Set(data.owned[0])
+    if (rolling || k===1) return
+    const catalog=k===2?hats:sets
+    const seen=new Set(data.owned[k])
     const result = draw(data, k, n)
     if (!result.length) return
     rolling = true
     won = []
     results = result.map(i=>{
-      if(seen.has(i)) return sets[i][0]+'（ダブり）'
+      if(seen.has(i)) return catalog[i][0]+'（ダブり）'
       seen.add(i)
       won.push(i)
-      return sets[i][0]+'（初）'
+      return catalog[i][0]+'（初）'
     })
-    chosen = (won.length?won:result).reduce((a, b) => (tier(a) > tier(b) ? a : b))
+    chosen = (won.length?won:result).reduce((a, b) => (tier(a,k) > tier(b,k) ? a : b))
     save()
     hatch()
   }
   $('one').onclick = () => roll(1)
   $('five').onclick = () => roll(5)
   $('eggTab').onclick = () => select(0)
+  $('hatTab').onclick=()=>select(2)
   $('gunTab').onclick = () => select(1)
   $('wear').onclick = () => {
     if (!lockedItem(data,k,chosen) && data.owned[k].includes(chosen)) {
@@ -465,6 +496,7 @@ export function atelier({
   $('openShop').onclick = () => {
     stop()
     $('store').showModal()
+    if(model)model.rotation.y=-.32
     select(k)
   }
   $('closeShop').onclick = () => $('store').close()

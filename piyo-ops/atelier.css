@@ -504,3 +504,9 @@
 #optic:after{height:88vmin;width:1.5px;background:linear-gradient(#15151b 47%,transparent 47% 53%,#15151b 53%)}
 
 #gearAmount{font:900 italic 34px Arial}
+
+#catalog i.hatIcon{width:42px;height:31px;border-radius:0;box-shadow:none;background-repeat:no-repeat;line-height:28px}
+#store nav button{padding-inline:5px;white-space:nowrap}
+@media(max-height:540px){#catalog i.hatIcon{height:24px;width:32px}}
+#store #displayModel{pointer-events:auto;touch-action:none;cursor:grab}
+#store #displayModel:active{cursor:grabbing}
