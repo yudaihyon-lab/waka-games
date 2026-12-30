@@ -185,7 +185,7 @@ export class Hub {
         }
       }
       if (victim) {
-        p.send({ type: 'hit' })
+        p.send({ type: 'hit', ko: victim.hp <= 25 })
         victim.hp -= 25
         if (victim.hp <= 0) {
           p.kills++

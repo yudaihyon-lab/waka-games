@@ -4,3 +4,9 @@ https://polyhaven.com/a/industrial_sunset_02
 https://polyhaven.com/a/asphalt_02
 https://polyhaven.com/a/concrete_wall_004
 https://polyhaven.com/a/rusty_metal_02
+
+Sound effects
+shot-a/b/c.wav — edited from freesound_community-clean-machine-gun-burst-98224.mp3
+shot-d/e/f.wav — edited from universfield-automatic-gunfire-191976.mp3
+reload.mp3 — freesound_community-lever-action-cocking-2-39680.mp3
+waraji-steps.mp3 and physical-impacts.mp3 — from origami-hime/paper-girls-remake/audio in this repository

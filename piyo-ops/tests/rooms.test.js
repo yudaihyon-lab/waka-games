@@ -67,3 +67,13 @@ test('knockout, spectate, respawn, final score, return', () => {
   h.tick(198800)
   assert.equal(last[2].match, 0)
 })
+test('hit markers are only sent on confirmed hits and distinguish the knockout', () => {
+  const { h, input, last } = game()
+  h.tick(11300)
+  input(1, { type: 'fire', dir: [0, 0, -1] }, 11500)
+  assert.equal(last[1].type, 'world')
+  for (let i = 0; i < 4; i++) {
+    input(1, { type: 'fire', dir: [0, 0, -1] }, 13000 + i * 110)
+    assert.deepEqual(last[1], { type: 'hit', ko: i === 3 })
+  }
+})
