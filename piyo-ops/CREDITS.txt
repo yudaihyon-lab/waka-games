@@ -1,0 +1,6 @@
+Three.js r160 - see three-LICENSE.txt
+Environment and materials - Poly Haven CC0
+https://polyhaven.com/a/industrial_sunset_02
+https://polyhaven.com/a/asphalt_02
+https://polyhaven.com/a/concrete_wall_004
+https://polyhaven.com/a/rusty_metal_02
