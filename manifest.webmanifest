@@ -1,0 +1,15 @@
+{
+  "name":"ゲーム工房 ORIGAMI Games",
+  "short_name":"ゲーム工房",
+  "lang":"ja",
+  "id":"./",
+  "scope":"./",
+  "start_url":"./",
+  "display":"standalone",
+  "background_color":"#1b3029",
+  "theme_color":"#1b3029",
+  "icons":[
+    {"src":"workshop-192.png","sizes":"192x192","type":"image/png"},
+    {"src":"workshop-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}
+  ]
+}
