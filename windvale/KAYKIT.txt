@@ -1,0 +1,6 @@
+Skeleton characters, weapons, textures and skeletal animation clips
+KayKit - Character Pack: Skeletons by Kay Lousberg (CC0 1.0)
+https://kaylousberg.itch.io/kaykit-skeletons
+https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Skeletons-1.0
+WINDVALE edition includes a reduced set of clips.
+Three.js addons license: three-addons-LICENSE.txt
