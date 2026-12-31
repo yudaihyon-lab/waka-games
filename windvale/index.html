@@ -66,7 +66,7 @@ form.onsubmit=async e=>{
  btn.disabled=true;note.textContent='鍵を確認中…'
  let url
  try{
-  const res=await fetch('./valley.bin?v=windvale-expedition58',{cache:'no-cache'})
+  const res=await fetch('./valley.bin?v=windvale-expedition59',{cache:'no-cache'})
   if(!res.ok)throw Error()
   const bytes=new Uint8Array(await res.arrayBuffer())
   const secret=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin.value),'PBKDF2',false,['deriveKey'])
