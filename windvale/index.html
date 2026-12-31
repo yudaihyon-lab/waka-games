@@ -30,7 +30,7 @@ a{color:ivory}
 <small>✦　WINDVALE　✦</small><h1>風見の谷</h1>
 <label for="key">４けたの鍵を入力してね</label>
 <input type="password" id="key" inputmode="numeric" required pattern="[0-9]{4}" maxlength="4" autocomplete="off">
-<button>谷に入る</button><div role="status" id="note"></div>
+<button>ログインへ</button><div role="status" id="note"></div>
 <a href="../">‹ ゲーム一覧へ</a>
 </form>
 <script type="module">
@@ -66,7 +66,7 @@ form.onsubmit=async e=>{
  btn.disabled=true;note.textContent='鍵を確認中…'
  let url
  try{
-  const res=await fetch('./valley.bin?v=windvale-gifts35',{cache:'no-cache'})
+  const res=await fetch('./valley.bin?v=windvale-members36',{cache:'no-cache'})
   if(!res.ok)throw Error()
   const bytes=new Uint8Array(await res.arrayBuffer())
   const secret=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin.value),'PBKDF2',false,['deriveKey'])
