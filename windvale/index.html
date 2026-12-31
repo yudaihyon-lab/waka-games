@@ -24,7 +24,7 @@ a{color:ivory}
 @media(max-width:360px){#tools button{padding:5px 8px;font-size:12px}#tag{display:none}}
 @media(max-height:310px){#gate{gap:3px}#gate small{display:none}#gate h1{margin:0;font-size:22px}}
 </style><div id="tag">開発中</div>
-<aside><header><small>✦ WINDVALE</small><b id="place">風見の谷</b></header><div id="score">風鈴　<em id="count">◇ ◇ ◇</em></div><div id="msg"></div><div id="stick"><i></i></div><footer id="help">WASD / 矢印で歩く　・　ドラッグで見回す　・　Shift で走る</footer></aside><button id="reset">入口へ ↺</button>
+<aside><header><small>✦ WINDVALE</small><b id="place">風見の谷</b></header><div id="score">風鈴　<em id="count">◇ ◇ ◇</em></div><div id="msg"></div><div id="stick"><i></i></div><footer id="help">WASD / 矢印で歩く　・　ドラッグで見回す　・　Shift で走る</footer></aside>
 <div id="tools"><button id="testStart" type="button">20羽テスト</button><button id="screen" type="button">全画面</button><span id="screenNote" hidden role="status"></span></div>
 <form id="gate">
 <small>✦　WINDVALE　✦</small><h1>風見の谷</h1>
@@ -66,7 +66,7 @@ form.onsubmit=async e=>{
  btn.disabled=true;note.textContent='鍵を確認中…'
  let url
  try{
-  const res=await fetch('./valley.bin?v=flock-full1',{cache:'no-cache'})
+  const res=await fetch('./valley.bin?v=windvale-visits33',{cache:'no-cache'})
   if(!res.ok)throw Error()
   const bytes=new Uint8Array(await res.arrayBuffer())
   const secret=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin.value),'PBKDF2',false,['deriveKey'])
