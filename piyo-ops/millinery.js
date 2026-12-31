@@ -103,17 +103,21 @@ export function milkPattern(){
   }
   ctx.lineTo(1024,0);ctx.fillStyle=color;ctx.fill()
  }
+ // Bake the sugar, shade and glint into the shared texture once.
+ function sprinkle(x,y,a,length,width,color){
+  ctx.save()
+  ctx.translate(x,y);ctx.rotate(a);ctx.lineCap='round'
+  for(const [h,w,c] of [[1,width+1,'#ba36554a'],[0,width,color],[-width*.2,width*.24,'#fff2f0ba']]){
+   ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath()
+   ctx.moveTo(-length/2,h);ctx.lineTo(length/2,h);ctx.stroke()
+  }
+  ctx.restore()
+ }
  // Printed pink sprinkles on the icing, repeated around the shell.
  ctx.save()
- ctx.lineCap='round'
- ctx.lineWidth=7
  for(let x=0;x<1024;x+=128){
   for(const [dx,y,tilt,color] of [[15,68,5,'#f56b97'],[34,92,-5,'#ff82aa'],[68,60,-4,'#fc91b2'],[94,80,5,'#ef588b'],[116,50,-4,'#ff81a1']]){
-   ctx.strokeStyle=color
-   ctx.beginPath()
-   ctx.moveTo(x+dx-5,y-tilt)
-   ctx.lineTo(x+dx+5,y+tilt)
-   ctx.stroke()
+   sprinkle(x+dx,y,Math.atan(tilt/5),13,7,color)
   }
  }
  ctx.restore()
@@ -130,8 +134,15 @@ export function milkPattern(){
     ctx.beginPath();ctx.ellipse(x,y,2.4,3.7,0,0,Math.PI*2);ctx.fill()
    }
   }else{
-   paint('#fff9ed','M-24 9 Q-32 23 0 23 T24 7 Q27 0 14 -9 Q12 -20 -9 -27 Q-4 -20 -13 -12 Q-23 -7 -19 0Z')
+   const cream=new Path2D('M-24 9 Q-32 23 0 23 T24 7 Q27 0 14 -9 Q12 -20 -9 -27 Q-4 -20 -13 -12 Q-23 -7 -19 0Z')
+   ctx.fillStyle='#fff9ed';ctx.fill(cream)
    paint('#ffdeca','M-22 13 Q11 12 13 -9 Q23 10 -22 13 M-17 0 Q2 -5 3 -19 Q10 -5 -17 0')
+   ctx.clip(cream)
+   if(i%4===1)ctx.scale(-1,1)
+   sprinkle(-5,-8,-.72,8,5.8,'#f45b89')
+   sprinkle(12,3,.93,8,5.6,'#ff83a5')
+   sprinkle(-12,10,.53,8,6,'#ef527d')
+   sprinkle(3,16,-.54,6,5,'#ff8baa')
   }
   ctx.restore()
  }

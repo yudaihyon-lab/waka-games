@@ -1,4 +1,4 @@
-import {dress,milkPattern} from './millinery.js?v=sprinkles1'
+import {dress,milkPattern} from './millinery.js?v=sprinkles2'
 import {festival,dressAura,animateEggs} from './festival.js'
 import { paintShell } from './design.js'
 import { arm, gunName, effects } from './kits.js?v=kitten2'
