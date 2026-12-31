@@ -1,0 +1,98 @@
+<!doctype html><html lang="ja"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><link rel="icon" href="data:,"><title>風見の谷 | Windvale</title>
+<style>
+*{box-sizing:border-box;user-select:none;touch-action:none}body{margin:0;overflow:hidden;background:#b3e0e5;color:#fffdf0;font:600 14px system-ui;letter-spacing:.1em}canvas{display:block}aside{position:fixed;inset:0;pointer-events:none;background:linear-gradient(#13334166,transparent 19%,transparent 76%,#0d292966);text-shadow:0 2px 5px #153433aa}
+header{position:absolute;top:5%;left:5%}b{display:block;font:700 clamp(24px,3vw,42px) serif;letter-spacing:.14em}small{font:700 10px system-ui;letter-spacing:.38em;color:#fff6c2}#score,button{border-radius:32px;background:#123737d4;border:1px solid #fff8;color:ivory;padding:9px 16px}#score{position:absolute;top:5%;right:4%}em{color:#ffd674;font-style:normal}footer{position:absolute;bottom:4%;left:0;right:0;text-align:center;font-size:13px}button{position:fixed;right:4%;bottom:4%;font:inherit;cursor:pointer}#stick{position:absolute;left:7%;bottom:9%;width:108px;height:108px;background:#18363942;border:2px solid #fffc;border-radius:100%;display:none}i{position:absolute;inset:31%;background:ivory;border-radius:50%}#msg{position:absolute;top:19%;width:100%;text-align:center;font-size:19px}
+@media(pointer:coarse),(max-width:650px){#stick{display:block}footer{font-size:11px;bottom:1%}button{bottom:10%}#score{font-size:12px;padding:8px 12px}}
+
+#gate{position:fixed;inset:0;display:grid;justify-items:center;align-content:center;background:linear-gradient(#12333685,#092828ed),url(cover.jpg) center/cover;gap:14px;overflow:auto}
+h1{font:700 42px serif;letter-spacing:.15em;margin:0 0 12px}
+#gate button,input{position:static;width:220px;height:48px;text-align:center;border:0;border-radius:14px;font-size:16px}
+#gate button{background:#ffdb84;color:#263829;font-weight:bold}
+input{letter-spacing:.6em;user-select:text}
+#note{min-height:20px;color:#ffdf98}
+a{color:ivory}
+#tag{position:fixed;z-index:2;left:50%;top:0;transform:translateX(-50%) rotate(-3deg);background:#ffdb84;color:#45321c;border-radius:0 0 8px 8px;padding:6px 15px;pointer-events:none;font-size:12px}
+@media(max-height:430px){#gate{gap:5px}h1{font-size:28px;margin:0}}
+#gate{z-index:10}
+#tools{position:fixed;top:calc(5% + 48px);right:4%;z-index:3;display:flex;gap:5px;align-items:center}
+#tools button{position:static;min-height:44px;padding:6px 11px;font:700 13px system-ui;letter-spacing:0}
+#tools #testStart,#tools #flock{color:#392b12;background:#ffdb84;border-color:#ffedbe;box-shadow:0 2px 6px #10242455}
+#tools #flock{white-space:pre;line-height:1.4;border-radius:14px}
+#screenNote{position:fixed;top:calc(5% + 109px);right:4%;background:#102831ee;padding:9px;border-radius:10px;font-size:12px;max-width:84vw}
+@media(max-width:590px){#tools{top:calc(5% + 60px)}#msg{top:calc(5% + 126px)}#screenNote{top:calc(5% + 118px)}}
+@media(max-height:450px){#tools{top:calc(5% + 38px)}#msg{top:calc(5% + 92px);font-size:15px}#tag{font-size:10px;padding:2px 9px}}
+@media(max-width:360px){#tools button{padding:5px 8px;font-size:12px}#tag{display:none}}
+@media(max-height:310px){#gate{gap:3px}#gate small{display:none}#gate h1{margin:0;font-size:22px}}
+</style><div id="tag">開発中</div>
+<aside><header><small>✦ WINDVALE</small><b id="place">風見の谷</b></header><div id="score">風鈴　<em id="count">◇ ◇ ◇</em></div><div id="msg"></div><div id="stick"><i></i></div><footer id="help">WASD / 矢印で歩く　・　ドラッグで見回す　・　Shift で走る</footer></aside>
+<div id="tools"><button id="testStart" type="button">20羽テスト</button><button id="screen" type="button">全画面</button><span id="screenNote" hidden role="status"></span></div>
+<form id="gate">
+<small>✦　WINDVALE　✦</small><h1>風見の谷</h1>
+<label for="key">４けたの鍵を入力してね</label>
+<input type="password" id="key" inputmode="numeric" required pattern="[0-9]{4}" maxlength="4" autocomplete="off">
+<button>ログインへ</button><div role="status" id="note"></div>
+<a href="../">‹ ゲーム一覧へ</a>
+</form>
+<script type="module">
+if(parent===window||document.referrer&&!document.referrer.startsWith(location.origin+'/'))location.replace('./')
+const form=document.querySelector('#gate'),pin=form.querySelector('input'),note=form.querySelector('#note'),btn=form.querySelector('button')
+const screenBtn=document.getElementById('screen'),hint=document.getElementById('screenNote')
+const full=()=>document.fullscreenElement||document.webkitFullscreenElement
+function syncScreen(){
+ screenBtn.textContent=full()?'全画面解除':'全画面'
+ hint.hidden=true
+ window.dispatchEvent(new Event('resize'))
+}
+let timer
+async function setScreen(exit,manual){
+ const root=document.documentElement
+ try{
+  if(exit)await (document.exitFullscreen||document.webkitExitFullscreen).call(document)
+  else if(!full())await (root.requestFullscreen||root.webkitRequestFullscreen).call(root,{navigationUI:'hide'})
+  syncScreen()
+ }catch{
+  if(!manual)return
+  hint.textContent='全画面にできません。端末の標準ブラウザで開いてみてね'
+  hint.hidden=false
+  clearTimeout(timer);timer=setTimeout(()=>hint.hidden=true,4000)
+ }
+}
+document.addEventListener('fullscreenchange',syncScreen)
+document.addEventListener('webkitfullscreenchange',syncScreen)
+screenBtn.onclick=()=>setScreen(!!full(),true)
+form.onsubmit=async e=>{
+ e.preventDefault()
+ if(btn.disabled)return
+ setScreen(false,false)
+ btn.disabled=true;note.textContent='鍵を確認中…'
+ let url
+ try{
+  const res=await fetch('./valley.bin?v=windvale-expedition62',{cache:'no-cache'})
+  if(!res.ok)throw Error()
+  const bytes=new Uint8Array(await res.arrayBuffer())
+  const secret=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin.value),'PBKDF2',false,['deriveKey'])
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:bytes.slice(0,16),iterations:600000,hash:'SHA-256'},secret,{name:'AES-GCM',length:256},false,['decrypt'])
+  const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(16,28)},key,bytes.slice(28))
+  const code=new TextDecoder().decode(plain).replace('../piyo-ops/three.module.min.js',new URL('../piyo-ops/three.module.min.js',location.href).href)
+  pin.value='';note.textContent='谷を読み込み中…'
+  url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}))
+  window.source62=code;await import(url)
+  form.remove()
+ }catch(err){console.error(err.stack);
+  note.textContent=err.name==='OperationError'?'鍵がちがうよ':'読み込みに失敗しました。再度お試しください'
+  btn.disabled=false;pin.select()
+ }finally{if(url)URL.revokeObjectURL(url)}
+}
+
+if(parent!==window&&typeof parent.take62==='function'){
+ const next=parent.take62()
+ if(next){
+  form.style.visibility='hidden'
+  window.source62=next.source;window.token62=next.key
+  const url=URL.createObjectURL(new Blob([next.source],{type:'text/javascript'}))
+  try{await import(url);form.remove()}catch(e){console.error(e);location.replace('./')}
+  finally{URL.revokeObjectURL(url);parent.land62()}
+ }else parent.land62()
+}
+</script>
+</html>
