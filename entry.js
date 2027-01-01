@@ -30,7 +30,7 @@ export async function signIn() {
   entry.innerHTML = `
     <div class="brand intro">
       <div class="mark" aria-hidden="true"></div><strong>ORIGAMI Games</strong>
-      <div hidden><small>セーブは各ゲームの保存先に残ります。<br>アカウント別の自動同期は準備中です。</small></div>
+      <div hidden><small>セーブは各ゲームの保存先に残ります。<br>この端末では次回から自動ログインします。<br>共有端末では遊んだ後にログアウトしてください。<br>セーブはアカウント別に切り替わりません。</small></div>
     </div>
     <form hidden method="post">
       <h2>ログイン</h2>
@@ -48,6 +48,44 @@ export async function signIn() {
   const info = brand.querySelector('[hidden]');
   info.append(backupButton());
   await new Promise(resolve => setTimeout(resolve, matchMedia('(prefers-reduced-motion: reduce)').matches ? 100 : 1900));
+  const {supabaseUrl, supabaseAnonKey} = window.PROFILE_MAKER_CONFIG;
+  const key = 'origami-games.session.v1';
+  const read = () => { try { return localStorage.getItem(key); } catch { return null; } };
+  function forget() {
+    try { localStorage.removeItem(key); } catch { /* Private browsing */ }
+  }
+  function session(result) {
+    if (!result.access_token || !result.user?.id || !result.refresh_token) throw Error();
+    try { localStorage.setItem(key,result.refresh_token); } catch { /* This launch only */ }
+    return {userId:result.user.id, logout:async () => {
+      forget();
+      await fetch(supabaseUrl + '/auth/v1/logout?scope=local', {
+        method:'POST', headers:{apikey:supabaseAnonKey, Authorization:'Bearer ' + result.access_token},
+        keepalive:true
+      });
+    }};
+  }
+  async function resume() {
+    const token=read();
+    if (!token) return;
+    const controller = new AbortController();
+    const timeout = setTimeout(()=>controller.abort(),10000);
+    try {
+      const res=await fetch(supabaseUrl+'/auth/v1/token?grant_type=refresh_token',{
+        method:'POST',headers:{apikey:supabaseAnonKey,'Content-Type':'application/json'},
+        body:JSON.stringify({refresh_token:token}),cache:'no-store',redirect:'error',signal:controller.signal
+      });
+      if (read()!==token) return;
+      if (res.ok) return session(await res.json());
+      if ([400,401,403].includes(res.status)) forget();
+    } finally { clearTimeout(timeout); }
+  }
+  if (read()) {
+    try {
+      const saved = navigator.locks ? await navigator.locks.request(key,resume) : await resume();
+      if (saved) return saved;
+    } catch { /* Keep the token and game saves on network failures. */ }
+  }
   entry.className = 'ready';
   brand.classList.remove('intro');
   const form = entry.querySelector('form');
@@ -55,7 +93,7 @@ export async function signIn() {
   const [name,email,code,password] = form.querySelectorAll('input');
   const [submit,toggle,forgot] = form.querySelectorAll('button');
   const message = form.querySelector('[role=status]');
-  const {supabaseUrl, supabaseAnonKey} = window.PROFILE_MAKER_CONFIG;
+  if (read()) message.textContent='自動ログインできませんでした。通信を確認してアプリを開き直してください。';
   let mode = 'login';
   function show(field,visible) {
     field.disabled = field.parentElement.hidden = !visible;
@@ -128,15 +166,8 @@ export async function signIn() {
             result.confirm?'メールのリンクで確認後にログインしてください。':'このコードは一度だけ使えます。');
           return;
         }
-        if (!result.access_token || !result.user?.id) throw Error();
         password.value = '';
-        // Keep the session in this app window only. No save migration at login.
-        resolve({userId:result.user.id, logout:async () => {
-          await fetch(supabaseUrl + '/auth/v1/logout?scope=local', {
-            method:'POST', headers:{apikey:supabaseAnonKey, Authorization:'Bearer ' + result.access_token},
-            keepalive:true
-          });
-        }});
+        resolve(session(result));
       } catch {
         message.textContent = '接続できませんでした。通信を確認してもう一度お試しください。';
       } finally {

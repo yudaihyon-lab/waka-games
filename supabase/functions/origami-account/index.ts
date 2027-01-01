@@ -15,6 +15,7 @@ Deno.serve(async request=>{
   try {
     const {action,name,password,email,code} = await request.json()
     if(action==='ready') return reply({version:1})
+    if(!['signup','login','reset'].includes(action)) return fail()
     if(typeof name!=='string'||typeof password!=='string'||!password||password.length>128) return fail()
     const username = name.normalize('NFKC').trim().toLowerCase()
     if(!/^[a-z0-9_ぁ-ゖァ-ヺー一-龯]{3,20}$/u.test(username)) return fail()
@@ -69,6 +70,6 @@ Deno.serve(async request=>{
     if(action!=='login') return fail()
     const {data,error}=await client.auth.signInWithPassword({email:user.email,password})
     if(error||!data.session||data.user.id!==row.uid) return fail()
-    return reply({user:{id:row.uid},access_token:data.session.access_token})
+    return reply({user:{id:row.uid},access_token:data.session.access_token,refresh_token:data.session.refresh_token})
   } catch { return fail() }
 })
