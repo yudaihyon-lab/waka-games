@@ -282,7 +282,7 @@ const events=[
 let listener,source,enabled=false,eventIndex=0,startZ,startTime,waiting=false
 const clipURL=name=>'audio/'+name+'.mp3'
 function status(){
- sound.textContent=enabled?'音 ON':'音 OFF'
+ sound.textContent=enabled?'消音':'音を出す'
  sound.setAttribute('aria-pressed',String(enabled))
 }
 function soundError(error){
@@ -320,6 +320,7 @@ function updateSound(){
  nextSound()
  }
 }
+sound.disabled=false
 sound.onclick=async()=>{
  try{
  if(!listener){

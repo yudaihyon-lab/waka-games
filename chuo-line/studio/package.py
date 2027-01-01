@@ -10,5 +10,5 @@ images={s:url(s+'.webp','image/webp') for s in ['city','train','floor']}
 code=code.replace("name+'.webp'",str(images)+'[name]')
 audio={p.stem:url(p,"audio/mpeg") for p in Path("audio").glob("*.mp3")}
 code=code.replace("'audio/'+name+'.mp3'","("+str(audio)+")[name]")
-html=Path('index.html').read_text().replace(' src="station.js">','>'+code)
+html=Path('index.html').read_text().replace(' src="station.js?v=audio2">','>'+code)
 Path(sys.argv[1]).write_text(html+'<!--'+Path('THREE-LICENSE.txt').read_text()+'-->')

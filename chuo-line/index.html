@@ -1,6 +1,6 @@
 <!doctype html><html lang="ja"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>中央線快速｜東京駅</title>
+<title>中央線快速｜東京駅ホーム散策（開発中）</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none}
 body{margin:0;background:#bedcec;color:white;font:600 14px system-ui;overflow:hidden}
@@ -16,11 +16,15 @@ button:active{transform:scale(.94)}
 i{width:46px;height:46px;border-radius:50%;background:#ffffffe0;box-shadow:0 3px 12px #0004}
 #hint{bottom:max(37px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:10px 18px;border-radius:30px;white-space:nowrap;pointer-events:none}
 @media(max-width:650px){#hint{left:auto;right:16px;transform:none;font-size:12px}}
-#sound{right:calc(max(16px,env(safe-area-inset-right)) + 54px);width:70px;font:bold 13px system-ui}
+#sound{right:calc(max(16px,env(safe-area-inset-right)) + 54px);width:82px;font:bold 13px system-ui}
 #sound[aria-pressed=true]{border-color:#ff873b;color:#ffb780}
+em{font:700 11px system-ui;color:#ffbd87;vertical-align:middle}
+#sound[aria-pressed=false]{background:#ff792b;color:#151c24}
+#sound:disabled{opacity:.6}
+@media(max-width:380px){header{padding:6px;left:6px}header b{display:none}}
 </style>
-<header><b>JC<br>01</b><div>東京駅<small>中央線快速　1・2番線</small></div></header>
+<header><b>JC<br>01</b><div>東京駅 <em>開発中</em><small>ホーム散策・運転は準備中</small></div></header>
 <button aria-label="初期位置に戻る" title="初期位置に戻る"><svg width="23" height="23" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 1 7M4 4v6h6"/></svg></button>
-<button id="sound" aria-pressed="false" aria-label="駅の立体音響">音 OFF</button>
+<button id="sound" aria-pressed="false" disabled>音を出す</button>
 <div id="pad"><i></i></div><div id="hint">ドラッグで見回す</div>
-<script type="module" src="station.js"></script></html>
+<script type="module" src="station.js?v=audio2"></script></html>
