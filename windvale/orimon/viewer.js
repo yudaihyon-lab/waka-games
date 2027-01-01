@@ -65,15 +65,15 @@ async function display(i,d) {
     active=mixer=null
   }
   try {
-    const full=id==='01'
-    const model=await loader.loadAsync(full?'./01-washi.glb':'./'+id+['','-side','-back','-side'][facing]+'.glb')
+    const full=id==='01'||id==='20'
+    const model=await loader.loadAsync(full?'./'+id+'-washi.glb':'./'+id+['','-side','-back','-side'][facing]+'.glb')
     if(token!==ticket){dispose(model);return}
     active=model
     motions.children[2].textContent=full?'攻撃':'よろこび'
     if(full){
       model.scene.rotation.y=-facing*Math.PI/2
       // The rig is rooted at the paws. Keep a fixed scale through turns.
-      model.scene.scale.setScalar(.52)
+      model.scene.scale.setScalar(id==='20' ? .58 : .52)
       model.scene.position.set(-.24*Math.cos(facing*Math.PI/2),-1.10,0)
       model.animations=['Idle','Walk','Attack'].map(name=>model.animations.find(a=>a.name===name))
     }else{

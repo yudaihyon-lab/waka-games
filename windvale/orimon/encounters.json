@@ -106,7 +106,13 @@
   "10": {"model": "10-washi.glb", "height": 1.48, "level": 5, "hp": 32, "energy": 6, "attack": 10, "defense": 7, "speed": 17, "intelligence": 14, "spirit": 10, "luck": 8, "strike": "つばさ打ち", "special": "月影の波動", "power": "magic", "warning": "額の月が光った！ 次は大技だ", "palette": ["#995ef5", "#e6b8ff", "#ffd653"], "evolution": {"status": "pending", "next": null, "level": null}},
   "11": {"model": "11-washi.glb", "height": 1.69, "level": 5, "hp": 36, "energy": 6, "attack": 13, "defense": 9, "speed": 14, "intelligence": 13, "spirit": 8, "luck": 7, "strike": "かみつき", "special": "いなずま走り", "power": "physical", "warning": "しっぽに雷が走る！ 次は大技だ", "palette": ["#ffb524", "#fff786", "#f56b25"], "evolution": {"status": "pending", "next": null, "level": null}},
   "12": {"model": "12-washi.glb", "height": 1.44, "level": 5, "hp": 35, "energy": 6, "attack": 9, "defense": 8, "speed": 11, "intelligence": 16, "spirit": 13, "luck": 8, "strike": "ひらり打ち", "special": "しずくの舞", "power": "magic", "warning": "水滴が浮かんだ！ 次は大技だ", "palette": ["#57bfff", "#c6b5ff", "#ffc6da"], "evolution": {"status": "pending", "next": null, "level": null}},
-  "14": {"model": "14-washi.glb", "height": 1.47, "level": 4, "hp": 39, "energy": 6, "attack": 10, "defense": 10, "speed": 8, "intelligence": 12, "spirit": 12, "luck": 9, "strike": "ひれ打ち", "special": "みぞれ玉", "power": "magic", "warning": "雪の結晶が輝く！ 次は大技だ", "palette": ["#98e7ff", "#f9ffff", "#729fff"], "evolution": {"status": "pending", "next": null, "level": null}}
+  "14": {"model": "14-washi.glb", "height": 1.47, "level": 4, "hp": 39, "energy": 6, "attack": 10, "defense": 10, "speed": 8, "intelligence": 12, "spirit": 12, "luck": 9, "strike": "ひれ打ち", "special": "みぞれ玉", "power": "magic", "warning": "雪の結晶が輝く！ 次は大技だ", "palette": ["#98e7ff", "#f9ffff", "#729fff"], "evolution": {"status": "pending", "next": null, "level": null}},
+  "13": {"model": "13-washi.glb", "height": 1.63, "level": 5, "hp": 35, "energy": 6, "attack": 11, "defense": 8, "speed": 15, "intelligence": 14, "spirit": 10, "luck": 8, "strike": "くちばし", "special": "木の葉旋風", "power": "magic", "warning": "葉の翼が広がった！ 次は大技だ", "palette": ["#78be37", "#f6ef96", "#185933"], "evolution": {"status": "pending", "next": null, "level": null}},
+  "15": {"model": "15-washi.glb", "height": 1.72, "level": 6, "hp": 44, "energy": 6, "attack": 17, "defense": 12, "speed": 7, "intelligence": 7, "spirit": 8, "luck": 6, "strike": "つっぱり", "special": "俵投げ", "power": "physical", "warning": "こぶしを握った！ 次は大技だ", "palette": ["#db4837", "#fff9cf", "#f9bc35"], "evolution": {"status": "pending", "next": null, "level": null}},
+  "16": {"model": "16-washi.glb", "height": 1.56, "level": 5, "hp": 36, "energy": 6, "attack": 12, "defense": 10, "speed": 11, "intelligence": 15, "spirit": 9, "luck": 7, "strike": "針つつき", "special": "大輪花火", "power": "magic", "warning": "背中に火花が散る！ 次は大技だ", "palette": ["#ed3424", "#ffad21", "#fff4a9"], "evolution": {"status": "pending", "next": null, "level": null}},
+  "18": {"model": "18-washi.glb", "height": 1.77, "level": 6, "hp": 43, "energy": 6, "attack": 15, "defense": 15, "speed": 8, "intelligence": 8, "spirit": 8, "luck": 7, "strike": "はさみ打ち", "special": "波切りばさみ", "power": "physical", "warning": "はさみが光った！ 次は大技だ", "palette": ["#a397ed", "#eece61", "#513197"], "evolution": {"status": "pending", "next": null, "level": null}},
+  "19": {"model": "19-washi.glb", "height": 1.37, "level": 4, "hp": 31, "energy": 6, "attack": 10, "defense": 8, "speed": 15, "intelligence": 13, "spirit": 10, "luck": 9, "strike": "針さし", "special": "蜜のきらめき", "power": "magic", "warning": "羽に光が集まった！ 次は大技だ", "palette": ["#ffca27", "#fffabf", "#f49325"], "evolution": {"status": "pending", "next": null, "level": null}},
+  "20": {"model": "20-washi.glb", "height": 1.58, "level": 5, "hp": 37, "energy": 6, "attack": 10, "defense": 10, "speed": 12, "intelligence": 14, "spirit": 11, "luck": 10, "strike": "しっぽ打ち", "special": "化け葉吹雪", "power": "magic", "warning": "頭の葉が揺れた！ 次は大技だ", "palette": ["#80b441", "#f2bd50", "#cf7435"], "evolution": {"status": "pending", "next": null, "level": null}}
  },
  "encounters":[{"id":"04","path":[[4.1,63.3],[6,62.7],[6.5,64.6],[3.4,64.5]]},
  {"id": "01", "path": [[-15, 47], [-13.6, 46.6], [-14.3, 47.6], [-16.3, 47.2]]},
@@ -118,5 +124,11 @@
  {"id": "10", "path": [[-6, -38], [-4.5, -38.4], [-5.1, -37.3], [-5.9, -37.6]]},
  {"id": "11", "path": [[14, 49], [15.5, 48.6], [14.9, 49.7], [12.7, 49.4]]},
  {"id": "12", "path": [[54, 14], [55.5, 13.6], [54.9, 14.7], [52.7, 14.4]]},
- {"id": "14", "path": [[-35, 11], [-33.5, 10.6], [-34.1, 11.7], [-36.3, 11.4]]}]
+ {"id": "14", "path": [[-35, 11], [-33.5, 10.6], [-34.1, 11.7], [-36.3, 11.4]]},
+ {"id": "13", "path": [[-47, 23], [-45.5, 22.6], [-46.1, 23.7], [-48.3, 23.4]]},
+ {"id": "15", "path": [[-20, -25], [-18.8, -25.4], [-19.25, -24.35], [-21.1, -24.6]]},
+ {"id": "16", "path": [[43, 31], [44.5, 30.6], [43.9, 31.7], [41.7, 31.4]]},
+ {"id": "18", "path": [[-35, -26], [-33.5, -26.4], [-34.1, -25.3], [-36.3, -25.6]]},
+ {"id": "19", "path": [[18, -34], [19.2, -34.4], [18.75, -33.35], [16.9, -33.6]]},
+ {"id": "20", "path": [[-10, 34], [-8.5, 33.6], [-9.1, 34.7], [-11.3, 34.4]]}]
 }
