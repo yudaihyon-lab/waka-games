@@ -71,6 +71,31 @@ screenBtn.onclick=()=>setScreen(!!full(),true)
 import {rpc,manage} from '../vip.js'
 const switcher=document.querySelector('#switchAccount')
 switcher.onclick=()=>parent.valleyLogout()
+function mountGuide(){
+ const button=document.createElement('button')
+ button.textContent='オリモン図鑑'
+ button.style.cssText='position:fixed;left:10px;top:8px;min-height:36px;font-size:12px;z-index:5'
+ button.onclick=()=>{
+  const modal=document.createElement('dialog')
+  modal.style.cssText='padding:0;border:none;width:100%;height:100%;max-width:none;max-height:none;margin:0'
+  const frame=document.createElement('iframe')
+  frame.title='オリモン図鑑'
+  frame.src='./orimon/'
+  frame.style.cssText='display:block;width:100%;height:100%;border:0;position:static;transform:none'
+  modal.append(frame)
+  document.body.append(modal)
+  function receive(event){
+   if(event.source===frame.contentWindow && event.origin===location.origin && event.data==='close-orimon')modal.close()
+  }
+  window.addEventListener('message',receive)
+  modal.onclose=()=>{
+   window.removeEventListener('message',receive)
+   modal.remove()
+  }
+  modal.showModal()
+ }
+ document.body.append(button)
+}
 function retry(message){
  note.textContent=message
  btn.disabled=btn.hidden=switcher.hidden=form.querySelector('a').hidden=false
@@ -101,7 +126,7 @@ async function startValley(){
   note.textContent='谷を読み込み中…'
   url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}))
   window.source62=code;await import(url)
-  form.remove()
+  form.remove();mountGuide()
  }catch(err){
   retry('読み込みに失敗しました。再度お試しください')
  }finally{if(url)URL.revokeObjectURL(url)}
@@ -113,7 +138,7 @@ if(parent!==window&&typeof parent.take62==='function'){
   form.style.visibility='hidden'
   window.source62=next.source;window.token62=next.key
   const url=URL.createObjectURL(new Blob([next.source],{type:'text/javascript'}))
-  try{await import(url);form.remove()}catch(e){console.error(e);location.replace('./')}
+  try{await import(url);form.remove();mountGuide()}catch(e){console.error(e);location.replace('./')}
   finally{URL.revokeObjectURL(url);parent.land62()}
  }else {parent.land62();startValley()}
 }

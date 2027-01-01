@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>オリモン図鑑 ｜ 風見の谷</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;height:100dvh;display:grid;grid-template-columns:clamp(170px,24vw,320px) 1fr;background:#fff5db;color:#23453c;font:700 clamp(13px,2.1vmin,18px) system-ui;overflow:hidden}
+aside{background:#163e35;color:#fff6d5;display:flex;flex-direction:column;padding:12px 8px;min-height:0}
+header{padding:0 10px 12px;border-bottom:1px solid #ffffff32}
+small{color:#eac06d;font:bold 10px Georgia;letter-spacing:3px}
+h1{font:900 clamp(18px,3.4vmin,28px) serif;margin:4px 0}
+nav{overflow:auto;scrollbar-width:thin;scrollbar-color:#bdae80 transparent;flex:1;padding-top:6px}
+button{cursor:pointer;font:inherit;color:inherit;background:none;border:0;min-height:40px;touch-action:manipulation;border-radius:12px;padding:6px 12px;white-space:nowrap}
+nav button{width:100%;text-align:left;display:flex;align-items:center;gap:10px;padding:6px 9px}
+nav span{opacity:.7;font:14px Georgia}
+nav b{margin-left:auto;font-size:.8em}
+button:hover{background:#d6ae6244}
+nav [aria-pressed=true]{background:#ffdd92;color:#173a33}
+main{min-height:0;position:relative;display:grid;grid-template-rows:auto 1fr auto;justify-items:center;background:radial-gradient(ellipse,#fffef3 24%,#f8ebca 80%,#f0deba);padding:10px 4px 12px}
+h2{z-index:1;font:900 clamp(18px,4.6vmin,40px) serif;letter-spacing:.08em;margin:0;line-height:40px}
+#close{position:absolute;top:9px;right:10px;background:#ffffffad;z-index:2}
+figure{width:100%;height:100%;min-height:0;position:relative;margin:0;touch-action:none}
+figure:before{content:"";position:absolute;bottom:4%;left:25%;width:50%;height:9%;background:radial-gradient(ellipse,#874e3238,transparent 67%)}
+canvas{position:absolute;width:100%;height:100%;inset:0}
+output{position:absolute;top:45%;left:50%;transform:translateX(-50%);text-align:center}
+footer,section{display:flex;gap:5px;justify-content:center;flex-wrap:wrap}
+section{background:#fffaf0;border:1px solid #dfcead;padding:3px;border-radius:16px;gap:0}
+section [aria-pressed=true]{background:#236053;color:white}
+@media(max-height:500px){button{padding:4px 9px;min-height:36px}main{padding:4px}#close{top:5px}}
+@media(max-width:700px){section button{padding:4px 6px}}
+@media(orientation:portrait){body{grid-template-columns:100%;grid-template-rows:1fr 28%}aside{grid-row:2}header{display:none}nav{display:grid;grid-template-columns:1fr 1fr}footer{gap:2px}}
+</style>
+<aside><header><small>WINDVALE</small><h1>オリモン図鑑</h1></header><nav aria-label="オリモン一覧"></nav></aside>
+<main>
+<h2></h2><button id="close" hidden>閉じる ×</button>
+<figure><output aria-live="polite"></output></figure>
+<footer>
+<section aria-label="向き"><button>正面</button><button>左</button><button>後ろ</button><button>右</button></section>
+<section aria-label="動作"><button>待機</button><button>移動</button><button>よろこび</button></section>
+</footer></main>
+<script type="module" src="./viewer.js"></script></html>
