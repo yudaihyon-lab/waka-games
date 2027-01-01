@@ -1,0 +1,56 @@
+name: Windvale VPS
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: 風見の谷の操作
+        type: choice
+        options: [check, deploy, rollback]
+        default: check
+        required: true
+      revision:
+        description: 更新する版のコミット SHA（deploy のみ）
+        type: string
+        required: false
+permissions: {}
+concurrency:
+  group: windvale-production
+  cancel-in-progress: false
+jobs:
+  windvale:
+    if: github.ref == 'refs/heads/main' && github.repository == 'yudaihyon-lab/waka-games'
+    runs-on: ubuntu-latest
+    environment: windvale-production
+    timeout-minutes: 5
+    steps:
+      - name: Validate and contact Windvale
+        shell: bash
+        env:
+          OP: ${{ inputs.operation }}
+          REVISION: ${{ inputs.revision }}
+          HOST: ${{ secrets.WINDVALE_HOST }}
+          PORT: ${{ secrets.WINDVALE_PORT }}
+          KEY: ${{ secrets.WINDVALE_KEY }}
+          HOST_KEY: ${{ secrets.WINDVALE_HOST_KEY }}
+        run: |
+          set -euo pipefail
+          case "$OP" in
+            check|rollback) [[ -z "$REVISION" ]] || exit 2; command="$OP" ;;
+            deploy) [[ "$REVISION" =~ ^[a-f0-9]{40}$ ]] || exit 2; command="deploy $REVISION" ;;
+            *) exit 2 ;;
+          esac
+          PORT=${PORT:-22}
+          if [[ ! "$HOST" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ || ! "$PORT" =~ ^[0-9]{1,5}$ || -z "$KEY" || -z "$HOST_KEY" ]]; then
+            echo '::error::windvale-production の接続設定を確認してください'
+            exit 1
+          fi
+          umask 077
+          work=$(mktemp -d)
+          trap 'rm -f "$work/key" "$work/hosts"; rmdir "$work"' EXIT
+          printf '%s\n' "$KEY" > "$work/key"
+          printf 'windvale-target %s\n' "$HOST_KEY" > "$work/hosts"
+          ssh -T -F /dev/null -i "$work/key" -p "$PORT" -o BatchMode=yes \
+            -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o HostKeyAlias=windvale-target \
+            -o UserKnownHostsFile="$work/hosts" -o GlobalKnownHostsFile=/dev/null \
+            -o ConnectTimeout=12 -o ClearAllForwardings=yes \
+            "windvale-deploy@$HOST" "$command"
