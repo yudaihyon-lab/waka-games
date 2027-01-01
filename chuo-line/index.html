@@ -16,8 +16,11 @@ button:active{transform:scale(.94)}
 i{width:46px;height:46px;border-radius:50%;background:#ffffffe0;box-shadow:0 3px 12px #0004}
 #hint{bottom:max(37px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:10px 18px;border-radius:30px;white-space:nowrap;pointer-events:none}
 @media(max-width:650px){#hint{left:auto;right:16px;transform:none;font-size:12px}}
+#sound{right:calc(max(16px,env(safe-area-inset-right)) + 54px);width:70px;font:bold 13px system-ui}
+#sound[aria-pressed=true]{border-color:#ff873b;color:#ffb780}
 </style>
 <header><b>JC<br>01</b><div>東京駅<small>中央線快速　1・2番線</small></div></header>
 <button aria-label="初期位置に戻る" title="初期位置に戻る"><svg width="23" height="23" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 1 7M4 4v6h6"/></svg></button>
+<button id="sound" aria-pressed="false" aria-label="駅の立体音響">音 OFF</button>
 <div id="pad"><i></i></div><div id="hint">ドラッグで見回す</div>
 <script type="module" src="station.js"></script></html>

@@ -266,5 +266,78 @@ renderer.setAnimationLoop(()=>{
  walk+=delta*4.6
  p.y=T.MathUtils.lerp(p.y,1.61+(delta ? .023*Math.sin(walk):0),Math.min(1,dt*14))
  camera.rotation.set(pitch,yaw,0,'YXZ')
+ updateSound()
  if(dirty||delta||Math.abs(prev.y-p.y)>.00001){renderer.render(scene,camera);dirty=false}
+})
+
+// One spatial source at a time. Release long recordings after playback.
+const sound=document.querySelector('#sound')
+const events=[
+ ['bell',3,0,0,.8,1],['depart1',-10,4,-60,.85,4],
+ ['pass',-15,-39,39,.85,5],['stop',-11,-65,0,.7,.2],
+ ['brake',-11,0,0,.52,.4],['door',4.55,0,0,.95,6],
+ ['run1',-22,50,-90,.65,3],['horn',-13,-8,-8,.48,1],
+ ['depart2',-12,0,-65,1,5],['run2',-21,-70,70,.62,5]
+]
+let listener,source,enabled=false,eventIndex=0,startZ,startTime,waiting=false
+const clipURL=name=>'audio/'+name+'.mp3'
+function status(){
+ sound.textContent=enabled?'音 ON':'音 OFF'
+ sound.setAttribute('aria-pressed',String(enabled))
+}
+function soundError(error){
+ console.warn(error)
+ enabled=false;status();sound.textContent='再試行'
+ listener?.context.suspend()
+}
+async function nextSound(){
+ waiting=true
+ try{
+ const [name,x,from,,gain]=events[eventIndex]
+ const response=await fetch(clipURL(name))
+ if(!response.ok)throw Error(name)
+ const buffer=await listener.context.decodeAudioData(await response.arrayBuffer())
+ source.setBuffer(buffer)
+ source.setVolume(gain)
+ startZ=Math.round(camera.position.z/8)*8
+ if(name==='door')startZ=clamp(startZ,-128,106)
+ source.position.set(x,name==='bell'?3:1.5,startZ+from)
+ source.updateMatrixWorld(true)
+ startTime=listener.context.currentTime
+ source.play()
+ }catch(e){soundError(e)}
+ finally{waiting=false}
+}
+function updateSound(){
+ if(!enabled||waiting||!source?.buffer)return
+ const elapsed=listener.context.currentTime-startTime
+ const [,,from,to,,pause]=events[eventIndex]
+ const duration=source.buffer.duration
+ source.position.z=startZ+T.MathUtils.lerp(from,to,Math.min(1,elapsed/duration))
+ source.updateMatrixWorld(true)
+ if(elapsed>duration+pause){
+ eventIndex=(eventIndex+1)%events.length
+ nextSound()
+ }
+}
+sound.onclick=async()=>{
+ try{
+ if(!listener){
+ listener=new T.AudioListener()
+ camera.add(listener)
+ camera.updateMatrixWorld(true)
+ source=new T.PositionalAudio(listener)
+ source.setRefDistance(8)
+ source.setRolloffFactor(.85)
+ }
+ enabled=!enabled;status()
+ if(!enabled||document.hidden)return await listener.context.suspend()
+ await listener.context.resume()
+ if(enabled&&!source.buffer&&!waiting)nextSound()
+ }catch(e){soundError(e)}
+}
+document.addEventListener('visibilitychange',()=>{
+ if(!enabled)return
+ const ctx=listener.context
+ ;(document.hidden?ctx.suspend():ctx.resume()).catch(soundError)
 })
