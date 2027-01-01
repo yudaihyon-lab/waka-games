@@ -121,5 +121,5 @@
   "20": {"model": "20-washi.glb", "height": 1.58, "level": 5, "hp": 37, "energy": 6, "attack": 10, "defense": 10, "speed": 12, "intelligence": 14, "spirit": 11, "luck": 10, "strike": "しっぽ打ち", "special": "化け葉吹雪", "power": "magic", "warning": "頭の葉が揺れた！ 次は大技だ", "palette": ["#80b441", "#f2bd50", "#cf7435"], "evolution": {"status": "pending", "next": null, "level": null}}
  },
  "encounters": [],
- "southern": {"coco": [{"id": "34", "path": [[-19, 33]]}, {"id": "44", "path": [[-6, 47]]}, {"id": "45", "path": [[38, -4]]}], "baobab": [{"id": "35", "path": [[-14, 31]]}, {"id": "36", "path": [[-8, 45]]}, {"id": "43", "path": [[26, 27]]}]}
+ "southern": {"coco": [{"id": "34", "path": [[-19, 33]]}, {"id": "44", "path": [[-6, 47]]}, {"id": "45", "path": [[38, -4]]}, {"id": "01", "path": [[8.7, 30.4]]}], "baobab": [{"id": "35", "path": [[-14, 31]]}, {"id": "36", "path": [[-8, 45]]}, {"id": "43", "path": [[26, 27]]}, {"id": "01", "path": [[8.7, 30.4]]}]}
 }
