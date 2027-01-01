@@ -1,3 +1,7 @@
+# 風見の谷（windvale/）の作業開始時
+
+風見の谷・オリモンに関する依頼では、新規作業でも再開時でも、最初に [windvale/START-HERE.md](windvale/START-HERE.md) を開く。そこにある「毎回の開始手順」に従い、[作業指示](windvale/AGENTS.md)、[品質基準の全12項目](windvale/QUALITY.md)、[バトンの最新記録](windvale/バトン.md) を読んでから作業する。ユーザーからの再指定は不要。
+
 # おりがみ姫の作業ルール
 
 対象は origami-hime/。他のゲームには適用しない。
