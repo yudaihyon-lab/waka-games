@@ -21,8 +21,6 @@ if (window === window.top && appMode) {
 }
 
 function setupCatalogue() {
-const originalMain = document.querySelector("main").innerHTML;
-const originalHead = document.head.innerHTML;
 import('./entry.js?v=vip1').then(module => document.querySelector('main').append(module.backupButton()));
 const install = document.querySelector('#install');
 const guide = document.querySelector('#guide');
@@ -55,49 +53,6 @@ install.onclick = async () => {
   }
   guide.showModal();
 };
-
-// Only the catalogue loads this script. Compare the original markup so
-// opening the install guide or hiding the button cannot trigger a refresh.
-let pendingCheck;
-async function checkCatalogue() {
-  if (document.hidden || pendingCheck || guide.open) return;
-  const controller = new AbortController();
-  pendingCheck = controller;
-  const timeout = setTimeout(() => controller.abort(), 10000);
-  try {
-    const response = await fetch(location.href, {
-      cache: 'no-store', redirect: 'error', signal: controller.signal
-    });
-    if (!response.ok || !response.headers.get('content-type')?.includes('text/html')) return;
-    const latest = new DOMParser().parseFromString(await response.text(), 'text/html');
-    if (!latest.querySelector('main .games') || latest.title !== document.title) return;
-    if (latest.querySelector('main').innerHTML !== originalMain ||
-        latest.head.innerHTML !== originalHead) {
-      if (!controller.signal.aborted && !document.hidden && !guide.open) {
-        if (window.frameElement?.title === "ORIGAMI Games") window.parent.location.reload();
-        else location.reload();
-      }
-    }
-  } catch (error) {
-    if (!controller.signal.aborted) console.warn('次の復帰時に更新を再確認します', error);
-  } finally {
-    clearTimeout(timeout);
-    if (pendingCheck === controller) pendingCheck = null;
-  }
-}
-function cancelCheck() {
-  pendingCheck?.abort();
-  pendingCheck = null;
-}
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) cancelCheck();
-  else checkCatalogue();
-});
-window.addEventListener('pagehide', cancelCheck);
-window.addEventListener('pageshow', event => {
-  if (event.persisted) checkCatalogue();
-});
-document.querySelector('.games').addEventListener('click', cancelCheck, true);
 
 // LINE reads openExternalBrowser when the shared link is tapped in chat.
 // A page already inside the webview cannot force Safari to launch.
