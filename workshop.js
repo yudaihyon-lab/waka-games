@@ -8,7 +8,7 @@ const appMode = matchMedia('(display-mode: standalone)').matches || navigator.st
 if (window === window.top && appMode) {
   document.body.replaceChildren();
   import('./entry.js?v=vip1').then(module => module.signIn()).then(async session => {
-    const shell = await import('./landscape.js?v=vip1');
+    const shell = await import('./landscape.js?v=auto3');
     shell.start(session);
   }).catch(() => {
     const retry = document.createElement('button');

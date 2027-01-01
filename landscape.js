@@ -1,23 +1,25 @@
 export function start(session) {
 const viewport = document.createElement('iframe');
 viewport.title = 'ORIGAMI Games';
+viewport.dataset.layout = "wide";
 viewport.allow = "autoplay; fullscreen 'none'";
 viewport.src = location.href;
 const layout = document.createElement('style');
 layout.textContent = `
   html, body { overflow:hidden; padding:0; margin:0 }
   iframe { position:fixed; inset:0; width:100%; height:100%; border:0; }
-  #turn:not([hidden]) {
-    position:fixed; inset:0; display:grid; place-content:center; justify-items:center;
-    gap:14px; background:rgba(50,52,55,.93); color:white; text-align:center;
-    padding:18px; font-size:clamp(18px,4vmin,24px);
+  @media (orientation:portrait) {
+    iframe[data-layout="wide"] {
+      inset:0 auto auto 0; width:100vh; width:100dvh; height:100vw;
+      transform-origin:0 0; transform:translateX(100vw) rotate(90deg);
+    }
   }
-  #turn small {font-size:14px;color:#eee}
-  #turn i {width:72px;height:40px;border:3px solid white;border-radius:9px;
-    box-shadow:inset 7px 0 #fff4}
-  #turn.vertical i {transform:rotate(90deg)}
-  #turn i {margin:18px}
-  iframe[inert] {filter:grayscale(1);pointer-events:none}
+  @media (orientation:landscape) {
+    iframe[data-layout="tall"] {
+      inset:0 auto auto 0; width:100vh; width:100dvh; height:100vw;
+      transform-origin:0 0; transform:rotate(-90deg) translateX(-100%);
+    }
+  }
 `;
 document.head.append(layout);
 
@@ -50,31 +52,22 @@ function configureFrame(frame) {
   doc.querySelectorAll('iframe').forEach(configureFrame);
 }
 
-// Keep both orientations available so turning the device clears the notice.
-const turn = document.createElement('div');
-turn.id = 'turn';
-turn.setAttribute('role', 'status');
-turn.innerHTML = '<i aria-hidden="true"></i><strong></strong><small>切り替わらないときは、端末の画面回転ロックを解除してください。</small>';
-const portrait = matchMedia('(orientation: portrait)');
+// Keep the catalogue and games wide except for DX. Rotate the whole game frame so
+// pointer coordinates and the game's viewport always use the same axes.
 const starsPath = new URL('./profile-stars/', location.href).pathname;
 function checkDirection() {
-  const path = viewport.contentDocument?.location.pathname || '';
-  const vertical = path.startsWith(starsPath);
-  turn.classList.toggle('vertical', vertical);
-  turn.querySelector('strong').textContent = vertical
-    ? 'スマホを縦向きにしてください' : 'スマホを横向きにしてください';
-  turn.hidden = portrait.matches === vertical;
-  viewport.inert = !turn.hidden;
+  const doc = viewport.contentDocument;
+  if (!doc || doc.URL === 'about:blank') {
+    viewport.dataset.layout = "wide";
+    return;
+  }
+  viewport.dataset.layout = doc.location.pathname.startsWith(starsPath) ? 'tall' : 'wide';
 }
-portrait.addEventListener('change', checkDirection);
 window.addEventListener('pageshow', checkDirection);
 viewport.addEventListener('load', () => {
-  configureFrame(viewport);
-  viewport.contentWindow.addEventListener('pageshow', checkDirection);
   checkDirection();
+  configureFrame(viewport);
+  viewport.contentWindow?.addEventListener('pageshow', checkDirection);
 });
-document.body.replaceChildren(viewport, turn);
-checkDirection();
-screen.orientation?.lock?.('any').catch(() => {});
-
+document.body.replaceChildren(viewport);
 }
