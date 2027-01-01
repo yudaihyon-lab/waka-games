@@ -12,7 +12,7 @@ const encoded=location.hash.slice(1)
 history.replaceState(null,'',location.pathname)
 async function start(){
  const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(encoded)))
- if(Array.from(hash,x=>x.toString(16).padStart(2,'0')).join('')!=='45ecc70e4bec53b427bd1e58bfdecd50287a2dd41d87a95d6e6315df5a45584b'||top!==window){
+ if(Array.from(hash,x=>x.toString(16).padStart(2,'0')).join('')!=='3b903903021b56f5b52719aa721eff606658aec700d4e4312a8121efe05bfd8a'||top!==window){
   status.textContent='今回の作業用リンクから開いてください。';return
  }
  const decode=s=>Uint8Array.from(atob(s.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0))
