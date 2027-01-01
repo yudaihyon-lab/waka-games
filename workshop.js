@@ -76,3 +76,44 @@ window.addEventListener('pageshow', event => {
   if (event.persisted) checkCatalogue();
 });
 document.querySelector('.games').addEventListener('click', cancelCheck, true);
+
+// LINE reads openExternalBrowser when the shared link is tapped in chat.
+// A page already inside the webview cannot force Safari to launch.
+const shareURL = new URL('./?openExternalBrowser=1', location.href);
+const inLine = /\bLine\//i.test(navigator.userAgent);
+const android = /Android/i.test(navigator.userAgent);
+const note = document.querySelector('.install-note');
+const copy = document.createElement('button');
+copy.type = 'button';
+copy.textContent = 'LINE用リンクをコピー';
+copy.style.cssText = 'display:block;margin:10px auto 0;font-size:14px';
+copy.onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(shareURL.href);
+    copy.textContent = 'コピーしました';
+  } catch {
+    window.prompt('このリンクをコピーしてください', shareURL.href);
+  }
+};
+if (inLine) {
+  const browser = android ? 'Chrome' : 'Safari';
+  note.textContent = 'LINEで表示中です。' + browser + 'で開いてホーム画面に追加できます。';
+  guide.querySelector('h2').textContent = browser + 'で開く';
+  guide.querySelector('p').textContent =
+    'LINEのメニューから「ブラウザで開く」を選んでください。見つからない場合はリンクをコピーし、' +
+    browser + 'のアドレス欄に貼り付けてください。';
+  guide.querySelectorAll('p')[1].textContent =
+    '開いたら「アプリをダウンロード」をタップしてください。';
+  if (android) {
+    const link = document.createElement('a');
+    link.href = 'intent://' + shareURL.host + shareURL.pathname +
+      '#Intent;scheme=https;package=com.android.chrome;end';
+    link.textContent = 'Chromeで開く';
+    link.className = 'play';
+    guide.querySelector('h2').after(link);
+  }
+  guide.querySelector('form').before(copy);
+  install.onclick = () => guide.showModal();
+} else {
+  note.append(copy);
+}
