@@ -1,0 +1,18 @@
+{
+ "partner": "07",
+ "species": {
+  "04": {
+   "model":"04-washi.glb","height":1.84,"level":5,
+   "hp":42,"energy":6,"attack":14,"defense":12,"speed":9,"intelligence":10,"spirit":8,"luck":7,
+   "strike":"つばさ打ち","special":"兜突進","power":"physical","warning":"兜が光った！ 次は大技だ",
+   "evolution":{"status":"pending","next":null,"level":null}
+  },
+  "07": {
+   "image":"ally07.webp","level":5,
+   "hp":38,"energy":6,"attack":12,"defense":9,"speed":13,"intelligence":15,"spirit":11,"luck":9,
+   "strike":"たいあたり","special":"花吹雪","power":"magic",
+   "evolution":{"status":"pending","next":null,"level":null}
+  }
+ },
+ "encounters":[{"id":"04","path":[[4.1,63.3],[6,62.7],[6.5,64.6],[3.4,64.5]]}]
+}
