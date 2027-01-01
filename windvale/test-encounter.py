@@ -41,6 +41,15 @@ with sync_playwright() as pw:
     if(field.update(4,5,0,false)||!field.update(4,5,0,true)||field.update(4,5,2,true))throw Error('repeat contact')
     field.update(7,5,4,true)
     if(!field.update(4,5,6,true))throw Error('reentry')
+    const patch=api.grassField(scene,[{path:[[0,0]]}],()=>0,(u,v)=>u>0)
+    const ring=scene.getObjectByName('grassPatch'),m=new T.Matrix4()
+    if(!ring||!ring.count||ring.count===24)throw Error('patch placement')
+    for(let i=0;i<ring.count;i++){
+      ring.getMatrixAt(i,m)
+      if(m.elements[12]<=0)throw Error('blocked ground')
+    }
+    if(patch.update(2,0,1,true)||!ring.visible)throw Error('outer leaves')
+    if(!patch.update(0,0,2,true)||ring.visible)throw Error('patch entry')
     const sent=[],link=api.battlePresence(p=>sent.push(p.encounter))
     link.set(true);link.set(true);link.set(false);if(sent.join()!=='true,false')throw Error('state')
   }""")

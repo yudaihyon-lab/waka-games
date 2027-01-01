@@ -267,10 +267,25 @@ export function battlePresence(send){
  return {set,get active(){return current}}
 }
 
-export function grassField(scene,spots,height){
+export function grassField(scene,spots,height,allowed){
  const bushes=spots.map(spot=>{
   const [x,z]=spot.path[0]
-  return {spot,x,z,draw:rustle(scene,x,height(x,z),z),blocked:false}
+  const y=height(x,z),draw=rustle(scene,x,y,z)
+  if(!allowed)return {spot,x,z,draw,blocked:false}
+  // One draw call for the quiet outer leaves. Only the central tuft triggers a duel.
+  const ring=new T.InstancedMesh(grassGeo,grassMat,24)
+  ring.name='grassPatch';ring.visible=false;ring.count=0
+  const matrix=new T.Matrix4()
+  for(let i=0;i<24;i++){
+   const a=i*2.39996,r=1.15+1.34*i/23,u=x+r*Math.cos(a),v=z+r*Math.sin(a)
+   if(!allowed(u,v))continue
+   const h=height(u,v)
+   if(!Number.isFinite(h)||Math.abs(h-y)>.55)continue
+   matrix.makeScale(.77,.42+.12*Math.sin(i),.77).setPosition(u,h,v)
+   ring.setMatrixAt(ring.count++,matrix)
+  }
+  scene.add(ring)
+  return {spot,x,z,blocked:false,draw(visible,time){ring.visible=visible;draw(visible,time)}}
  })
  function hide(){
   for(const bush of bushes)bush.draw(false)

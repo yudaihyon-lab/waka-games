@@ -21,11 +21,11 @@ tail -n 40 windvale/バトン.md
 - ココナ島・夕凪の大地の野生戦は相手の残りHPが1以上かつ最大の半分以下で捕獲可能。「どうぐ」→「むすび鶴」で1種1匹。各戦1羽で、探索用の所持品は減らない。勝利経験値と捕獲は別。既存の player.orimonOwned と player.orimonParty に保存し、6枠満員なら控えへ。リュック→手持ち→交代したい仲間→控え。コンビナも含め、手持ち先頭で3D戦。
 - サーバー変更なし。承認ページと展開済みの本編は配信しない。
 
-## Encounter ｜ rustle1
+## Encounter ｜ grass78
 
 制作室 orimon-studio の [試作とメモ](https://github.com/yudaihyon-lab/windvale-server/tree/orimon-studio/Encounter)（c3fb8dc）を基に本編と encounter.js に統合。サーバーは非公開 main の 646666d。制作室はマージしない。
 
-1. 最新指定は南国から。風見の谷には野生オリモンも遭遇用の草むらも置かない。orimon/encounters.json の encounters は空配列を維持し、手持ち用の species は残す。ココナ島と夕凪の大地は旧出現位置の揺れる草に触れると01と戦う。離れるまで再突入しない。新規配置は同ファイルの southern（coco に34・44・45、baobab に35・36・43）。接触時だけ両者のGLBを読み込む。
+1. 最新指定は南国から。風見の谷には野生オリモンも遭遇用の草むらも置かない。orimon/encounters.json の encounters は空配列を維持し、手持ち用の species は残す。southern の coco は34・44・45・01、baobab は35・36・43・01。両島とも01はコンビナ。外側の低い草は歩行可能な地面にまとめて描画し、中央の揺れる草に触れると戦闘開始。離れるまで再突入しない。接触時だけ両者のGLBを読み込む。
 2. 全域でピヨが画面を覆った後に戦闘へ切り替える。同じカメラで両者が描画されたフレームを待ってから解除する。モジュール名の変更時は islands62.html の Blob 用 URL 置換も更新する。
 3. 観戦者側では people の8要素目が true の間、本人と影を煙と稲妻に置き換える。4秒ごとに更新、終了・切断で解除、更新停止から12秒で失効。
 4. 検証方法は QUALITY.md、結果と実機での残件はバトン末尾を参照。
