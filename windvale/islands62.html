@@ -1,8 +1,8 @@
 <!doctype html><html lang="ja"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><link rel="icon" href="data:,"><title>風見の谷 | Windvale</title>
 <style>
 *{box-sizing:border-box;user-select:none;touch-action:none}body{margin:0;overflow:hidden;background:#b3e0e5;color:#fffdf0;font:600 14px system-ui;letter-spacing:.1em}canvas{display:block}aside{position:fixed;inset:0;pointer-events:none;background:linear-gradient(#13334166,transparent 19%,transparent 76%,#0d292966);text-shadow:0 2px 5px #153433aa}
-header{position:absolute;top:5%;left:5%}b{display:block;font:700 clamp(24px,3vw,42px) serif;letter-spacing:.14em}small{font:700 10px system-ui;letter-spacing:.38em;color:#fff6c2}#score,button{border-radius:32px;background:#123737d4;border:1px solid #fff8;color:ivory;padding:9px 16px}#score{position:absolute;top:5%;right:4%}em{color:#ffd674;font-style:normal}footer{position:absolute;bottom:4%;left:0;right:0;text-align:center;font-size:13px}button{position:fixed;right:4%;bottom:4%;font:inherit;cursor:pointer}#stick{position:absolute;left:7%;bottom:9%;width:108px;height:108px;background:#18363942;border:2px solid #fffc;border-radius:100%;display:none}i{position:absolute;inset:31%;background:ivory;border-radius:50%}#msg{position:absolute;top:19%;width:100%;text-align:center;font-size:19px}
-#stick.touchStick{display:block;pointer-events:auto;touch-action:none;-webkit-touch-callout:none}#stick i{pointer-events:none}
+header{position:absolute;top:5%;left:5%}b{display:block;font:700 clamp(24px,3vw,42px) serif;letter-spacing:.14em}small{font:700 10px system-ui;letter-spacing:.38em;color:#fff6c2}#score,button{border-radius:32px;background:#123737d4;border:1px solid #fff8;color:ivory;padding:9px 16px}#score{position:absolute;top:5%;right:4%}em{color:#ffd674;font-style:normal}footer{position:absolute;bottom:4%;left:0;right:0;text-align:center;font-size:13px}button{position:fixed;right:4%;bottom:4%;font:inherit;cursor:pointer}#stick{position:absolute;left:0;top:0;opacity:0;pointer-events:none;transform:translate(-50%,-50%);width:108px;height:108px;background:#18363942;border:2px solid #fffc;border-radius:100%;display:none}i{position:absolute;inset:31%;background:ivory;border-radius:50%}#msg{position:absolute;top:19%;width:100%;text-align:center;font-size:19px}
+#stick[data-held]{opacity:1}#stick.touchStick{display:block;pointer-events:none;touch-action:none;-webkit-touch-callout:none}#stick i{pointer-events:none}
 @media(pointer:coarse),(max-width:650px){#stick{display:block}footer{font-size:11px;bottom:1%}button{bottom:10%}#score{font-size:12px;padding:8px 12px}}
 
 #gate{position:fixed;inset:0;display:grid;justify-items:center;align-content:center;background:linear-gradient(#12333685,#092828ed),url(cover.jpg) center/cover;gap:14px;overflow:auto}
@@ -139,7 +139,7 @@ async function startValley(){
   if(role==='master')parent.manageValley=doc=>manage(access,doc)
   const material=await rpc(access,'origami_build',{game_name:'windvale'})
   if(!/^[a-f0-9]{64}$/.test(material))throw Error()
-  const res=await fetch('./valley.bin?v=windvale-stick1',{cache:'no-cache'})
+  const res=await fetch('./valley.bin?v=windvale-float2',{cache:'no-cache'})
   if(!res.ok)throw Error()
   const bytes=new Uint8Array(await res.arrayBuffer())
   const secret=await crypto.subtle.importKey('raw',new TextEncoder().encode(material),'PBKDF2',false,['deriveKey'])
