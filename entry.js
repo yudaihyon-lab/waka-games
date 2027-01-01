@@ -24,7 +24,7 @@ export function backupButton() {
   return button;
 }
 
-export async function signIn() {
+export async function signIn({valleyMount}={}) {
   const entry = document.createElement('section');
   entry.id = 'entry';
   entry.innerHTML = `
@@ -43,10 +43,11 @@ export async function signIn() {
       <button type="button">パスワードを忘れた</button>
       <div role="status"></div>
     </form>`;
-  document.body.replaceChildren(entry);
+  (valleyMount || document.body).replaceChildren(entry);
   const brand = entry.querySelector('.brand');
   const info = brand.querySelector('[hidden]');
-  info.append(backupButton());
+  if(valleyMount) info.textContent='風見の谷では初回にデータを引き継げます。次回からこの端末では自動ログインします。共有端末では遊んだ後にログアウトしてください。';
+  else info.append(backupButton());
   await new Promise(resolve => setTimeout(resolve, matchMedia('(prefers-reduced-motion: reduce)').matches ? 100 : 1900));
   const {supabaseUrl, supabaseAnonKey} = window.PROFILE_MAKER_CONFIG;
   const key = 'origami-games.session.v1';
@@ -57,7 +58,7 @@ export async function signIn() {
   function session(result) {
     if (!result.access_token || !result.user?.id || !result.refresh_token) throw Error();
     try { localStorage.setItem(key,result.refresh_token); } catch { /* This launch only */ }
-    return {userId:result.user.id, logout:async () => {
+    return {...(valleyMount ? {access:result.access_token} : {}),userId:result.user.id, logout:async () => {
       forget();
       await fetch(supabaseUrl + '/auth/v1/logout?scope=local', {
         method:'POST', headers:{apikey:supabaseAnonKey, Authorization:'Bearer ' + result.access_token},
@@ -137,7 +138,7 @@ export async function signIn() {
         const username=name.value.trim();
         const legacy=mode==='login'&&username.includes('@');
         const mail=mode==='mail';
-        const path=mail?'/auth/v1/recover?redirect_to='+encodeURIComponent(new URL('./recover.html',location.href)):
+        const path=mail?'/auth/v1/recover?redirect_to='+encodeURIComponent(new URL('./recover.html',import.meta.url)):
           legacy?'/auth/v1/token?grant_type=password':'/functions/v1/origami-account';
         const body=mail?{email:email.value.trim()}:legacy?{email:username,password:password.value}:
           {action:mode,name:username,password:password.value,email:email.value.trim(),code:code.value.trim().toLowerCase()};
