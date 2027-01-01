@@ -5,7 +5,7 @@ if ('serviceWorker' in navigator) {
 
 const appMode = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 if (window === window.top && appMode) {
-  import('./landscape.js').catch(error => {
+  import('./landscape.js?v=2').catch(error => {
     console.warn(error);
     setupCatalogue();
   });
