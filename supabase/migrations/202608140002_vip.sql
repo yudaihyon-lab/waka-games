@@ -11,6 +11,9 @@ create table origami_private.vip (
 create table origami_private.builds (
  game text primary key, material text not null check(length(material)=64)
 );
+alter table origami_private.owner_account enable row level security;
+alter table origami_private.vip enable row level security;
+alter table origami_private.builds enable row level security;
 revoke all on all tables in schema origami_private from public, anon, authenticated;
 
 create function public.origami_access() returns jsonb
