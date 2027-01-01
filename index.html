@@ -48,6 +48,29 @@ dialog::backdrop{background:#07120ddb}
 dialog p{margin:12px 0 20px}
 dialog button{width:100%;background:#eadb9e;color:#1b3029}
 @media(max-width:580px){#install{width:100%}}
+@media (orientation:landscape) {
+  main{padding:10px clamp(12px,2vw,24px) 24px}
+  header{margin-bottom:10px;gap:6px}
+  .mark{transform:scale(.7) rotate(-7deg);margin:-6px}
+  h1{font-size:22px;margin-left:6px}
+  .games{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  .game{display:flex;flex-direction:column;border-radius:14px}
+  .image{width:100%;aspect-ratio:16/9;max-height:38dvh}
+  .profile .image{font-size:52px}
+  .details{padding:10px;gap:6px;flex:1}
+  .details h2{font-size:17px}
+  .details p{font-size:13px;line-height:1.4;margin-bottom:3px}
+  .play{margin-top:auto;min-height:40px;font-size:14px}
+}
+@media (orientation:landscape) and (max-height:450px) {
+  .image{max-height:36dvh}
+  .details p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+  .details h2{font-size:16px}
+}
+@media (orientation:landscape) and (max-width:650px) {
+  .games{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .image{max-height:32dvh}
+}
 </style>
 </head>
 <body>
