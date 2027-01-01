@@ -139,7 +139,7 @@ async function startValley(){
   if(role==='master')parent.manageValley=doc=>manage(access,doc)
   const material=await rpc(access,'origami_build',{game_name:'windvale'})
   if(!/^[a-f0-9]{64}$/.test(material))throw Error()
-  const res=await fetch('./valley.bin?v=windvale-rustle1',{cache:'no-cache'})
+  const res=await fetch('./valley.bin?v=windvale-catch71',{cache:'no-cache'})
   if(!res.ok)throw Error()
   const bytes=new Uint8Array(await res.arrayBuffer())
   const secret=await crypto.subtle.importKey('raw',new TextEncoder().encode(material),'PBKDF2',false,['deriveKey'])

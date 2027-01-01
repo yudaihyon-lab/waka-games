@@ -15,6 +15,12 @@ tail -n 40 windvale/バトン.md
 
 ゲーム側は yudaihyon-lab/waka-games の main、対象は windvale/。過去の記録と実装が食い違う場合は最新のコードと設定を優先する。
 
+## 海風駅と捕獲 ｜ catch71
+
+- ココナ島で案内人ナギが走って来る。会話を読み終えたセーブだけ player.cocoGuide71 が true。旧セーブも更新後の初回に案内する。
+- 谷・ココナ島・夕凪の大地の野生戦は相手の残りHPが1以上かつ最大の半分以下で捕獲可能。1種1匹、消耗品不要。勝利経験値と捕獲は別。既存の player.orimonOwned と player.orimonParty に保存し、6枠満員なら控えへ。リュック→手持ち→交代したい仲間→控え。南方2エリアは従来の固定対戦カードのまま。
+- サーバー変更なし。承認ページと展開済みの本編は配信しない。
+
 ## Encounter ｜ rustle1
 
 制作室 orimon-studio の [試作とメモ](https://github.com/yudaihyon-lab/windvale-server/tree/orimon-studio/Encounter)（c3fb8dc）を基に本編と encounter.js に統合。サーバーは非公開 main の 646666d。制作室はマージしない。
