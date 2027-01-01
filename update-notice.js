@@ -75,7 +75,8 @@
       })
       if (!response.ok || !response.headers.get('Content-Type')?.startsWith('text/html')) return
       const version = Date.parse(response.headers.get('Last-Modified'))
-      if (version > loaded && !document.hidden) offerUpdate(version)
+      // Pages replicas can stamp the same release several seconds apart.
+      if (version > loaded + 30000 && !document.hidden) offerUpdate(version)
     } catch {
       // Offline or between deployments. Leave the current game running.
     } finally {
