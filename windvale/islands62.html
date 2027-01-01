@@ -38,7 +38,9 @@ a{color:ivory}
 if(parent===window||document.referrer&&!document.referrer.startsWith(location.origin+'/'))location.replace('./')
 const form=document.querySelector('#gate'),note=form.querySelector('#note'),btn=form.querySelector('button')
 const screenBtn=document.getElementById('screen'),hint=document.getElementById('screenNote')
-const full=()=>document.fullscreenElement||document.webkitFullscreenElement
+// Keep the rotated frame inside the fullscreen element.
+const host=parent.document
+const full=()=>host.fullscreenElement||host.webkitFullscreenElement
 function syncScreen(){
  screenBtn.textContent=full()?'全画面解除':'全画面'
  hint.hidden=true
@@ -46,9 +48,9 @@ function syncScreen(){
 }
 let timer
 async function setScreen(exit,manual){
- const root=document.documentElement
+ const root=host.documentElement
  try{
-  if(exit)await (document.exitFullscreen||document.webkitExitFullscreen).call(document)
+  if(exit)await (host.exitFullscreen||host.webkitExitFullscreen).call(host)
   else if(!full())await (root.requestFullscreen||root.webkitRequestFullscreen).call(root,{navigationUI:'hide'})
   syncScreen()
  }catch{
@@ -58,8 +60,13 @@ async function setScreen(exit,manual){
   clearTimeout(timer);timer=setTimeout(()=>hint.hidden=true,4000)
  }
 }
-document.addEventListener('fullscreenchange',syncScreen)
-document.addEventListener('webkitfullscreenchange',syncScreen)
+host.addEventListener('fullscreenchange',syncScreen)
+host.addEventListener('webkitfullscreenchange',syncScreen)
+syncScreen()
+window.addEventListener('pagehide',()=>{
+ host.removeEventListener('fullscreenchange',syncScreen)
+ host.removeEventListener('webkitfullscreenchange',syncScreen)
+})
 screenBtn.onclick=()=>setScreen(!!full(),true)
 import {rpc,manage} from '../vip.js'
 const switcher=document.querySelector('#switchAccount')
