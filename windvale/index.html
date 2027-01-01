@@ -7,13 +7,22 @@ html,body{overflow:hidden}
  iframe {
   inset:0 auto auto 0;
   width:100vh;
-  width:100dvh;
+  width:calc(100dvh - max(env(safe-area-inset-bottom, 0px), var(--nav-space, 0px)));
   height:100vw;
   transform-origin:0 0;
   transform:translateX(100vw) rotate(90deg);
  }
 }
-</style><p>海風線　✦　渡航中</p><iframe allowfullscreen data-src="islands62.html?v=windvale-bag04"></iframe>
+</style><script>
+if(/Android/i.test(navigator.userAgent)){
+ const updateNav=()=>{
+  const immersive=document.fullscreenElement||matchMedia('(display-mode: fullscreen)').matches
+  document.documentElement.style.setProperty('--nav-space',immersive?'0px':'48px')
+ }
+ updateNav()
+ document.addEventListener('fullscreenchange',updateNav)
+}
+</script><p>海風線　✦　渡航中</p><iframe allowfullscreen data-src="islands62.html?v=windvale-safe05"></iframe>
 <script src="../profile-maker/config.js"></script>
 <script>
 let account

@@ -72,6 +72,11 @@ import {rpc,manage} from '../vip.js'
 const switcher=document.querySelector('#switchAccount')
 switcher.onclick=()=>parent.valleyLogout()
 function mountGuide(){
+ const view=document.getElementById('view68')
+ if(view){
+  view.style.cssText='position:static;inset:auto;white-space:nowrap;background:#35251bde;border-color:#ffde9a;color:#fff5d6'
+  document.getElementById('tools').prepend(view)
+ }
  const button=document.createElement('button')
  const book=document.getElementById('valleyBook')
  if(!book)return
