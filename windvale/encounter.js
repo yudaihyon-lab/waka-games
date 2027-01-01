@@ -1,12 +1,12 @@
 import * as T from '../piyo-ops/three.module.min.js'
-// Field markers share a single buffer and material. Only the tips sway.
+// Field markers share a single buffer and material. Static clumps share a consistent canopy.
 let grassGeo,grassMat
 export function rustle(scene,u,y,v){
  if(!grassGeo){
   const pos=[],col=[]
   for(let i=0;i<42;i++){
    const a=i*2.39996,r=.72*Math.sqrt(i/42),x=r*Math.cos(a),z=r*Math.sin(a)
-   const w=.09+.04*Math.cos(i*7),h=.43+.45*(1-r)+.14*Math.sin(i*4)
+   const w=.09+.04*Math.cos(i*7),h=.64
    const tip=[1.6*x+.13*Math.sin(i),h,1.56*z],dx=w*Math.sin(a+.6),dz=-w*Math.cos(a+.6)
    const mid=[x*1.12,h*.58,z*1.12],l=[x-dx,-.04,z-dz],b=[x+dx,-.04,z+dz]
    const base=[.018,.108,.037],lit=i%3?[.39,.72,.076]:[.84,.91,.146]
@@ -20,14 +20,8 @@ export function rustle(scene,u,y,v){
  }
  const tuft=new T.Mesh(grassGeo,grassMat)
  tuft.name='rustle';tuft.matrixAutoUpdate=false;tuft.visible=false;scene.add(tuft)
- const phase=u*.9+v*.46
- return (visible,t=0)=>{
-  tuft.visible=visible
-  if(!visible)return
-  const s=t+phase,burst=Math.pow(Math.max(0,Math.cos(s*2.9)),2)
-  tuft.matrix.set(1,(.09+.46*burst)*Math.sin(s*23),0,u,0,1+.14*burst,0,y,0,.13*Math.cos(s*15),1,v,0,0,0,1)
-  tuft.matrixWorldNeedsUpdate=true
- }
+ tuft.matrix.makeTranslation(u,y,v)
+ return visible=>{tuft.visible=visible}
 }
 // Prepaint a four-pose run cycle. No image requests or per-chick DOM elements.
 let runners
@@ -267,42 +261,48 @@ export function battlePresence(send){
  return {set,get active(){return current}}
 }
 
-export function grassField(scene,spots,height,allowed){
- const bushes=spots.map(spot=>{
-  const [x,z]=spot.path[0]
-  const y=height(x,z),draw=rustle(scene,x,y,z)
-  if(!allowed)return {spot,x,z,draw,blocked:false}
-  // One draw call for the quiet outer leaves. Only the central tuft triggers a duel.
+export function grassField(scene,spots,height,allowed=()=>true,random=Math.random){
+ const pool=[...new Set(spots.map(s=>s.id))]
+ const bushes=spots.map(({path})=>{
+  const [x,z]=path[0],y=height(x,z),draw=rustle(scene,x,y,z)
   const ring=new T.InstancedMesh(grassGeo,grassMat,24)
   ring.name='grassPatch';ring.visible=false;ring.count=0
-  const matrix=new T.Matrix4()
+  const matrix=new T.Matrix4(),centers=[[x,z]]
   for(let i=0;i<24;i++){
    const a=i*2.39996,r=1.15+1.34*i/23,u=x+r*Math.cos(a),v=z+r*Math.sin(a)
    if(!allowed(u,v))continue
    const h=height(u,v)
    if(!Number.isFinite(h)||Math.abs(h-y)>.55)continue
-   matrix.makeScale(.77,.42+.12*Math.sin(i),.77).setPosition(u,h,v)
+   matrix.makeScale(.77,1,.77).setPosition(u,h,v)
    ring.setMatrixAt(ring.count++,matrix)
+   centers.push([u,v])
   }
   scene.add(ring)
-  return {spot,x,z,blocked:false,draw(visible,time){ring.visible=visible;draw(visible,time)}}
+  return {path,x,z,centers,draw(visible){ring.visible=visible;draw(visible)}}
  })
+ let active=null,remaining=0,last=null,grace=0
  function hide(){
   for(const bush of bushes)bush.draw(false)
+  last=null;active=null
  }
  function update(x,z,time,canEnter){
-  let touched
-  for(const bush of bushes){
-   const distance=(x-bush.x)**2+(z-bush.z)**2
-   if(distance>2.2**2)bush.blocked=false
-   bush.draw(distance<32**2,distance<16**2?time:0)
-   if(distance<1.18**2&&canEnter&&!bush.blocked&&!touched)touched=bush
+  const dt=last===null?0:Math.min(.1,Math.max(0,time-last))
+  last=time
+  let inside
+  for(const b of bushes){
+   const d=(x-b.x)**2+(z-b.z)**2
+   b.draw(d<32**2)
+   if(d<12&&b.centers.some(([u,v],i)=>(x-u)**2+(z-v)**2<(i?.81:1.1)))inside=b
   }
-  if(touched){
-   touched.blocked=true
-   hide()
-   return touched.spot
-  }
+  if(!canEnter){active=null;return}
+  grace=Math.max(0,grace-dt)
+  if(!inside||grace>0){active=null;return}
+  if(active!==inside){active=inside;remaining=.65+random()*1.65;return}
+  remaining-=dt
+  if(remaining>0)return
+  grace=4
+  hide()
+  return {path:inside.path,id:pool[Math.floor(random()*pool.length)]}
  }
  return {hide,update}
 }

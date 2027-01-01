@@ -37,19 +37,22 @@ with sync_playwright() as pw:
     actors[1].visible=true;r.render(stage,cam)
     await Promise.race([gate,new Promise((_,fail)=>setTimeout(()=>fail(Error('no pair')),500))])
     r.dispose()
-    const field=api.grassField(scene,[{path:[[4,5]]}],(x,z)=>x*.02+z*.01)
-    if(field.update(4,5,0,false)||!field.update(4,5,0,true)||field.update(4,5,2,true))throw Error('repeat contact')
-    field.update(7,5,4,true)
-    if(!field.update(4,5,6,true))throw Error('reentry')
-    const patch=api.grassField(scene,[{path:[[0,0]]}],()=>0,(u,v)=>u>0)
-    const ring=scene.getObjectByName('grassPatch'),m=new T.Matrix4()
+    const field=api.grassField(scene,[{id:'01',path:[[4,5]]},{id:'34',path:[[24,25]]}],()=>0,()=>true,()=>.99)
+    for(let i=0;i<40;i++)if(field.update(4,5,i/10,false))throw Error('menu')
+    let hits=[]
+    for(let i=40;i<100;i++){const hit=field.update(4,5,i/10,true);if(hit)hits.push(hit)}
+    if(hits.length!==1||hits[0].id!=='34'||hits[0].path[0][0]!==4)throw Error('island pool or grace')
+    for(let i=100;i<160;i++)if(field.update(9,9,i/10,true))throw Error('outside')
+    const patch=api.grassField(scene,[{id:'01',path:[[0,0]]}],()=>0,(u,v)=>u>0,()=>0)
+    const ring=scene.children.filter(c=>c.name==='grassPatch').pop(),m=new T.Matrix4()
     if(!ring||!ring.count||ring.count===24)throw Error('patch placement')
     for(let i=0;i<ring.count;i++){
       ring.getMatrixAt(i,m)
-      if(m.elements[12]<=0)throw Error('blocked ground')
+      if(m.elements[12]<=0||m.elements[5]!==1)throw Error('blocked ground or height')
     }
-    if(patch.update(2,0,1,true)||!ring.visible)throw Error('outer leaves')
-    if(!patch.update(0,0,2,true)||ring.visible)throw Error('patch entry')
+    let outer
+    for(let i=0;i<12;i++)outer ||= patch.update(m.elements[12],m.elements[14],i/10,true)
+    if(!outer||ring.visible)throw Error('outer leaves')
     const sent=[],link=api.battlePresence(p=>sent.push(p.encounter))
     link.set(true);link.set(true);link.set(false);if(sent.join()!=='true,false')throw Error('state')
   }""")
