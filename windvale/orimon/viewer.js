@@ -8,8 +8,11 @@ if (parent !== window) {
   find('#close').hidden = false
   find('#close').onclick = () => parent.postMessage('close-orimon', location.origin)
 }
-const items = await (await fetch('./catalog.json')).json()
+const items = await (await fetch('./catalog.json',{cache:'no-cache'})).json()
 const scene = new T.Scene()
+const keyLight=new T.DirectionalLight(0xfff2de,2)
+keyLight.position.set(-3,6,4)
+scene.add(keyLight,new T.HemisphereLight(0xfffbed,0xe1d2ba,1.9))
 const camera = new T.OrthographicCamera(-1,1,1,-1,.1,10)
 camera.position.z = 4
 const renderer = new T.WebGLRenderer({alpha:true, antialias:true})
@@ -41,6 +44,7 @@ function dispose(model) {
     obj.geometry.dispose()
     obj.material.map?.source.data?.close?.()
     obj.material.map?.dispose()
+    obj.material.normalMap?.dispose()
     obj.material.dispose()
     obj.skeleton?.dispose()
   })
@@ -61,11 +65,21 @@ async function display(i,d) {
     active=mixer=null
   }
   try {
-    const model=await loader.loadAsync('./'+id+['','-side','-back','-side'][facing]+'.glb')
+    const full=id==='01'
+    const model=await loader.loadAsync(full?'./01-washi.glb':'./'+id+['','-side','-back','-side'][facing]+'.glb')
     if(token!==ticket){dispose(model);return}
     active=model
-    model.scene.scale.x=facing===3?-1:1
-    model.scene.position.y=-.14
+    motions.children[2].textContent=full?'攻撃':'よろこび'
+    if(full){
+      model.scene.rotation.y=-facing*Math.PI/2
+      // The rig is rooted at the paws. Keep a fixed scale through turns.
+      model.scene.scale.setScalar(.52)
+      model.scene.position.set(-.24*Math.cos(facing*Math.PI/2),-1.10,0)
+      model.animations=['Idle','Walk','Attack'].map(name=>model.animations.find(a=>a.name===name))
+    }else{
+      model.scene.scale.x=facing===3?-1:1
+      model.scene.position.y=-.14
+    }
     scene.add(model.scene)
     mixer=new T.AnimationMixer(model.scene)
     play(motion)

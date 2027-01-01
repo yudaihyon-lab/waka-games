@@ -1,6 +1,94 @@
 {
  "partner": "07",
  "species": {
+  "01": {
+   "model": "01-washi.glb",
+   "height": 1.67,
+   "level": 5,
+   "hp": 36,
+   "energy": 6,
+   "attack": 12,
+   "defense": 9,
+   "speed": 12,
+   "intelligence": 14,
+   "spirit": 10,
+   "luck": 7,
+   "strike": "ひっかき",
+   "special": "狐火",
+   "power": "magic",
+   "warning": "尾に火が灯った！ 次は大技だ",
+   "evolution": {
+    "status": "pending",
+    "next": null,
+    "level": null
+   }
+  },
+  "03": {
+   "model": "03-washi.glb",
+   "height": 1.45,
+   "level": 4,
+   "hp": 33,
+   "energy": 6,
+   "attack": 11,
+   "defense": 9,
+   "speed": 10,
+   "intelligence": 9,
+   "spirit": 9,
+   "luck": 8,
+   "strike": "ぴょんげり",
+   "special": "大とびプレス",
+   "power": "physical",
+   "warning": "後ろ脚を縮めた！ 次は大技だ",
+   "evolution": {
+    "status": "pending",
+    "next": null,
+    "level": null
+   }
+  },
+  "05": {
+   "model": "05-washi.glb",
+   "height": 1.58,
+   "level": 5,
+   "hp": 34,
+   "energy": 6,
+   "attack": 10,
+   "defense": 9,
+   "speed": 11,
+   "intelligence": 15,
+   "spirit": 12,
+   "luck": 6,
+   "strike": "袖はらい",
+   "special": "宵のまぼろし",
+   "power": "magic",
+   "warning": "袖に霧が集まった！ 次は大技だ",
+   "evolution": {
+    "status": "pending",
+    "next": null,
+    "level": null
+   }
+  },
+  "17": {
+   "model": "17-washi.glb",
+   "height": 1.55,
+   "level": 4,
+   "hp": 37,
+   "energy": 6,
+   "attack": 10,
+   "defense": 10,
+   "speed": 7,
+   "intelligence": 12,
+   "spirit": 11,
+   "luck": 5,
+   "strike": "かさタックル",
+   "special": "流れ星",
+   "power": "magic",
+   "warning": "星が輝きだした！ 次は大技だ",
+   "evolution": {
+    "status": "pending",
+    "next": null,
+    "level": null
+   }
+  },
   "04": {
    "model":"04-washi.glb","height":1.84,"level":5,
    "hp":42,"energy":6,"attack":14,"defense":12,"speed":9,"intelligence":10,"spirit":8,"luck":7,
@@ -14,5 +102,9 @@
    "evolution":{"status":"pending","next":null,"level":null}
   }
  },
- "encounters":[{"id":"04","path":[[4.1,63.3],[6,62.7],[6.5,64.6],[3.4,64.5]]}]
+ "encounters":[{"id":"04","path":[[4.1,63.3],[6,62.7],[6.5,64.6],[3.4,64.5]]},
+ {"id": "01", "path": [[-15, 47], [-13.6, 46.6], [-14.3, 47.6], [-16.3, 47.2]]},
+ {"id": "03", "path": [[26, 22], [27.4, 21.6], [27.1, 22.5], [25, 22.6]]},
+ {"id": "05", "path": [[11, -25], [12.7, -25.3], [12, -24.3], [9.8, -24.7]]},
+ {"id": "17", "path": [[-25, 22], [-23.5, 21.6], [-24.6, 22.4], [-26, 21.8]]}]
 }
