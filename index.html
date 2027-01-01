@@ -39,7 +39,10 @@ p{font-size:15px;color:#d2ded0;margin:0;line-height:1.6}
 body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 header{flex-wrap:wrap}
 button{font:inherit;font-weight:700;cursor:pointer;min-height:46px;border:1px solid #eadb9e;border-radius:12px;background:#243e32;color:#eadb9e;padding:9px 16px}
-#install{margin-left:auto;font-size:14px}
+#install:not([hidden]){display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:10px;padding:18px 6px;border:2px solid #fff4b3;border-radius:18px;background:linear-gradient(165deg,#fff29b,#ffce42 58%,#ffab30);color:#30220c;font-size:clamp(17px,5vw,24px);font-weight:900;box-shadow:0 5px #bb6617,0 10px 26px #ffbc3540}
+#install:active{transform:translateY(3px);box-shadow:0 2px #bb6617}
+.install-note{width:100%;text-align:center;color:#fff1ca;text-wrap:balance}
+#install[hidden]+.install-note{display:none}
 dialog{background:#243e32;color:#fff9e7;border:1px solid #eadb9e;border-radius:20px;width:min(420px,90vw);padding:24px}
 dialog::backdrop{background:#07120ddb}
 dialog p{margin:12px 0 20px}
@@ -50,7 +53,8 @@ dialog button{width:100%;background:#eadb9e;color:#1b3029}
 <body>
 <main>
 <header><div class="mark" aria-hidden="true"></div><h1>ORIGAMI Games</h1>
-<button id="install" hidden>ORIGAMI Gamesをインストール</button></header>
+<button id="install" hidden><svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>アプリをダウンロード</button>
+<small class="install-note">iPhoneは追加手順を表示・AndroidはChromeで開いてください</small></header>
 <dialog id="guide" aria-labelledby="guide-title">
 <h2 id="guide-title">ホーム画面に追加</h2>
 <p><b>iPhone</b><br>Safariの共有メニューから「ホーム画面に追加」を選びます。「Webアプリとして開く」があればオンにして「追加」をタップ。</p>
