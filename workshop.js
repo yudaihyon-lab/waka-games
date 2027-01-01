@@ -3,6 +3,17 @@ if ('serviceWorker' in navigator) {
     .catch(error => console.warn('更新確認を開始できませんでした', error));
 }
 
+const appMode = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+if (window === window.top && appMode) {
+  import('./landscape.js').catch(error => {
+    console.warn(error);
+    setupCatalogue();
+  });
+} else {
+  setupCatalogue();
+}
+
+function setupCatalogue() {
 const originalMain = document.querySelector("main").innerHTML;
 const originalHead = document.head.innerHTML;
 const install = document.querySelector('#install');
@@ -10,7 +21,7 @@ const guide = document.querySelector('#guide');
 const standalone = matchMedia('(display-mode: standalone)');
 let invitation;
 function syncInstall() {
-  install.hidden = standalone.matches || navigator.standalone === true;
+  install.hidden = window.parent !== window && window.parent === window.top && window.frameElement?.title === "ORIGAMI Games" || standalone.matches || navigator.standalone === true;
 }
 syncInstall();
 standalone.addEventListener('change', syncInstall);
@@ -54,7 +65,10 @@ async function checkCatalogue() {
     if (!latest.querySelector('main .games') || latest.title !== document.title) return;
     if (latest.querySelector('main').innerHTML !== originalMain ||
         latest.head.innerHTML !== originalHead) {
-      if (!controller.signal.aborted && !document.hidden && !guide.open) location.reload();
+      if (!controller.signal.aborted && !document.hidden && !guide.open) {
+        if (window.frameElement?.title === "ORIGAMI Games") window.parent.location.reload();
+        else location.reload();
+      }
     }
   } catch (error) {
     if (!controller.signal.aborted) console.warn('次の復帰時に更新を再確認します', error);
@@ -116,4 +130,5 @@ if (inLine) {
   install.onclick = () => guide.showModal();
 } else {
   note.append(copy);
+}
 }
