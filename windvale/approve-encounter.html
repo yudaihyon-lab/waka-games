@@ -1,0 +1,42 @@
+<!doctype html><html lang="ja"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
+<title>風見の谷 ｜ 開発承認</title>
+<style>body{margin:0;background:#14372e;color:white;text-align:center;font:16px system-ui}main{max-width:480px;margin:6vh auto;padding:15px}button{background:#ffda81;color:#17362b;font:bold 17px system-ui;border:none;border-radius:12px;padding:16px}</style>
+<main><h2>風見の谷 ｜ 開発承認</h2><p id="status">開発環境を確認中…</p><div id="login"></div><button hidden>今回の開発環境を承認する</button></main>
+<script src="../profile-maker/config.js"></script>
+<script type="module">
+import {signIn} from '../entry.js?v=auto2'
+import {rpc} from '../vip.js'
+const status=document.querySelector('#status'), button=document.querySelector('button')
+const encoded=location.hash.slice(1)
+history.replaceState(null,'',location.pathname)
+async function start(){
+ const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(encoded)))
+ if(Array.from(hash,x=>x.toString(16).padStart(2,'0')).join('')!=='7d22cf2403ffdaac4c13709d273681ae92fd8b250dcba5b89416bc7ac078ee0b'||top!==window){
+  status.textContent='今回の作業用リンクから開いてください。';return
+ }
+ const decode=s=>Uint8Array.from(atob(s.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0))
+ const recipient=await crypto.subtle.importKey('spki',decode(encoded),{name:'RSA-OAEP',hash:'SHA-256'},false,['encrypt'])
+ status.textContent='通常の共通アカウントでログインしてください。'
+ const root=document.querySelector('#login').attachShadow({mode:'closed'})
+ root.innerHTML='<link rel="stylesheet" href="../entry.css"><style>*{box-sizing:border-box}#entry{min-height:0}#entry .brand,#entry button[type=button]{display:none}</style><div></div>'
+ const session=await signIn({valleyMount:root.querySelector('div')})
+ root.replaceChildren()
+ if((await rpc(session.access,'origami_access')).role!=='master'){
+  status.textContent='マスター専用です。';return
+ }
+ status.textContent='今回のCodex Cloud作業環境に、南国の案内人・オリモン捕獲の実装のため本編の展開と再梱包を許可します。ビルド鍵はこの環境専用に暗号化して渡します。パスワードやログイン情報は渡しません。ご本人の依頼時のみ承認してください。'
+ button.hidden=false
+ button.onclick=async()=>{
+  button.disabled=true
+  try{
+   const material=await rpc(session.access,'origami_build',{game_name:'windvale'})
+   if(!/^[0-9a-f]{64}$/.test(material))throw Error()
+   const sealed=await crypto.subtle.encrypt('RSA-OAEP',recipient,new TextEncoder().encode(material))
+   const data=btoa(String.fromCharCode(...new Uint8Array(sealed))).replaceAll('+','-').replaceAll('/','_')
+   location.replace('https://219c907e504c8191a23359934f38b15d--3000--preview.chatgpt.site/#'+data)
+  }catch{status.textContent='承認できませんでした。作業用リンクからやり直してください。';button.hidden=true}
+ }
+}
+start().catch(()=>status.textContent='権限確認に失敗しました。作業用リンクからやり直してください。')
+</script></html>
