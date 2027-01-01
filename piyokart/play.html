@@ -1,0 +1,36 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ピヨカート ｜ 夕凪の大地</title>
+<style>
+*{touch-action:none;user-select:none;box-sizing:border-box}
+body{margin:0;background:#92dded;color:ivory;font:700 16px system-ui;overflow:hidden}
+canvas{display:block;position:absolute;inset:0;z-index:-1}
+button,aside{border:1px solid #fff9;background:#103934e6;color:ivory;font:inherit;border-radius:30px;padding:10px 20px;box-shadow:0 4px #10292066;min-height:46px}
+button{cursor:pointer}button:active,.held{transform:scale(.94);background:#cc6026}
+main{position:absolute;top:6%;left:5%;text-shadow:0 2px 6px #133934}
+h1{font:1000 clamp(35px,6vw,86px) system-ui;letter-spacing:-.05em;margin:0;paint-order:stroke fill;-webkit-text-stroke:6px #173d38;text-shadow:0 6px #173d38;transform:rotate(-4deg)}
+small{letter-spacing:.25em;font-size:12px}
+p{margin:16px 0}
+#go{background:#ffda61;color:#153730;border:3px solid #153730;box-shadow:0 4px #153730;font-size:20px;min-width:175px}
+aside{position:absolute;top:4%;left:3%;font-variant-numeric:tabular-nums}
+nav{position:absolute;top:4%;right:3%}
+footer{position:absolute;bottom:max(6%,env(safe-area-inset-bottom));left:max(4%,env(safe-area-inset-left));right:max(4%,env(safe-area-inset-right));display:flex;gap:10px;align-items:end;-webkit-touch-callout:none}
+#stick{width:clamp(94px,29vh,144px);aspect-ratio:1;border-radius:50%;background:#1039349e;border:2px solid #fff9;display:grid;place-items:center;position:relative}
+#stick:before{content:"◀　　　　 ▶";font-size:clamp(11px,3vh,16px);position:absolute}
+#knob{width:39%;aspect-ratio:1;border-radius:50%;background:ivory;box-shadow:0 4px #16363280;pointer-events:none}
+#gas{background:#ffda61;color:#153730;font-size:16px;border:2px solid #143b33;width:clamp(82px,23vh,122px);aspect-ratio:1;border-radius:50%}
+#gas.held{background:#ff9c34}
+#slide{height:62px;margin-bottom:5px}
+nav{right:max(3%,env(safe-area-inset-right))}
+aside{left:max(3%,env(safe-area-inset-left))}
+output{pointer-events:none}
+footer button{font-size:23px;width:clamp(60px,10vw,104px);padding:12px 0}
+#slide{margin-left:auto;font-size:16px;width:clamp(88px,15vw,116px)}
+output{position:absolute;top:23%;width:100%;text-align:center;color:#fff7cc;text-shadow:0 2px 4px #103934}
+[hidden]{display:none}
+@media(max-width:600px){main{top:13%}aside,nav button{font-size:13px;padding:12px}h1{font-size:48px}}
+#gate{position:fixed;inset:0;overflow:auto;background:#143b33;text-align:center;touch-action:pan-y;padding:2vh 4vw}#login{display:block} #status{margin:10vh auto 18px} body{overscroll-behavior:none;-webkit-user-select:none} @media(max-height:360px){footer{bottom:4%}#slide{height:52px}nav,aside{top:2%}}</style><div id="gate"><div id="login"></div><p id="status" role="status">ピヨカート ｜ 権限を確認中…</p><button id="retry" hidden>再読み込み</button> <button id="exit" hidden>ログアウト</button> <a href="../" style="color:ivory">ゲーム一覧</a></div><script src="../profile-maker/config.js"></script>
+<main hidden><small>WINDVALE　 /　01</small><h1>ピヨカート</h1><p>夕凪の大地　・　タイムアタック</p><button id="go" disabled>読み込み中…</button></main>
+<nav hidden><button id="mute">音 ON</button> <button id="stopBtn" hidden>Ⅱ</button></nav>
+<aside hidden></aside><output></output>
+<footer hidden><div id="stick" aria-label="ハンドル"><div id="knob"></div></div><button id="slide">ドリフト</button><button id="gas">アクセル</button></footer>
+<script type="module" src="./gate.js"></script></html>

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ピヨカート ｜ 夕凪の大地</title>
+<style>
+html,body{margin:0;overflow:hidden;background:#143b33;overscroll-behavior:none}
+iframe{position:fixed;border:0;left:0;top:0;width:100vw;height:100vh;height:100dvh}
+@media(orientation:portrait){
+ iframe{top:env(safe-area-inset-top,0px);width:100vh;width:calc(100dvh - env(safe-area-inset-top,0px) - max(env(safe-area-inset-bottom,0px),var(--nav,0px)));height:100vw;transform-origin:0 0;transform:translateX(100vw) rotate(90deg)}
+}
+</style>
+<iframe title="ピヨカート" src="./play.html" allow="autoplay"></iframe>
+<script>
+function fit(){
+ const android=/Android/i.test(navigator.userAgent)
+ const full=document.fullscreenElement||matchMedia('(display-mode: fullscreen)').matches
+ document.documentElement.style.setProperty('--nav',android&&!full?'48px':'0px')
+}
+fit()
+document.addEventListener('fullscreenchange',fit)
+</script></html>
