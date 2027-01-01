@@ -28,12 +28,10 @@ a{color:ivory}
 <div id="tools"><button id="testStart" type="button">20羽テスト</button><button id="screen" type="button">全画面</button><span id="screenNote" hidden role="status"></span></div>
 <form id="gate">
 <small>✦　WINDVALE　✦</small><h1>風見の谷</h1>
-<div>開発中 ・ VIP限定</div>
-<button type="submit">共通ログインで遊ぶ</button>
-<button type="button" id="manage" hidden>VIP管理</button>
+<button type="submit" hidden>再読み込み</button>
 <button type="button" id="switchAccount" hidden>アカウントを切り替える</button>
 <div role="status" id="note"></div>
-<a href="../">‹ ゲーム一覧へ</a>
+<a hidden href="../">‹ ゲーム一覧へ</a>
 </form>
 <script src="../profile-maker/config.js"></script>
 <script type="module">
@@ -64,30 +62,29 @@ document.addEventListener('fullscreenchange',syncScreen)
 document.addEventListener('webkitfullscreenchange',syncScreen)
 screenBtn.onclick=()=>setScreen(!!full(),true)
 import {rpc,manage} from '../vip.js'
-const admin=document.querySelector('#manage'),switcher=document.querySelector('#switchAccount')
+const switcher=document.querySelector('#switchAccount')
 switcher.onclick=()=>parent.valleyLogout()
-let ready=false
-form.onsubmit=async e=>{
- e.preventDefault()
+function retry(message){
+ note.textContent=message
+ btn.disabled=btn.hidden=switcher.hidden=form.querySelector('a').hidden=false
+}
+form.onsubmit=e=>{e.preventDefault();startValley()}
+async function startValley(){
  if(btn.disabled)return
- setScreen(false,false)
- btn.disabled=true;note.textContent='参加権限を確認中…'
+ btn.disabled=btn.hidden=switcher.hidden=form.querySelector('a').hidden=true
+ note.textContent='谷を読み込み中…'
  let url
  try{
   const access=await parent.valleyLogin()
-  switcher.hidden=false
   const {role}=await rpc(access,'origami_access')
-  admin.hidden=role!=='master'
-  if(role==='master'&&!ready){
-   admin.onclick=()=>manage(access)
-   ready=true;btn.disabled=false;btn.textContent='谷へ入る';note.textContent='マスターとしてログイン中';return
-  }
   if(!['vip','master'].includes(role)){
-   note.textContent='開発中のため、参加にはVIP権限が必要です。';btn.textContent='権限を再確認';btn.disabled=false;return
+   btn.textContent='権限を再確認'
+   return retry('開発中のため、参加にはVIP権限が必要です。')
   }
+  if(role==='master')parent.manageValley=doc=>manage(access,doc)
   const material=await rpc(access,'origami_build',{game_name:'windvale'})
   if(!/^[a-f0-9]{64}$/.test(material))throw Error()
-  const res=await fetch('./valley.bin?v=windvale-vip1',{cache:'no-cache'})
+  const res=await fetch('./valley.bin?v=windvale-auto2',{cache:'no-cache'})
   if(!res.ok)throw Error()
   const bytes=new Uint8Array(await res.arrayBuffer())
   const secret=await crypto.subtle.importKey('raw',new TextEncoder().encode(material),'PBKDF2',false,['deriveKey'])
@@ -99,8 +96,7 @@ form.onsubmit=async e=>{
   window.source62=code;await import(url)
   form.remove()
  }catch(err){
-  note.textContent='読み込みに失敗しました。再度お試しください'
-  btn.disabled=false
+  retry('読み込みに失敗しました。再度お試しください')
  }finally{if(url)URL.revokeObjectURL(url)}
 }
 
@@ -112,7 +108,7 @@ if(parent!==window&&typeof parent.take62==='function'){
   const url=URL.createObjectURL(new Blob([next.source],{type:'text/javascript'}))
   try{await import(url);form.remove()}catch(e){console.error(e);location.replace('./')}
   finally{URL.revokeObjectURL(url);parent.land62()}
- }else parent.land62()
+ }else {parent.land62();startValley()}
 }
 </script>
 </html>

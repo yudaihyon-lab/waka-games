@@ -48,7 +48,7 @@ export async function signIn({valleyMount}={}) {
   const info = brand.querySelector('[hidden]');
   if(valleyMount) info.textContent='風見の谷では初回にデータを引き継げます。次回からこの端末では自動ログインします。共有端末では遊んだ後にログアウトしてください。';
   else info.append(backupButton());
-  await new Promise(resolve => setTimeout(resolve, matchMedia('(prefers-reduced-motion: reduce)').matches ? 100 : 1900));
+  if(!valleyMount) await new Promise(resolve => setTimeout(resolve, matchMedia('(prefers-reduced-motion: reduce)').matches ? 100 : 1900));
   const {supabaseUrl, supabaseAnonKey} = window.PROFILE_MAKER_CONFIG;
   const key = 'origami-games.session.v1';
   const read = () => { try { return localStorage.getItem(key); } catch { return null; } };
@@ -99,6 +99,7 @@ export async function signIn({valleyMount}={}) {
       if (saved) return saved;
     } catch { /* Keep the token and game saves on network failures. */ }
   }
+  if(valleyMount) valleyMount.parentNode.host.hidden=false;
   entry.className = 'ready';
   brand.classList.remove('intro');
   const form = entry.querySelector('form');
