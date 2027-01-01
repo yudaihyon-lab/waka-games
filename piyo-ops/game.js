@@ -1581,8 +1581,14 @@ function launch(){
 }
 $('view').onclick=()=>{fps=!fps;$('view').textContent=fps?'一人称 ⇄':'三人称 ⇄'}
 $('pause').onclick=()=>team?abandonTeam():online?leave():menu('pause')
-$('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{}}
-if(!document.fullscreenEnabled)$('full').hidden=true
+const displayDoc=window.frameElement?.id==='opsViewport'?parent.document:document
+$('full').onclick=async()=>{
+ try{
+  if(displayDoc.fullscreenElement)await displayDoc.exitFullscreen()
+  else await displayDoc.documentElement.requestFullscreen({navigationUI:'hide'})
+ }catch{}
+}
+if(!displayDoc.fullscreenEnabled)$('full').hidden=true
 window.addEventListener('contextmenu',e=>e.preventDefault())
 function jump(){if(!watch&&state==='play'&&pos.y===0){vy=7;crouch=false;if(slide)slide=.24}}
 $('hop').onpointerdown=jump
