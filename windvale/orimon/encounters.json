@@ -100,11 +100,23 @@
    "hp":38,"energy":6,"attack":12,"defense":9,"speed":13,"intelligence":15,"spirit":11,"luck":9,
    "strike":"たいあたり","special":"花吹雪","power":"magic",
    "evolution":{"status":"pending","next":null,"level":null}
-  }
+  },
+  "06": {"model": "06-washi.glb", "height": 1.84, "level": 6, "hp": 44, "energy": 6, "attack": 16, "defense": 14, "speed": 9, "intelligence": 7, "spirit": 8, "luck": 5, "strike": "はさみ打ち", "special": "紅蓮ばさみ", "power": "physical", "warning": "大あごが開いた！ 次は大技だ", "palette": ["#da3444", "#ffb434", "#482638"], "evolution": {"status": "pending", "next": null, "level": null}},
+  "09": {"model": "09-washi.glb", "height": 1.51, "level": 6, "hp": 48, "energy": 6, "attack": 13, "defense": 16, "speed": 6, "intelligence": 9, "spirit": 11, "luck": 6, "strike": "のしかかり", "special": "富士おろし", "power": "physical", "warning": "山頂の雪が舞う！ 次は大技だ", "palette": ["#77ad56", "#fffced", "#eabc45"], "evolution": {"status": "pending", "next": null, "level": null}},
+  "10": {"model": "10-washi.glb", "height": 1.48, "level": 5, "hp": 32, "energy": 6, "attack": 10, "defense": 7, "speed": 17, "intelligence": 14, "spirit": 10, "luck": 8, "strike": "つばさ打ち", "special": "月影の波動", "power": "magic", "warning": "額の月が光った！ 次は大技だ", "palette": ["#995ef5", "#e6b8ff", "#ffd653"], "evolution": {"status": "pending", "next": null, "level": null}},
+  "11": {"model": "11-washi.glb", "height": 1.69, "level": 5, "hp": 36, "energy": 6, "attack": 13, "defense": 9, "speed": 14, "intelligence": 13, "spirit": 8, "luck": 7, "strike": "かみつき", "special": "いなずま走り", "power": "physical", "warning": "しっぽに雷が走る！ 次は大技だ", "palette": ["#ffb524", "#fff786", "#f56b25"], "evolution": {"status": "pending", "next": null, "level": null}},
+  "12": {"model": "12-washi.glb", "height": 1.44, "level": 5, "hp": 35, "energy": 6, "attack": 9, "defense": 8, "speed": 11, "intelligence": 16, "spirit": 13, "luck": 8, "strike": "ひらり打ち", "special": "しずくの舞", "power": "magic", "warning": "水滴が浮かんだ！ 次は大技だ", "palette": ["#57bfff", "#c6b5ff", "#ffc6da"], "evolution": {"status": "pending", "next": null, "level": null}},
+  "14": {"model": "14-washi.glb", "height": 1.47, "level": 4, "hp": 39, "energy": 6, "attack": 10, "defense": 10, "speed": 8, "intelligence": 12, "spirit": 12, "luck": 9, "strike": "ひれ打ち", "special": "みぞれ玉", "power": "magic", "warning": "雪の結晶が輝く！ 次は大技だ", "palette": ["#98e7ff", "#f9ffff", "#729fff"], "evolution": {"status": "pending", "next": null, "level": null}}
  },
  "encounters":[{"id":"04","path":[[4.1,63.3],[6,62.7],[6.5,64.6],[3.4,64.5]]},
  {"id": "01", "path": [[-15, 47], [-13.6, 46.6], [-14.3, 47.6], [-16.3, 47.2]]},
  {"id": "03", "path": [[26, 22], [27.4, 21.6], [27.1, 22.5], [25, 22.6]]},
  {"id": "05", "path": [[11, -25], [12.7, -25.3], [12, -24.3], [9.8, -24.7]]},
- {"id": "17", "path": [[-25, 22], [-23.5, 21.6], [-24.6, 22.4], [-26, 21.8]]}]
+ {"id": "17", "path": [[-25, 22], [-23.5, 21.6], [-24.6, 22.4], [-26, 21.8]]},
+ {"id": "06", "path": [[-42, -6], [-42.7, -6.4], [-43.2, -5.3], [-42.3, -5.2]]},
+ {"id": "09", "path": [[30, -10], [31.5, -10.4], [30.9, -9.3], [28.7, -9.6]]},
+ {"id": "10", "path": [[-6, -38], [-4.5, -38.4], [-5.1, -37.3], [-5.9, -37.6]]},
+ {"id": "11", "path": [[14, 49], [15.5, 48.6], [14.9, 49.7], [12.7, 49.4]]},
+ {"id": "12", "path": [[54, 14], [55.5, 13.6], [54.9, 14.7], [52.7, 14.4]]},
+ {"id": "14", "path": [[-35, 11], [-33.5, 10.6], [-34.1, 11.7], [-36.3, 11.4]]}]
 }

@@ -91,7 +91,7 @@ function mountGuide(){
   modal.style.cssText='padding:0;border:none;width:100%;height:100%;max-width:none;max-height:none;margin:0'
   const frame=document.createElement('iframe')
   frame.title='オリモン図鑑'
-  frame.src='./orimon/?v=wild10a'
+  frame.src='./orimon/?v=wild16a'
   frame.style.cssText='display:block;width:100%;height:100%;border:0;position:static;transform:none'
   modal.append(frame)
   document.body.append(modal)
@@ -139,7 +139,7 @@ async function startValley(){
   if(role==='master')parent.manageValley=doc=>manage(access,doc)
   const material=await rpc(access,'origami_build',{game_name:'windvale'})
   if(!/^[a-f0-9]{64}$/.test(material))throw Error()
-  const res=await fetch('./valley.bin?v=windvale-tailor3',{cache:'no-cache'})
+  const res=await fetch('./valley.bin?v=windvale-wild16a',{cache:'no-cache'})
   if(!res.ok)throw Error()
   const bytes=new Uint8Array(await res.arrayBuffer())
   const secret=await crypto.subtle.importKey('raw',new TextEncoder().encode(material),'PBKDF2',false,['deriveKey'])
