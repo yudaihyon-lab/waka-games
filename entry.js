@@ -58,7 +58,19 @@ export async function signIn({valleyMount}={}) {
   function session(result) {
     if (!result.access_token || !result.user?.id || !result.refresh_token) throw Error();
     try { localStorage.setItem(key,result.refresh_token); } catch { /* This launch only */ }
-    return {...(valleyMount ? {access:result.access_token} : {}),userId:result.user.id, logout:async () => {
+    return {...(valleyMount ? {access:result.access_token} : {}),userId:result.user.id,
+      async addVipManager(doc) {
+        const {rpc,manage}=await import('./vip.js');
+        const {role}=await rpc(result.access_token,'origami_access');
+        const header=doc.querySelector('main header');
+        if(role!=='master'||!header||header.querySelector('#manageVip')) return;
+        const button=doc.createElement('button');
+        button.id='manageVip';
+        button.textContent='VIP管理';
+        button.onclick=()=>manage(result.access_token,doc);
+        header.append(button);
+      },
+      logout:async () => {
       forget();
       await fetch(supabaseUrl + '/auth/v1/logout?scope=local', {
         method:'POST', headers:{apikey:supabaseAnonKey, Authorization:'Bearer ' + result.access_token},

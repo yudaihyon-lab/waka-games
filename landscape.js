@@ -25,6 +25,7 @@ function configureFrame(frame) {
   const doc = frame.contentDocument;
   if (!doc || doc.URL === 'about:blank') return;
   if (frame === viewport && doc.querySelector('main .games')) {
+    session.addVipManager(doc).catch(()=>{});
     const leave = doc.createElement('button');
     leave.id = 'leave';
     leave.textContent = 'ログアウト';
