@@ -49,27 +49,25 @@ dialog p{margin:12px 0 20px}
 dialog button{width:100%;background:#eadb9e;color:#1b3029}
 @media(max-width:580px){#install{width:100%}}
 @media (orientation:landscape) {
-  main{padding:10px clamp(12px,2vw,24px) 24px}
-  header{margin-bottom:10px;gap:6px}
-  .mark{transform:scale(.7) rotate(-7deg);margin:-6px}
-  h1{font-size:22px;margin-left:6px}
-  .games{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-  .game{display:flex;flex-direction:column;border-radius:14px}
-  .image{width:100%;aspect-ratio:16/9;max-height:38dvh}
-  .profile .image{font-size:52px}
-  .details{padding:10px;gap:6px;flex:1}
-  .details h2{font-size:17px}
-  .details p{font-size:13px;line-height:1.4;margin-bottom:3px}
-  .play{margin-top:auto;min-height:40px;font-size:14px}
+  main{padding:8px 14px 12px}
+  header{margin-bottom:8px;gap:6px}
+  .mark{transform:scale(.6) rotate(-7deg);margin:-9px}
+  h1{font-size:19px;margin-left:5px}
+  .games{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+  .game{border:0;background:none;box-shadow:none;border-radius:10px}
+  .image{border-radius:10px;aspect-ratio:5/4;max-height:clamp(78px,calc(50dvh - 75px),150px)}
+  .image strong{font-size:11px;right:5px!important;top:6px!important;padding:3px 6px!important}
+  .profile .image{font-size:42px}
+  .details{padding:5px 2px 0}
+  .details h2{font-size:13px;line-height:1.25;overflow-wrap:anywhere}
+  .details p,.details .play{display:none}
 }
-@media (orientation:landscape) and (max-height:450px) {
-  .image{max-height:36dvh}
-  .details p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-  .details h2{font-size:16px}
+@media (orientation:landscape) and (min-width:960px) {
+  .games{grid-template-columns:repeat(6,minmax(0,1fr))}
 }
-@media (orientation:landscape) and (max-width:650px) {
-  .games{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .image{max-height:32dvh}
+@media (orientation:landscape) and (max-width:620px) {
+  .games{gap:8px}
+  .details h2{font-size:12px}
 }
 </style>
 </head>
