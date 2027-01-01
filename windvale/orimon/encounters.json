@@ -1,6 +1,12 @@
 {
  "partner": "07",
  "species": {
+  "34": {"model": "34-washi.glb", "height": 1.78, "level": 6, "hp": 36, "energy": 6, "attack": 15, "defense": 9, "speed": 15, "intelligence": 13, "spirit": 8, "luck": 7, "strike": "かぎづめ", "special": "雷光翼", "power": "physical", "warning": "翼が光る 次は大技だ", "palette": ["#ffe04a", "#437cff", "#fff7da"], "evolution": {"status": "pending", "next": null, "level": null}},
+  "44": {"model": "44-washi.glb", "height": 1.57, "level": 4, "hp": 32, "energy": 6, "attack": 8, "defense": 9, "speed": 9, "intelligence": 14, "spirit": 12, "luck": 9, "strike": "わたあめ突き", "special": "夢のゆりかご", "power": "magic", "warning": "雲が膨らむ 次は大技だ", "palette": ["#dfaaff", "#fff4af", "#fff7da"], "evolution": {"status": "pending", "next": null, "level": null}},
+  "45": {"model": "45-washi.glb", "height": 1.65, "level": 5, "hp": 34, "energy": 6, "attack": 14, "defense": 10, "speed": 16, "intelligence": 8, "spirit": 8, "luck": 7, "strike": "葉切り", "special": "二刀つむじ", "power": "physical", "warning": "鎌を構えた 次は大技だ", "palette": ["#96ef56", "#ff6244", "#fff7da"], "evolution": {"status": "pending", "next": null, "level": null}},
+  "35": {"model": "35-washi.glb", "height": 1.62, "level": 5, "hp": 34, "energy": 6, "attack": 10, "defense": 9, "speed": 15, "intelligence": 14, "spirit": 10, "luck": 9, "strike": "ねこパンチ", "special": "宵の鬼火", "power": "magic", "warning": "鬼火が揺れる 次は大技だ", "palette": ["#ae70ff", "#68dafa", "#fff7da"], "evolution": {"status": "pending", "next": null, "level": null}},
+  "36": {"model": "36-washi.glb", "height": 1.52, "level": 4, "hp": 32, "energy": 6, "attack": 9, "defense": 10, "speed": 13, "intelligence": 13, "spirit": 12, "luck": 7, "strike": "雪つぶて", "special": "氷晶の尾", "power": "magic", "warning": "尾が凍りつく 次は大技だ", "palette": ["#82eaff", "#efffff", "#fff7da"], "evolution": {"status": "pending", "next": null, "level": null}},
+  "43": {"model": "43-washi.glb", "height": 1.71, "level": 6, "hp": 36, "energy": 6, "attack": 14, "defense": 14, "speed": 10, "intelligence": 10, "spirit": 9, "luck": 6, "strike": "くちばし", "special": "氷刃斬り", "power": "physical", "warning": "氷の刃が光る 次は大技だ", "palette": ["#4b95ff", "#afffff", "#fff7da"], "evolution": {"status": "pending", "next": null, "level": null}},
   "01": {
    "model": "01-washi.glb",
    "height": 1.67,
@@ -114,5 +120,6 @@
   "19": {"model": "19-washi.glb", "height": 1.37, "level": 4, "hp": 31, "energy": 6, "attack": 10, "defense": 8, "speed": 15, "intelligence": 13, "spirit": 10, "luck": 9, "strike": "針さし", "special": "蜜のきらめき", "power": "magic", "warning": "羽に光が集まった！ 次は大技だ", "palette": ["#ffca27", "#fffabf", "#f49325"], "evolution": {"status": "pending", "next": null, "level": null}},
   "20": {"model": "20-washi.glb", "height": 1.58, "level": 5, "hp": 37, "energy": 6, "attack": 10, "defense": 10, "speed": 12, "intelligence": 14, "spirit": 11, "luck": 10, "strike": "しっぽ打ち", "special": "化け葉吹雪", "power": "magic", "warning": "頭の葉が揺れた！ 次は大技だ", "palette": ["#80b441", "#f2bd50", "#cf7435"], "evolution": {"status": "pending", "next": null, "level": null}}
  },
- "encounters": []
+ "encounters": [],
+ "southern": {"coco": [{"id": "34", "path": [[-19, 33]]}, {"id": "44", "path": [[-6, 47]]}, {"id": "45", "path": [[38, -4]]}], "baobab": [{"id": "35", "path": [[-14, 31]]}, {"id": "36", "path": [[-8, 45]]}, {"id": "43", "path": [[26, 27]]}]}
 }
