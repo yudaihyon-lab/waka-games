@@ -1,0 +1,40 @@
+<!doctype html><html lang="ja"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>ORIGAMI Games | パスワード変更</title>
+<link rel="stylesheet" href="entry.css">
+<style>body{margin:0;color:white;font-family:system-ui}input,button{box-sizing:border-box;border-radius:8px}</style>
+<section id="entry"><form method="post"><h2>ORIGAMI Games</h2>
+<label>新しいパスワード（8文字以上）<input type="password" required minlength="8" autocomplete="new-password"></label>
+<button type="submit">変更する</button><div role="status"></div></form></section>
+<script src="profile-maker/config.js"></script>
+<script type="module">
+const hash=new URLSearchParams(location.hash.slice(1));
+history.replaceState(null,'',location.pathname);
+const token=hash.get('access_token');
+const {supabaseUrl,supabaseAnonKey}=window.PROFILE_MAKER_CONFIG;
+const form=document.querySelector('form'), status=form.querySelector('[role=status]');
+const button=form.querySelector('button');
+if(!token||hash.get('type')!=='recovery'){
+  status.textContent='復旧メールのリンクを開いてください。';
+  button.disabled=true;
+}
+form.onsubmit=async event=>{
+  event.preventDefault();
+  if(button.disabled)return;
+  button.disabled=true;
+  try{
+    const res=await fetch(supabaseUrl+'/auth/v1/user',{
+      method:'PUT',redirect:'error',
+      headers:{apikey:supabaseAnonKey,Authorization:'Bearer '+token,'Content-Type':'application/json'},
+      body:JSON.stringify({password:form.querySelector('input').value})
+    });
+    if(!res.ok)throw Error();
+    form.reset();
+    status.textContent='変更しました。アプリに戻ってログインしてください。';
+  }catch{
+    button.disabled=false;
+    status.textContent='変更できませんでした。パスワードやリンクの期限を確認してください。';
+  }
+};
+</script></html>

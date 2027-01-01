@@ -34,10 +34,13 @@ export async function signIn() {
     </div>
     <form hidden method="post">
       <h2>ログイン</h2>
-      <label>メールアドレス<input type="email" autocomplete="username" required></label>
+      <label>ユーザー名 または 登録済みメール<input autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="254"></label>
+      <label hidden>復旧用メール（任意）<input type="email" autocomplete="email"></label>
+      <label hidden>復旧コード<input autocomplete="off" autocapitalize="none"></label>
       <label>パスワード<input type="password" autocomplete="current-password" required></label>
       <button type="submit">ログイン</button>
       <button type="button">初めての方は新規登録</button>
+      <button type="button">パスワードを忘れた</button>
       <div role="status"></div>
     </form>`;
   document.body.replaceChildren(entry);
@@ -49,47 +52,80 @@ export async function signIn() {
   brand.classList.remove('intro');
   const form = entry.querySelector('form');
   info.hidden = form.hidden = false;
-  const [email,password] = form.querySelectorAll('input');
-  const [submit,toggle] = form.querySelectorAll('button');
+  const [name,email,code,password] = form.querySelectorAll('input');
+  const [submit,toggle,forgot] = form.querySelectorAll('button');
   const message = form.querySelector('[role=status]');
   const {supabaseUrl, supabaseAnonKey} = window.PROFILE_MAKER_CONFIG;
-  let registering = false;
-  toggle.onclick = () => {
-    registering = !registering;
-    form.querySelector('h2').textContent = registering ? '新規登録' : 'ログイン';
-    password.autocomplete = registering ? 'new-password' : 'current-password';
-    password.minLength = registering ? 8 : 1;
-    password.value = '';
-    password.placeholder = registering ? '8文字以上' : '';
-    submit.textContent = registering ? '登録する' : 'ログイン';
-    toggle.textContent = registering ? 'ログインに戻る' : '初めての方は新規登録';
-    message.textContent = '';
-  };
-  return new Promise(resolve => {
-    form.onsubmit = async event => {
+  let mode = 'login';
+  function show(field,visible) {
+    field.disabled = field.parentElement.hidden = !visible;
+  }
+  function change(next) {
+    mode = next;
+    const login = mode==='login', signup = mode==='signup', reset = mode==='reset';
+    form.reset();
+    name.parentNode.firstChild.data = login?'ユーザー名 または 登録済みメール':'ユーザー名';
+    password.parentNode.firstChild.data = reset?'新しいパスワード':'パスワード';
+    show(name,login||signup||reset);
+    show(email,signup||mode==='mail');
+    email.required = mode==='mail';
+    email.parentNode.firstChild.data = signup?'復旧用メール（任意）':'登録済みメール';
+    show(code,reset);
+    code.required = reset;
+    show(password,login||signup||reset);
+    password.autocomplete = login?'current-password':'new-password';
+    password.minLength = login?1:8;
+    password.placeholder = login?'':'8文字以上';
+    form.querySelector('h2').textContent = submit.textContent =
+      ({login:'ログイン',signup:'新規登録',reset:'パスワードを変更',mail:'復旧メールを送る'})[mode];
+    submit.hidden = mode==='saved';
+    if(submit.hidden) form.querySelector('h2').textContent='復旧コードを保管してください';
+    toggle.textContent = login?'初めての方は新規登録':'ログインに戻る';
+    forgot.hidden = !login&&!reset;
+    forgot.textContent = reset?'メールで復旧する':'パスワードを忘れた';
+    message.textContent = signup?'本名を避け、ひらがな・カタカナ・漢字・英数字・_ の3〜20文字で。':'';
+  }
+  toggle.onclick = () => change(mode==='login'?'signup':'login');
+  forgot.onclick = () => change(mode==='reset'?'mail':'reset');
+  return new Promise(resolve=>{
+    form.onsubmit = async event=>{
       event.preventDefault();
-      if (submit.disabled) return;
-      submit.disabled = toggle.disabled = true;
-      message.textContent = '確認中…';
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 15000);
+      if(submit.disabled||mode==='saved') return;
+      submit.disabled=toggle.disabled=forgot.disabled=true;
+      message.textContent='確認中…';
+      const controller=new AbortController();
+      const timeout=setTimeout(()=>controller.abort(),20000);
       try {
-        const endpoint = registering ? 'signup?redirect_to=' + encodeURIComponent(new URL('./',location.href)) : 'token?grant_type=password';
-        const response = await fetch(supabaseUrl + '/auth/v1/' + endpoint, {
-          method:'POST', headers:{apikey:supabaseAnonKey,'Content-Type':'application/json'},
-          body:JSON.stringify({email:email.value.trim(),password:password.value}),
-          signal:controller.signal, cache:'no-store', redirect:'error'
+        const username=name.value.trim();
+        const legacy=mode==='login'&&username.includes('@');
+        const mail=mode==='mail';
+        const path=mail?'/auth/v1/recover?redirect_to='+encodeURIComponent(new URL('./recover.html',location.href)):
+          legacy?'/auth/v1/token?grant_type=password':'/functions/v1/origami-account';
+        const body=mail?{email:email.value.trim()}:legacy?{email:username,password:password.value}:
+          {action:mode,name:username,password:password.value,email:email.value.trim(),code:code.value.trim().toLowerCase()};
+        const response=await fetch(supabaseUrl+path,{
+          method:'POST',headers:{apikey:supabaseAnonKey,'Content-Type':'application/json'},
+          body:JSON.stringify(body),signal:controller.signal,cache:'no-store',redirect:'error'
         });
-        const result = await response.json();
-        if (!response.ok) {
-          message.textContent = response.status === 429 ? 'しばらく待ってから再試行してください。'
-            : registering ? '登録できませんでした。入力内容やメールの受信設定をご確認ください。'
-            : 'メールの確認を済ませ、アドレスとパスワードをご確認ください。';
+        const result=await response.json();
+        if(!response.ok) {
+          message.textContent=response.status===429?'時間をおいて再試行してください。':
+            mode==='signup'?'登録できません。別の名前を試すか入力内容を確認してください。':'入力内容やメールの確認状況を確認してください。';
           return;
         }
-        if (registering && !result.access_token) {
-          toggle.onclick();
-          message.textContent = '確認メールのリンクを開き、アプリに戻ってログインしてください。';
+        if(mail) {
+          change('login');
+          message.textContent='登録済みの場合はメールが届きます。リンクから変更してください。';
+          return;
+        }
+        if(mode!=='login') {
+          if(!result.code) throw Error();
+          change('saved');
+          const output=document.createElement('code');
+          output.style.cssText='display:block;overflow-wrap:anywhere;user-select:all;font-size:16px';
+          output.textContent=result.code;
+          message.append('ユーザー名と一緒に安全な場所に控えてください。人に見せないでください。',output,
+            result.confirm?'メールのリンクで確認後にログインしてください。':'このコードは一度だけ使えます。');
           return;
         }
         if (!result.access_token || !result.user?.id) throw Error();
@@ -105,8 +141,9 @@ export async function signIn() {
         message.textContent = '接続できませんでした。通信を確認してもう一度お試しください。';
       } finally {
         clearTimeout(timeout);
-        submit.disabled = toggle.disabled = false;
+        submit.disabled = toggle.disabled = forgot.disabled = false;
       }
     };
   });
 }
+
