@@ -1,3 +1,4 @@
+if (location.hash.includes('access_token=')) history.replaceState(null, '', location.pathname + location.search);
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./workshop-sw.js', {updateViaCache:'none'})
     .catch(error => console.warn('更新確認を開始できませんでした', error));
@@ -5,9 +6,15 @@ if ('serviceWorker' in navigator) {
 
 const appMode = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 if (window === window.top && appMode) {
-  import('./landscape.js?v=2').catch(error => {
-    console.warn(error);
-    setupCatalogue();
+  document.body.replaceChildren();
+  import('./entry.js').then(module => module.signIn()).then(async session => {
+    const shell = await import('./landscape.js?v=3');
+    shell.start(session);
+  }).catch(() => {
+    const retry = document.createElement('button');
+    retry.textContent = 'ログイン画面を再読み込み';
+    retry.onclick = () => location.reload();
+    document.body.replaceChildren(retry);
   });
 } else {
   setupCatalogue();
@@ -16,6 +23,7 @@ if (window === window.top && appMode) {
 function setupCatalogue() {
 const originalMain = document.querySelector("main").innerHTML;
 const originalHead = document.head.innerHTML;
+import('./entry.js').then(module => document.querySelector('main').append(module.backupButton()));
 const install = document.querySelector('#install');
 const guide = document.querySelector('#guide');
 const standalone = matchMedia('(display-mode: standalone)');

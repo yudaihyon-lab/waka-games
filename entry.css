@@ -1,0 +1,25 @@
+#entry{min-height:100dvh;display:grid;place-items:center;padding:14px;background:radial-gradient(ellipse at 32% 33%,#375842,#132e27 75%)}
+#entry form{display:grid;gap:9px;max-width:360px;width:100%}
+#entry label{display:grid;gap:4px;font-size:13px}
+#entry input{font:inherit;font-size:16px;padding:9px;border-radius:9px;border:1px solid #acc3a5;background:#10251e;color:white;width:100%;min-width:0}
+#entry button{min-height:38px;padding:7px;font-size:14px}
+#entry button[type=submit]{background:#f5dd99;color:#1b3029}
+#entry .brand{text-align:center;display:grid;justify-items:center;gap:16px}
+#entry .brand strong{font-size:clamp(22px,4vw,32px);letter-spacing:-.04em}
+#entry small{font-size:12px;color:#d6e2d5;max-width:280px}
+#entry [role=status]{color:#ffe296;font-size:13px}
+#entry [hidden]{display:none}
+#entry .intro .mark{animation:sheet 1.45s both}
+#entry .intro .mark:before{transform-origin:right;animation:fold .8s .23s both}
+#entry .intro .mark:after{transform-origin:left;animation:fold .8s .35s both}
+#entry .intro strong{animation:reveal .65s .72s both}
+@keyframes sheet{0%{opacity:0;transform:translateY(-45px) rotate(-85deg) scale(.5)}65%{transform:rotate(5deg) scale(1.5)}100%{transform:rotate(-7deg) scale(1.3)}}
+@keyframes fold{from{transform:perspective(90px) rotateY(90deg)}}
+@keyframes reveal{from{opacity:0;transform:translateY(12px)}}
+@media(orientation:landscape) and (min-width:560px){
+ #entry.ready{grid-template-columns:1fr 1fr;gap:24px;padding-inline:6vw}
+}
+@media(prefers-reduced-motion:reduce){#entry * ,#entry *::before,#entry *::after{animation:none!important}}
+#backupOps,#leave{font-size:13px;padding:6px 12px;min-height:36px}
+#backupOps{display:block;margin:16px auto}
+#leave{margin-left:auto}

@@ -1,3 +1,4 @@
+export function start(session) {
 const viewport = document.createElement('iframe');
 viewport.title = 'ORIGAMI Games';
 viewport.allow = "autoplay; fullscreen 'none'";
@@ -23,6 +24,16 @@ document.head.append(layout);
 function configureFrame(frame) {
   const doc = frame.contentDocument;
   if (!doc || doc.URL === 'about:blank') return;
+  if (frame === viewport && doc.querySelector('main .games')) {
+    const leave = doc.createElement('button');
+    leave.id = 'leave';
+    leave.textContent = 'ログアウト';
+    leave.onclick = () => {
+      session.logout().catch(() => {});
+      location.reload();
+    };
+    doc.querySelector('header').append(leave);
+  }
   const style = doc.createElement('style');
   style.textContent = `
     button:is(#full,#fullView,#screen,#fsBtn,#fsCta,#fullscreen,#fullscreenBtn),
@@ -64,3 +75,5 @@ viewport.addEventListener('load', () => {
 document.body.replaceChildren(viewport, turn);
 checkDirection();
 screen.orientation?.lock?.('any').catch(() => {});
+
+}

@@ -8,7 +8,15 @@
 <link rel="apple-touch-icon" href="./workshop-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ORIGAMI Games">
-<script defer src="./workshop.js?v=5"></script>
+<script>
+if (window === top && (matchMedia('(display-mode: standalone)').matches || navigator.standalone)) {
+  document.documentElement.classList.add('app-launch');
+}
+</script>
+<style>.app-launch body>main{display:none}</style>
+<script defer src="./profile-maker/config.js"></script>
+<link rel="stylesheet" href="./entry.css">
+<script defer src="./workshop.js?v=6"></script>
 <title>ORIGAMI Games</title>
 <style>
 *{box-sizing:border-box}
@@ -106,6 +114,3 @@ dialog button{width:100%;background:#eadb9e;color:#1b3029}
 </main>
 </body>
 </html>
-
-
-
