@@ -105,6 +105,11 @@ function mountGuide(){
   modal.showModal()
  }
  function attach(){
+  const bar=book.querySelector('.folio .bar')
+  if(bar){
+   if(!bar.contains(button))bar.insertBefore(button,bar.querySelector('.pals'))
+   return
+  }
   const strip=book.querySelector('#bagTab')?.closest('.strip')
   if(!strip||strip.contains(button))return
   strip.style.gridTemplateColumns='repeat('+(strip.children.length+1)+',minmax(0,1fr))'
@@ -133,7 +138,7 @@ async function startValley(){
   if(role==='master')parent.manageValley=doc=>manage(access,doc)
   const material=await rpc(access,'origami_build',{game_name:'windvale'})
   if(!/^[a-f0-9]{64}$/.test(material))throw Error()
-  const res=await fetch('./valley.bin?v=windvale-sakura07a',{cache:'no-cache'})
+  const res=await fetch('./valley.bin?v=windvale-journal08a',{cache:'no-cache'})
   if(!res.ok)throw Error()
   const bytes=new Uint8Array(await res.arrayBuffer())
   const secret=await crypto.subtle.importKey('raw',new TextEncoder().encode(material),'PBKDF2',false,['deriveKey'])
