@@ -49,14 +49,22 @@ async function unlock(code) {
     try { if ($('#save').checked) localStorage.setItem(storageKey,code) } catch {}
     const split = data.indexOf(0)
     const [notes,lyrics] = JSON.parse(new TextDecoder().decode(data.subarray(0,split)))
-    const {init} = await import('./game.js?v=split1')
-    // Both one-shots share the song key, with an independent IV.
-    const response=await fetch('acoustic.bin')
+    const {init} = await import('./game.js?v=studio1')
+    // Six length-prefixed WAVs, encrypted separately from the song.
+    const response=await fetch('studio.bin')
     if(!response.ok)throw Error()
     const pack=new Uint8Array(await response.arrayBuffer())
-    const wav=await crypto.subtle.decrypt({name:'AES-GCM',iv:pack.subarray(0,12)},key,pack.subarray(12))
-    const boundary=4+new DataView(wav).getUint32(0)
-    await init(notes,lyrics,data.buffer.slice(split+1),[wav.slice(4,boundary),wav.slice(boundary)])
+    const dataBuffer=await crypto.subtle.decrypt({name:'AES-GCM',iv:pack.subarray(0,12)},key,pack.subarray(12))
+    const view=new DataView(dataBuffer), samples=[]
+    for(let pos=0;pos<view.byteLength;){
+      const size=view.getUint32(pos)
+      pos+=4
+      if(!size||pos+size>view.byteLength)throw Error('Invalid drum sample')
+      samples.push(dataBuffer.slice(pos,pos+size))
+      pos+=size
+    }
+    if(samples.length!==6)throw Error('Incomplete drum set')
+    await init(notes,lyrics,data.buffer.slice(split+1),samples)
     file = supplied = null
     $('#gate').remove()
     $('main').hidden = false

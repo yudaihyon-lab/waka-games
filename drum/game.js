@@ -12,18 +12,21 @@ function save(key,n) { try { localStorage.setItem('piyo.drum.'+key,n) } catch {}
 export async function init(chart, lyrics, bytes, acoustic) {
   const sound = new AudioContext()
   const song = await sound.decodeAudioData(bytes)
-  const hits=await Promise.all([0,1,4,5,6,7,9].map(async i=>{
-    if(i<2)return sound.decodeAudioData(acoustic[i])
-    const file=await fetch('hit'+i+'.wav')
-    return sound.decodeAudioData(await file.arrayBuffer())
-  }))
+  const [kick,snare,tom2,drTom,splash,crash]=await Promise.all(
+    acoustic.map(sample=>sound.decodeAudioData(sample))
+  )
+  // The two toms have nearly the same fundamental. Tune tom2 around drTom.
+  const padsAudio=[
+    [kick,1,.55], [snare,1,.6], [snare,1,.6],
+    [tom2,2**(5/12),.5], [drTom,1,.38], [tom2,2**(-4/12),.5],
+    [splash,1,.42], [crash,1,.32]
+  ]
   function drum(lane,velocity){
     const src=sound.createBufferSource(),gain=sound.createGain()
-    src.buffer=hits[lane<2?lane:lane-1]
-    src.playbackRate.value=[1,1,1,1.75,1.48,.88,1.55,1][lane]
-    gain.gain.value=[.55,.6,.6,.6,.6,.6,.36,.4][lane]*velocity
-    // The smaller splash has a shorter decay than the crash.
-    if(lane===6)gain.gain.exponentialRampToValueAtTime(.001,sound.currentTime+.72)
+    const [sample,rate,volume]=padsAudio[lane]
+    src.buffer=sample
+    src.playbackRate.value=rate
+    gain.gain.value=volume*velocity
     src.connect(gain).connect(sound.destination)
     src.start()
   }
