@@ -36,10 +36,10 @@ async function unlock(code) {
       if (!res.ok) throw Error()
       file = new Uint8Array(await res.arrayBuffer())
     }
-    let data
+    let data,key
     try {
       const raw = Uint8Array.from(atob(code.replace(/-/g,'+').replace(/_/g,'/')), c=>c.charCodeAt(0))
-      const key = await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt'])
+      key = await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt'])
       data = new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:file.subarray(0,12)},key,file.subarray(12)))
     } catch {
       form.hidden = false
@@ -49,8 +49,14 @@ async function unlock(code) {
     try { if ($('#save').checked) localStorage.setItem(storageKey,code) } catch {}
     const split = data.indexOf(0)
     const [notes,lyrics] = JSON.parse(new TextDecoder().decode(data.subarray(0,split)))
-    const {init} = await import('./game.js')
-    await init(notes,lyrics,data.buffer.slice(split+1))
+    const {init} = await import('./game.js?v=kit1')
+    // Both one-shots share the song key, with an independent IV.
+    const response=await fetch('acoustic.bin')
+    if(!response.ok)throw Error()
+    const pack=new Uint8Array(await response.arrayBuffer())
+    const wav=await crypto.subtle.decrypt({name:'AES-GCM',iv:pack.subarray(0,12)},key,pack.subarray(12))
+    const boundary=4+new DataView(wav).getUint32(0)
+    await init(notes,lyrics,data.buffer.slice(split+1),[wav.slice(4,boundary),wav.slice(boundary)])
     file = supplied = null
     $('#gate').remove()
     $('main').hidden = false
