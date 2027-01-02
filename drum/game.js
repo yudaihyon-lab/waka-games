@@ -1,9 +1,9 @@
 // Positions are percentages of the playfield below the score bar.
-const layout=[[37,26],[31,74],[60,74],[66,26]]
+const layout=[[86,72],[14,72],[38,72],[62,72]]
 const $ = id => document.getElementById(id)
 const colors = ['#44f5c5','#59bcff','#ff795d','#ffda43']
 const names = ['ハイハット','スネア','タム','クラッシュ']
-const keys = ['D','F','J','K']
+const keys = ['K','D','F','J']
 const canvas = document.querySelector('canvas'), pen = canvas.getContext('2d')
 const dialog = document.querySelector('dialog')
 const read = key => { try { return Number(localStorage.getItem('piyo.drum.'+key))||0 } catch { return 0 } }
@@ -66,7 +66,7 @@ export async function init(chart, lyrics, bytes, acoustic) {
   const beatTimes=chart.filter(([,lane])=>lane!==2).map(([time])=>time)
   const beatLights=Array.from($('beats').children)
   let beatIndex=-1
-  const bestKey=()=>'groove-'+level+'-'+full
+  const bestKey=()=>'row-'+level+'-'+full
   function select(){
     for(const [id,value] of [['levels',level],['length',full]]){
       Array.from($(id).children).forEach((button,i)=>{
@@ -94,7 +94,7 @@ export async function init(chart, lyrics, bytes, acoustic) {
   }
   dialog.oncancel=e=>{if(state!=='menu')e.preventDefault()}
   $('settings').onclick=()=>{
-    panel('<h2>タイミング調整</h2><p>音に合わせて叩くと判定が遅い場合は＋へ</p><input aria-label="判定補正" type="range" min="-250" max="250" step="5" value="'+offset+'"><p id="ms"></p><p>中央から飛んでくる球が打面のキー表示に重なる瞬間に、その楽器を叩きます。ふつう以上はハイハットを8分音符で刻み、2拍目と4拍目にスネアを重ねます。ハイハットは白い二重丸で自動的にオープン。フリー演奏では打面の上側か Shift＋D でオープン。PCは D・F・J・K、スペースで一時停止。</p>',[
+    panel('<h2>タイミング調整</h2><p>音に合わせて叩くと判定が遅い場合は＋へ</p><input aria-label="判定補正" type="range" min="-250" max="250" step="5" value="'+offset+'"><p id="ms"></p><p>中央から飛んでくる球が打面のキー表示に重なる瞬間に、その楽器を叩きます。ふつうは4分刻みが基本。2拍目と4拍目はスネア、サビでは時々8分刻みが入ります。ハイハットは白い二重丸で自動的にオープン。フリー演奏では打面の上側か Shift＋K でオープン。PCは D・F・J・K、スペースで一時停止。</p>',[
       ['決定',()=>{offset=Number(slider.value);save('offset',offset)}],
       ['キーの保存を解除',()=>{try{localStorage.removeItem('drum.live.key1')}catch{}}]
     ])
@@ -316,11 +316,11 @@ export async function init(chart, lyrics, bytes, acoustic) {
       }
     }
     if(free)return
-    const lead=[1.12,.84,.76][level]
-    const ox=w*.5,oy=h*.5
+    const lead=[1.32,1.08,.92][level]
+    const ox=w*.5,oy=h*.19
     // Evaluate the same quadratic for the guides, note positions and tails.
     function path(i,a){
-      const [mx,my]=[[49,29],[36,52],[51,70],[63,47]][i]
+      const [mx,my]=[[79,22],[21,22],[39,37],[61,37]][i]
       const u=1-a
       return [u*u*ox+2*u*a*w*mx/100+a*a*xAt(i),u*u*oy+2*u*a*h*my/100+a*a*yAt(i)]
     }
@@ -447,12 +447,11 @@ function arrange(chart,level,start,end){
     if([134,135,334,335,543].includes(i)||(i>664&&i<676))continue
     if(accents.has(i)){
       add(CRASH)
-      if(level>0&&nextBeat!==undefined)add(HAT,off,.64)
+      if(level===2&&chorus&&nextBeat!==undefined)add(HAT,off,.64)
       continue
     }
     if(quiet){
       if(i%4===0||level>0&&i%2===0||level===2)add(HAT,t,.52)
-      if(level===2)add(HAT,off,.4)
       continue
     }
     const fill=fillAt.get(i)
@@ -462,18 +461,21 @@ function arrange(chart,level,start,end){
       if(level>0&&fill[1]!=='-')add(fill[1]==='S'?SNARE:TOM,off,.77)
       continue
     }
-    // 1 & 2 & 3 & 4 &. Keep the right hand moving on the hat while
-    // the snare accents beats 2 and 4. Easy plays one hit per beat.
+    // Rest the hat hand on verse backbeats. Use short eighth-note
+    // bursts instead of an uninterrupted stream, even on advanced.
     if(level===0){
       add(backbeat?SNARE:HAT,t,backbeat ? .93 : .8)
       continue
     }
-    add(HAT,t,backbeat ? .77 : .95)
+    const energetic=chorus||lift
+    const burst=level===1
+      ? chorus&&i%8>=6
+      : (chorus&&i%8>=4)||(lift&&i%4>=2)
+    if(!backbeat||energetic||level===2)add(HAT,t,backbeat ? .77 : .95)
     if(backbeat)add(SNARE,t,chorus ? 1 : .88)
-    const open=i%8===7&&(chorus||lift)&&!fillAt.has(i+1)
-    add(HAT,off,open ? .88 : .63,open)
-    if(level===2&&offbeats[i]!==undefined&&(lift||chorus)&&!open){
-      // Soft snare pickups and tom answers follow recorded subdivisions.
+    const open=i%8===7&&energetic&&!fillAt.has(i+1)
+    if(burst||open)add(HAT,off,open ? .88 : .63,open)
+    if(level===2&&offbeats[i]!==undefined&&energetic&&!open){
       if(i%4===2)add(SNARE,off,.48)
       else if(i%8===3)add(TOM,off,.65)
     }
