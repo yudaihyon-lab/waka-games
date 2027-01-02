@@ -1,9 +1,9 @@
 // Positions are percentages of the playfield below the score bar.
-const layout=[[88,86],[12,86],[88,64.5],[12,64.5],[88,43],[12,43],[12,21.5],[88,21.5]]
+const layout=[[26,54],[26,84],[50,54],[74,54]]
 const $ = id => document.getElementById(id)
-const colors = ['#ff6256','#56bbff','#f493ec','#8ff05d','#2cebd9','#c095ff','#ffdb42','#ff9835']
-const names = ['キック','スネア 左','スネア 右','ハイタム','ミドルタム','ロータム','スプラッシュ','クラッシュ']
-const keys = ['J','F','K','D','L','S','A',';']
+const colors = ['#44f5c5','#59bcff','#ff795d','#ffda43']
+const names = ['ハイハット','スネア','タム','クラッシュ']
+const keys = ['D','F','J','K']
 const canvas = document.querySelector('canvas'), pen = canvas.getContext('2d')
 const dialog = document.querySelector('dialog')
 const read = key => { try { return Number(localStorage.getItem('piyo.drum.'+key))||0 } catch { return 0 } }
@@ -12,30 +12,30 @@ function save(key,n) { try { localStorage.setItem('piyo.drum.'+key,n) } catch {}
 export async function init(chart, lyrics, bytes, acoustic) {
   const sound = new AudioContext()
   const song = await sound.decodeAudioData(bytes)
-  const [kick,snare,tom2,drTom,splash,crash]=await Promise.all(
+  const [closed,open,snare,tom,crash]=await Promise.all(
     acoustic.map(sample=>sound.decodeAudioData(sample))
   )
-  // The two toms have nearly the same fundamental. Tune tom2 around drTom.
-  const padsAudio=[
-    [kick,1,.55], [snare,1,.6], [snare,1,.6],
-    [tom2,2**(5/12),.5], [drTom,1,.38], [tom2,2**(-4/12),.5],
-    [splash,1,.42], [crash,1,.32]
-  ]
-  function drum(lane,velocity){
+  let hatVoice
+  function drum(lane,velocity,isOpen){
     const src=sound.createBufferSource(),gain=sound.createGain()
-    const [sample,rate,volume]=padsAudio[lane]
-    src.buffer=sample
-    src.playbackRate.value=rate
-    gain.gain.value=volume*velocity
+    src.buffer=[isOpen?open:closed,snare,tom,crash][lane]
+    const volume=[isOpen ? .39 : .48,.56,.39,.32][lane]*velocity
+    const time=sound.currentTime
+    gain.gain.value=volume
     src.connect(gain).connect(sound.destination)
-    const now=sound.currentTime
-    src.start(now)
-    // Let the attack ring out, then fade to silence before releasing the voice.
-    if(sample===splash||sample===crash){
-      const duration=sample===splash?1:2.5
-      gain.gain.setValueAtTime(volume*velocity,now+duration*.4)
-      gain.gain.linearRampToValueAtTime(0,now+duration)
-      src.stop(now+duration)
+    if(lane===0){
+      // Closing the plates damps the previous open hit.
+      if(hatVoice){
+        hatVoice.gain.setTargetAtTime(0,time,.005)
+        hatVoice=null
+      }
+      if(isOpen)hatVoice=gain
+    }
+    src.start(time)
+    if(lane===3){
+      gain.gain.setValueAtTime(volume,time+1)
+      gain.gain.linearRampToValueAtTime(0,time+2.5)
+      src.stop(time+2.5)
     }
   }
 
@@ -49,8 +49,8 @@ export async function init(chart, lyrics, bytes, acoustic) {
         for(const port of midi.inputs.values()){
           port.onmidimessage=({data:[status,note,velocity]})=>{
             if((status&240)!==144||!velocity)return
-            const lane=[[35,36],[38],[37,40],[48,50],[45,47],[41,43],[55,42,44,46],[49,52,57,51,53,59]].findIndex(set=>set.includes(note))
-            if(lane>=0)hit(lane,.3+.7*velocity/127,note===38)
+            const lane=[[42,44,46],[37,38,40],[41,43,45,47,48,50],[49,52,55,57,51,53,59]].findIndex(set=>set.includes(note))
+            if(lane>=0)hit(lane,.3+.7*velocity/127,note===46)
           }
         }
         label.textContent=midi.inputs.size?'MIDI 接続中　'+midi.inputs.size+' 台':'USBドラムを接続してください'
@@ -63,7 +63,7 @@ export async function init(chart, lyrics, bytes, acoustic) {
   let level=1,full=0,offset=read('offset'),notes,free=false
   let state='menu',source,start,end,origin,position,raf
   let combo,maxCombo,counts,points,next,hitAt,flash
-  const bestKey=()=>'split-'+level+'-'+full
+  const bestKey=()=>'four-'+level+'-'+full
   function select(){
     for(const [id,value] of [['levels',level],['length',full]]){
       Array.from($(id).children).forEach((button,i)=>{
@@ -91,7 +91,7 @@ export async function init(chart, lyrics, bytes, acoustic) {
   }
   dialog.oncancel=e=>{if(state!=='menu')e.preventDefault()}
   $('settings').onclick=()=>{
-    panel('<h2>タイミング調整</h2><p>音に合わせて叩くと判定が遅い場合は＋へ</p><input aria-label="判定補正" type="range" min="-250" max="250" step="5" value="'+offset+'"><p id="ms"></p><p>中央から飛んでくる球が打面のキー表示に重なる瞬間に、その楽器を叩きます。むずかしいでは同時打ちも登場。PCでは左手 A S D F、右手 J K L ； で演奏、スペースで一時停止。</p>',[
+    panel('<h2>タイミング調整</h2><p>音に合わせて叩くと判定が遅い場合は＋へ</p><input aria-label="判定補正" type="range" min="-250" max="250" step="5" value="'+offset+'"><p id="ms"></p><p>中央から飛んでくる球が打面のキー表示に重なる瞬間に、その楽器を叩きます。むずかしいでは同時打ちも登場。ハイハットは白い二重丸で自動的にオープン。フリー演奏では打面の上側か Shift＋D でオープン。PCは D・F・J・K、スペースで一時停止。</p>',[
       ['決定',()=>{offset=Number(slider.value);save('offset',offset)}],
       ['キーの保存を解除',()=>{try{localStorage.removeItem('drum.live.key1')}catch{}}]
     ])
@@ -142,8 +142,11 @@ export async function init(chart, lyrics, bytes, acoustic) {
       b.style.setProperty('--c',colors[i])
       b.dataset.part=i
       b.innerHTML='<i></i><b>'+keys[i]+'</b><span>'+names[i]+'</span>'
-      if(i>=6)brass.set(i,b.firstChild)
-      b.onpointerdown=e=>{e.preventDefault();hit(i)}
+      if(i===0||i===3)brass.set(i,b.firstChild)
+      b.onpointerdown=e=>{
+        e.preventDefault()
+        hit(i,1,free?i===0&&e.offsetY<b.clientHeight*.45:undefined)
+      }
       pads.push(b)
       $('pads').append(b)
     })
@@ -199,25 +202,17 @@ export async function init(chart, lyrics, bytes, acoustic) {
     if(e.repeat||state!=='playing')return
     if(e.code==='Space'||e.key==='Escape'){e.preventDefault();pause();return}
     const l=keys.indexOf(e.key.toUpperCase())
-    if(l>=0)hit(l)
+    if(l>=0)hit(l,1,free?e.shiftKey:undefined)
   })
   const tolerance=.145
-  function hit(l,velocity=1,sharedSnare=false){
+  function hit(l,velocity=1,openOverride){
     if(state!=='playing')return
     const t=now()-offset/1000
-    // A single MIDI snare head can play either side. Touch and keys stay distinct.
-    if(sharedSnare&&!free){
-      let best=tolerance
-      for(let i=next;i<notes.length&&notes[i].t<=t+tolerance;i++){
-        const n=notes[i],delta=Math.abs(n.t-t)
-        if(!n.done&&(n.l===1||n.l===2)&&delta<best){best=delta;l=n.l}
-      }
-    }
-    drum(l,velocity)
     flash[l]=t
     if(free){
+      drum(l,velocity,openOverride)
       sparks[l]=t
-      $('score').textContent=names[l]
+      $('score').textContent=l===0?(openOverride?'オープン':'クローズ'):names[l]
       return
     }
     let nearest,delta=tolerance
@@ -225,6 +220,7 @@ export async function init(chart, lyrics, bytes, acoustic) {
       const n=notes[i],diff=Math.abs(n.t-t)
       if(!n.done&&l===n.l&&diff<delta){nearest=n;delta=diff}
     }
+    drum(l,velocity*(nearest?.strength??1),openOverride??nearest?.open)
     if(nearest)judge(nearest,delta<=.063?0:1,t)
     else if(now()>=position && combo){
       combo=0
@@ -311,15 +307,15 @@ export async function init(chart, lyrics, bytes, acoustic) {
       }
     }
     if(free)return
-    const lead=[1.48,1.22,1.04][level]
-    const ox=w*.5,oy=h*.42
+    const lead=[1.32,1.02,.85][level]
+    const ox=w*.5,oy=h*.14
     // Evaluate the same quadratic for the guides, note positions and tails.
     function path(i,a){
-      const bend=h*(layout[i][1]-54)*.009
-      return [ox+(xAt(i)-ox)*a,oy+(yAt(i)-oy)*a+2*a*(1-a)*bend]
+      const [mx,my]=[[30,12],[34,65],[57,35],[70,12]][i]
+      const u=1-a
+      return [u*u*ox+2*u*a*w*mx/100+a*a*xAt(i),u*u*oy+2*u*a*h*my/100+a*a*yAt(i)]
     }
     for(let i=0;i<keys.length;i++){
-      if(level===0&&i>1)continue
       pen.beginPath()
       pen.moveTo(ox,oy)
       for(let j=1;j<=24;j++)pen.lineTo(...path(i,j/24))
@@ -358,7 +354,7 @@ export async function init(chart, lyrics, bytes, acoustic) {
         pen.stroke()
         pen.shadowBlur=0
       }
-      const tail=Math.max(0,a-.21)
+      const tail=Math.max(0,a-.14)
       const [tx,ty]=path(l,tail)
       const trail=pen.createLinearGradient(tx,ty,cx,cy)
       trail.addColorStop(0,c+'00')
@@ -384,6 +380,12 @@ export async function init(chart, lyrics, bytes, acoustic) {
       pen.lineWidth=unit*(dt<.063?.32:.15)
       pen.strokeStyle='white'
       pen.stroke()
+      if(n.open){
+        pen.beginPath()
+        pen.arc(cx,cy,r+unit*.53,0,Math.PI*2)
+        pen.lineWidth=unit*.22
+        pen.stroke()
+      }
       pen.fillStyle='#06142a'
       pen.font='1000 '+r*1.17+'px system-ui'
       pen.textAlign='center'
@@ -394,33 +396,72 @@ export async function init(chart, lyrics, bytes, acoustic) {
   }
 }
 
-// Keep the original onset times. Add tom fills at the end of phrases
-// and a second hand on strong beats in the advanced arrangement.
+// Index the recording's quarter-note markers, retaining measured eighth-note
+// attacks where available. Each section below refers to this song only.
 function arrange(chart,level,start,end){
+  const beats=[],offbeats=[]
+  for(const [time,lane] of chart){
+    if(lane===2)offbeats[beats.length-1]=time
+    else beats.push(time)
+  }
+  const HAT=0,SNARE=1,TOM=2,CRASH=3
   const notes=[]
-  let beat=-1
-  for(const [t,l] of chart){
-    if(l!==2)beat++
-    if(t<start+.25||t>end-.42)continue
-    const step=beat%32
+  const accents=new Set([32,64,96,136,168,200,224,272,296,336,368,400,432,508,544,576,608,632,664,676,707])
+  // Fills lead into the vocal breaks and chorus downbeats. A pair is one
+  // quarter note, with a dash denoting a rest on that eighth.
+  const fills=[
+    [60,'S- SS TT T-'],[92,'S- SS T- S-'],[116,'SS ST'],
+    [124,'S- SS TT T-'],[131,'S- SS SS'],[166,'SS T-'],[198,'S- TT'],
+    [221,'S- TT SS'],[262,'SS TT'],[292,'S- S- SS TT'],
+    [323,'SS SS ST TT S-'],[332,'SS SS'],[366,'SS T-'],[398,'SS TT'],
+    [418,'ST SS SS TT'],[428,'S- SS ST TT'],[469,'SS TT S-'],
+    [506,'S- S-'],[540,'SS SS TT'],[574,'S- SS'],[605,'S- SS TT'],
+    [628,'SS TT S- T-'],[662,'SS ST'],[698,'SS SS ST TT SS T-']
+  ]
+  const fillAt=new Map()
+  for(const [first,pattern] of fills)
+    pattern.split(' ').forEach((pair,i)=>fillAt.set(first+i,pair))
+  for(let i=0;i<beats.length;i++){
+    const t=beats[i],nextBeat=beats[i+1]
+    const off=offbeats[i]??(t+nextBeat)/2
+    const chorus=(i>=136&&i<216)||(i>=336&&i<416)||(i>=544&&i<608)
+    const quiet=i<32||(i>=472&&i<506)
+    const lift=(i>=112&&i<134)||(i>=224&&i<296)||(i>=320&&i<334)||
+      (i>=416&&i<432)||(i>=508&&i<543)||(i>=608&&i<664)||i>=676
+    function add(l,when=t,strength=1,open=false){
+      if(when>=start+.25&&when<=end-.42)notes.push({t:when,l,strength,open})
+    }
+    if([134,135,334,335,543].includes(i)||(i>664&&i<676))continue
+    if(accents.has(i)){
+      add(CRASH)
+      if(level===2&&(chorus||lift)&&i<707)add(HAT,off,.65)
+      continue
+    }
+    if(quiet){
+      if(i%4===0||level>0&&i%2===0)add(HAT,t,.52)
+      continue
+    }
+    const fill=fillAt.get(i)
+    if(fill){
+      const lane=fill[0]==='S'?SNARE:TOM
+      if(level>0||i%2===0)add(lane,t,.92)
+      if(level>0&&fill[1]!=='-')add(fill[1]==='S'?SNARE:TOM,off,.77)
+      continue
+    }
     if(level===0){
-      if(l===0)notes.push({t,l:beat%4===0?0:1})
+      if(i%2===0)add(i%4===2?SNARE:HAT,t,1,(chorus||lift)&&i%16===12)
       continue
     }
-    if(l===2){
-      if(level===2&&step<29)notes.push({t,l:step%2===0?2:3})
-      continue
+    const backbeat=i%2===1
+    const eighths=chorus||lift||i>=64&&i<96
+    // Normal alternates hands. Advanced keeps the hat going over the snare.
+    if(!backbeat||level===2)add(HAT,t,i%2===0 ? .94 : .72)
+    if(backbeat)add(SNARE,t,chorus ? 1 : .86)
+    const open=i%8===7&&eighths&&!fillAt.has(i+1)
+    if(eighths&&(open||level===2||(level===1&&
+       (i%4===1||offbeats[i]!==undefined&&backbeat)))){
+      add(HAT,off,open ? .9 : .65,open)
     }
-    // Keep two-note chords on opposite hands. End each phrase with a tom fill.
-    const fill=[3,4,5]
-    const part=step>=29?fill[step-29]:l===0?0:step%8===5?2:1
-    const accent=beat%64===0?6:7
-    if(level===1&&step%8===0){
-      notes.push({t,l:step===0?accent:step===16?6:0})
-    }else if(level===2&&step<29&&step%2===0){
-      const pair=step===0?(accent===6?[6,0]:[1,7]):[step%8===4?5:3,0]
-      for(const lane of pair)notes.push({t,l:lane})
-    }else notes.push({t,l:part})
   }
   return notes
 }

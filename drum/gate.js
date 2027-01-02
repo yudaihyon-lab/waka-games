@@ -49,9 +49,9 @@ async function unlock(code) {
     try { if ($('#save').checked) localStorage.setItem(storageKey,code) } catch {}
     const split = data.indexOf(0)
     const [notes,lyrics] = JSON.parse(new TextDecoder().decode(data.subarray(0,split)))
-    const {init} = await import('./game.js?v=studio2')
-    // Six length-prefixed WAVs, encrypted separately from the song.
-    const response=await fetch('studio.bin')
+    const {init} = await import('./game.js?v=four1')
+    // Five length-prefixed WAVs, encrypted separately from the song.
+    const response=await fetch('four.bin')
     if(!response.ok)throw Error()
     const pack=new Uint8Array(await response.arrayBuffer())
     const dataBuffer=await crypto.subtle.decrypt({name:'AES-GCM',iv:pack.subarray(0,12)},key,pack.subarray(12))
@@ -63,7 +63,7 @@ async function unlock(code) {
       samples.push(dataBuffer.slice(pos,pos+size))
       pos+=size
     }
-    if(samples.length!==6)throw Error('Incomplete drum set')
+    if(samples.length!==5)throw Error('Incomplete drum set')
     await init(notes,lyrics,data.buffer.slice(split+1),samples)
     file = supplied = null
     $('#gate').remove()
