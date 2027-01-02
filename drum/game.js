@@ -79,7 +79,7 @@ export async function init(chart, lyrics, bytes, acoustic) {
   }
   dialog.oncancel=e=>{if(state!=='menu')e.preventDefault()}
   $('settings').onclick=()=>{
-    panel('<h2>タイミング調整</h2><p>音に合わせて叩くと判定が遅い場合は＋へ</p><input aria-label="判定補正" type="range" min="-250" max="250" step="5" value="'+offset+'"><p id="ms"></p><p>輪が縮んで中央の印に重なる瞬間に、その楽器を叩きます。むずかしいでは同時打ちも登場。PCでは各楽器の英字キーで演奏、スペースで一時停止。</p>',[
+    panel('<h2>タイミング調整</h2><p>音に合わせて叩くと判定が遅い場合は＋へ</p><input aria-label="判定補正" type="range" min="-250" max="250" step="5" value="'+offset+'"><p id="ms"></p><p>上から落ちる球が打面の英字に重なる瞬間に、その楽器を叩きます。むずかしいでは同時打ちも登場。PCでは各楽器の英字キーで演奏、スペースで一時停止。</p>',[
       ['決定',()=>{offset=Number(slider.value);save('offset',offset)}],
       ['キーの保存を解除',()=>{try{localStorage.removeItem('drum.live.key1')}catch{}}]
     ])
@@ -101,8 +101,14 @@ export async function init(chart, lyrics, bytes, acoustic) {
     $('home').hidden=false
     select()
   }
+  let pads
+  const brass=new Map()
+  const sparks=Array(keys.length)
   function begin(practice=false){
     free=practice
+    $('stage').classList.toggle('free',free)
+    sparks.fill(-10)
+    brass.clear()
     $('mode').textContent=free?'FREE SESSION':'SCORE'
     $('pause').textContent=free?'終了':'Ⅱ'
     $('pause').setAttribute('aria-label',free?'終了':'一時停止')
@@ -116,12 +122,14 @@ export async function init(chart, lyrics, bytes, acoustic) {
     $('combo').textContent=$('judge').textContent=''
     $('score').textContent=free?'フリー演奏':'0000000'
     $('pads').replaceChildren()
+    pads=[]
     layout.forEach(([x,y,w,h],i)=>{
       const b=document.createElement('button')
       Object.assign(b.style,{left:x+'%',top:y+'%',width:w+'%',height:h+'%'})
       b.style.setProperty('--c',colors[i])
       b.innerHTML='<b>'+keys[i]+'</b><span>'+names[i]+'</span>'
       b.onpointerdown=e=>{e.preventDefault();hit(i)}
+      pads.push(b)
       $('pads').append(b)
     })
     const pedal=document.createElement("button")
@@ -129,6 +137,16 @@ export async function init(chart, lyrics, bytes, acoustic) {
     pedal.setAttribute("aria-label","キックペダル")
     pedal.onpointerdown=e=>{e.preventDefault();hit(0)}
     $("pads").append(pedal)
+    // Match the instrument texture to the four cymbals around their stands.
+    for(const [i,x,y,w,h] of [[2,14,52.7,15,24],[6,17.95,15.8,20.3,30],[7,85.1,50.8,22,34.8],[8,81.7,16.7,20.3,31]]){
+      const plate=document.createElement('div')
+      plate.className='brass'
+      const left=x-w/2,top=y-h/2
+      Object.assign(plate.style,{left:left+'%',top:top+'%',width:w+'%',height:h+'%',
+        backgroundSize:10000/w+'% '+10000/h+'%',backgroundPosition:100*left/(100-w)+'% '+100*top/(100-h)+'%'})
+      $('pads').prepend(plate)
+      brass.set(i,plate)
+    }
     notes.forEach(n=>n.done=false)
     $('home').hidden=true
     $('stage').hidden=false
@@ -190,6 +208,7 @@ export async function init(chart, lyrics, bytes, acoustic) {
     drum(l,velocity)
     flash[l]=t
     if(free){
+      sparks[l]=t
       $('score').textContent=names[l]
       return
     }
@@ -206,6 +225,7 @@ export async function init(chart, lyrics, bytes, acoustic) {
   }
   function judge(note,result,t){
     note.done=true
+    if(result!==2)sparks[note.l]=t
     counts[result]++
     combo=result===2?0:combo+1
     maxCombo=Math.max(maxCombo,combo)
@@ -238,7 +258,7 @@ export async function init(chart, lyrics, bytes, acoustic) {
     const line=audioTime>=position&&lyric?lyric[2]:''
     if($('lyric').textContent!==line)$('lyric').textContent=line
     const remain=position-audioTime
-    $('cue').textContent=remain>1?'輪が重なったら叩こう！':remain>0?Math.ceil(remain*3):''
+    $('cue').textContent=remain>1?'球が打面に重なったら叩こう！':remain>0?Math.ceil(remain*3):''
     $('judge').style.opacity=Math.max(0,Math.min(1,(.42-t+hitAt)*6))
     draw(t)
     raf=requestAnimationFrame(tick)
@@ -249,35 +269,104 @@ export async function init(chart, lyrics, bytes, acoustic) {
     const w=Math.round(canvas.clientWidth*scale),h=Math.round(canvas.clientHeight*scale)
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
     pen.clearRect(0,0,w,h)
-    const unit=Math.min(w/100,h/54)
-    function circle(i,r,color,width,fill=false){
-      const [x,y]=layout[i]
-      pen.beginPath()
-      pen.arc(w*x/100,h*y/100,r*unit,0,Math.PI*2)
-      pen.lineWidth=width*unit
+    const unit=Math.min(w/89,h/50.55)
+    const top=free?0:h*.5
+    const xAt=i=>layout[i][0]*w/100
+    const yAt=i=>top+layout[i][1]*(h-top)/100
+    function stroke(x,y,x2,y2,color,width){
       pen.strokeStyle=color
-      if(fill){pen.fillStyle=fill;pen.fill()}
+      pen.lineWidth=width
+      pen.beginPath()
+      pen.moveTo(x,y)
+      pen.lineTo(x2,y2)
       pen.stroke()
     }
     for(let i=0;i<keys.length;i++){
-      const age=t-flash[i]
-      $('pads').children[i].classList.toggle('lit',age>=0&&age<.12)
-      if(age>=0&&age<.28){
-        pen.globalAlpha=1-age/.28
-        circle(i,3+age*24,'white',.34,colors[i]+'66')
+      const age=t-flash[i],x=xAt(i),y=yAt(i)
+      pads[i].classList.toggle('lit',age>=0&&age<.12)
+      const plate=brass.get(i)
+      if(plate){
+        const tilt=age>=0&&age<.7?Math.sin(age*39)*Math.exp(-age*6):0
+        plate.style.transform=tilt?'perspective(360px) rotateX('+tilt*28+'deg) rotateZ('+tilt*4+'deg)':''
+        plate.style.filter=tilt?'brightness('+(1+tilt*.42)+')':''
+      }
+      const elapsed=t-sparks[i]
+      if(elapsed>=0&&elapsed<.32){
+        const phase=elapsed/.32
+        pen.globalAlpha=1-phase
+        for(let j=0;j<15;j++){
+          const angle=j*2.4,r=unit*(2.2+phase*(6+j%6))
+          const dx=Math.cos(angle),dy=Math.sin(angle)
+          const py=y+dy*r+phase*phase*unit*3
+          stroke(x+dx*r,py,x+dx*(r+unit*1.35),py+dy*unit*1.35,j%3?'#fff7b9':colors[i],.31*unit)
+        }
+        pen.globalAlpha=1
       }
     }
-    pen.globalAlpha=1
     if(free)return
-    const lead=level===0?1:.76
+    // Separate the near and far cymbals at the top. Travel time is identical
+    // for all targets so simultaneous notes always arrive together.
+    const entry=[48.2,30,4,39,58,67,18,96,82]
+    // Bend the two outside paths around the shoulder of each crash.
+    function laneX(i,a){
+      const start=w*entry[i]/100
+      const distance=i===2||i===7?a**4:a
+      return start+(xAt(i)-start)*distance
+    }
+    const lead=[1.48,1.22,1.04][level]
+    for(let i=0;i<keys.length;i++){
+      if(level===0&&i>1)continue
+      pen.beginPath()
+      pen.moveTo(laneX(i,0),0)
+      for(let j=1;j<=16;j++)pen.lineTo(laneX(i,j/16),yAt(i)*j/16)
+      pen.strokeStyle=colors[i]+'44'
+      pen.lineWidth=unit*.16
+      pen.stroke()
+    }
     for(let i=next;i<notes.length;i++){
       const n=notes[i],dt=n.t-t
       if(dt>lead)break
       if(n.done)continue
-      const radius=2.45+Math.max(0,dt)*6/lead
-      pen.globalAlpha=Math.min(1,(lead-dt)*10)
-      circle(n.l,radius,'#071021bb',1.02,colors[n.l]+'44')
-      circle(n.l,radius,dt<.065?'white':colors[n.l],.64)
+      const l=n.l,p=Math.min(1,1-dt/lead),a=p*(.73+.27*p)
+      const y=yAt(l)
+      const cx=laneX(l,a),cy=y*a
+      const r=unit*(1.22+.88*p)
+      const c=colors[l]
+      pen.globalAlpha=dt<0?Math.max(0,1+dt/tolerance):1
+      if(dt>0&&dt<.42){
+        pen.beginPath()
+        pen.arc(xAt(l),y,2.35*unit,0,Math.PI*2)
+        pen.strokeStyle=c
+        pen.lineWidth=unit*.42
+        pen.shadowColor=c
+        pen.shadowBlur=unit*1.7
+        pen.stroke()
+        pen.shadowBlur=0
+      }
+      const trail=pen.createLinearGradient(cx,cy-5*r,cx,cy)
+      trail.addColorStop(0,c+'00')
+      trail.addColorStop(1,c+'bd')
+      stroke(laneX(l,Math.max(0,a-5*r/y)),cy-5*r,cx,cy,trail,r*1.28)
+      const ball=pen.createRadialGradient(cx-r*.35,cy-r*.53,0,cx,cy,r)
+      ball.addColorStop(0,'white')
+      ball.addColorStop(.34,c)
+      ball.addColorStop(.8,c)
+      ball.addColorStop(1,'#18213e')
+      pen.beginPath()
+      pen.arc(cx,cy,r,0,Math.PI*2)
+      pen.fillStyle=ball
+      pen.shadowColor=c
+      pen.shadowBlur=unit*1.35
+      pen.fill()
+      pen.shadowBlur=0
+      pen.lineWidth=unit*(dt<.063?.32:.15)
+      pen.strokeStyle='white'
+      pen.stroke()
+      pen.fillStyle='#06142a'
+      pen.font='1000 '+r*1.17+'px system-ui'
+      pen.textAlign='center'
+      pen.textBaseline='middle'
+      pen.fillText(keys[l],cx,cy+r*.05)
     }
     pen.globalAlpha=1
   }

@@ -36,8 +36,8 @@ dialog strong{color:#ffdc55;font-size:2em}
 main{--u:min(1vw,1.78dvh);--width:100vw;--height:100dvh;font-size:calc(1.52 * var(--u))}
 #menu{top:54%;gap:calc(.74 * var(--u))}
 #free{font-size:.98em;padding:.45em 1.6em}
-#stage{background:#070c19;overflow:hidden}
-#board{position:absolute;inset:10% 0 0;margin:auto;width:min(100%,calc(var(--height) * 1.88));height:90%;background:url(kit.webp) center/100% 100% no-repeat}
+#stage{background:radial-gradient(ellipse at 16% 65%,#123954,transparent 47%),radial-gradient(ellipse at 86% 65%,#411c38,transparent 44%),#070c19;overflow:hidden}
+#board{position:absolute;inset:10% 0 0;margin:auto;width:min(100%,calc(var(--height) * 1.88));height:90%}
 #pads,canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 canvas{pointer-events:none}
 #pads button{position:absolute;transform:translate(-50%,-50%);border-radius:50%;background:none;display:grid;place-items:center;padding:0;touch-action:none;-webkit-tap-highlight-color:transparent}
@@ -53,8 +53,8 @@ canvas{pointer-events:none}
 #lyric{top:5%;left:51%;transform:translate(-50%,-50%);font-size:1.2em;white-space:nowrap}
 #pause{pointer-events:auto;top:5%;right:3%;transform:translateY(-50%);padding:.32em 1em}
 #combo,#judge{font-weight:1000;font-size:calc(2.35 * var(--u));left:50%;transform:translateX(-50%);white-space:nowrap}
-#combo{top:37%;color:#fff}
-#judge{top:43%}
+#combo{top:5%;left:80%;transform:translate(-50%,-50%);color:#ffdc56;font-size:1.22em}
+#judge{top:14%;left:90%;font-size:1.45em}
 #cue{top:46%;left:50%;transform:translate(-50%,-50%);background:#061631e0;padding:.6em 1.5em;font-size:1.5em;border-radius:99px;white-space:nowrap}
 #cue:empty{display:none}
 dialog{padding:1em;font-size:clamp(12px,3.7vmin,19px);max-height:92vmin;width:min(90vmax,28em)}
@@ -62,3 +62,22 @@ dialog{padding:1em;font-size:clamp(12px,3.7vmin,19px);max-height:92vmin;width:mi
  main{--u:min(1dvh,1.78vw);--width:100dvh;--height:100vw;width:100dvh;height:100vw;transform-origin:0 0;transform:translateX(100vw) rotate(90deg)}
  dialog{transform:rotate(90deg);max-width:92dvh}
 }
+#stage:not(.free) #board{width:min(100%,calc(var(--height) * 1.58));background:linear-gradient(180deg,#1d385666,transparent 45%)}
+#pads{background:url(kit.webp) center/100% 100% no-repeat}
+#stage:not(.free) #pads{top:auto;height:50%;mask-image:linear-gradient(transparent,#000 5%),linear-gradient(90deg,transparent,#000 6% 94%,transparent);mask-composite:intersect}
+#stage:not(.free) #pads b{font-size:calc(1.85 * var(--u))}
+#stage:not(.free) #pads span{top:calc(50% + 2.15 * var(--u));font-size:max(9px,calc(1.28 * var(--u)))}
+canvas{z-index:1}
+#pads .brass{position:absolute;border-radius:50%;pointer-events:none;background-image:url(kit.webp);transform-origin:50% 45%;will-change:transform}
+#stage:not(.free) #pads #pedal{width:16%;height:27%}
+#lyric{max-width:43%;overflow:hidden;text-overflow:ellipsis}
+#stage:not(.free)::before,#stage:not(.free)::after{
+ content:"";position:absolute;top:10%;bottom:0;width:36%;pointer-events:none;
+ background:radial-gradient(ellipse at 8% 0%,#73d7ff77,transparent 20%),
+ linear-gradient(60deg,transparent 48%,#67d5ff10 55%,transparent 60%),
+ linear-gradient(71deg,transparent 62%,#7cddff19 68%,transparent 74%);
+}
+#stage::before{left:0}
+#stage::after{right:0;transform:scaleX(-1);filter:hue-rotate(135deg)}
+#stage:not(.free) #board{background:linear-gradient(180deg,#1d385644,transparent 45%);z-index:1}
+#stage:not(.free) #pads{background-color:#071323}

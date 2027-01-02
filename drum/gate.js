@@ -49,7 +49,7 @@ async function unlock(code) {
     try { if ($('#save').checked) localStorage.setItem(storageKey,code) } catch {}
     const split = data.indexOf(0)
     const [notes,lyrics] = JSON.parse(new TextDecoder().decode(data.subarray(0,split)))
-    const {init} = await import('./game.js?v=kit1')
+    const {init} = await import('./game.js?v=drop1')
     // Both one-shots share the song key, with an independent IV.
     const response=await fetch('acoustic.bin')
     if(!response.ok)throw Error()
