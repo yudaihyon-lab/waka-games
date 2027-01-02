@@ -16,7 +16,7 @@ if (window === top && (matchMedia('(display-mode: standalone)').matches || navig
 <style>.app-launch body>main{display:none}</style>
 <script defer src="./profile-maker/config.js"></script>
 <link rel="stylesheet" href="./entry.css">
-<script defer src="./workshop.js?v=auto3"></script>
+<script defer src="./workshop.js?v=shio1"></script>
 <title>ORIGAMI Games</title>
 <script defer src="./update-notice.js"></script>
 <style>
@@ -103,6 +103,12 @@ dialog button{width:100%;background:#eadb9e;color:#1b3029}
 <p>追加後はアイコンから起動できます。更新のたびに追加し直す必要はありません。</p>
 <form method="dialog"><button>閉じる</button></form>
 </dialog>
+<template id="masterTrial">
+<a class="game" href="shio/?v=2">
+<div class="image"><img src="shio/cover.webp" alt="ポンプ室で巨大な怪物に銃を向ける救助隊員"><strong class="progress-label">🔒 管理者限定</strong></div>
+<div class="details"><h2>潮止まり（試作）</h2><p>第七排水機場で巨大な怪物に挑む、肩越し視点の3Dサバイバルホラー。</p><span class="play">プレイする</span></div>
+</a>
+</template>
 <section class="games" aria-label="ゲームを選ぶ">
 <a class="game" href="piyokart/">
 <div class="image"><img src="piyokart/cover.jpg" alt="夕凪の大地を走るピヨの赤いカート"><strong class="progress-label">🔒 管理者・VIP限定</strong></div>

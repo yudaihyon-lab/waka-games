@@ -69,6 +69,12 @@ export async function signIn({valleyMount}={}) {
         button.textContent='VIP管理';
         button.onclick=()=>manage(result.access_token,doc);
         header.append(button);
+        const trial=doc.querySelector('#masterTrial');
+        const games=doc.querySelector('main .games');
+        if(trial && games){
+          games.prepend(trial.content.cloneNode(true));
+          games.scrollLeft=0;
+        }
       },
       logout:async () => {
       forget();

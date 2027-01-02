@@ -7,7 +7,7 @@ if ('serviceWorker' in navigator) {
 const appMode = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 if (window === window.top && appMode) {
   document.body.replaceChildren();
-  import('./entry.js?v=vip1').then(module => module.signIn()).then(async session => {
+  import('./entry.js?v=shio1').then(module => module.signIn()).then(async session => {
     const shell = await import('./landscape.js?v=auto3');
     shell.start(session);
   }).catch(() => {
@@ -21,7 +21,7 @@ if (window === window.top && appMode) {
 }
 
 function setupCatalogue() {
-import('./entry.js?v=vip1').then(module => document.querySelector('main').append(module.backupButton()));
+import('./entry.js?v=shio1').then(module => document.querySelector('main').append(module.backupButton()));
 const install = document.querySelector('#install');
 const guide = document.querySelector('#guide');
 const standalone = matchMedia('(display-mode: standalone)');
