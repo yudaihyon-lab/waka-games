@@ -71,11 +71,21 @@ dialog button{width:100%;background:#eadb9e;color:#1b3029}
   .details h2{font-size:13px;line-height:1.25;overflow-wrap:anywhere}
   .details p,.details .play{display:none}
 }
+/* Keep the five original phone-sized slots in a single swipeable row. */
+@media (orientation:landscape) and (max-width:959.98px) {
+  .games{
+    --slot:calc((100% - 4 * 10px) / 5);
+    grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:var(--slot);
+    overflow-x:auto;scroll-snap-type:x proximity;overscroll-behavior-x:contain;
+  }
+  .game{scroll-snap-align:start}
+  .game:focus-visible{outline-offset:-4px}
+}
 @media (orientation:landscape) and (min-width:960px) {
   .games{grid-template-columns:repeat(6,minmax(0,1fr))}
 }
 @media (orientation:landscape) and (max-width:620px) {
-  .games{gap:8px}
+  .games{gap:8px;--slot:calc((100% - 4 * 8px) / 5)}
   .details h2{font-size:12px}
 }
 .progress-label{position:absolute;top:10px;right:10px;padding:5px 10px;border-radius:6px;background:#ffdb84;color:#45321c;box-shadow:0 1px 4px #0004;transform:rotate(3deg)}
