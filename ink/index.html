@@ -15,14 +15,24 @@ aside{margin-right:auto;transform:rotate(-2deg)}
 strong{color:#46fbea;font-size:19px}
 #aim{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);border:3px solid white;border-radius:50%;width:23px;height:23px;box-shadow:0 0 0 2px #142447;pointer-events:none;display:grid;place-items:center}
 #aim:before{content:'';border-radius:50%;background:white;width:5px;height:5px}
+body.playing{width:100vw;height:100dvh;position:fixed;inset:0;transform:translateZ(0)}
+@media(orientation:portrait){
+body.playing{width:100dvh;height:100vw;transform-origin:0 0;transform:translateX(100vw) rotate(90deg)}
+}
+button,a{min-height:44px;display:grid;place-items:center;box-sizing:border-box}
+#hint[hidden],#stick[hidden]{display:none}
+#fire.held{transform:scale(.94);background:#005363;box-shadow:0 0 18px #50ffed}
+#surf{display:none;color:#ffdc69}
+.surfing #surf{display:inline}
+.surfing strong{display:none}
 #stick,#fire,#hint{display:none}
 @media(pointer:coarse),(max-width:760px){
 footer span{display:none}
 #stick,#fire{display:grid;place-items:center;border:3px solid white;background:#11234466;width:86px;height:86px;border-radius:50%;padding:0}
-#stick{margin-right:auto;pointer-events:auto}
+#stick{position:fixed;transform:translate(-50%,-50%);pointer-events:none}
 i{background:white;width:38px;height:38px;border-radius:50%}
-#fire{background:#008a96;font-size:18px}
-#hint{display:block;font-size:11px;padding:6px}
+#fire{position:absolute;right:1%;bottom:8px;background:#008a96;font-size:18px}
+#hint{display:block;font-size:11px;padding:6px;max-width:45%;text-align:center}
 header{gap:5px;font-size:12px}aside,button,a{padding:8px}strong{font-size:15px}
 }
 </style>
@@ -30,9 +40,9 @@ header{gap:5px;font-size:12px}aside,button,a{padding:8px}strong{font-size:15px}
 <div id="login"></div><p id="status">管理者権限を確認中…</p><a href="../">一覧へ</a>
 </div>
 <template id="hud">
-<header><aside>オコジョインク　<strong>練習場</strong></aside><button id="clearInk">塗り直す</button><a href="../">一覧へ</a></header>
+<header><aside>オコジョインク　<strong>練習場</strong><b id="surf">SURF!</b></aside><button id="clearInk">塗り直す</button><a href="../">一覧へ</a></header>
 <div id="aim"></div>
-<footer><div id="stick"><i></i></div><span>WASD で移動　／　ドラッグで照準　／　クリック長押し・スペースで連射</span><span id="hint">画面をなぞって照準</span><button id="fire">撃つ</button></footer>
+<footer><div id="stick" hidden><i></i></div><span>WASD で移動　／　ドラッグで照準　／　クリック長押し・スペースで連射　／　インクで自動サーフ</span><span id="hint">左で移動・撃ちながら照準・インクで自動サーフ</span><button id="fire">撃つ</button></footer>
 </template>
 <script src="../profile-maker/config.js"></script>
 <script type="module">
@@ -46,8 +56,9 @@ try {
   root.replaceChildren()
   const {role}=await rpc(session.access,'origami_access')
   if(role==='master'){
+    document.body.classList.add("playing")
     document.body.append(document.querySelector('#hud').content.cloneNode(true))
-    await import('./range.js?v=ermine1')
+    await import('./range.js?v=surf1')
     document.querySelector('#gate').remove()
   }else message.textContent='この練習場は管理者限定です。'
 }catch(err){
