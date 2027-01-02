@@ -41,9 +41,9 @@ main{--u:min(1vw,1.78dvh);--width:100vw;--height:100dvh;font-size:calc(1.52 * va
 #board{position:absolute;inset:10% max(env(safe-area-inset-right),1%) 0 max(env(safe-area-inset-left),1%)}
 #pads,canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 canvas{pointer-events:none;z-index:1}
-#pads button{position:absolute;transform:translate(-50%,-50%);width:min(23.8%,calc(23 * var(--u)));aspect-ratio:1;padding:0;display:grid;place-items:center;background:none;border-radius:50%;touch-action:none;-webkit-tap-highlight-color:transparent}
+#pads button{position:absolute;transform:translate(-50%,-50%);width:17.5%;height:46%;padding:0;display:grid;place-items:center;background:none;border-radius:12%;touch-action:none;-webkit-tap-highlight-color:transparent}
 #pads button>*{pointer-events:none}
-#pads i{position:absolute;inset:0;background:url(overhead.webp) 0 0/200% 200% no-repeat;filter:drop-shadow(0 5px 7px #020515ab)}
+#pads i{position:absolute;inset:0;width:min(100%,calc(23 * var(--u)));aspect-ratio:1;margin:auto;background:url(overhead.webp) 0 0/200% 200% no-repeat;filter:drop-shadow(0 5px 7px #020515ab)}
 #pads [data-part="1"] i{background-position:0 100%}
 #pads [data-part="2"] i{background-position:100% 100%}
 #pads [data-part="3"] i{background-position:100% 0}
@@ -60,11 +60,12 @@ canvas{pointer-events:none;z-index:1}
 #pause{pointer-events:auto;top:5%;right:3%;transform:translateY(-50%);padding:.32em 1em}
 #combo,#judge{font-weight:1000;font-size:calc(2.35 * var(--u));left:50%;transform:translateX(-50%);white-space:nowrap}
 #combo{top:5%;left:80%;transform:translate(-50%,-50%);color:#ffdc56;font-size:1.22em}
-#judge{top:17%;left:80%;font-size:1.8em}
+#judge{top:75.7%;transform:translate(-50%,-50%);font-size:1.85em}
 #cue{top:36%;left:50%;transform:translate(-50%,-50%);background:#061631e0;padding:.6em 1.5em;font-size:1.5em;border-radius:99px;white-space:nowrap}
 #cue:empty{display:none}
 dialog{padding:1em;font-size:clamp(12px,3.7vmin,19px);max-height:92vmin;width:min(90vmax,28em)}
 @media(orientation:portrait){
+ #board{inset:10% max(env(safe-area-inset-bottom),1%) 0 max(env(safe-area-inset-top),1%)}
  main{--u:min(1dvh,1.78vw);--width:100dvh;--height:100vw;width:100dvh;height:100vw;transform-origin:0 0;transform:translateX(100vw) rotate(90deg)}
  dialog{transform:rotate(90deg);max-width:92dvh}
 }

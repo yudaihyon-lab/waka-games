@@ -1,5 +1,5 @@
 // Positions are percentages of the playfield below the score bar.
-const layout=[[86,72],[14,72],[38,72],[62,72]]
+const layout=[[91,73],[9,73],[26.5,73],[73.5,73]]
 const $ = id => document.getElementById(id)
 const colors = ['#44f5c5','#59bcff','#ff795d','#ffda43']
 const names = ['ハイハット','スネア','タム','クラッシュ']
@@ -320,7 +320,7 @@ export async function init(chart, lyrics, bytes, acoustic) {
     const ox=w*.5,oy=h*.19
     // Evaluate the same quadratic for the guides, note positions and tails.
     function path(i,a){
-      const [mx,my]=[[79,22],[21,22],[39,37],[61,37]][i]
+      const [mx,my]=[[84,21],[16,21],[34,37],[66,37]][i]
       const u=1-a
       return [u*u*ox+2*u*a*w*mx/100+a*a*xAt(i),u*u*oy+2*u*a*h*my/100+a*a*yAt(i)]
     }
