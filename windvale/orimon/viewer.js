@@ -28,12 +28,12 @@ new ResizeObserver(() => {
 }).observe(panel)
 
 let index=0, facing=0, motion=0, active, mixer, ticket=0
-// Scale and horizontal center for each approved four-direction rig.
+// Scale, front offset and optional side offset for each four-direction rig.
 const rigs = new Map([
   ['01',[.52,.24]], ['05',[.53,0]],
   ['09',[.66,0]], ['10',[.455,0]], ['17',[.59,0]],
   ['20',[.58,.24]], ['35',[.48,.21]], ['36',[.52,.38]],
-  ['43',[.49,0]], ['45',[.44,.09]], ['50',[.426,0]]
+  ['43',[.49,0]], ['45',[.44,.09]], ['48',[.49,0]], ['49',[.57,0,.26]], ['50',[.426,0]]
 ])
 const loader = new GLTFLoader()
 const mark = (group,n) => Array.from(group.children).forEach((button,i) =>
@@ -80,9 +80,9 @@ async function display(i,d) {
     if(full){
       model.scene.rotation.y=-facing*Math.PI/2
       // The rig is rooted at the paws. Keep a fixed scale through turns.
-      const [scale,offset]=rigs.get(id)
+      const [scale,offset,sideOffset=0]=rigs.get(id)
       model.scene.scale.setScalar(scale)
-      model.scene.position.set(-offset*Math.cos(facing*Math.PI/2),-1.10,0)
+      model.scene.position.set(-offset*Math.cos(facing*Math.PI/2)+sideOffset*Math.sin(facing*Math.PI/2),-1.10,0)
       model.animations=['Idle','Walk','Attack'].map(name=>model.animations.find(a=>a.name===name))
     }else{
       model.scene.scale.x=facing===3?-1:1
