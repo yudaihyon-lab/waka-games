@@ -48,6 +48,40 @@ header{gap:5px;font-size:12px}aside,button,a{padding:8px}strong{font-size:15px}
 <script type="module">
 import {signIn} from '../entry.js?v=auto2'
 import {rpc} from '../vip.js'
+function requestInk(access){
+  return new Promise((resolve,reject)=>{
+    const ws=new WebSocket('wss://tk2-230-24730.vs.sakura.ne.jp/windvale')
+    const timer=setTimeout(()=>ws.close(),16000)
+    ws.onopen=()=>ws.send(JSON.stringify({mode:'ink',access}))
+    ws.onmessage=event=>{
+      try{
+        const result=JSON.parse(event.data)
+        if(result.ink===1&&result.files)resolve(result.files)
+        else reject(Error('配信権限を確認できませんでした'))
+      }catch(error){reject(error)}
+      ws.close()
+    }
+    ws.onclose=()=>{clearTimeout(timer);reject(Error('接続終了'))}
+  })
+}
+
+// Keep the private modules in memory only for the lifetime of the import.
+async function launch(files){
+  const urls=new Map()
+  const three=new URL('../piyo-ops/three.module.min.js',location.href).href
+  function moduleURL(name){
+    if(urls.has(name))return urls.get(name)
+    const source=files[name].join('\n')
+      .replaceAll('../piyo-ops/three.module.min.js',three)
+      .replace("new URL('./ermine.bin',import.meta.url)","'data:application/octet-stream;base64,"+files['ermine.bin']+"'")
+      .replace(/from (['"])\.\/([\w-]+\.m?js)(?:\?[^'"]*)?\1/g,(_,quote,file)=>'from '+JSON.stringify(moduleURL(file)))
+    const url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}))
+    urls.set(name,url)
+    return url
+  }
+  try{await import(moduleURL('range.js'))}
+  finally{for(const url of urls.values())URL.revokeObjectURL(url)}
+}
 const message=document.querySelector('#status')
 const root=document.querySelector('#login').attachShadow({mode:'closed'})
 root.innerHTML='<link rel="stylesheet" href="../entry.css"><div></div>'
@@ -56,9 +90,11 @@ try {
   root.replaceChildren()
   const {role}=await rpc(session.access,'origami_access')
   if(role==='master'){
+    message.textContent='管理者用の練習場を読み込み中…'
+    const files=await requestInk(session.access)
     document.body.classList.add("playing")
     document.body.append(document.querySelector('#hud').content.cloneNode(true))
-    await import('./range.js?v=stoat2')
+    await launch(files)
     document.querySelector('#gate').remove()
   }else message.textContent='この練習場は管理者限定です。'
 }catch(err){
