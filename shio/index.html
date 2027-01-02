@@ -57,6 +57,21 @@ async function start(){
  const frame=document.createElement('iframe')
  frame.title='潮止まり 試作版'
  frame.setAttribute('sandbox','allow-scripts allow-pointer-lock')
+ // Keep the game sandbox opaque. Only its dedicated port can write one bounded checkpoint.
+ function attach(event){
+  if(event.source!==frame.contentWindow||event.data!=='station07:connect'||!event.ports[0])return
+  removeEventListener('message',attach)
+  const port=event.ports[0],key='shio.station07.v1'
+  try{port.postMessage({load:JSON.parse(localStorage.getItem(key))})}catch{}
+  port.onmessage=({data:v})=>{
+   const ok=v?.version===1&&[v.hp,v.bullets,v.shots,v.hits].every(Number.isSafeInteger)&&v.hp>=1&&v.hp<=4&&v.bullets>=0&&v.bullets<=8&&v.shots>=v.hits&&v.hits>=0&&Number.isFinite(v.elapsed)&&v.elapsed>=0
+   if(!ok)return port.postMessage({ok:false})
+   const {version,hp,bullets,elapsed,shots,hits}=v
+   try{localStorage.setItem(key,JSON.stringify({version,hp,bullets,elapsed,shots,hits}));port.postMessage({ok:true})}
+   catch{port.postMessage({ok:false})}
+  }
+ }
+ addEventListener('message',attach)
  frame.srcdoc=code
  document.body.replaceChildren(frame)
 }
