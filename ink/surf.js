@@ -1,3 +1,5 @@
+import {pulse} from './physics.mjs'
+import {floater} from './rider.js'
 import * as T from '../piyo-ops/three.module.min.js'
 
 export function surfer(scene,body){
@@ -20,7 +22,8 @@ export function surfer(scene,body){
  scene.add(foam)
  const trail=[],bubble=new T.Object3D()
  let glide=0,roll=0
- return (move,wet,dt,time,yaw)=>{
+ let float=floater()
+ function ride(move,wet,dt,time,yaw){
    const p=body.position
    const active=wet&&move.lengthSq()>.005
    glide=active?Math.min(1,glide+dt/.6):0
@@ -34,16 +37,26 @@ export function surfer(scene,body){
    p.z=T.MathUtils.clamp(p.z,-11,11)
    roll=T.MathUtils.lerp(roll,active&&!reduced.matches?turn*.35:0,1-Math.exp(-dt*12))
    body.rotation.set(0,yaw,roll,'YXZ')
-   board.visible=active
+   const lift=float(p,dt,active?velocity.length():0)
+   if(active && lift<.13){
+     const dir=velocity.clone().normalize()
+     const power=velocity.length()*.007
+     for(const sign of [-1,1]){
+       pulse(p.x-dir.x*.3+sign*dir.z*.48,p.z-dir.z*.3-sign*dir.x*.48,power)
+     }
+     pulse(p.x-dir.x*.42,p.z-dir.z*.42,-power)
+   }
+   board.visible=active||lift>.13
    document.body.classList.toggle('surfing',active)
    if(!active){
-     p.y=Math.abs(Math.sin(time*.012))*.08*move.length()
+     board.position.copy(p).setY(lift+.115)
+     p.y=lift+(board.visible ? .21 : 0)+Math.abs(Math.sin(time*.012))*.08*move.length()
      if(!wet)trail.length=0
    }else{
      const heading=Math.atan2(-velocity.x,-velocity.z)
      board.rotation.set(.075,heading,roll,'YXZ')
-     board.position.copy(p).setY(.115)
-     p.y=.21
+     board.position.copy(p).setY(lift+.115)
+     p.y=lift+.21
      for(const side of [-1,1]){
        const pos=new T.Vector3(side*.36,.05,.32).applyQuaternion(board.quaternion).add(board.position)
        trail.push({pos,born:time,dir:new T.Vector3(side,0,0).applyQuaternion(board.quaternion)})
@@ -61,4 +74,11 @@ export function surfer(scene,body){
    })
    foam.instanceMatrix.needsUpdate=true
  }
+ ride.reset=()=>{
+   float=floater()
+   glide=roll=0
+   velocity.set(0,0,0)
+   trail.length=0
+ }
+ return ride
 }

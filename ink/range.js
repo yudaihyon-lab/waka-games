@@ -1,6 +1,8 @@
+import * as fluid from './physics.mjs'
+import {dummy} from './rider.js'
 import {keys,input,shots,bind,cancel} from './controls.js'
-import {coating,clock,island} from './lagoon.js'
-import {surfer} from './surf.js'
+import {coating,clock,island,field} from './lagoon.js?v=wave1'
+import {surfer} from './surf.js?v=wave1'
 import * as T from '../piyo-ops/three.module.min.js'
 import { makePlayer } from './player.js?v=ermine1'
 
@@ -40,10 +42,14 @@ function panel(w,h,x,y,z,angle,floor=false){
   const map=new T.CanvasTexture(sheet)
   map.colorSpace=T.SRGBColorSpace
   map.anisotropy=4
-  const plane=mesh(new T.PlaneGeometry(w,h),coating(map,w,h),x,y,z)
+  const plane=mesh(new T.PlaneGeometry(w,h,floor?fluid.W:1,floor?fluid.H:1),coating(map,w,h),x,y,z)
   plane.rotation.set(floor?-Math.PI/2:0,angle,0)
-  surfaces.push(plane)
-  plane.reset=()=>{
+  // The displaced visual mesh uses a flat collider for the thin coat of ink.
+  const collider=floor?new T.Mesh(new T.PlaneGeometry(w,h),plane.material):plane
+  collider.rotation.copy(plane.rotation)
+  collider.updateMatrixWorld()
+  surfaces.push(collider)
+  collider.reset=()=>{
     c.fillStyle=floor?'#ecd6ad':'#fff2cc'
     c.fillRect(0,0,sheet.width,sheet.height)
     c.strokeStyle='#b79e74'
@@ -75,8 +81,15 @@ function panel(w,h,x,y,z,angle,floor=false){
     }
     map.needsUpdate=true
   }
-  if(floor)plane.wet=p=>c.getImageData(Math.floor((p.x+w/2)*48),Math.floor((p.z+h/2)*48),1,1).data[3]<128
-  plane.paint=uv=>{
+  if(floor)collider.pool=()=>{
+    c.clearRect(4*48,6*48,10*48,14*48)
+    for(let z=-6;z<8;z+=.125){
+      const start=fluid.cell(-5,z)
+      fluid.wet.fill(1,start,start+80)
+    }
+    map.needsUpdate=true
+  }
+  collider.paint=uv=>{
     c.save()
     c.globalCompositeOperation='destination-out'
     const x=uv.x*sheet.width,y=(1-uv.y)*sheet.height
@@ -84,13 +97,16 @@ function panel(w,h,x,y,z,angle,floor=false){
       const a=i*2.4,d=i===0?0:i<14?36:47+Math.random()*24
       c.fillStyle='black'
       c.beginPath()
-      c.arc(x+d*Math.cos(a),y+d*Math.sin(a),i===0?43:i<14?9+Math.random()*10:2+Math.random()*5,0,Math.PI*2)
+      const px=x+d*Math.cos(a),py=y+d*Math.sin(a)
+      const radius=i===0?43:i<14?9+Math.random()*10:2+Math.random()*5
+      if(floor)fluid.paint(px/48-w/2,py/48-h/2,radius/48)
+      c.arc(px,py,radius,0,Math.PI*2)
       c.fill()
     }
     c.restore()
     map.needsUpdate=true
   }
-  plane.reset()
+  collider.reset()
 }
 panel(18,24,0,0,0,0,true)
 for(const s of [-1,1]){
@@ -101,6 +117,10 @@ document.querySelector('#clearInk').onclick=()=>{
   for(const {drop} of drops) scene.remove(drop)
   drops.length=0
   spray.length=0
+  fluid.reset()
+  field.needsUpdate=true
+  ride.reset()
+  rival.reset()
   input.queued=false
   surfaces.forEach(p=>p.reset())
 }
@@ -109,6 +129,20 @@ bind(canvas)
 const {body,rifle,tail,face}=makePlayer()
 scene.add(body)
 const ride=surfer(scene,body)
+const rival=dummy(scene)
+document.querySelector('#waveTest').onclick=()=>{
+  cancel()
+  body.position.set(0,0,4)
+  input.yaw=0
+  input.pitch=.39
+  ride.reset()
+  rival.reset()
+  surfaces[0].pool()
+  for(let x=-3;x<=3;x+=.5){
+    fluid.pulse(x,-4,.115)
+    fluid.pulse(x,5,.115)
+  }
+}
 body.position.z=6
 const shade=document.createElement('canvas')
 shade.width=shade.height=64
@@ -152,7 +186,8 @@ function renderSpray(time){
  splashes.instanceMatrix.needsUpdate=true
 }
 const up=new T.Vector3(0,1,0)
-let last=0,next=0
+let last=0,next=0,elapsed=0
+const sweep=new T.Raycaster()
 function loop(time){
  const dt=Math.min(.05,(time-last)/1000)
  last=time
@@ -165,10 +200,17 @@ function loop(time){
  tail.rotation.z=Math.sin(time*.004)*(.04+.09*move.length())
  face.rotation.x=-pitch*.32
  const p=body.position
- ride(move,surfaces[0].wet(p),dt,time,yaw)
+ elapsed+=dt
+ while(elapsed>=fluid.step){
+   elapsed-=fluid.step
+   ride(move.clone(),fluid.wet[fluid.cell(p.x,p.z)],fluid.step,time-elapsed*1000,yaw)
+   rival.update(fluid.step,p)
+   fluid.advance()
+   field.needsUpdate=true
+ }
  shadow.position.set(p.x,.01,p.z)
  camera.rotation.set(-pitch,yaw,0,'YXZ')
- camera.position.copy(p).setY(1.48)
+ camera.position.copy(p).setY(1.48+Math.max(0,p.y-.21)*.65)
  camera.position.add(new T.Vector3(.73,0,3.25+Math.max(0,pitch)*.95).applyQuaternion(camera.quaternion))
  camera.updateMatrixWorld()
  rifle.rotation.x=-pitch
@@ -181,17 +223,33 @@ function loop(time){
    const hit=ray.intersectObjects(surfaces,false)[0]
    const end=hit?.point||ray.ray.at(28,new T.Vector3())
    const start=rifle.localToWorld(new T.Vector3(0,0,-1.1))
-   const drop=mesh(sphere,ink,0,0,0)
-   drops.push({drop,start,end,hit,born:time,duration:Math.max(30,start.distanceTo(end)*25)})
+   start.y=Math.max(.14,start.y)
+   start.x=T.MathUtils.clamp(start.x,-8.98,8.98)
+   start.z=T.MathUtils.clamp(start.z,-11.98,11.98)
+   const drop=mesh(sphere,ink,start.x,start.y,start.z)
+   const velocity=end.clone().sub(start).normalize().multiplyScalar(18)
+   drops.push({drop,velocity,born:time})
  }
  for(let i=drops.length-1;i>=0;i--){
-   const {drop,start,end,hit,born,duration}=drops[i]
-   const t=(time-born)/duration
-   drop.position.lerpVectors(start,end,t)
+   const {drop,velocity,born}=drops[i]
+   let hit
+   for(let remaining=born===time?0:dt;remaining>0;remaining-=fluid.step){
+     const prev=drop.position.clone()
+     fluid.ballistic(drop.position,velocity,Math.min(remaining,fluid.step))
+     const delta=drop.position.clone().sub(prev)
+     sweep.far=delta.length()
+     sweep.set(prev,delta.normalize())
+     hit=sweep.intersectObjects(surfaces,false)[0]
+     if(hit)break
+   }
    drop.scale.set(.93,.93,2.1)
-   drop.lookAt(end)
-   if(t>=1){
-     if(hit){hit.object.paint(hit.uv);splash(hit,time)}
+   drop.lookAt(drop.position.clone().add(velocity))
+   if(hit||time-born>5000){
+     if(hit){
+       hit.object.paint(hit.uv)
+       splash(hit,time)
+       if(hit.object===surfaces[0])fluid.pulse(hit.point.x,hit.point.z,.034)
+     }
      scene.remove(drop)
      drops.splice(i,1)
    }

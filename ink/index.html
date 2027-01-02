@@ -40,7 +40,7 @@ header{gap:5px;font-size:12px}aside,button,a{padding:8px}strong{font-size:15px}
 <div id="login"></div><p id="status">管理者権限を確認中…</p><a href="../">一覧へ</a>
 </div>
 <template id="hud">
-<header><aside>オコジョインク　<strong>練習場</strong><b id="surf">SURF!</b></aside><button id="clearInk">塗り直す</button><a href="../">一覧へ</a></header>
+<header><aside>オコジョインク　<strong>練習場</strong><b id="surf">SURF!</b></aside><button id="waveTest">波テスト</button><button id="clearInk">塗り直す</button><a href="../">一覧へ</a></header>
 <div id="aim"></div>
 <footer><div id="stick" hidden><i></i></div><span>WASD で移動　／　ドラッグで照準　／　クリック長押し・スペースで連射　／　インクで自動サーフ</span><span id="hint">左で移動・撃ちながら照準・インクで自動サーフ</span><button id="fire">撃つ</button></footer>
 </template>
@@ -58,7 +58,7 @@ try {
   if(role==='master'){
     document.body.classList.add("playing")
     document.body.append(document.querySelector('#hud').content.cloneNode(true))
-    await import('./range.js?v=surf1')
+    await import('./range.js?v=wave1')
     document.querySelector('#gate').remove()
   }else message.textContent='この練習場は管理者限定です。'
 }catch(err){

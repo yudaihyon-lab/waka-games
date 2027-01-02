@@ -1,5 +1,9 @@
+import {pixels,W,H} from './physics.mjs'
 import * as T from '../piyo-ops/three.module.min.js'
 
+export const field=new T.DataTexture(pixels,W,H,T.RedFormat)
+field.minFilter=field.magFilter=T.LinearFilter
+field.needsUpdate=true
 export const clock={value:0}
 // 風見の谷の水面と同様、異なる速さで流れる法線と視線角で反射を変える。
 const noise=new Uint8Array(128*128*4)
@@ -12,19 +16,24 @@ waves.needsUpdate=true
 export function coating(map,w,h){
  const material=new T.MeshBasicMaterial({map})
  material.onBeforeCompile=shader=>{
+   shader.uniforms.field={value:field}
    shader.uniforms.waterTime=clock
    shader.uniforms.waves={value:waves}
    shader.uniforms.sizeM={value:new T.Vector2(w,h)}
-   shader.vertexShader='varying vec3 worldP; varying vec3 axis;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+   shader.vertexShader='uniform sampler2D field; varying vec3 worldP; varying vec3 axis;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
      #include <begin_vertex>
-     worldP=(modelMatrix*vec4(position,1.)).xyz;
+     if((mat3(modelMatrix)*normal).y>.5){
+       float rise=(texture2D(field,vec2(uv.x,1.-uv.y)).r*255.-128.)/220.;
+       transformed.z+=max(0.,rise);
+     }
+     worldP=(modelMatrix*vec4(transformed,1.)).xyz;
      axis=mat3(modelMatrix)*normal;
    `)
    shader.fragmentShader=`
     varying vec3 worldP;
     varying vec3 axis;
     uniform float waterTime;
-    uniform sampler2D waves;
+    uniform sampler2D waves,field;
     uniform vec2 sizeM;
    `+shader.fragmentShader.replace('#include <map_fragment>',`
      vec4 base=texture2D(map,vMapUv);
@@ -36,6 +45,14 @@ export function coating(map,w,h){
        vec2 a=texture2D(waves,p*.024+vec2(.01,-.014)*t).rg;
        vec2 b=texture2D(waves,p*.057+vec2(-.023,.011)*t).rg;
        vec2 slope=(a+b-1.)*.24+.08*sin(6.*p.yx+2.*t);
+       float crest=0.;
+       if(axis.y>.5){
+         vec2 q=vec2(vMapUv.x,1.-vMapUv.y);
+         vec2 delta=.125/sizeM;
+         crest=texture2D(field,q).r-.502;
+         slope+=4.*vec2(texture2D(field,q-delta.xy*vec2(1,0)).r-texture2D(field,q+delta.xy*vec2(1,0)).r,
+                        texture2D(field,q-delta.xy*vec2(0,1)).r-texture2D(field,q+delta.xy*vec2(0,1)).r);
+       }
        vec3 n=normalize(axis+vec3(slope.x,.0,slope.y)+vec3(0.,slope.x,0.)*(1.-axis.y));
        vec3 eye=normalize(cameraPosition-worldP);
        float f=pow(1.-max(0.,dot(eye,n)),3.);
@@ -44,6 +61,7 @@ export function coating(map,w,h){
        water=mix(water,vec3(.55,.95,1.),f*.72)+vec3(1.,.95,.75)*glint;
        vec2 d=.045/sizeM;
        float rim=texture2D(map,vMapUv+d).a+texture2D(map,vMapUv-d).a;
+       water=mix(water,vec3(.82,1.,1.),smoothstep(.05,.21,crest));
        dry=mix(water+rim*.24,dry,base.a);
      }
      diffuseColor.rgb=dry;
