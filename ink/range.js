@@ -2,9 +2,9 @@ import * as fluid from './physics.mjs'
 import {dummy} from './rider.js'
 import {keys,input,shots,bind,cancel} from './controls.js'
 import {coating,clock,island,field} from './lagoon.js?v=wave1'
-import {surfer} from './surf.js?v=walk1'
+import {surfer} from './surf.js?v=stoat2'
 import * as T from '../piyo-ops/three.module.min.js'
-import { makePlayer } from './player.js?v=walk1'
+import { makePlayer } from './player.js?v=stoat2'
 
 const scene = new T.Scene()
 const camera = new T.PerspectiveCamera(62,1,.04,100)
@@ -208,10 +208,10 @@ function loop(time){
  }
  shadow.position.set(p.x,.01,p.z)
  camera.rotation.set(-pitch,yaw,0,'YXZ')
- camera.position.copy(p).setY(1.48+Math.max(0,p.y-.21)*.65)
- camera.position.add(new T.Vector3(.745,0,3.63+Math.max(0,pitch)*.95).applyQuaternion(camera.quaternion))
+ camera.position.copy(p).setY(1.62+Math.max(0,p.y-.21)*.65)
+ camera.position.add(new T.Vector3(.84,0,3.88+Math.max(0,pitch)*.95).applyQuaternion(camera.quaternion))
  camera.updateMatrixWorld()
- pose(dt,time,x,z,ride.onBoard(),pitch,Math.max(0,next-time)*.0007)
+ pose(dt,time,x,z,ride.onBoard(),pitch,Math.max(0,next-time)*.0007,ride.heading()-yaw)
  if((input.queued||shots.size||keys.has('Space'))&&time>=next){
    input.queued=false
    document.querySelector('#hint').hidden=true

@@ -80,6 +80,7 @@ export function surfer(scene,body){
    velocity.set(0,0,0)
    trail.length=0
  }
+ ride.heading=()=>board.rotation.y
  ride.onBoard=()=>board.visible
  return ride
 }
