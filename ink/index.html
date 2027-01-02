@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>オコジョインク ｜ 練習場</title>
+<style>
+body{margin:0;background:#15354a;color:white;font:bold 14px system-ui;touch-action:none;user-select:none;overflow:hidden}
+canvas{display:block}
+header,footer{position:fixed;left:4%;right:4%;display:flex;align-items:center;gap:10px;pointer-events:none}
+header{top:max(12px,env(safe-area-inset-top))}
+footer{bottom:max(14px,env(safe-area-inset-bottom));justify-content:center}
+button,a,aside,footer span{background:#12223bef;color:white;border:0;border-radius:18px;padding:10px 16px;font:inherit;text-decoration:none}
+button,a{cursor:pointer;pointer-events:auto}
+aside{margin-right:auto;transform:rotate(-2deg)}
+strong{color:#46fbea;font-size:19px}
+#aim{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);border:3px solid white;border-radius:50%;width:23px;height:23px;box-shadow:0 0 0 2px #142447;pointer-events:none;display:grid;place-items:center}
+#aim:before{content:'';border-radius:50%;background:white;width:5px;height:5px}
+#stick,#fire,#hint{display:none}
+@media(pointer:coarse),(max-width:760px){
+footer span{display:none}
+#stick,#fire{display:grid;place-items:center;border:3px solid white;background:#11234466;width:86px;height:86px;border-radius:50%;padding:0}
+#stick{margin-right:auto;pointer-events:auto}
+i{background:white;width:38px;height:38px;border-radius:50%}
+#fire{background:#008a96;font-size:18px}
+#hint{display:block;font-size:11px;padding:6px}
+header{gap:5px;font-size:12px}aside,button,a{padding:8px}strong{font-size:15px}
+}
+</style>
+<div id="gate" style="position:fixed;inset:0;overflow:auto;touch-action:auto;text-align:center">
+<div id="login"></div><p id="status">管理者権限を確認中…</p><a href="../">一覧へ</a>
+</div>
+<template id="hud">
+<header><aside>オコジョインク　<strong>練習場</strong></aside><button id="clearInk">塗り直す</button><a href="../">一覧へ</a></header>
+<div id="aim"></div>
+<footer><div id="stick"><i></i></div><span>WASD で移動　／　ドラッグで照準　／　クリック長押し・スペースで連射</span><span id="hint">画面をなぞって照準</span><button id="fire">撃つ</button></footer>
+</template>
+<script src="../profile-maker/config.js"></script>
+<script type="module">
+import {signIn} from '../entry.js?v=auto2'
+import {rpc} from '../vip.js'
+const message=document.querySelector('#status')
+const root=document.querySelector('#login').attachShadow({mode:'closed'})
+root.innerHTML='<link rel="stylesheet" href="../entry.css"><div></div>'
+try {
+  const session=await signIn({valleyMount:root.querySelector('div')})
+  root.replaceChildren()
+  const {role}=await rpc(session.access,'origami_access')
+  if(role==='master'){
+    document.body.append(document.querySelector('#hud').content.cloneNode(true))
+    await import('./range.js')
+    document.querySelector('#gate').remove()
+  }else message.textContent='この練習場は管理者限定です。'
+}catch(err){
+  console.error(err)
+  message.textContent='読み込めませんでした。再読み込みしてください。'
+}
+addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
+</script>
+</html>
