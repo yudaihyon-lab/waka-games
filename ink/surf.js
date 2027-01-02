@@ -50,7 +50,7 @@ export function surfer(scene,body){
    document.body.classList.toggle('surfing',active)
    if(!active){
      board.position.copy(p).setY(lift+.115)
-     p.y=lift+(board.visible ? .21 : 0)+Math.abs(Math.sin(time*.012))*.08*move.length()
+     p.y=lift+(board.visible ? .21 : 0)
      if(!wet)trail.length=0
    }else{
      const heading=Math.atan2(-velocity.x,-velocity.z)
@@ -80,5 +80,6 @@ export function surfer(scene,body){
    velocity.set(0,0,0)
    trail.length=0
  }
+ ride.onBoard=()=>board.visible
  return ride
 }

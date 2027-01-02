@@ -61,10 +61,6 @@ const model=await response.arrayBuffer()
 
 export function makePlayer(){
  const body=new T.Group()
- const pilot=new T.Group()
- body.add(pilot)
- pilot.scale.setScalar(.7)
- pilot.position.y=-.645125*.7
  const data=new DataView(model)
  let at=0
  function word(){const n=data.getUint16(at,true);at+=2;return n}
@@ -99,16 +95,135 @@ export function makePlayer(){
   }
   return node
  }
- const tail=new T.Group()
- pilot.add(tail)
- part(pilot,0,0,0)
- const face=part(pilot,0,2.525,.025)
- face.position.set(0,2.525,.025)
- tail.position.set(0,.78,.33)
+ // Skip the seated driver mesh, keeping the original face and tail.
+ const vertices=word(),indices=word()
+ at+=vertices*12+indices*2
+ const V=T.Vector3
+ const torso=new T.Group(),tail=new T.Group()
+ body.add(torso)
+ torso.add(tail)
+ const face=part(torso,0,2.525,.025)
+ face.scale.setScalar(.62)
+ face.position.set(0,.94,-.025)
+ tail.position.set(0,.02,.17)
+ tail.scale.setScalar(.55)
  part(tail,0,.78,.33)
  const rifle=makeRifle()
- rifle.position.set(.29,.55,-.51)
- rifle.scale.setScalar(.85)
- body.add(rifle)
- return {body,rifle,tail,face}
+ rifle.scale.setScalar(.71)
+ torso.add(rifle)
+
+ const fabric=color=>new T.MeshStandardMaterial({color,roughness:.66})
+ const red=fabric(0xc21d33),scarlet=fabric(0xee3642),navy=fabric(0x202136)
+ const cream=fabric(0xffefda),gold=fabric(0xffb635),sole=fabric(0x111423)
+ const aqua=new T.MeshStandardMaterial({color:0x10daca,roughness:.18,metalness:.2})
+ const sphere=new T.SphereGeometry(1,18,12)
+ function add(parent,geometry,material,x,y,z){
+   const m=new T.Mesh(geometry,material)
+   parent.add(m)
+   m.position.set(x,y,z)
+   return m
+ }
+ function oval(parent,mat,x,y,z,w,h,d){
+   const m=add(parent,sphere,mat,x,y,z)
+   m.scale.set(w,h,d)
+   return m
+ }
+ function band(parent,mat,y,r,h,z=0){
+   return add(parent,new T.CylinderGeometry(r,r,h,24),mat,0,y,z)
+ }
+ const profile=[[0,-.06],[.16,-.055],[.238,.01],[.214,.19],[.236,.36],[.21,.435],[.14,.47],[0,.47]]
+ const jacket=add(torso,new T.LatheGeometry(profile.map(a=>new T.Vector2(...a)),32),red,0,0,0)
+ jacket.scale.z=.84
+ oval(torso,cream,0,.51,0,.16,.25,.15)
+ oval(torso,navy,0,0,0,.228,.128,.18)
+ band(torso,navy,.03,.241,.072).scale.z=.86
+ band(torso,gold,.074,.23,.014).scale.z=.86
+ oval(torso,scarlet,0,.452,0,.257,.081,.226)
+ add(torso,new T.BoxGeometry(.02,.33,.025),gold,0,.243,-.19)
+ // Enamel tank with retaining straps and a level stripe.
+ for(const side of [-1,1]){
+   oval(torso,navy,side*.149,.282,0,.035,.193,.193)
+ }
+ band(torso,aqua,.265,.115,.32,.26)
+ for(const y of [.097,.433]){
+   band(torso,navy,y,.13,.073,.26)
+   band(torso,gold,y,.133,.015,.26)
+ }
+ oval(torso,navy,0,.464,.26,.105,.05,.105)
+ add(torso,new T.BoxGeometry(.022,.228,.012),cream,-.04,.265,.37)
+
+ const up=new V(0,1,0)
+ function link(parent,mat,r){
+   const m=oval(parent,mat,0,0,0,r,r,r)
+   return (a,b)=>{
+     const axis=b.clone().sub(a)
+     m.position.lerpVectors(a,b,.5)
+     m.scale.y=axis.length()/2+r*.55
+     m.quaternion.setFromUnitVectors(up,axis.normalize())
+   }
+ }
+ // Two equal segments with a pole vector to keep the joint bending forward.
+ function joint(a,b,pole,len){
+   const direction=b.clone().sub(a)
+   const bend=Math.sqrt(Math.max(0,len*len-direction.lengthSq()*.25))
+   direction.normalize()
+   pole.addScaledVector(direction,-pole.dot(direction)).normalize()
+   return a.clone().lerp(b,.5).addScaledVector(pole,bend)
+ }
+ const limbs=[-1,1].map(side=>{
+   const boot=new T.Group()
+   body.add(boot)
+   oval(boot,sole,0,-.066,-.045,.115,.054,.191)
+   oval(boot,navy,0,-.022,-.047,.112,.087,.18)
+   band(boot,red,.042,.098,.105)
+   band(boot,cream,.079,.101,.023)
+   oval(boot,gold,side*.101,.015,0,.016,.035,.039)
+   const thigh=link(body,navy,.102),calf=link(body,navy,.085)
+   const kneePad=oval(body,red,0,0,0,.092,.094,.096)
+   const sleeve=link(torso,scarlet,.101),forearm=link(torso,red,.082)
+   const glove=oval(torso,navy,0,0,0,.078,.085,.077)
+   const cuff=oval(torso,cream,0,0,0,.083,.076,.083)
+   const shoulder=new V(side*.212,.373,0)
+   return (phase,stride,lateral,forward,boarding)=>{
+     const contact=(phase+(side<0?.5:0))%1
+     const swing=Math.max(0,(contact-.5)*2)
+     const arc=Math.sin(Math.PI*swing)
+     const offset=(contact<.5?.5-2*contact:-.5+swing)*.55*stride
+     boot.position.set(side*.133+lateral*offset,.12+.16*arc*stride,forward*offset+side*boarding*.24)
+     boot.rotation.x=-arc*stride*.32
+     boot.rotation.y=-lateral*.45-side*.1
+     const hip=new V(side*.122,0,0).add(torso.position)
+     const knee=joint(hip,boot.position,new V(side*.16,0,-1),.288)
+     thigh(hip,knee)
+     calf(knee,boot.position)
+     kneePad.position.copy(knee)
+     const hand=glove.position.set(side===1?0:-.055,-.16,side===1?.11:-.36)
+     hand.applyMatrix4(rifle.matrix)
+     const elbow=joint(shoulder,hand,new V(side,-1,.18),.264)
+     sleeve(shoulder,elbow)
+     forearm(elbow,hand)
+     cuff.position.lerpVectors(elbow,hand,.73)
+   }
+ })
+ let phase=0,stride=0,boarding=0
+ function pose(dt,time,dx,dz,onBoard,pitch,recoil){
+   const amount=Math.min(1,Math.hypot(dx,dz))
+   const walk=onBoard?0:amount
+   phase=(phase+dt*walk*5/1.1)%1
+   stride=T.MathUtils.damp(stride,walk,20,dt)
+   boarding=T.MathUtils.damp(boarding,onBoard?1:0,17,dt)
+   const beat=phase*Math.PI*2
+   torso.position.set(.034*Math.sin(beat)*stride,.674-.16*boarding+.025*Math.cos(beat*2)*stride+.007*Math.sin(time*.003),0)
+   torso.rotation.x=-.09*stride-.13*boarding
+   face.rotation.x=-pitch*.32-torso.rotation.x
+   face.rotation.y=.043*Math.sin(beat)*stride
+   tail.rotation.set(-.2+.08*Math.sin(time*.004),.17*Math.sin(time*.003)+.18*stride*Math.cos(beat),.46+.08*Math.cos(time*.005))
+   rifle.position.set(.212,.345,-.34+recoil)
+   rifle.rotation.x=-pitch-torso.rotation.x
+   rifle.updateMatrix()
+   const length=Math.hypot(dx,dz)||1
+   for(const limb of limbs)limb(phase,stride,dx/length,dz/length,boarding)
+ }
+ pose(0,0,0,0,false,0,0)
+ return {body,rifle,pose}
 }

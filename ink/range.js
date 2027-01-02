@@ -2,9 +2,9 @@ import * as fluid from './physics.mjs'
 import {dummy} from './rider.js'
 import {keys,input,shots,bind,cancel} from './controls.js'
 import {coating,clock,island,field} from './lagoon.js?v=wave1'
-import {surfer} from './surf.js?v=wave1'
+import {surfer} from './surf.js?v=walk1'
 import * as T from '../piyo-ops/three.module.min.js'
-import { makePlayer } from './player.js?v=ermine1'
+import { makePlayer } from './player.js?v=walk1'
 
 const scene = new T.Scene()
 const camera = new T.PerspectiveCamera(62,1,.04,100)
@@ -126,7 +126,7 @@ document.querySelector('#clearInk').onclick=()=>{
 }
 
 bind(canvas)
-const {body,rifle,tail,face}=makePlayer()
+const {body,rifle,pose}=makePlayer()
 scene.add(body)
 const ride=surfer(scene,body)
 const rival=dummy(scene)
@@ -197,8 +197,6 @@ function loop(time){
  const z=dz+keys.has('KeyS')-keys.has('KeyW')
  const move=new T.Vector3(x,0,z).clampLength(0,1)
  move.applyAxisAngle(up,yaw)
- tail.rotation.z=Math.sin(time*.004)*(.04+.09*move.length())
- face.rotation.x=-pitch*.32
  const p=body.position
  elapsed+=dt
  while(elapsed>=fluid.step){
@@ -211,10 +209,9 @@ function loop(time){
  shadow.position.set(p.x,.01,p.z)
  camera.rotation.set(-pitch,yaw,0,'YXZ')
  camera.position.copy(p).setY(1.48+Math.max(0,p.y-.21)*.65)
- camera.position.add(new T.Vector3(.73,0,3.25+Math.max(0,pitch)*.95).applyQuaternion(camera.quaternion))
+ camera.position.add(new T.Vector3(.745,0,3.63+Math.max(0,pitch)*.95).applyQuaternion(camera.quaternion))
  camera.updateMatrixWorld()
- rifle.rotation.x=-pitch
- rifle.position.z=-.51+Math.max(0,next-time)*.0007
+ pose(dt,time,x,z,ride.onBoard(),pitch,Math.max(0,next-time)*.0007)
  if((input.queued||shots.size||keys.has('Space'))&&time>=next){
    input.queued=false
    document.querySelector('#hint').hidden=true

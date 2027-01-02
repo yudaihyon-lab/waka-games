@@ -58,7 +58,7 @@ try {
   if(role==='master'){
     document.body.classList.add("playing")
     document.body.append(document.querySelector('#hud').content.cloneNode(true))
-    await import('./range.js?v=wave1')
+    await import('./range.js?v=walk1')
     document.querySelector('#gate').remove()
   }else message.textContent='この練習場は管理者限定です。'
 }catch(err){
