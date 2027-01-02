@@ -54,34 +54,61 @@ gunPart(new T.MeshBasicMaterial({color:0x67d9ff,transparent:true,opacity:.13,dep
  return rifle
 }
 
+// ピヨカートのオコジョ。車体を除いた胴、顔、尾の順。
+const response=await fetch(new URL('./ermine.bin',import.meta.url))
+if(!response.ok) throw Error('オコジョを読み込めませんでした')
+const model=await response.arrayBuffer()
+
 export function makePlayer(){
  const body=new T.Group()
- const white=0xfff9ee,dark=0x222139
- function oval(color,x,y,z,a,b,c){
-   const m=new T.Mesh(new T.SphereGeometry(1,24,16),new T.MeshStandardMaterial({color}))
-   m.position.set(x,y,z)
-   m.scale.set(a,b,c)
-   body.add(m)
-   return m
+ const pilot=new T.Group()
+ body.add(pilot)
+ pilot.scale.setScalar(.7)
+ pilot.position.y=-.645125*.7
+ const data=new DataView(model)
+ let at=0
+ function word(){const n=data.getUint16(at,true);at+=2;return n}
+ function part(parent,x,y,z){
+  const n=word(),count=word(),xyz=[],normals=[],colors=[],ids=[],color=new T.Color()
+  const fuzz=[],tint=[]
+  const coord=()=>{const v=data.getInt16(at,true)/8000;at+=2;return v}
+  for(let i=0;i<n;i++){
+   const a=coord()-x,b=coord()-y,c=coord()-z
+   const nx=data.getInt8(at++)/127,ny=data.getInt8(at++)/127,nz=data.getInt8(at++)/127
+   const r=data.getUint8(at++),g=data.getUint8(at++),blue=data.getUint8(at++)
+   xyz.push(a,b,c);normals.push(nx,ny,nz)
+   color.setRGB(r/255,g/255,blue/255,T.SRGBColorSpace)
+   colors.push(color.r,color.g,color.b)
+   if(r===255&&g>225||r===35&&g===31){
+    const h=(parent===tail ? .026 : .016)*(.86+.3*Math.sin(i*19))
+    fuzz.push(a,b,c,a+nx*h,b+(ny-.35)*h,c+nz*h)
+    if(r===255)tint.push(.72,.62,.52,1,.92,.80)
+    else tint.push(.035,.018,.053,.12,.079,.16)
+   }
+  }
+  for(let i=0;i<count;i++)ids.push(word())
+  const geom=new T.BufferGeometry()
+  const attr=(g,name,values)=>g.setAttribute(name,new T.Float32BufferAttribute(values,3))
+  attr(geom,'position',xyz);attr(geom,'normal',normals);attr(geom,'color',colors);geom.setIndex(ids)
+  const node=new T.Mesh(geom,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.91}))
+  node.castShadow=node.receiveShadow=true;parent.add(node)
+  if(fuzz.length){
+   const fg=new T.BufferGeometry()
+   attr(fg,'position',fuzz);attr(fg,'color',tint)
+   node.add(new T.LineSegments(fg,new T.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.21,depthWrite:false})))
+  }
+  return node
  }
- oval(white,0,.72,0,.34,.64,.31)
- oval(white,0,1.39,0,.52,.46,.46)
- for(const s of [-1,1]){
-   oval(white,s*.38,1.69,0,.16,.17,.1)
-   oval(0xf59890,s*.38,1.69,-.06,.1,.11,.06)
-   oval(dark,s*.21,1.43,-.416,.052,.072,.038)
-   oval(white,s*.19,.11,0,.15,.12,.22)
- }
- oval(dark,0,1.33,-.46,.07,.05,.06)
- oval(0xff5529,0,1.02,0,.414,.128,.39)
- oval(0xff5529,-.28,.86,.29,.12,.33,.06).rotation.z=-.5
- oval(white,0,.38,.48,.115,.13,.45).rotation.x=.28
- oval(dark,0,.275,.87,.12,.12,.19).rotation.x=.2
- oval(white,.46,.85,-.22,.13,.14,.31)
- oval(white,-.18,.86,-.31,.12,.13,.26).rotation.y=-.6
+ const tail=new T.Group()
+ pilot.add(tail)
+ part(pilot,0,0,0)
+ const face=part(pilot,0,2.525,.025)
+ face.position.set(0,2.525,.025)
+ tail.position.set(0,.78,.33)
+ part(tail,0,.78,.33)
  const rifle=makeRifle()
- rifle.position.set(.54,.94,-.51)
+ rifle.position.set(.29,.55,-.51)
  rifle.scale.setScalar(.85)
  body.add(rifle)
- return {body,rifle}
+ return {body,rifle,tail,face}
 }

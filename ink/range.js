@@ -1,5 +1,5 @@
 import * as T from '../piyo-ops/three.module.min.js'
-import { makePlayer } from './player.js'
+import { makePlayer } from './player.js?v=ermine1'
 
 const scene = new T.Scene()
 const camera = new T.PerspectiveCamera(62,1,.04,100)
@@ -140,7 +140,7 @@ function release(id){
 onpointerup=onpointercancel=e=>release(e.pointerId)
 onblur=()=>{queued=false;keys.clear();shots.clear();release(stickId);aimId=null}
 
-const {body,rifle}=makePlayer()
+const {body,rifle,tail,face}=makePlayer()
 scene.add(body)
 body.position.z=6
 const shadow=mesh(new T.CircleGeometry(.49,32),new T.MeshBasicMaterial({color:0x20304a,transparent:true,opacity:.24}),0,.01,0)
@@ -157,6 +157,8 @@ function loop(time){
  const z=dz+keys.has('KeyS')-keys.has('KeyW')
  const move=new T.Vector3(x,0,z).clampLength(0,1)
  body.rotation.y=yaw
+ tail.rotation.z=Math.sin(time*.004)*(.04+.09*move.length())
+ face.rotation.x=-pitch*.32
  body.position.addScaledVector(move.applyQuaternion(body.quaternion),dt*5)
  const p=body.position
  p.x=T.MathUtils.clamp(p.x,-8,8)
