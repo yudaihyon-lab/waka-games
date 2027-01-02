@@ -1,8 +1,9 @@
-const layout=[[48.2,60.5,19,23],[29.4,66.5,19,32],[14,52.5,16,26],[38.2,24.5,17,30],[59,24.5,17,30],[66.8,67,20,34],[18,15.5,21,31],[85,50.5,23,36],[81.8,16.5,21,32]]
+// Positions are percentages of the playfield below the score bar.
+const layout=[[88,86],[12,86],[88,64.5],[12,64.5],[88,43],[12,43],[12,21.5],[88,21.5]]
 const $ = id => document.getElementById(id)
-const colors = ['#fa5149','#199dde','#ffbc25','#6bd94e','#18d6b9','#b28cff','#fd70c2','#ff8c30','#fe66aa']
-const names = ['キック','スネア','ハイハット','ハイタム','ロータム','フロア','クラッシュ L','ライド','クラッシュ R']
-const keys = ['F','J','K','R','T','L','Q','O','P']
+const colors = ['#ff6256','#56bbff','#f493ec','#8ff05d','#2cebd9','#c095ff','#ffdb42','#ff9835']
+const names = ['キック','スネア 左','スネア 右','ハイタム','ミドルタム','ロータム','スプラッシュ','クラッシュ']
+const keys = ['J','F','K','D','L','S','A',';']
 const canvas = document.querySelector('canvas'), pen = canvas.getContext('2d')
 const dialog = document.querySelector('dialog')
 const read = key => { try { return Number(localStorage.getItem('piyo.drum.'+key))||0 } catch { return 0 } }
@@ -11,18 +12,18 @@ function save(key,n) { try { localStorage.setItem('piyo.drum.'+key,n) } catch {}
 export async function init(chart, lyrics, bytes, acoustic) {
   const sound = new AudioContext()
   const song = await sound.decodeAudioData(bytes)
-  const hits=await Promise.all([0,1,2,4,5,6,7,8,9].map(async i=>{
+  const hits=await Promise.all([0,1,4,5,6,7,9].map(async i=>{
     if(i<2)return sound.decodeAudioData(acoustic[i])
     const file=await fetch('hit'+i+'.wav')
     return sound.decodeAudioData(await file.arrayBuffer())
   }))
-  let alternate=false
   function drum(lane,velocity){
     const src=sound.createBufferSource(),gain=sound.createGain()
-    if(lane===1)alternate=!alternate
-    src.buffer=hits[lane]
-    src.playbackRate.value=[1,alternate?1.012:1,1,1.75,1.48,.88,1,1,1][lane]
-    gain.gain.value=[.55,.6,.45,.6,.6,.6,.4,.39,.4][lane]*velocity
+    src.buffer=hits[lane<2?lane:lane-1]
+    src.playbackRate.value=[1,1,1,1.75,1.48,.88,1.55,1][lane]
+    gain.gain.value=[.55,.6,.6,.6,.6,.6,.36,.4][lane]*velocity
+    // The smaller splash has a shorter decay than the crash.
+    if(lane===6)gain.gain.exponentialRampToValueAtTime(.001,sound.currentTime+.72)
     src.connect(gain).connect(sound.destination)
     src.start()
   }
@@ -37,8 +38,8 @@ export async function init(chart, lyrics, bytes, acoustic) {
         for(const port of midi.inputs.values()){
           port.onmidimessage=({data:[status,note,velocity]})=>{
             if((status&240)!==144||!velocity)return
-            const lane=[[35,36],[37,38,40],[42,44,46],[48,50],[45,47],[41,43],[49,55],[51,53,59],[52,57]].findIndex(set=>set.includes(note))
-            if(lane>=0)hit(lane,.3+.7*velocity/127)
+            const lane=[[35,36],[38],[37,40],[48,50],[45,47],[41,43],[55,42,44,46],[49,52,57,51,53,59]].findIndex(set=>set.includes(note))
+            if(lane>=0)hit(lane,.3+.7*velocity/127,note===38)
           }
         }
         label.textContent=midi.inputs.size?'MIDI 接続中　'+midi.inputs.size+' 台':'USBドラムを接続してください'
@@ -51,7 +52,7 @@ export async function init(chart, lyrics, bytes, acoustic) {
   let level=1,full=0,offset=read('offset'),notes,free=false
   let state='menu',source,start,end,origin,position,raf
   let combo,maxCombo,counts,points,next,hitAt,flash
-  const bestKey=()=>'kit-'+level+'-'+full
+  const bestKey=()=>'split-'+level+'-'+full
   function select(){
     for(const [id,value] of [['levels',level],['length',full]]){
       Array.from($(id).children).forEach((button,i)=>{
@@ -79,7 +80,7 @@ export async function init(chart, lyrics, bytes, acoustic) {
   }
   dialog.oncancel=e=>{if(state!=='menu')e.preventDefault()}
   $('settings').onclick=()=>{
-    panel('<h2>タイミング調整</h2><p>音に合わせて叩くと判定が遅い場合は＋へ</p><input aria-label="判定補正" type="range" min="-250" max="250" step="5" value="'+offset+'"><p id="ms"></p><p>上から落ちる球が打面の英字に重なる瞬間に、その楽器を叩きます。むずかしいでは同時打ちも登場。PCでは各楽器の英字キーで演奏、スペースで一時停止。</p>',[
+    panel('<h2>タイミング調整</h2><p>音に合わせて叩くと判定が遅い場合は＋へ</p><input aria-label="判定補正" type="range" min="-250" max="250" step="5" value="'+offset+'"><p id="ms"></p><p>中央から飛んでくる球が打面のキー表示に重なる瞬間に、その楽器を叩きます。むずかしいでは同時打ちも登場。PCでは左手 A S D F、右手 J K L ； で演奏、スペースで一時停止。</p>',[
       ['決定',()=>{offset=Number(slider.value);save('offset',offset)}],
       ['キーの保存を解除',()=>{try{localStorage.removeItem('drum.live.key1')}catch{}}]
     ])
@@ -123,30 +124,18 @@ export async function init(chart, lyrics, bytes, acoustic) {
     $('score').textContent=free?'フリー演奏':'0000000'
     $('pads').replaceChildren()
     pads=[]
-    layout.forEach(([x,y,w,h],i)=>{
+    layout.forEach(([x,y],i)=>{
       const b=document.createElement('button')
-      Object.assign(b.style,{left:x+'%',top:y+'%',width:w+'%',height:h+'%'})
+      b.style.left=x+'%'
+      b.style.top=y+'%'
       b.style.setProperty('--c',colors[i])
-      b.innerHTML='<b>'+keys[i]+'</b><span>'+names[i]+'</span>'
+      b.dataset.part=i
+      b.innerHTML='<i></i><b>'+keys[i]+'</b><span>'+names[i]+'</span>'
+      if(i>=6)brass.set(i,b.firstChild)
       b.onpointerdown=e=>{e.preventDefault();hit(i)}
       pads.push(b)
       $('pads').append(b)
     })
-    const pedal=document.createElement("button")
-    pedal.id="pedal"
-    pedal.setAttribute("aria-label","キックペダル")
-    pedal.onpointerdown=e=>{e.preventDefault();hit(0)}
-    $("pads").append(pedal)
-    // Match the instrument texture to the four cymbals around their stands.
-    for(const [i,x,y,w,h] of [[2,14,52.7,15,24],[6,17.95,15.8,20.3,30],[7,85.1,50.8,22,34.8],[8,81.7,16.7,20.3,31]]){
-      const plate=document.createElement('div')
-      plate.className='brass'
-      const left=x-w/2,top=y-h/2
-      Object.assign(plate.style,{left:left+'%',top:top+'%',width:w+'%',height:h+'%',
-        backgroundSize:10000/w+'% '+10000/h+'%',backgroundPosition:100*left/(100-w)+'% '+100*top/(100-h)+'%'})
-      $('pads').prepend(plate)
-      brass.set(i,plate)
-    }
     notes.forEach(n=>n.done=false)
     $('home').hidden=true
     $('stage').hidden=false
@@ -202,9 +191,17 @@ export async function init(chart, lyrics, bytes, acoustic) {
     if(l>=0)hit(l)
   })
   const tolerance=.145
-  function hit(l,velocity=1){
+  function hit(l,velocity=1,sharedSnare=false){
     if(state!=='playing')return
     const t=now()-offset/1000
+    // A single MIDI snare head can play either side. Touch and keys stay distinct.
+    if(sharedSnare&&!free){
+      let best=tolerance
+      for(let i=next;i<notes.length&&notes[i].t<=t+tolerance;i++){
+        const n=notes[i],delta=Math.abs(n.t-t)
+        if(!n.done&&(n.l===1||n.l===2)&&delta<best){best=delta;l=n.l}
+      }
+    }
     drum(l,velocity)
     flash[l]=t
     if(free){
@@ -270,9 +267,8 @@ export async function init(chart, lyrics, bytes, acoustic) {
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
     pen.clearRect(0,0,w,h)
     const unit=Math.min(w/89,h/50.55)
-    const top=free?0:h*.5
     const xAt=i=>layout[i][0]*w/100
-    const yAt=i=>top+layout[i][1]*(h-top)/100
+    const yAt=i=>layout[i][1]*h/100
     function stroke(x,y,x2,y2,color,width){
       pen.strokeStyle=color
       pen.lineWidth=width
@@ -304,35 +300,43 @@ export async function init(chart, lyrics, bytes, acoustic) {
       }
     }
     if(free)return
-    // Separate the near and far cymbals at the top. Travel time is identical
-    // for all targets so simultaneous notes always arrive together.
-    const entry=[48.2,30,4,39,58,67,18,96,82]
-    // Bend the two outside paths around the shoulder of each crash.
-    function laneX(i,a){
-      const start=w*entry[i]/100
-      const distance=i===2||i===7?a**4:a
-      return start+(xAt(i)-start)*distance
-    }
     const lead=[1.48,1.22,1.04][level]
+    const ox=w*.5,oy=h*.42
+    // Evaluate the same quadratic for the guides, note positions and tails.
+    function path(i,a){
+      const bend=h*(layout[i][1]-54)*.009
+      return [ox+(xAt(i)-ox)*a,oy+(yAt(i)-oy)*a+2*a*(1-a)*bend]
+    }
     for(let i=0;i<keys.length;i++){
       if(level===0&&i>1)continue
       pen.beginPath()
-      pen.moveTo(laneX(i,0),0)
-      for(let j=1;j<=16;j++)pen.lineTo(laneX(i,j/16),yAt(i)*j/16)
-      pen.strokeStyle=colors[i]+'44'
-      pen.lineWidth=unit*.16
+      pen.moveTo(ox,oy)
+      for(let j=1;j<=24;j++)pen.lineTo(...path(i,j/24))
+      pen.strokeStyle=colors[i]+'64'
+      pen.lineWidth=unit*.19
       pen.stroke()
     }
+    const glow=pen.createRadialGradient(ox,oy,0,ox,oy,unit*6)
+    glow.addColorStop(0,'#fff')
+    glow.addColorStop(.23,'#99edffb0')
+    glow.addColorStop(1,'#40a5ff00')
+    pen.fillStyle=glow
+    pen.fillRect(ox-unit*6,oy-unit*6,unit*12,unit*12)
+    pen.beginPath()
+    pen.arc(ox,oy,unit*2.35,0,Math.PI*2)
+    pen.lineWidth=unit*.14
+    pen.strokeStyle='#c8faff'
+    pen.stroke()
     for(let i=next;i<notes.length;i++){
       const n=notes[i],dt=n.t-t
       if(dt>lead)break
       if(n.done)continue
       const l=n.l,p=Math.min(1,1-dt/lead),a=p*(.73+.27*p)
       const y=yAt(l)
-      const cx=laneX(l,a),cy=y*a
+      const [cx,cy]=path(l,a)
       const r=unit*(1.22+.88*p)
       const c=colors[l]
-      pen.globalAlpha=dt<0?Math.max(0,1+dt/tolerance):1
+      pen.globalAlpha=dt<0?Math.max(0,1+dt/tolerance):Math.min(1,p*18)
       if(dt>0&&dt<.42){
         pen.beginPath()
         pen.arc(xAt(l),y,2.35*unit,0,Math.PI*2)
@@ -343,10 +347,17 @@ export async function init(chart, lyrics, bytes, acoustic) {
         pen.stroke()
         pen.shadowBlur=0
       }
-      const trail=pen.createLinearGradient(cx,cy-5*r,cx,cy)
+      const tail=Math.max(0,a-.21)
+      const [tx,ty]=path(l,tail)
+      const trail=pen.createLinearGradient(tx,ty,cx,cy)
       trail.addColorStop(0,c+'00')
-      trail.addColorStop(1,c+'bd')
-      stroke(laneX(l,Math.max(0,a-5*r/y)),cy-5*r,cx,cy,trail,r*1.28)
+      trail.addColorStop(1,c+'cf')
+      pen.beginPath()
+      pen.moveTo(tx,ty)
+      for(let j=1;j<=8;j++)pen.lineTo(...path(l,tail+(a-tail)*j/8))
+      pen.strokeStyle=trail
+      pen.lineWidth=r*1.12
+      pen.stroke()
       const ball=pen.createRadialGradient(cx-r*.35,cy-r*.53,0,cx,cy,r)
       ball.addColorStop(0,'white')
       ball.addColorStop(.34,c)
@@ -386,14 +397,19 @@ function arrange(chart,level,start,end){
       continue
     }
     if(l===2){
-      if(level===2&&step<29)notes.push({t,l:2})
+      if(level===2&&step<29)notes.push({t,l:step%2===0?2:3})
       continue
     }
-    const accent=beat%64===0?6:8
-    const cymbal=step===0?accent:step<16?2:7
-    const part=step>=29?step-26:l
-    notes.push({t,l:level===1&&step%8===0?cymbal:part})
-    if(level===2&&step<29&&step%2===0)notes.push({t,l:cymbal})
+    // Keep two-note chords on opposite hands. End each phrase with a tom fill.
+    const fill=[3,4,5]
+    const part=step>=29?fill[step-29]:l===0?0:step%8===5?2:1
+    const accent=beat%64===0?6:7
+    if(level===1&&step%8===0){
+      notes.push({t,l:step===0?accent:step===16?6:0})
+    }else if(level===2&&step<29&&step%2===0){
+      const pair=step===0?(accent===6?[6,0]:[1,7]):[step%8===4?5:3,0]
+      for(const lane of pair)notes.push({t,l:lane})
+    }else notes.push({t,l:part})
   }
   return notes
 }
