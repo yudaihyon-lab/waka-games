@@ -49,7 +49,7 @@ async function unlock(code) {
     try { if ($('#save').checked) localStorage.setItem(storageKey,code) } catch {}
     const split = data.indexOf(0)
     const [notes,lyrics] = JSON.parse(new TextDecoder().decode(data.subarray(0,split)))
-    const {init} = await import('./game.js?v=studio1')
+    const {init} = await import('./game.js?v=studio2')
     // Six length-prefixed WAVs, encrypted separately from the song.
     const response=await fetch('studio.bin')
     if(!response.ok)throw Error()

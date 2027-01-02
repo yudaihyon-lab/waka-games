@@ -28,7 +28,15 @@ export async function init(chart, lyrics, bytes, acoustic) {
     src.playbackRate.value=rate
     gain.gain.value=volume*velocity
     src.connect(gain).connect(sound.destination)
-    src.start()
+    const now=sound.currentTime
+    src.start(now)
+    // Let the attack ring out, then fade to silence before releasing the voice.
+    if(sample===splash||sample===crash){
+      const duration=sample===splash?1:2.5
+      gain.gain.setValueAtTime(volume*velocity,now+duration*.4)
+      gain.gain.linearRampToValueAtTime(0,now+duration)
+      src.stop(now+duration)
+    }
   }
 
   // General MIDI percussion. Ask only when the player chooses to connect.
