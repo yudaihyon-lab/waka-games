@@ -1,0 +1,63 @@
+import {signIn} from '../entry.js?v=auto2'
+import {rpc} from '../vip.js'
+
+const $ = selector => document.querySelector(selector)
+const status = $('#status'), form = $('form')
+const storageKey = 'drum.live.key1'
+let supplied = location.hash.slice(1)
+if (supplied) history.replaceState(null, '', location.pathname)
+$('#retry').onclick = () => location.reload()
+addEventListener('pageshow', e => { if (e.persisted) location.reload() })
+
+async function start() {
+  const root = $('#login').attachShadow({mode:'closed'})
+  root.innerHTML = '<link rel="stylesheet" href="../entry.css"><style>*{box-sizing:border-box}#entry{min-height:0}</style><div></div>'
+  const session = await signIn({valleyMount:root.querySelector('div')})
+  root.replaceChildren()
+  const {role} = await rpc(session.access, 'origami_access')
+  if (role !== 'master') {
+    status.textContent = 'このゲームは管理者限定です。'
+    return
+  }
+  try { supplied ||= localStorage.getItem(storageKey) } catch {}
+  status.textContent = '僕のために生きていく　｜　管理者限定'
+  form.hidden = false
+  form.onsubmit = e => { e.preventDefault(); unlock(form.elements[0].value.trim()) }
+  if (supplied) await unlock(supplied)
+}
+
+let file
+async function unlock(code) {
+  form.hidden = true
+  status.textContent = 'ライブの準備中…'
+  try {
+    if (!file) {
+      const res = await fetch('live.bin')
+      if (!res.ok) throw Error()
+      file = new Uint8Array(await res.arrayBuffer())
+    }
+    let data
+    try {
+      const raw = Uint8Array.from(atob(code.replace(/-/g,'+').replace(/_/g,'/')), c=>c.charCodeAt(0))
+      const key = await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt'])
+      data = new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:file.subarray(0,12)},key,file.subarray(12)))
+    } catch {
+      form.hidden = false
+      status.textContent = '演奏キーを確認してください。'
+      return
+    }
+    try { if ($('#save').checked) localStorage.setItem(storageKey,code) } catch {}
+    const split = data.indexOf(0)
+    const [notes,lyrics] = JSON.parse(new TextDecoder().decode(data.subarray(0,split)))
+    const {init} = await import('./game.js')
+    await init(notes,lyrics,data.buffer.slice(split+1))
+    file = supplied = null
+    $('#gate').remove()
+    $('main').hidden = false
+  } catch { fail() }
+}
+function fail() {
+  status.textContent = '読み込めませんでした。通信とログイン状態を確認してください。'
+  $('#retry').hidden = false
+}
+start().catch(fail)

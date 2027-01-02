@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>ドラムの達人 ｜ 僕のために生きていく</title>
+<link rel="stylesheet" href="style.css">
+<body>
+<div id="gate">
+ <div id="login"></div><p id="status" role="status">管理者権限を確認中…</p>
+ <form hidden><input required autocomplete="off" aria-label="演奏キー" placeholder="演奏キーを入力"><button>開く</button><p><label><input type="checkbox" id="save"> この端末にキーを保存</label></p></form>
+ <button hidden id="retry">再読み込み</button> <a href="../">ゲーム一覧へ</a>
+</div>
+<main hidden>
+ <section id="home">
+  <a href="../" class="glass back">‹　ゲーム一覧</a>
+  <button id="settings" class="glass right">⚙　設定</button>
+  <div id="menu">
+   <div class="logo"><small>★　PIYO LIVE　★</small><h1>ドラム<span>の</span>達人</h1></div>
+   <div class="song">♫　僕のために生きていく</div>
+   <div class="choices" id="length"><button>ショート 1:00</button><button>フル 4:52</button></div>
+   <div class="choices" id="levels"><button>かんたん</button><button>ふつう</button><button>むずかしい</button></div>
+   <button class="primary" id="play">▶　演奏スタート</button>
+   <div id="best"></div>
+  </div>
+ </section>
+ <section hidden id="stage">
+  <div id="meter"></div>
+  <div id="hud"><small>SCORE</small><b id="score"></b></div>
+  <button id="pause" aria-label="一時停止" class="glass right">Ⅱ</button>
+  <div id="lyric"></div>
+  <div id="board">
+   <canvas></canvas>
+   <div id="combo"></div><div id="judge"></div>
+   <div id="pads"></div>
+  </div>
+  <div id="cue"></div>
+ </section>
+ <dialog><div id="panel"></div></dialog>
+</main>
+<script src="../profile-maker/config.js"></script>
+<script type="module" src="gate.js"></script>
+</body></html>
