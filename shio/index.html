@@ -1,0 +1,56 @@
+<!doctype html><html lang="ja"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>管理者限定 ｜ 試作室</title>
+<style>body{margin:0;background:#15120f;color:ivory;text-align:center;font:16px system-ui}iframe{position:fixed;inset:0;width:100%;height:100%;border:0}button,a{color:ivory;border:1px solid #d98;background:none;padding:12px;margin:6px;font:inherit;display:inline-block}button[hidden]{display:none}#status{margin:10vh auto 20px}</style>
+<div id="login"></div><p id="status" role="status">試作室 ｜ 管理者権限を確認中…</p>
+<button id="retry" hidden>再読み込み</button><button id="exit" hidden>ログアウト</button><a href="../">ゲーム一覧</a>
+<script src="../profile-maker/config.js"></script>
+<script type="module">
+import {signIn} from '../entry.js?v=auto2'
+import {rpc} from '../vip.js'
+
+const find=id=>document.getElementById(id)
+const status=find('status')
+find('retry').onclick=()=>location.reload()
+function fail(message){
+ status.textContent=message
+ find('retry').hidden=false
+}
+function requestShio(access){
+ return new Promise((resolve,reject)=>{
+  const ws=new WebSocket('wss://tk2-230-24730.vs.sakura.ne.jp/windvale')
+  const timer=setTimeout(()=>ws.close(),16000)
+  ws.onopen=()=>ws.send(JSON.stringify({mode:'shio',access}))
+  ws.onmessage=e=>{
+   try{
+    const data=JSON.parse(e.data)
+    if(data.shio===1&&typeof data.html==='string')resolve(data.html)
+    else reject(Error('denied'))
+   }catch(err){reject(err)}
+   ws.close()
+  }
+  ws.onclose=()=>{clearTimeout(timer);reject(Error('closed'))}
+ })
+}
+async function start(){
+
+ const root=find('login').attachShadow({mode:'closed'})
+ root.innerHTML='<link rel="stylesheet" href="../entry.css"><style>*{box-sizing:border-box}#entry{min-height:0}</style><div></div>'
+ const session=await signIn({valleyMount:root.querySelector('div')})
+ root.replaceChildren()
+ find('exit').hidden=false
+ find('exit').onclick=async()=>{try{await session.logout()}finally{location.reload()}}
+ const {role}=await rpc(session.access,'origami_access')
+ if(role!=='master')return fail('この試作は管理者限定です。')
+ status.textContent='試作版を読み込み中…'
+ const code=await requestShio(session.access)
+ const frame=document.createElement('iframe')
+ frame.title='潮止まり 試作版'
+ frame.setAttribute('sandbox','allow-scripts allow-pointer-lock')
+ frame.srcdoc=code
+ document.body.replaceChildren(frame)
+}
+addEventListener('pageshow',event=>{if(event.persisted)location.reload()})
+start().catch(()=>fail('読み込めませんでした。通信とログイン状態をご確認ください。'))
+</script></html>
