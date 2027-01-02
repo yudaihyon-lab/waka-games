@@ -28,6 +28,11 @@ new ResizeObserver(() => {
 }).observe(panel)
 
 let index=0, facing=0, motion=0, active, mixer, ticket=0
+// Scale and horizontal center for each approved four-direction rig.
+const rigs = new Map([
+  ['01',[.52,.24]], ['05',[.53,0]], ['17',[.59,0]],
+  ['20',[.58,.24]], ['35',[.48,.21]], ['36',[.52,.38]]
+])
 const loader = new GLTFLoader()
 const mark = (group,n) => Array.from(group.children).forEach((button,i) =>
   button.setAttribute('aria-pressed', String(i===n)))
@@ -65,7 +70,7 @@ async function display(i,d) {
     active=mixer=null
   }
   try {
-    const full=id==='01'||id==='20'
+    const full=rigs.has(id)
     const model=await loader.loadAsync(full?'./'+id+'-washi.glb':'./'+id+['','-side','-back','-side'][facing]+'.glb')
     if(token!==ticket){dispose(model);return}
     active=model
@@ -73,8 +78,9 @@ async function display(i,d) {
     if(full){
       model.scene.rotation.y=-facing*Math.PI/2
       // The rig is rooted at the paws. Keep a fixed scale through turns.
-      model.scene.scale.setScalar(id==='20' ? .58 : .52)
-      model.scene.position.set(-.24*Math.cos(facing*Math.PI/2),-1.10,0)
+      const [scale,offset]=rigs.get(id)
+      model.scene.scale.setScalar(scale)
+      model.scene.position.set(-offset*Math.cos(facing*Math.PI/2),-1.10,0)
       model.animations=['Idle','Walk','Attack'].map(name=>model.animations.find(a=>a.name===name))
     }else{
       model.scene.scale.x=facing===3?-1:1
