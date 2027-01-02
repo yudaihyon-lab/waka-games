@@ -30,10 +30,13 @@ new ResizeObserver(() => {
 let index=0, facing=0, motion=0, active, mixer, ticket=0
 // Scale, front offset and optional side offset for each four-direction rig.
 const rigs = new Map([
-  ['01',[.52,.24]], ['05',[.53,0]],
-  ['09',[.66,0]], ['10',[.455,0]], ['17',[.59,0]],
-  ['20',[.58,.24]], ['35',[.48,.21]], ['36',[.52,.38]],
-  ['43',[.49,0]], ['45',[.44,.09]], ['48',[.49,0]], ['49',[.57,0,.26]], ['50',[.426,0]]
+  ['01',[.52,.24]], ['03',[.59,0,.17]], ['04',[.51,0]], ['05',[.53,0]],
+  ['06',[.52,0]], ['07',[.56,0]], ['09',[.66,0]], ['10',[.455,0]],
+  ['11',[.56,.22]], ['12',[.54,0]], ['13',[.49,0,.17]], ['14',[.54,0,-.19]],
+  ['15',[.51,0]], ['16',[.52,0,.07]], ['17',[.59,0]], ['18',[.49,0,.06]],
+  ['19',[.49,0,-.06]], ['20',[.58,.24]], ['34',[.49,0,-.08]], ['35',[.48,.21]],
+  ['36',[.52,.38]], ['43',[.49,0]], ['44',[.54,0]], ['45',[.44,.09]],
+  ['48',[.49,0]], ['49',[.57,0,.26]], ['50',[.426,0]]
 ])
 const loader = new GLTFLoader()
 const mark = (group,n) => Array.from(group.children).forEach((button,i) =>
@@ -76,14 +79,15 @@ async function display(i,d) {
     const model=await loader.loadAsync(full?'./'+id+'-washi.glb':'./'+id+['','-side','-back','-side'][facing]+'.glb')
     if(token!==ticket){dispose(model);return}
     active=model
-    motions.children[2].textContent=full?'攻撃':'よろこび'
+    const jump=id==='04'
+    motions.children[2].textContent=jump?'ジャンプ':full?'攻撃':'よろこび'
     if(full){
       model.scene.rotation.y=-facing*Math.PI/2
       // The rig is rooted at the paws. Keep a fixed scale through turns.
       const [scale,offset,sideOffset=0]=rigs.get(id)
       model.scene.scale.setScalar(scale)
       model.scene.position.set(-offset*Math.cos(facing*Math.PI/2)+sideOffset*Math.sin(facing*Math.PI/2),-1.10,0)
-      model.animations=['Idle','Walk','Attack'].map(name=>model.animations.find(a=>a.name===name))
+      model.animations=['Idle','Walk',jump?'Jump':'Attack'].map(name=>model.animations.find(a=>a.name===name))
     }else{
       model.scene.scale.x=facing===3?-1:1
       model.scene.position.y=-.14
