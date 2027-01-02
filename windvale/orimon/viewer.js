@@ -76,7 +76,7 @@ async function display(i,d) {
   }
   try {
     const full=rigs.has(id)
-    const model=await loader.loadAsync(full?'./'+id+'-washi.glb':'./'+id+['','-side','-back','-side'][facing]+'.glb')
+    const model=await loader.loadAsync(full?'./'+id+'-washi.glb'+(id==='21'?'?v=2':''):'./'+id+['','-side','-back','-side'][facing]+'.glb')
     if(token!==ticket){dispose(model);return}
     active=model
     const jump=id==='04'
