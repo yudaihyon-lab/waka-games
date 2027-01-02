@@ -32,7 +32,8 @@ let index=0, facing=0, motion=0, active, mixer, ticket=0
 const rigs = new Map([
   ['01',[.52,.24]], ['05',[.53,0]],
   ['09',[.66,0]], ['10',[.455,0]], ['17',[.59,0]],
-  ['20',[.58,.24]], ['35',[.48,.21]], ['36',[.52,.38]]
+  ['20',[.58,.24]], ['35',[.48,.21]], ['36',[.52,.38]],
+  ['43',[.49,0]], ['45',[.44,.09]]
 ])
 const loader = new GLTFLoader()
 const mark = (group,n) => Array.from(group.children).forEach((button,i) =>
