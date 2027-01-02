@@ -80,11 +80,11 @@ dialog{padding:1em;font-size:clamp(12px,3.7vmin,19px);max-height:92vmin;width:mi
 #pick small{color:#ffde75;white-space:nowrap}
 #pick:before{content:"♫";color:#ffde75}
 #songs{display:grid;gap:.38em}
-#songs button{display:flex;align-items:center;gap:.65em;margin:0;text-align:left;border-radius:.85em;padding:.82em .7em;font-size:.93em}
+#songs button{display:flex;align-items:center;gap:.65em;margin:0;text-align:left;border-radius:.85em;padding:.65em .7em;font-size:.93em}
 #songs span{flex:1}
 #songs small{font-variant-numeric:tabular-nums;white-space:nowrap}
 #songs [aria-pressed=true]{background:#ffdc55;color:#102941}
-dialog:has(#songs){width:min(87vmax,32em);touch-action:pan-y}
+dialog:has(#songs){font-size:min(3.55vmin,19px);padding:.8em;width:min(87vmax,33em);touch-action:pan-y}
 dialog:has(#songs) h2{font-size:1.25em}
 #songs+button{margin-bottom:0}
 button:disabled{opacity:.62;cursor:wait}

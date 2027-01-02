@@ -14,7 +14,8 @@ const tracks=[
   {id:'arare',name:'あられのわがままハート',duration:'2:42',bpm:150},
   {id:'ponzu',name:'ぽんずのわんわん',duration:'3:16',bpm:96},
   {id:'bestie',name:'BESTIE ALERT（リミックス）',duration:'2:51',bpm:92},
-  {id:'happiness',name:'HAPPINESS',duration:'2:05',bpm:90}
+  {id:'happiness',name:'HAPPINESS',duration:'2:05',bpm:90},
+  {id:'shabe',name:'喋',duration:'2:34',bpm:91}
 ]
 
 export async function init(loadSong,acoustic) {

@@ -47,7 +47,7 @@ async function unlock(code) {
       return
     }
     try { if ($('#save').checked) localStorage.setItem(storageKey,code) } catch {}
-    const {init} = await import('./game.js?v=set1')
+    const {init} = await import('./game.js?v=set2')
     const dataBuffer=data.buffer
     const view=new DataView(dataBuffer), samples=[]
     for(let pos=0;pos<view.byteLength;){
