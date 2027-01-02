@@ -1,6 +1,6 @@
 const $ = id => document.getElementById(id)
 const colors = ['#fa5149','#199dde','#e89a12']
-const names = ['キック','スネア','シンバル']
+const names = ['キック','スネア','ハイハット']
 const keys = ['F','J','K']
 const canvas = document.querySelector('canvas'), pen = canvas.getContext('2d')
 const dialog = document.querySelector('dialog')
@@ -10,32 +10,39 @@ function save(key,n) { try { localStorage.setItem('piyo.drum.'+key,n) } catch {}
 export async function init(chart, lyrics, bytes) {
   const sound = new AudioContext()
   const song = await sound.decodeAudioData(bytes)
-  const noise = sound.createBuffer(1,sound.sampleRate*.4,sound.sampleRate)
-  const samples = noise.getChannelData(0)
-  for(let i=0;i<samples.length;i++) samples[i]=Math.random()*2-1
+  const hits=await Promise.all([0,1,2,3].map(async i=>{
+    const file=await fetch('hit'+i+'.wav')
+    return sound.decodeAudioData(await file.arrayBuffer())
+  }))
+  let alternate=false
+  function drum(lane,velocity){
+    const src=sound.createBufferSource(),gain=sound.createGain()
+    if(lane===1)alternate=!alternate
+    src.buffer=hits[lane===1&&alternate?3:lane]
+    gain.gain.value=[.69,.62,.45][lane]*velocity
+    src.connect(gain).connect(sound.destination)
+    src.start()
+  }
 
-  // Short unpitched pad effects, independent of the song playback clock.
-  function drum(lane) {
-    const t=sound.currentTime
-    const gain=sound.createGain()
-    gain.connect(sound.destination)
-    gain.gain.setValueAtTime([.65,.31,.23][lane],t)
-    gain.gain.exponentialRampToValueAtTime(.001,t+[.21,.15,.37][lane])
-    if(lane===0){
-      const kick=sound.createOscillator()
-      kick.frequency.setValueAtTime(155,t)
-      kick.frequency.exponentialRampToValueAtTime(42,t+.09)
-      kick.connect(gain)
-      kick.start()
-      kick.stop(t+.22)
-    } else {
-      const src=sound.createBufferSource(),filter=sound.createBiquadFilter()
-      src.buffer=noise
-      filter.type='highpass'
-      filter.frequency.value=lane===1?1100:6500
-      src.connect(filter).connect(gain)
-      src.start()
-    }
+  // General MIDI percussion. Ask only when the player chooses to connect.
+  let midi
+  async function connect(){
+    const label=dialog.querySelector('#midi')
+    try{
+      midi=await navigator.requestMIDIAccess({sysex:false})
+      function refresh(){
+        for(const port of midi.inputs.values()){
+          port.onmidimessage=({data:[status,note,velocity]})=>{
+            if((status&240)!==144||!velocity)return
+            const lane=[[35,36],[37,38,40],[42,44,46,49,51,57]].findIndex(set=>set.includes(note))
+            if(lane>=0&&lane<lanes)hit(lane,.3+.7*velocity/127)
+          }
+        }
+        label.textContent=midi.inputs.size?'MIDI 接続中　'+midi.inputs.size+' 台':'USBドラムを接続してください'
+      }
+      midi.onstatechange=refresh
+      refresh()
+    }catch{label.textContent='MIDIの使用許可を確認してください'}
   }
 
   let level=1,full=0,offset=read('offset'),lanes,notes
@@ -75,6 +82,13 @@ export async function init(chart, lyrics, bytes) {
       ['決定',()=>{offset=Number(slider.value);save('offset',offset)}],
       ['キーの保存を解除',()=>{try{localStorage.removeItem('drum.live.key1')}catch{}}]
     ])
+    if(navigator.requestMIDIAccess){
+      const button=document.createElement('button')
+      button.id='midi'
+      button.textContent=midi?.inputs.size?'MIDI 接続中':'電子ドラムを接続（MIDI）'
+      button.onclick=connect
+      $('panel').append(button)
+    }
     const slider=dialog.querySelector('input')
     slider.oninput=()=>$('ms').textContent=slider.value+' ms'
     slider.oninput()
@@ -97,7 +111,7 @@ export async function init(chart, lyrics, bytes) {
     for(let i=0;i<lanes;i++){
       const b=document.createElement('button')
       b.style.setProperty('--c',colors[i])
-      b.innerHTML='<b>'+keys[i]+'</b>'+names[i]
+      b.innerHTML='<img alt="" draggable="false" src="pad'+i+'.webp"><span><b>'+keys[i]+'</b> '+names[i]+'</span>'
       b.onpointerdown=e=>{e.preventDefault();hit(i)}
       $('pads').append(b)
     }
@@ -149,10 +163,10 @@ export async function init(chart, lyrics, bytes) {
     if(l>=0&&l<lanes)hit(l)
   })
   const tolerance=.145
-  function hit(l){
+  function hit(l,velocity=1){
     if(state!=='playing')return
     const t=now()-offset/1000
-    drum(l)
+    drum(l,velocity)
     flash[l]=t
     let nearest,delta=tolerance
     for(let i=next;i<notes.length&&notes[i].t<=t+tolerance;i++){
