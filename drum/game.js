@@ -9,9 +9,17 @@ const dialog = document.querySelector('dialog')
 const read = key => { try { return Number(localStorage.getItem('piyo.drum.'+key))||0 } catch { return 0 } }
 function save(key,n) { try { localStorage.setItem('piyo.drum.'+key,n) } catch {} }
 
-export async function init(chart, lyrics, bytes, acoustic) {
+const tracks=[
+  {id:'live',name:'僕のために生きていく',duration:'4:52',bpm:147},
+  {id:'arare',name:'あられのわがままハート',duration:'2:42',bpm:150},
+  {id:'ponzu',name:'ぽんずのわんわん',duration:'3:16',bpm:96},
+  {id:'bestie',name:'BESTIE ALERT（リミックス）',duration:'2:51',bpm:92},
+  {id:'happiness',name:'HAPPINESS',duration:'2:05',bpm:90}
+]
+
+export async function init(loadSong,acoustic) {
   const sound = new AudioContext()
-  const song = await sound.decodeAudioData(bytes)
+  let track,chart,lyrics,song,beatTimes
   const [closed,open,snare,tom,crash]=await Promise.all(
     acoustic.map(sample=>sound.decodeAudioData(sample))
   )
@@ -63,10 +71,57 @@ export async function init(chart, lyrics, bytes, acoustic) {
   let level=1,full=0,offset=read('offset'),notes,free=false
   let state='menu',source,start,end,origin,position,raf
   let combo,maxCombo,counts,points,next,hitAt,flash
-  const beatTimes=chart.filter(([,lane])=>lane!==2).map(([time])=>time)
   const beatLights=Array.from($('beats').children)
   let beatIndex=-1
-  const bestKey=()=>'row-'+level+'-'+full
+  // Preserve scores earned before the first song had a picker.
+  const bestKey=()=>(track.id==='live'?'row':track.id)+'-'+level+'-'+full
+  let loading=false
+  async function choose(index){
+    if(loading)return
+    const item=tracks[index]
+    if(item===track&&song)return
+    loading=true
+    $('play').disabled=$('free').disabled=$('pick').disabled=true
+    $('title').textContent=item.name
+    $('best').textContent='楽曲を読み込み中…'
+    // Release the previous decoded track before allocating a new AudioBuffer.
+    if(source){source.disconnect();source=null}
+    song=null
+    try{
+      const data=await loadSong(item.id)
+      song=await sound.decodeAudioData(data.audio)
+      chart=data.chart
+      lyrics=data.lyrics
+      track=item
+      beatTimes=chart.beats??chart.filter(([,lane])=>lane!==2).map(([time])=>time)
+      beatIndex=-1
+      save('lastTrack',index)
+      select()
+      $('play').disabled=false
+    }catch{
+      song=null
+      $('best').textContent='読み込み失敗。選曲から再試行してください。'
+    }finally{
+      loading=false
+      $('free').disabled=$('pick').disabled=false
+    }
+  }
+  function picker(){
+    panel('<h2>曲を選ぶ</h2><div id="songs"></div>',[])
+    tracks.forEach((item,i)=>{
+      const b=document.createElement('button')
+      b.dataset.song=item.id
+      b.setAttribute('aria-pressed',item===track&&!!song)
+      b.innerHTML='<small>'+String(i+1).padStart(2,'0')+'</small><span>'+item.name+'</span><small>'+item.duration+'　'+item.bpm+' BPM</small>'
+      b.onclick=()=>{dialog.close();choose(i)}
+      $('songs').append(b)
+    })
+    const close=document.createElement('button')
+    close.textContent='閉じる'
+    close.onclick=()=>dialog.close()
+    $('panel').append(close)
+  }
+  $('pick').onclick=picker
   function select(){
     for(const [id,value] of [['levels',level],['length',full]]){
       Array.from($(id).children).forEach((button,i)=>{
@@ -74,12 +129,18 @@ export async function init(chart, lyrics, bytes, acoustic) {
         button.onclick=()=>{ if(id==='levels')level=i; else full=i; select() }
       })
     }
-    start=full?0:32
-    end=full?song.duration:92
-    notes=arrange(chart,level,start,end)
+    if(!song)return
+    $('length').children[1].textContent='フル '+track.duration
+    start=full?0:(chart.short??32)
+    end=full?song.duration:start+60
+    notes=chart.levels?chart.levels[level]
+      .filter(([t])=>t>=start+.25&&t<=end-.42)
+      .map(([t,l,strength,open])=>({t,l,strength,open})):arrange(chart,level,start,end)
     $('best').textContent='★ BEST  '+read(bestKey()).toLocaleString()+'　／　'+notes.length+' ノーツ'
   }
   select()
+  const previous=read('lastTrack')
+  await choose(tracks[previous]?previous:0)
 
   function panel(content,buttons){
     $('panel').innerHTML=content
@@ -153,7 +214,7 @@ export async function init(chart, lyrics, bytes, acoustic) {
       pads.push(b)
       $('pads').append(b)
     })
-    notes.forEach(n=>n.done=false)
+    if(!free)notes.forEach(n=>n.done=false)
     $('home').hidden=true
     $('stage').hidden=false
     if(free){
@@ -195,7 +256,7 @@ export async function init(chart, lyrics, bytes, acoustic) {
     cancelAnimationFrame(raf)
     source.stop()
     state='paused'
-    panel('<h2>一時停止</h2><p>僕のために生きていく</p>',[
+    panel('<h2>一時停止</h2><p>'+track.name+'</p>',[
       ['▶　つづける',()=>run(position)],['最初から',begin],['タイトルへ',home]
     ])
   }
@@ -248,8 +309,8 @@ export async function init(chart, lyrics, bytes, acoustic) {
     const best=read(bestKey())
     if(points>best)save(bestKey(),points)
     const rank=points>=950000?'S':points>=850000?'A':points>=700000?'B':'C'
-    panel('<h2>'+(maxCombo===notes.length?'★ FULL COMBO ★':'LIVE RESULT')+'</h2><strong>'+rank+'　'+points.toLocaleString()+'</strong><p>'+(points>best?'NEW BEST　':'')+'最大 '+maxCombo+' コンボ</p><p>PERFECT '+counts[0]+'　GOOD '+counts[1]+'　MISS '+counts[2]+'</p>',[
-      ['もう一度',begin],['タイトルへ',home]
+    panel('<h2>'+(maxCombo===notes.length?'★ FULL COMBO ★':'LIVE RESULT')+'</h2><div>'+track.name+'</div><strong>'+rank+'　'+points.toLocaleString()+'</strong><p>'+(points>best?'NEW BEST　':'')+'最大 '+maxCombo+' コンボ</p><p>PERFECT '+counts[0]+'　GOOD '+counts[1]+'　MISS '+counts[2]+'</p>',[
+      ['もう一度',begin],['選曲へ',()=>{home();picker()}],['タイトルへ',home]
     ])
   }
   function tick(){
@@ -268,7 +329,7 @@ export async function init(chart, lyrics, bytes, acoustic) {
     if(audioTime>=end){finish();return}
     $('meter').style.width=Math.max(0,(audioTime-start)/(end-start)*100)+'%'
     const lyric=lyrics.find(([a,b])=>a<=audioTime&&audioTime<b)
-    const line=audioTime>=position&&lyric?lyric[2]:''
+    const line=audioTime>=position?(lyric?.[2]??(lyrics.length?'':track.name)):''
     if($('lyric').textContent!==line)$('lyric').textContent=line
     const remain=position-audioTime
     $('cue').textContent=remain>1?'球が打面に重なったら叩こう！':remain>0?Math.ceil(remain*3):''

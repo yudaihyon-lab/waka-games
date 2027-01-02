@@ -20,7 +20,7 @@ async function start() {
     return
   }
   try { supplied ||= localStorage.getItem(storageKey) } catch {}
-  status.textContent = '僕のために生きていく　｜　管理者限定'
+  status.textContent = 'ドラムの達人　｜　管理者限定'
   form.hidden = false
   form.onsubmit = e => { e.preventDefault(); unlock(form.elements[0].value.trim()) }
   if (supplied) await unlock(supplied)
@@ -32,7 +32,7 @@ async function unlock(code) {
   status.textContent = 'ライブの準備中…'
   try {
     if (!file) {
-      const res = await fetch('live.bin')
+      const res = await fetch('four.bin')
       if (!res.ok) throw Error()
       file = new Uint8Array(await res.arrayBuffer())
     }
@@ -47,14 +47,8 @@ async function unlock(code) {
       return
     }
     try { if ($('#save').checked) localStorage.setItem(storageKey,code) } catch {}
-    const split = data.indexOf(0)
-    const [notes,lyrics] = JSON.parse(new TextDecoder().decode(data.subarray(0,split)))
-    const {init} = await import('./game.js?v=thumb1')
-    // Five length-prefixed WAVs, encrypted separately from the song.
-    const response=await fetch('four.bin')
-    if(!response.ok)throw Error()
-    const pack=new Uint8Array(await response.arrayBuffer())
-    const dataBuffer=await crypto.subtle.decrypt({name:'AES-GCM',iv:pack.subarray(0,12)},key,pack.subarray(12))
+    const {init} = await import('./game.js?v=set1')
+    const dataBuffer=data.buffer
     const view=new DataView(dataBuffer), samples=[]
     for(let pos=0;pos<view.byteLength;){
       const size=view.getUint32(pos)
@@ -64,7 +58,17 @@ async function unlock(code) {
       pos+=size
     }
     if(samples.length!==5)throw Error('Incomplete drum set')
-    await init(notes,lyrics,data.buffer.slice(split+1),samples)
+    async function loadSong(id){
+      const response=await fetch(id+'.bin',{signal:AbortSignal.timeout(45000)})
+      if(!response.ok)throw Error('Song download failed')
+      const pack=new Uint8Array(await response.arrayBuffer())
+      const bytes=new Uint8Array(await crypto.subtle.decrypt(
+        {name:'AES-GCM',iv:pack.subarray(0,12)},key,pack.subarray(12)))
+      const split=bytes.indexOf(0)
+      const [chart,lyrics]=JSON.parse(new TextDecoder().decode(bytes.subarray(0,split)))
+      return {chart,lyrics,audio:bytes.buffer.slice(split+1)}
+    }
+    await init(loadSong,samples)
     file = supplied = null
     $('#gate').remove()
     $('main').hidden = false
